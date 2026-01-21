@@ -1,0 +1,14 @@
+[workspace]
+members = [
+    "src-tauri",
+    "todorailway-core",
+
+]
+resolver = "2"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+chrono = {version="0.4.43",features=["serde"]}
+thiserror = "2.0.18"
+uuid = { version = "1.19.0", features = ["v4", "serde"] }
+serde_json= {version= "1.0.149"}
