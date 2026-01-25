@@ -5,14 +5,14 @@ use uuid::Uuid;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-pub struct ActiveScheduleManager {
-    id: Uuid,
-    schedule_name: String,
-    note: Option<String>,
-    active_date: NaiveDate,
-    is_archived: bool,
-    updated_at: Option<DateTime<Utc>>, // 学習メモ：Cargo.toml で`feature = ["serde"]`と書かないと、エラーになるよ！
-    staffs: Vec<ActiveStaff>,
+pub(crate) struct ActiveScheduleManager {
+    pub(crate) id: Uuid,
+    pub(crate) schedule_name: String,
+    pub(crate) note: Option<String>,
+    pub(crate) active_date: NaiveDate,
+    pub(crate) is_archived: bool,
+    pub(crate) updated_at: Option<DateTime<Utc>>, // 学習メモ：Cargo.toml で`feature = ["serde"]`と書かないと、エラーになるよ！
+    pub(crate) staffs: Vec<ActiveStaff>,
 }
 
 impl ActiveScheduleManager {
@@ -160,7 +160,7 @@ impl ActiveStaff {
                     .iter()
                     .map(|s| s.get_planned_time().0)
                     .min()
-                    .unwrap(); // ensure_not_emptyを通過済みならpanicはありえない。
+                    .unwrap(); // ensure_not_emptyを通過済みならpanicはありえないe。
                 let end_time = self
                     .segments
                     .iter()
@@ -357,10 +357,16 @@ impl ActiveSegmentBuilder {
         }
     }
 }
+#[cfg(test)]
+impl Default for ActiveSegmentBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 #[test]
 fn test_segment_delay_calculation() {
     // 「15分遅延したセグメント」という意図が一行で伝わる
-    let mut segment = ActiveSegmentBuilder::new()
+    let mut segment = ActiveSegmentBuilder::default()
         .with_name("東京〜品川")
         .with_delay(15)
         .build();
@@ -370,3 +376,61 @@ fn test_segment_delay_calculation() {
     // 15分 = 900,000ミリ秒
     assert_eq!(segment.delay_milseconds, Some(900_000));
 }
+
+/// リファクタリング案
+/// 構造体
+/// 1. JSONそのままの生オブジェクト
+/// 2. 検査を走らせた正確なオブジェクト
+/// 3. 編集・新規作成用ビルダー
+/// 
+/// 関数
+/// 1. 生オブジェクトから正確なオブジェクトへのパーサー
+/// 
+/// 質問事項
+/// 1. Enumを用いずにtraitを用いて共通化すると、取りうる値をすべて網羅できない可能性があるが大丈夫か？確実に固定ならEnum、将来拡張する可能性があればtrait
+/// 2. 名前空間を区切るために構造体を作るくらいならmodに切り出すべきではないかそのとおり。
+/// 
+/// 
+/// アンチテーゼ：ビルダーは本当に必要か？
+// 「3. 編集・新規作成用ビルダー」
+
+// 指摘: Rust では構造体の更新記法（..base）や、単純な new メソッドが強力だ。もし「正確なオブジェクト」が完成された後で一部を書き換えたいなら、ビルダーという「別キャラ」を登場させるよりも、**「不変なデータを元に、一部だけ変えた新しい不変データを生成する関数」**を用意する方が、所有権の扱いが楽になることが多いんだ。
+// // --- 抽象（Trait） ---
+// pub trait ScheduleComponent {
+//     fn validate(&self) -> Result<(), CoreError>;
+//     fn time_range(&self) -> (DateTime<Utc>, DateTime<Utc>);
+// }
+
+// // --- データの器（純粋なデータ） ---
+// pub struct ValidatedStaff {
+//     id: Uuid,
+//     name: String,
+//     segments: Vec<Box<dyn ScheduleComponent>>, // OCP: トレイトで抽象化
+//     planned_start: DateTime<Utc>, // キャッシュではなく「確定した事実」
+// }
+
+// // --- ビジネスロジック（SRP: 変換と検証に特化） ---
+// pub struct StaffFactory;
+// impl StaffFactory {
+//     pub fn create_from_raw(raw: RawStaff) -> Result<ValidatedStaff, CoreError> {
+//         // ここでソート、検証、計算をすべて行い、
+//         // 不整合があればこの時点で弾く（Parse, don't validate）
+//     }
+// }
+
+// // --- models.rs (構造体) ---
+// pub struct RawActiveSchedule { ... } // JSONパース用
+// pub struct ActiveSchedule { ... }    // 検証済み・計算済み（フィールドはpubにしない）
+
+// // --- parser.rs (mod) ---
+// // 生オブジェクトから正確なオブジェクトへの変換
+// pub fn parse_schedule(raw: RawActiveSchedule) -> Result<ActiveSchedule, CoreError> {
+//     // 1. ソート
+//     // 2. 重複チェック（バリデーション）
+//     // 3. キャッシュ計算
+//     // 4. すべてOKなら ActiveSchedule を組み立てて返す
+// }
+
+// // --- logic.rs (mod) ---
+// // 状態を書き換えずに「次のアクション」を計算する純粋関数
+// pub fn get_next_action(schedule: &ActiveSchedule, now: DateTime<Utc>) -> Action { ... }

@@ -5,7 +5,8 @@
 //!
 //!
 pub mod error;
-pub mod manager;
+pub mod logic;
+pub mod models;
 
 pub fn add(left: u64, right: u64) -> u64 {
     left + right

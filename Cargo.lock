@@ -2066,6 +2066,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72ef4a56884ca558e5ddb05a1d1e7e1bfd9a68d9ed024c21704cc98872dae1bb"
 
 [[package]]
+name = "nonempty"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9737e026353e5cd0736f98eddae28665118eb6f6600902a7f50db585621fecb6"
+
+[[package]]
 name = "num-conv"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3892,7 +3898,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "todo-railway"
+name = "todorailway-core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "nonempty",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "uuid",
+]
+
+[[package]]
+name = "todorailway-for-tauri"
 version = "0.1.0"
 dependencies = [
  "chrono",
@@ -3904,17 +3922,6 @@ dependencies = [
  "tauri-plugin-window-state",
  "thiserror 2.0.18",
  "todorailway-core",
- "uuid",
-]
-
-[[package]]
-name = "todorailway-core"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
  "uuid",
 ]
 

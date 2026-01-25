@@ -1,27 +1,19 @@
+use crate::{logic::error::ProcessError, models::error::ModelConstructError};
 use serde::Serialize;
 use thiserror::Error;
 
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "type", content = "message")]
 pub enum CoreError {
-    #[error("Could not prepare data set: {0}")]
-    FailedToPrepareActiveData(String),
+    #[error(transparent)]
+    ModelConstructError(#[from] ModelConstructError),
 
-    #[error("Could not parse JSON data: {0}")]
-    JsonParse(String),
+    #[error(transparent)]
+    ProcessError(#[from] ProcessError),
 
-    #[error("Data not found: {0}")]
-    DataNotFound(String),
-
-    #[error("Other error: {0}")]
+    #[error("OtherError: {0}")]
     Other(String),
 
-    #[error("Unknown error")]
+    #[error("UnknownError")]
     Unknown,
-}
-
-impl From<serde_json::Error> for CoreError {
-    fn from(err: serde_json::Error) -> Self {
-        CoreError::JsonParse(err.to_string())
-    }
 }
