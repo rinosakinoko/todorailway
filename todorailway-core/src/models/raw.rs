@@ -1,5 +1,5 @@
 use crate::models::common::*;
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -9,56 +9,51 @@ use uuid::Uuid;
 // Raw系の構造体はとりあえずデータを保存しておく器であるから、フィールドはプライベートにしても問題ない。むしろそのほうが使い勝手がいいよ。
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-pub struct RawActiveSchedule {
+pub struct RawSchedule {
     pub id: Uuid,
     pub schedule_name: String,
     pub note: Option<String>,
-    pub active_date: NaiveDate,
     pub is_archived: bool,
     pub updated_at: Option<DateTime<Utc>>, // 学習メモ：Cargo.toml で`feature = ["serde"]`と書かないと、エラーになるよ！
-    pub staffs: Vec<RawActiveStaff>,
+    pub staffs: Vec<RawStaff>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-pub struct RawActiveStaff {
+pub struct RawStaff {
     pub id: Uuid,
     pub staff_name: String,
     pub type_name: TypeName,
     pub updated_at: Option<DateTime<Utc>>,
-    pub segments: Vec<RawActiveTimelineElement>,
-    #[serde(skip_serializing)]
-    pub planned_start_time: Option<DateTime<Utc>>,
-    #[serde(skip_serializing)]
-    pub planned_end_time: Option<DateTime<Utc>>,
+    pub timeline_elements: Vec<RawTimelineElement>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase", tag = "type"/* <-typeというキーにsegmentかbufferかを保存する */)]
-pub enum RawActiveTimelineElement {
-    Segment(RawActiveSegment),
-    Buffer(RawActiveBuffer),
+pub enum RawTimelineElement {
+    Segment(RawSegment),
+    Buffer(RawBuffer),
 }
 
 /// ヘルパー関数の導入によるミス予防
-impl RawActiveTimelineElement {
+impl RawTimelineElement {
     pub fn get_planned_time(&self) -> (DateTime<Utc>, DateTime<Utc>) {
         match self {
-            RawActiveTimelineElement::Segment(s) => (s.planned_start_time, s.planned_end_time),
-            RawActiveTimelineElement::Buffer(b) => (b.planned_start_time, b.planned_end_time),
+            RawTimelineElement::Segment(s) => (s.planned_start_time, s.planned_end_time),
+            RawTimelineElement::Buffer(b) => (b.planned_start_time, b.planned_end_time),
         }
     }
     pub fn get_id(&self) -> Uuid {
         match self {
-            RawActiveTimelineElement::Segment(s) => s.id,
-            RawActiveTimelineElement::Buffer(b) => b.id,
+            RawTimelineElement::Segment(s) => s.id,
+            RawTimelineElement::Buffer(b) => b.id,
         }
     }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-pub struct RawActiveSegment {
+pub struct RawSegment {
     pub id: Uuid,
     pub segment_name: String,
     pub note: Option<String>,
@@ -66,26 +61,22 @@ pub struct RawActiveSegment {
     pub planned_end_time: DateTime<Utc>,
     pub actual_start_time: Option<DateTime<Utc>>,
     pub actual_end_time: Option<DateTime<Utc>>,
-    pub delay_reason: Option<String>,
     pub segment_status: SegmentStatus,
     pub updated_at: Option<DateTime<Utc>>,
-    pub tasks: Vec<RawActiveTask>, // empty許容である点に注意！
+    pub tasks: Vec<RawTask>, // empty許容である点に注意！
 }
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-pub struct RawActiveBuffer {
+pub struct RawBuffer {
     pub id: Uuid,
     pub buffer_name: Option<String>,
     pub planned_start_time: DateTime<Utc>,
     pub planned_end_time: DateTime<Utc>,
-    pub actual_start_time: Option<DateTime<Utc>>,
-    pub actual_end_time: Option<DateTime<Utc>>,
 }
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-pub struct RawActiveTask {
+pub struct RawTask {
     pub id: Uuid,
-    pub active_segment_id: Uuid,
     pub title: String,
     pub note: Option<String>,
     pub task_status: TaskStatus,

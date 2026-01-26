@@ -1,61 +1,74 @@
 use crate::{
-    error::CoreError,
-    models::{common::*, error::ModelConstructError},
+    error::ModelConstructError,
+    models::common::{SegmentStatus, TaskStatus, TimeManager, TimeRange, TypeName},
 };
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
 use uuid::Uuid;
+
+// 検討メモ
+
+// 1. 時間の扱いイムゾーン情報を持ち、UI上では現地時間で表示する
+// 1つのValidatedScheduleの最大時間は24時間
+
+// 2. 型
+// Raw系はJSONからそのま
+// すべてDateTime<Utc>で扱う
+// インターフェイス側がタまの型
+// Validated系は検証済み確定版としての型
+// Editing系は編集中の型
+// Running系は運行中の型
+
 // ============================================
 // ========== 2. Validated data type ==========
 // ============================================
 #[derive(Debug, Clone)]
-pub struct ActiveSchedule {
+pub struct ValidatedSchedule {
     id: Uuid,
     schedule_name: String,
     note: Option<String>,
-    active_date: NaiveDate,
     updated_at: Option<DateTime<Utc>>,
-    staffs: NonEmpty<ActiveStaff>,
-}
-
-#[derive(Debug, Clone)]
-pub struct ActiveStaff {
-    id: Uuid,
-    staff_name: String,
-    type_name: TypeName,
-    updated_at: Option<DateTime<Utc>>,
-    segments: NonEmpty<ActiveTimelineElement>,
+    staffs: NonEmpty<ValidatedStaff>,
     planned_time_range: TimeRange,
 }
 
 #[derive(Debug, Clone)]
-pub enum ActiveTimelineElement {
-    Segment(ActiveSegment),
-    Buffer(ActiveBuffer),
+pub struct ValidatedStaff {
+    id: Uuid,
+    staff_name: String,
+    type_name: TypeName,
+    updated_at: Option<DateTime<Utc>>,
+    timeline_elements: NonEmpty<ValidatedTimelineElement>,
+    planned_time_range: TimeRange,
 }
 
 #[derive(Debug, Clone)]
-pub struct ActiveSegment {
+pub enum ValidatedTimelineElement {
+    Segment(ValidatedSegment),
+    Buffer(ValidatedBuffer),
+}
+
+#[derive(Debug, Clone)]
+pub struct ValidatedSegment {
     id: Uuid,
     segment_name: String,
     note: Option<String>,
     time_manager: TimeManager,
     segment_status: SegmentStatus,
     updated_at: Option<DateTime<Utc>>,
-    tasks: Vec<ActiveTask>, // empty許容である点に注意！
+    tasks: Vec<ValidatedTask>, // empty許容である点に注意！
 }
 
 #[derive(Debug, Clone)]
-pub struct ActiveBuffer {
+pub struct ValidatedBuffer {
     id: Uuid,
     buffer_name: Option<String>,
     time_range: TimeRange,
 }
 
 #[derive(Debug, Clone)]
-pub struct ActiveTask {
+pub struct ValidatedTask {
     id: Uuid,
-    active_segment_id: Uuid,
     title: String,
     note: Option<String>,
     task_status: TaskStatus,
@@ -63,54 +76,89 @@ pub struct ActiveTask {
     updated_at: Option<DateTime<Utc>>,
 }
 
-/// 学習メモ: フィールドが多すぎるならそれは複数の責任を負っている証拠かも？構造体の分割を検討しよう。
-#[derive(Debug, Clone)]
-pub struct TimeRange {
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
-}
-
-#[derive(Debug, Clone)]
-pub struct TimeManager {
-    planned: TimeRange,
-    actual: Option<TimeRange>,
-    delay_millisec: Option<i64>,
-    delay_reason: Option<String>,
-}
-
 // ======================================================
 // ========== 2.1. Validated data type methods ==========
 // ======================================================
 
-impl ActiveSchedule {
+impl ValidatedSchedule {
     pub fn try_new(
         id: Uuid,
         schedule_name: String,
         note: Option<String>,
-        active_date: NaiveDate,
         updated_at: Option<DateTime<Utc>>,
-        staffs: Vec<ActiveStaff>,
-    ) -> Result<Self, CoreError> {
-        unimplemented!()
+        mut staffs: Vec<ValidatedStaff>,
+    ) -> Result<Self, ModelConstructError> {
+        Self::format_staffs(&mut staffs)?;
+        let staffs = NonEmpty::from_vec(staffs).ok_or(ModelConstructError::EmptySchedule {
+            schedule_name: schedule_name.clone(),
+        })?;
+
+        // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
+        let start = staffs.first().get_planned().get_start_and_end().0;
+        let end = staffs.last().get_planned().get_start_and_end().1;
+
+        if (end - start).num_hours() > 24 {
+            return Err(ModelConstructError::TooLongSchedule { start, end });
+        }
+
+        let planned_time_range = TimeRange::new(start, end)?;
+        Ok(Self {
+            id,
+            schedule_name,
+            note,
+            updated_at,
+            staffs,
+            planned_time_range,
+        })
+    }
+
+    fn format_staffs(staffs: &mut [ValidatedStaff]) -> Result<(), ModelConstructError> {
+        staffs.sort_by_key(|s| s.get_planned().get_start_and_end().0);
+
+        for w in staffs.windows(2) {
+            // 学習メモ: イテレータのwindowsは、引数のusize分だけ要素を借用する。SQLのwindowsにも似てる？
+            let (prev, next) = (&w[0], &w[1]);
+
+            let (prev_end, next_start) = (
+                prev.get_planned().get_start_and_end().1,
+                next.get_planned().get_start_and_end().0,
+            );
+
+            if prev_end <= next_start {
+                // staff同士の空白時間は許容
+                continue;
+            }
+
+            return Err(ModelConstructError::NotConsistentSchedule {
+                prev_end,
+                next_start,
+            });
+        }
+        Ok(())
     }
 }
 
-impl ActiveStaff {
+impl ValidatedStaff {
     pub fn try_new(
         id: Uuid,
         staff_name: String,
         type_name: TypeName,
         updated_at: Option<DateTime<Utc>>,
-        mut segments: Vec<ActiveTimelineElement>,
+        mut timeline_elements: Vec<ValidatedTimelineElement>,
     ) -> Result<Self, ModelConstructError> {
-        Self::format_segments(&mut segments)?;
-        let segments = NonEmpty::from_vec(segments).ok_or(ModelConstructError::EmptyStaff {
-            staff_name: staff_name.clone(),
-        })?;
+        Self::format_timeline_elements(&mut timeline_elements)?;
+        let timeline_elements =
+            NonEmpty::from_vec(timeline_elements).ok_or(ModelConstructError::EmptyStaff {
+                staff_name: staff_name.clone(),
+            })?;
 
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
-        let start = segments.first().get_planned().get_start_and_end().0;
-        let end = segments.last().get_planned().get_start_and_end().1;
+        let start = timeline_elements
+            .first()
+            .get_planned()
+            .get_start_and_end()
+            .0;
+        let end = timeline_elements.last().get_planned().get_start_and_end().1;
 
         let planned_time_range = TimeRange::new(start, end)?;
 
@@ -119,20 +167,22 @@ impl ActiveStaff {
             staff_name,
             type_name,
             updated_at,
-            segments,
+            timeline_elements,
             planned_time_range,
         })
     }
 
-    fn format_segments(segments: &mut [ActiveTimelineElement]) -> Result<(), ModelConstructError> {
+    fn format_timeline_elements(
+        timeline_elements: &mut [ValidatedTimelineElement],
+    ) -> Result<(), ModelConstructError> {
         // start_timeが同一なものが複数生成されることは論理的にありえない理由
         // 1. TimeRangeでstartとendが同一でないことを保証。
         // 2. prev_end == next_startでない場合はすべてエラーになる。
         // 2つの要素のstart_timeが同一である場合、前の要素がstart_time=end_timeでないと2.を満たさないが、start_time=end_timeを満たすと、1.に違反するため。
         // だから、sort_by_keyを使っても大丈夫なのだ。
-        segments.sort_by_key(|s| s.get_planned().get_start_and_end().0);
+        timeline_elements.sort_by_key(|s| s.get_planned().get_start_and_end().0);
 
-        for w in segments.windows(2) {
+        for w in timeline_elements.windows(2) {
             // 学習メモ: イテレータのwindowsは、引数のusize分だけ要素を借用する。SQLのwindowsにも似てる？
             let (prev, next) = (&w[0], &w[1]);
 
@@ -145,29 +195,32 @@ impl ActiveStaff {
                 continue;
             }
 
-            return Err(ModelConstructError::NotConsistentTimeline {
+            return Err(ModelConstructError::NotConsistentStaff {
                 prev_end,
                 next_start,
             });
         }
         Ok(())
     }
+    pub fn get_planned(&self) -> &TimeRange {
+        &self.planned_time_range
+    }
 }
-impl ActiveTimelineElement {
+impl ValidatedTimelineElement {
     pub fn get_planned(&self) -> &TimeRange {
         match self {
-            ActiveTimelineElement::Segment(s) => s.time_manager.get_planned(),
-            ActiveTimelineElement::Buffer(b) => &b.time_range,
+            ValidatedTimelineElement::Segment(s) => s.time_manager.get_planned(),
+            ValidatedTimelineElement::Buffer(b) => &b.time_range,
         }
     }
     pub fn get_id(&self) -> Uuid {
         match self {
-            ActiveTimelineElement::Segment(s) => s.id,
-            ActiveTimelineElement::Buffer(b) => b.id,
+            ValidatedTimelineElement::Segment(s) => s.id,
+            ValidatedTimelineElement::Buffer(b) => b.id,
         }
     }
 }
-impl ActiveSegment {
+impl ValidatedSegment {
     pub fn new(
         id: Uuid,
         segment_name: String,
@@ -175,7 +228,7 @@ impl ActiveSegment {
         time_manager: TimeManager,
         segment_status: SegmentStatus,
         updated_at: Option<DateTime<Utc>>,
-        tasks: Vec<ActiveTask>, // empty許容である点に注意！
+        tasks: Vec<ValidatedTask>, // empty許容である点に注意！
     ) -> Self {
         Self {
             id,
@@ -189,7 +242,7 @@ impl ActiveSegment {
     }
 }
 
-impl ActiveBuffer {
+impl ValidatedBuffer {
     pub fn new(id: Uuid, buffer_name: Option<String>, time_range: TimeRange) -> Self {
         Self {
             id,
@@ -199,10 +252,9 @@ impl ActiveBuffer {
     }
 }
 
-impl ActiveTask {
+impl ValidatedTask {
     pub fn new(
         id: Uuid,
-        active_segment_id: Uuid, // 将来的には紐づけなしの独立タスクも作ってみる
         title: String,
         note: Option<String>,
         task_status: TaskStatus,
@@ -211,80 +263,11 @@ impl ActiveTask {
     ) -> Self {
         Self {
             id,
-            active_segment_id,
             title,
             note,
             task_status,
             category_tag,
             updated_at,
         }
-    }
-}
-
-impl TimeRange {
-    pub fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, ModelConstructError> {
-        if start >= end {
-            return Err(ModelConstructError::InvalidTimeRange { start, end });
-        }
-
-        Ok(Self { start, end })
-    }
-
-    pub fn get_start_and_end(&self) -> (DateTime<Utc>, DateTime<Utc>) {
-        (self.start, self.end)
-    }
-}
-
-impl TimeManager {
-    pub fn new(
-        planned: TimeRange,
-        actual: Option<TimeRange>,
-        delay_reason: Option<String>,
-    ) -> Self {
-        let mut manager = Self {
-            planned,
-            actual,
-            delay_millisec: None,
-            delay_reason,
-        };
-
-        manager.calc_and_cache_delay_millisec();
-        manager
-    }
-
-    /// 早く終われば、delay_millisecは負になる
-    pub fn update_actual(&mut self, actual: TimeRange) {
-        self.actual = Some(actual);
-        self.calc_and_cache_delay_millisec();
-    }
-
-    pub fn get_reason(&self) -> Option<&str> {
-        self.delay_reason.as_deref()
-    }
-
-    pub fn overwrite_reason(
-        &mut self,
-        reason: impl Into<String>, /*&strでもStringでも大丈夫！*/
-    ) {
-        self.delay_reason = Some(reason.into());
-    }
-
-    pub fn clear_reason(&mut self) {
-        self.delay_reason = None;
-    }
-
-    pub fn get_planned(&self) -> &TimeRange {
-        &self.planned
-    }
-
-    pub fn get_actual(&self) -> Option<&TimeRange> {
-        self.actual.as_ref()
-    }
-
-    fn calc_and_cache_delay_millisec(&mut self) {
-        self.delay_millisec = self
-            .actual
-            .as_ref()
-            .map(|actual| (actual.end - self.planned.end).num_milliseconds());
     }
 }

@@ -1,5 +1,6 @@
-use crate::{logic::error::ProcessError, models::error::ModelConstructError};
+use chrono::{DateTime, Utc};
 use serde::Serialize;
+
 use thiserror::Error;
 
 #[derive(Debug, Serialize, Error)]
@@ -16,4 +17,74 @@ pub enum CoreError {
 
     #[error("UnknownError")]
     Unknown,
+}
+
+#[derive(Debug, Serialize, Error)]
+#[serde(tag = "type", content = "message")]
+pub enum ModelConstructError {
+    #[error("Schedule `{}` has no staffs.", schedule_name)]
+    EmptySchedule { schedule_name: String },
+
+    #[error("Staff `{}` has no segments.", staff_name)]
+    EmptyStaff { staff_name: String },
+
+    #[error("it starts {}, but ends {}.", start, end)]
+    InvalidTimeRange {
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    },
+
+    #[error(
+        "prev staff ends at {}, but next staff starts at {}",
+        prev_end,
+        next_start
+    )]
+    NotConsistentSchedule {
+        prev_end: DateTime<Utc>,
+        next_start: DateTime<Utc>,
+    },
+
+    #[error(
+        "prev segment ends at {}, but next segment starts at {}",
+        prev_end,
+        next_start
+    )]
+    NotConsistentStaff {
+        prev_end: DateTime<Utc>,
+        next_start: DateTime<Utc>,
+    },
+
+    #[error(
+        "schedule must be in 24 hours, but it starts at {} and ends at {}",
+        start,
+        end
+    )]
+    TooLongSchedule {
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    },
+    #[error("Other error: {0}")]
+    Other(String),
+
+    #[error("Unknown error")]
+    Unknown,
+}
+
+#[derive(Debug, Serialize, Error)]
+#[serde(tag = "type", content = "message")]
+pub enum ProcessError {
+    #[error("Could not parse JSON data: {0}")]
+    JsonParse(String),
+
+    #[error("Other error: {0}")]
+    Other(String),
+
+    #[error("Unknown error")]
+    Unknown,
+}
+
+impl From<serde_json::Error> for ProcessError {
+    fn from(err: serde_json::Error) -> Self {
+        ProcessError::JsonParse(err.to_string())
+    }
 }
