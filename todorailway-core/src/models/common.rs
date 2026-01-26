@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::error::ModelConstructError;
+use crate::error::ValidationError;
 // ===================================
 // ========== 3. Other Enum ==========
 // ===================================
@@ -51,9 +51,9 @@ pub struct TimeManager {
 }
 
 impl TimeRange {
-    pub fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, ModelConstructError> {
+    pub fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, ValidationError> {
         if start >= end {
-            return Err(ModelConstructError::InvalidTimeRange { start, end });
+            return Err(ValidationError::InvalidTimeRange { start, end });
         }
 
         Ok(Self { start, end })

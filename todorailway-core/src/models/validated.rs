@@ -1,5 +1,5 @@
 use crate::{
-    error::ModelConstructError,
+    error::ValidationError,
     models::common::{SegmentStatus, TaskStatus, TimeManager, TimeRange, TypeName},
 };
 use chrono::{DateTime, Utc};
@@ -14,10 +14,11 @@ use uuid::Uuid;
 // 2. 型
 // Raw系はJSONからそのま
 // すべてDateTime<Utc>で扱う
-// インターフェイス側がタまの型
+// Raw系はJSONデータそのままの型
 // Validated系は検証済み確定版としての型
 // Editing系は編集中の型
 // Running系は運行中の型
+// 型変換の際は、必ずValidatedを介して行う。つまり、parse系関数は必ず、引数か戻り値どちらかにValidated系が含まれる。
 
 // ============================================
 // ========== 2. Validated data type ==========
@@ -27,6 +28,7 @@ pub struct ValidatedSchedule {
     id: Uuid,
     schedule_name: String,
     note: Option<String>,
+    is_archived: bool,
     updated_at: Option<DateTime<Utc>>,
     staffs: NonEmpty<ValidatedStaff>,
     planned_time_range: TimeRange,
@@ -85,11 +87,12 @@ impl ValidatedSchedule {
         id: Uuid,
         schedule_name: String,
         note: Option<String>,
+        is_archived: bool,
         updated_at: Option<DateTime<Utc>>,
         mut staffs: Vec<ValidatedStaff>,
-    ) -> Result<Self, ModelConstructError> {
+    ) -> Result<Self, ValidationError> {
         Self::format_staffs(&mut staffs)?;
-        let staffs = NonEmpty::from_vec(staffs).ok_or(ModelConstructError::EmptySchedule {
+        let staffs = NonEmpty::from_vec(staffs).ok_or(ValidationError::EmptySchedule {
             schedule_name: schedule_name.clone(),
         })?;
 
@@ -98,7 +101,7 @@ impl ValidatedSchedule {
         let end = staffs.last().get_planned().get_start_and_end().1;
 
         if (end - start).num_hours() > 24 {
-            return Err(ModelConstructError::TooLongSchedule { start, end });
+            return Err(ValidationError::TooLongSchedule { start, end });
         }
 
         let planned_time_range = TimeRange::new(start, end)?;
@@ -106,13 +109,14 @@ impl ValidatedSchedule {
             id,
             schedule_name,
             note,
+            is_archived,
             updated_at,
             staffs,
             planned_time_range,
         })
     }
 
-    fn format_staffs(staffs: &mut [ValidatedStaff]) -> Result<(), ModelConstructError> {
+    fn format_staffs(staffs: &mut [ValidatedStaff]) -> Result<(), ValidationError> {
         staffs.sort_by_key(|s| s.get_planned().get_start_and_end().0);
 
         for w in staffs.windows(2) {
@@ -129,7 +133,7 @@ impl ValidatedSchedule {
                 continue;
             }
 
-            return Err(ModelConstructError::NotConsistentSchedule {
+            return Err(ValidationError::NotConsistentSchedule {
                 prev_end,
                 next_start,
             });
@@ -145,10 +149,10 @@ impl ValidatedStaff {
         type_name: TypeName,
         updated_at: Option<DateTime<Utc>>,
         mut timeline_elements: Vec<ValidatedTimelineElement>,
-    ) -> Result<Self, ModelConstructError> {
+    ) -> Result<Self, ValidationError> {
         Self::format_timeline_elements(&mut timeline_elements)?;
         let timeline_elements =
-            NonEmpty::from_vec(timeline_elements).ok_or(ModelConstructError::EmptyStaff {
+            NonEmpty::from_vec(timeline_elements).ok_or(ValidationError::EmptyStaff {
                 staff_name: staff_name.clone(),
             })?;
 
@@ -174,7 +178,7 @@ impl ValidatedStaff {
 
     fn format_timeline_elements(
         timeline_elements: &mut [ValidatedTimelineElement],
-    ) -> Result<(), ModelConstructError> {
+    ) -> Result<(), ValidationError> {
         // start_timeが同一なものが複数生成されることは論理的にありえない理由
         // 1. TimeRangeでstartとendが同一でないことを保証。
         // 2. prev_end == next_startでない場合はすべてエラーになる。
@@ -195,7 +199,7 @@ impl ValidatedStaff {
                 continue;
             }
 
-            return Err(ModelConstructError::NotConsistentStaff {
+            return Err(ValidationError::NotConsistentStaff {
                 prev_end,
                 next_start,
             });

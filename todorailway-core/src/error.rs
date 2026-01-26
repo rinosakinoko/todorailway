@@ -1,13 +1,12 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-
 use thiserror::Error;
 
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "type", content = "message")]
 pub enum CoreError {
     #[error(transparent)]
-    ModelConstructError(#[from] ModelConstructError),
+    ValidationError(#[from] ValidationError),
 
     #[error(transparent)]
     ProcessError(#[from] ProcessError),
@@ -21,7 +20,7 @@ pub enum CoreError {
 
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "type", content = "message")]
-pub enum ModelConstructError {
+pub enum ValidationError {
     #[error("Schedule `{}` has no staffs.", schedule_name)]
     EmptySchedule { schedule_name: String },
 
@@ -63,6 +62,7 @@ pub enum ModelConstructError {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     },
+
     #[error("Other error: {0}")]
     Other(String),
 

@@ -61,6 +61,7 @@ pub struct RawSegment {
     pub planned_end_time: DateTime<Utc>,
     pub actual_start_time: Option<DateTime<Utc>>,
     pub actual_end_time: Option<DateTime<Utc>>,
+    pub delay_reason: Option<String>,
     pub segment_status: SegmentStatus,
     pub updated_at: Option<DateTime<Utc>>,
     pub tasks: Vec<RawTask>, // empty許容である点に注意！
