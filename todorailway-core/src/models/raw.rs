@@ -1,4 +1,4 @@
-use crate::models::common::*;
+use crate::{error::ProcessError, models::common::*};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -16,6 +16,12 @@ pub struct RawSchedule {
     pub is_archived: bool,
     pub updated_at: Option<DateTime<Utc>>, // 学習メモ：Cargo.toml で`feature = ["serde"]`と書かないと、エラーになるよ！
     pub staffs: Vec<RawStaff>,
+}
+impl RawSchedule {
+    pub fn from_json(json: &str) -> Result<Self, ProcessError> {
+        let raw: Self = serde_json::from_str(json)?;
+        Ok(raw)
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

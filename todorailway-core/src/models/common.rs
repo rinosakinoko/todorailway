@@ -20,14 +20,14 @@ pub enum TypeName {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub enum SegmentStatus {
-    Incompleted,
+    Pending,
     Completed,
     Canceled,
 }
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub enum TaskStatus {
-    Incompleted,
+    Pending,
     Completed,
     Canceled,
 }
@@ -55,7 +55,6 @@ impl TimeRange {
         if start >= end {
             return Err(ValidationError::InvalidTimeRange { start, end });
         }
-
         Ok(Self { start, end })
     }
 
@@ -115,3 +114,41 @@ impl TimeManager {
 // ======================================
 // ========== 2.2.   functions ==========
 // ======================================
+
+// ==========================
+// ========== test ==========
+// ==========================
+
+#[cfg(test)]
+mod test {
+
+    use chrono::TimeZone;
+
+    use super::*;
+
+    #[test]
+    fn time_range() {
+        let validated_time_range = TimeRange::new(
+            Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
+            Utc.with_ymd_and_hms(2026, 1, 1, 14, 0, 0).unwrap(),
+        );
+        let too_short_time_range = TimeRange::new(
+            Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
+            Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
+        );
+        let not_consistent_time_range = TimeRange::new(
+            Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
+            Utc.with_ymd_and_hms(2026, 1, 1, 10, 0, 0).unwrap(),
+        );
+
+        assert!(validated_time_range.is_ok());
+        assert!(matches!(
+            too_short_time_range,
+            Err(ValidationError::InvalidTimeRange { .. })
+        ));
+        assert!(matches!(
+            not_consistent_time_range,
+            Err(ValidationError::InvalidTimeRange { .. })
+        ));
+    }
+}

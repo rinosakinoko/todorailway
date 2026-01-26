@@ -275,3 +275,8 @@ impl ValidatedTask {
         }
     }
 }
+
+#[cfg(test)]
+mod test {
+    use super::*;
+}
