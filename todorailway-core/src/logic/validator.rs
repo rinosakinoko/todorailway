@@ -2,10 +2,10 @@ use crate::{
     error::ValidationError,
     models::{
         common::{TimeManager, TimeRange},
-        raw::{RawBuffer, RawSchedule, RawSegment, RawStaff, RawTask, RawTimelineElement},
+        raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
         validated::{
-            ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedStaff, ValidatedTask,
-            ValidatedTimelineElement,
+            ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedTask,
+            ValidatedTimelineElement, ValidatedTrainPath,
         },
     },
 };
@@ -25,7 +25,7 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
     let validated_staffs = staffs
         .into_iter()
         .map(validate_staff_from_raw)
-        .collect::<Result<Vec<ValidatedStaff>, ValidationError>>()?;
+        .collect::<Result<Vec<ValidatedTrainPath>, ValidationError>>()?;
 
     ValidatedSchedule::try_new(
         id,
@@ -36,8 +36,8 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
         validated_staffs,
     )
 }
-fn validate_staff_from_raw(raw_staff: RawStaff) -> Result<ValidatedStaff, ValidationError> {
-    let RawStaff {
+fn validate_staff_from_raw(raw_staff: RawTrainPath) -> Result<ValidatedTrainPath, ValidationError> {
+    let RawTrainPath {
         id,
         staff_name,
         type_name,
@@ -50,7 +50,7 @@ fn validate_staff_from_raw(raw_staff: RawStaff) -> Result<ValidatedStaff, Valida
         .map(validate_timeline_element_from_raw)
         .collect::<Result<Vec<ValidatedTimelineElement>, ValidationError>>()?;
 
-    ValidatedStaff::try_new(
+    ValidatedTrainPath::try_new(
         id,
         staff_name,
         type_name,
@@ -195,7 +195,7 @@ mod test {
         let t3 = t2 + Duration::minutes(30);
 
         // 正常系：2つのセグメントが連続している
-        let raw_staff = RawStaff {
+        let raw_staff = RawTrainPath {
             id: Uuid::new_v4(),
             staff_name: "りのさき".to_string(),
             type_name: TypeName::LimitedExpress,
@@ -229,7 +229,7 @@ mod test {
         let t2 = t1 + Duration::minutes(30);
         let t_overlap = t2 - Duration::seconds(1); // 1秒重なる
 
-        let raw_staff = RawStaff {
+        let raw_staff = RawTrainPath {
             id: Uuid::new_v4(),
             staff_name: "エラー候補".to_string(),
             type_name: TypeName::LimitedExpress,
@@ -255,7 +255,7 @@ mod test {
 
         let result = validate_schedule_from_raw(raw_schedule);
 
-        // エラーになることを期待し、かつエラーの種類が正しいか（NotConsistentStaff等）を確認するのが理想
+        // エラーになることを期待し、かつエラーの種類が正しいか（NotConsistentTrainPath等）を確認するのが理想
         assert!(result.is_err(), "時間の重複が検出されませんでした");
     }
 }

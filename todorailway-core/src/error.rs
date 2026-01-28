@@ -24,8 +24,8 @@ pub enum ValidationError {
     #[error("Schedule `{}` has no staffs.", schedule_name)]
     EmptySchedule { schedule_name: String },
 
-    #[error("Staff `{}` has no segments.", staff_name)]
-    EmptyStaff { staff_name: String },
+    #[error("TrainPath `{}` has no segments.", staff_name)]
+    EmptyTrainPath { staff_name: String },
 
     #[error("it starts {}, but ends {}.", start, end)]
     InvalidTimeRange {
@@ -48,7 +48,7 @@ pub enum ValidationError {
         prev_end,
         next_start
     )]
-    NotConsistentStaff {
+    NotConsistentTrainPath {
         prev_end: DateTime<Utc>,
         next_start: DateTime<Utc>,
     },

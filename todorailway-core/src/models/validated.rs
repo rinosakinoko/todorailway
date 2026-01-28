@@ -30,12 +30,12 @@ pub struct ValidatedSchedule {
     note: Option<String>,
     is_archived: bool,
     updated_at: Option<DateTime<Utc>>,
-    staffs: NonEmpty<ValidatedStaff>,
+    staffs: NonEmpty<ValidatedTrainPath>,
     planned_time_range: TimeRange,
 }
 
 #[derive(Debug, Clone)]
-pub struct ValidatedStaff {
+pub struct ValidatedTrainPath {
     id: Uuid,
     staff_name: String,
     type_name: TypeName,
@@ -89,7 +89,7 @@ impl ValidatedSchedule {
         note: Option<String>,
         is_archived: bool,
         updated_at: Option<DateTime<Utc>>,
-        mut staffs: Vec<ValidatedStaff>,
+        mut staffs: Vec<ValidatedTrainPath>,
     ) -> Result<Self, ValidationError> {
         Self::format_staffs(&mut staffs)?;
         let staffs = NonEmpty::from_vec(staffs).ok_or(ValidationError::EmptySchedule {
@@ -116,7 +116,7 @@ impl ValidatedSchedule {
         })
     }
 
-    fn format_staffs(staffs: &mut [ValidatedStaff]) -> Result<(), ValidationError> {
+    fn format_staffs(staffs: &mut [ValidatedTrainPath]) -> Result<(), ValidationError> {
         staffs.sort_by_key(|s| s.get_planned().get_start_and_end().0);
 
         for w in staffs.windows(2) {
@@ -142,7 +142,7 @@ impl ValidatedSchedule {
     }
 }
 
-impl ValidatedStaff {
+impl ValidatedTrainPath {
     pub fn try_new(
         id: Uuid,
         staff_name: String,
@@ -152,7 +152,7 @@ impl ValidatedStaff {
     ) -> Result<Self, ValidationError> {
         Self::format_timeline_elements(&mut timeline_elements)?;
         let timeline_elements =
-            NonEmpty::from_vec(timeline_elements).ok_or(ValidationError::EmptyStaff {
+            NonEmpty::from_vec(timeline_elements).ok_or(ValidationError::EmptyTrainPath {
                 staff_name: staff_name.clone(),
             })?;
 
@@ -199,7 +199,7 @@ impl ValidatedStaff {
                 continue;
             }
 
-            return Err(ValidationError::NotConsistentStaff {
+            return Err(ValidationError::NotConsistentTrainPath {
                 prev_end,
                 next_start,
             });
