@@ -19,12 +19,12 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
         note,
         is_archived,
         updated_at,
-        staffs,
+        train_paths,
     } = raw;
 
-    let validated_staffs = staffs
+    let validated_train_paths = train_paths
         .into_iter()
-        .map(validate_staff_from_raw)
+        .map(validate_train_path_from_raw)
         .collect::<Result<Vec<ValidatedTrainPath>, ValidationError>>()?;
 
     ValidatedSchedule::try_new(
@@ -33,17 +33,19 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
         note,
         is_archived,
         updated_at,
-        validated_staffs,
+        validated_train_paths,
     )
 }
-fn validate_staff_from_raw(raw_staff: RawTrainPath) -> Result<ValidatedTrainPath, ValidationError> {
+fn validate_train_path_from_raw(
+    raw_train_path: RawTrainPath,
+) -> Result<ValidatedTrainPath, ValidationError> {
     let RawTrainPath {
         id,
-        staff_name,
+        train_path_name,
         type_name,
         updated_at,
         timeline_elements,
-    } = raw_staff;
+    } = raw_train_path;
 
     let validated_timeline_elements = timeline_elements
         .into_iter()
@@ -52,7 +54,7 @@ fn validate_staff_from_raw(raw_staff: RawTrainPath) -> Result<ValidatedTrainPath
 
     ValidatedTrainPath::try_new(
         id,
-        staff_name,
+        train_path_name,
         type_name,
         updated_at,
         validated_timeline_elements,
@@ -195,9 +197,9 @@ mod test {
         let t3 = t2 + Duration::minutes(30);
 
         // 正常系：2つのセグメントが連続している
-        let raw_staff = RawTrainPath {
+        let raw_train_path = RawTrainPath {
             id: Uuid::new_v4(),
-            staff_name: "りのさき".to_string(),
+            train_path_name: "りのさき".to_string(),
             type_name: TypeName::LimitedExpress,
             updated_at: Some(Utc::now()),
             timeline_elements: vec![
@@ -212,7 +214,7 @@ mod test {
             note: None,
             is_archived: false,
             updated_at: Some(Utc::now()),
-            staffs: vec![raw_staff],
+            train_paths: vec![raw_train_path],
         };
 
         let result = validate_schedule_from_raw(raw_schedule);
@@ -229,9 +231,9 @@ mod test {
         let t2 = t1 + Duration::minutes(30);
         let t_overlap = t2 - Duration::seconds(1); // 1秒重なる
 
-        let raw_staff = RawTrainPath {
+        let raw_train_path = RawTrainPath {
             id: Uuid::new_v4(),
-            staff_name: "エラー候補".to_string(),
+            train_path_name: "エラー候補".to_string(),
             type_name: TypeName::LimitedExpress,
             updated_at: Some(Utc::now()),
             timeline_elements: vec![
@@ -250,7 +252,7 @@ mod test {
             note: None,
             is_archived: false,
             updated_at: Some(Utc::now()),
-            staffs: vec![raw_staff],
+            train_paths: vec![raw_train_path],
         };
 
         let result = validate_schedule_from_raw(raw_schedule);

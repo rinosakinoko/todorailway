@@ -30,14 +30,14 @@ pub struct ValidatedSchedule {
     note: Option<String>,
     is_archived: bool,
     updated_at: Option<DateTime<Utc>>,
-    staffs: NonEmpty<ValidatedTrainPath>,
+    train_paths: NonEmpty<ValidatedTrainPath>,
     planned_time_range: TimeRange,
 }
 
 #[derive(Debug, Clone)]
 pub struct ValidatedTrainPath {
     id: Uuid,
-    staff_name: String,
+    train_path_name: String,
     type_name: TypeName,
     updated_at: Option<DateTime<Utc>>,
     timeline_elements: NonEmpty<ValidatedTimelineElement>,
@@ -89,16 +89,17 @@ impl ValidatedSchedule {
         note: Option<String>,
         is_archived: bool,
         updated_at: Option<DateTime<Utc>>,
-        mut staffs: Vec<ValidatedTrainPath>,
+        mut train_paths: Vec<ValidatedTrainPath>,
     ) -> Result<Self, ValidationError> {
-        Self::format_staffs(&mut staffs)?;
-        let staffs = NonEmpty::from_vec(staffs).ok_or(ValidationError::EmptySchedule {
-            schedule_name: schedule_name.clone(),
-        })?;
+        Self::format_train_paths(&mut train_paths)?;
+        let train_paths =
+            NonEmpty::from_vec(train_paths).ok_or(ValidationError::EmptySchedule {
+                schedule_name: schedule_name.clone(),
+            })?;
 
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
-        let start = staffs.first().get_planned().get_start_and_end().0;
-        let end = staffs.last().get_planned().get_start_and_end().1;
+        let start = train_paths.first().get_planned().get_start_and_end().0;
+        let end = train_paths.last().get_planned().get_start_and_end().1;
 
         if (end - start).num_hours() > 24 {
             return Err(ValidationError::TooLongSchedule { start, end });
@@ -111,15 +112,15 @@ impl ValidatedSchedule {
             note,
             is_archived,
             updated_at,
-            staffs,
+            train_paths,
             planned_time_range,
         })
     }
 
-    fn format_staffs(staffs: &mut [ValidatedTrainPath]) -> Result<(), ValidationError> {
-        staffs.sort_by_key(|s| s.get_planned().get_start_and_end().0);
+    fn format_train_paths(train_paths: &mut [ValidatedTrainPath]) -> Result<(), ValidationError> {
+        train_paths.sort_by_key(|s| s.get_planned().get_start_and_end().0);
 
-        for w in staffs.windows(2) {
+        for w in train_paths.windows(2) {
             // 学習メモ: イテレータのwindowsは、引数のusize分だけ要素を借用する。SQLのwindowsにも似てる？
             let (prev, next) = (&w[0], &w[1]);
 
@@ -129,7 +130,7 @@ impl ValidatedSchedule {
             );
 
             if prev_end <= next_start {
-                // staff同士の空白時間は許容
+                // train_path同士の空白時間は許容
                 continue;
             }
 
@@ -145,7 +146,7 @@ impl ValidatedSchedule {
 impl ValidatedTrainPath {
     pub fn try_new(
         id: Uuid,
-        staff_name: String,
+        train_path_name: String,
         type_name: TypeName,
         updated_at: Option<DateTime<Utc>>,
         mut timeline_elements: Vec<ValidatedTimelineElement>,
@@ -153,7 +154,7 @@ impl ValidatedTrainPath {
         Self::format_timeline_elements(&mut timeline_elements)?;
         let timeline_elements =
             NonEmpty::from_vec(timeline_elements).ok_or(ValidationError::EmptyTrainPath {
-                staff_name: staff_name.clone(),
+                train_path_name: train_path_name.clone(),
             })?;
 
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
@@ -168,7 +169,7 @@ impl ValidatedTrainPath {
 
         Ok(Self {
             id,
-            staff_name,
+            train_path_name,
             type_name,
             updated_at,
             timeline_elements,

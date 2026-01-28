@@ -15,7 +15,7 @@ pub struct RawSchedule {
     pub note: Option<String>,
     pub is_archived: bool,
     pub updated_at: Option<DateTime<Utc>>, // 学習メモ：Cargo.toml で`feature = ["serde"]`と書かないと、エラーになるよ！
-    pub staffs: Vec<RawTrainPath>,
+    pub train_paths: Vec<RawTrainPath>,
 }
 impl RawSchedule {
     pub fn from_json(json: &str) -> Result<Self, ProcessError> {
@@ -28,7 +28,7 @@ impl RawSchedule {
 #[serde(rename_all = "camelCase")]
 pub struct RawTrainPath {
     pub id: Uuid,
-    pub staff_name: String,
+    pub train_path_name: String,
     pub type_name: TypeName,
     pub updated_at: Option<DateTime<Utc>>,
     pub timeline_elements: Vec<RawTimelineElement>,

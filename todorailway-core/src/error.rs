@@ -21,11 +21,11 @@ pub enum CoreError {
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "type", content = "message")]
 pub enum ValidationError {
-    #[error("Schedule `{}` has no staffs.", schedule_name)]
+    #[error("Schedule `{}` has no train_paths.", schedule_name)]
     EmptySchedule { schedule_name: String },
 
-    #[error("TrainPath `{}` has no segments.", staff_name)]
-    EmptyTrainPath { staff_name: String },
+    #[error("TrainPath `{}` has no segments.", train_path_name)]
+    EmptyTrainPath { train_path_name: String },
 
     #[error("it starts {}, but ends {}.", start, end)]
     InvalidTimeRange {
@@ -34,7 +34,7 @@ pub enum ValidationError {
     },
 
     #[error(
-        "prev staff ends at {}, but next staff starts at {}",
+        "prev train_path ends at {}, but next train_path starts at {}",
         prev_end,
         next_start
     )]
