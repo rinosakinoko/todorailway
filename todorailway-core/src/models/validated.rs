@@ -98,8 +98,8 @@ impl ValidatedSchedule {
             })?;
 
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
-        let start = train_paths.first().get_planned().get_start_and_end().0;
-        let end = train_paths.last().get_planned().get_start_and_end().1;
+        let start = train_paths.first().planned_time_range().start_and_end().0;
+        let end = train_paths.last().planned_time_range().start_and_end().1;
 
         if (end - start).num_hours() > 24 {
             return Err(ValidationError::TooLongSchedule { start, end });
@@ -118,15 +118,15 @@ impl ValidatedSchedule {
     }
 
     fn format_train_paths(train_paths: &mut [ValidatedTrainPath]) -> Result<(), ValidationError> {
-        train_paths.sort_by_key(|s| s.get_planned().get_start_and_end().0);
+        train_paths.sort_by_key(|s| s.planned_time_range().start_and_end().0);
 
         for w in train_paths.windows(2) {
             // 学習メモ: イテレータのwindowsは、引数のusize分だけ要素を借用する。SQLのwindowsにも似てる？
             let (prev, next) = (&w[0], &w[1]);
 
             let (prev_end, next_start) = (
-                prev.get_planned().get_start_and_end().1,
-                next.get_planned().get_start_and_end().0,
+                prev.planned_time_range().start_and_end().1,
+                next.planned_time_range().start_and_end().0,
             );
 
             if prev_end <= next_start {
@@ -160,10 +160,14 @@ impl ValidatedTrainPath {
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
         let start = timeline_elements
             .first()
-            .get_planned()
-            .get_start_and_end()
+            .planned_time_range()
+            .start_and_end()
             .0;
-        let end = timeline_elements.last().get_planned().get_start_and_end().1;
+        let end = timeline_elements
+            .last()
+            .planned_time_range()
+            .start_and_end()
+            .1;
 
         let planned_time_range = TimeRange::new(start, end)?;
 
@@ -185,15 +189,15 @@ impl ValidatedTrainPath {
         // 2. prev_end == next_startでない場合はすべてエラーになる。
         // 2つの要素のstart_timeが同一である場合、前の要素がstart_time=end_timeでないと2.を満たさないが、start_time=end_timeを満たすと、1.に違反するため。
         // だから、sort_by_keyを使っても大丈夫なのだ。
-        timeline_elements.sort_by_key(|s| s.get_planned().get_start_and_end().0);
+        timeline_elements.sort_by_key(|s| s.planned_time_range().start_and_end().0);
 
         for w in timeline_elements.windows(2) {
             // 学習メモ: イテレータのwindowsは、引数のusize分だけ要素を借用する。SQLのwindowsにも似てる？
             let (prev, next) = (&w[0], &w[1]);
 
             let (prev_end, next_start) = (
-                prev.get_planned().get_start_and_end().1,
-                next.get_planned().get_start_and_end().0,
+                prev.planned_time_range().start_and_end().1,
+                next.planned_time_range().start_and_end().0,
             );
 
             if prev_end == next_start {
@@ -207,18 +211,18 @@ impl ValidatedTrainPath {
         }
         Ok(())
     }
-    pub fn get_planned(&self) -> &TimeRange {
+    pub fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
 }
 impl ValidatedTimelineElement {
-    pub fn get_planned(&self) -> &TimeRange {
+    pub fn planned_time_range(&self) -> &TimeRange {
         match self {
-            ValidatedTimelineElement::Segment(s) => s.time_manager.get_planned(),
+            ValidatedTimelineElement::Segment(s) => s.time_manager.planned(),
             ValidatedTimelineElement::Buffer(b) => &b.time_range,
         }
     }
-    pub fn get_id(&self) -> Uuid {
+    pub fn id(&self) -> Uuid {
         match self {
             ValidatedTimelineElement::Segment(s) => s.id,
             ValidatedTimelineElement::Buffer(b) => b.id,

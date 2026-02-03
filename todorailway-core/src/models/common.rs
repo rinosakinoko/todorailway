@@ -58,7 +58,7 @@ impl TimeRange {
         Ok(Self { start, end })
     }
 
-    pub fn get_start_and_end(&self) -> (DateTime<Utc>, DateTime<Utc>) {
+    pub fn start_and_end(&self) -> (DateTime<Utc>, DateTime<Utc>) {
         (self.start, self.end)
     }
 }
@@ -81,26 +81,26 @@ impl TimeManager {
         self.actual = Some(actual);
     }
 
-    pub fn get_reason(&self) -> Option<&str> {
+    pub fn delay_reason(&self) -> Option<&str> {
         self.delay_reason.as_deref()
     }
 
-    pub fn overwrite_reason(
+    pub fn overwrite_delay_reason(
         &mut self,
         reason: impl Into<String>, /*&strでもStringでも大丈夫！*/
     ) {
         self.delay_reason = Some(reason.into());
     }
 
-    pub fn clear_reason(&mut self) {
+    pub fn clear_delay_reason(&mut self) {
         self.delay_reason = None;
     }
 
-    pub fn get_planned(&self) -> &TimeRange {
+    pub fn planned(&self) -> &TimeRange {
         &self.planned
     }
 
-    pub fn get_actual(&self) -> Option<&TimeRange> {
+    pub fn actual(&self) -> Option<&TimeRange> {
         self.actual.as_ref()
     }
 

@@ -43,13 +43,13 @@ pub enum RawTimelineElement {
 
 /// ヘルパー関数の導入によるミス予防
 impl RawTimelineElement {
-    pub fn get_planned_time(&self) -> (DateTime<Utc>, DateTime<Utc>) {
+    pub fn get_planned(&self) -> (DateTime<Utc>, DateTime<Utc>) {
         match self {
             RawTimelineElement::Segment(s) => (s.planned_start_time, s.planned_end_time),
             RawTimelineElement::Buffer(b) => (b.planned_start_time, b.planned_end_time),
         }
     }
-    pub fn get_id(&self) -> Uuid {
+    pub fn id(&self) -> Uuid {
         match self {
             RawTimelineElement::Segment(s) => s.id,
             RawTimelineElement::Buffer(b) => b.id,
