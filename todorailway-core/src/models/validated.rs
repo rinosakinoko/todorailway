@@ -1,3 +1,5 @@
+use std::ops::Deref;
+
 use crate::{
     error::ValidationError,
     models::common::{SegmentStatus, TaskStatus, TimeManager, TimeRange, TypeName},
@@ -19,6 +21,17 @@ use uuid::Uuid;
 // Editing系は編集中の型
 // Running系は運行中の型
 // 型変換の際は、必ずValidatedを介して行う。つまり、parse系関数は必ず、引数か戻り値どちらかにValidated系が含まれる。
+
+// Running: ValidatedSchedule を .clone() して内部に保持。実績（Actual）は、そのコピーの中の TimeManager を直接書き換える。
+
+// Editing: ValidatedSchedule を元に、フィールドがすべて Option や String になっている「編集用バッファ（EditingSchedule）」を作り、保存ボタンを押した時に再び validate_schedule_from_raw のような検問所を通す。
+
+// 以下のような特徴を使い分けようぜって感じ
+// 項目,内包 (Ownership / Clone),読み取り (Reference / Arc)
+// 整合性,計画を「今この瞬間のコピー」として固定できる。,常に最新の「マスター計画」を参照できる。
+// 柔軟性,Running中に計画自体を自由に書き換えられる。,計画を書き換えるには複雑な差分管理が必要。
+// コスト,メモリ使用量が2倍になる。,メモリ効率は最高だが、ライフタイム管理が大変。
+// 安全性,実行中のミスが元の計画を汚染しない。,誤って共有データを変えるリスク（Arcなら防げる）。
 
 // ============================================
 // ========== 2. Validated data type ==========
@@ -116,6 +129,9 @@ impl ValidatedSchedule {
             planned_time_range,
         })
     }
+    pub fn train_paths(&self) -> &NonEmpty<ValidatedTrainPath> {
+        &self.train_paths
+    }
 
     fn format_train_paths(train_paths: &mut [ValidatedTrainPath]) -> Result<(), ValidationError> {
         train_paths.sort_by_key(|s| s.planned_time_range().start_and_end().0);
@@ -180,7 +196,12 @@ impl ValidatedTrainPath {
             planned_time_range,
         })
     }
-
+    pub fn train_path_name(&self) -> &str {
+        &self.train_path_name
+    }
+    pub fn timeline_elements(&self) -> &NonEmpty<ValidatedTimelineElement> {
+        &self.timeline_elements
+    }
     fn format_timeline_elements(
         timeline_elements: &mut [ValidatedTimelineElement],
     ) -> Result<(), ValidationError> {
@@ -227,6 +248,13 @@ impl ValidatedTimelineElement {
             ValidatedTimelineElement::Segment(s) => s.id,
             ValidatedTimelineElement::Buffer(b) => b.id,
         }
+    }
+    pub fn name(&self) -> Option<&str> {
+        let name = match self {
+            ValidatedTimelineElement::Segment(s) => Some(s.segment_name.as_str()),
+            ValidatedTimelineElement::Buffer(b) => b.buffer_name.as_deref(), // as_derefとは？
+        };
+        name
     }
 }
 impl ValidatedSegment {
