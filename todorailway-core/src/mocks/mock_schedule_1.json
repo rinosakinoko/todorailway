@@ -1,0 +1,56 @@
+{
+  "id": "5d52a54d-3be4-31c1-f058-e74885e8b333",
+  "name": "テストスケジュール",
+  "note": "朝のスマホに気をつけよう",
+  "isArchived": false,
+  "updatedAt": "2026-02-04T00:00:00Z",
+  "trainPaths": [
+    {
+      "id": "fdcb6427-7353-7146-f2ba-4ecd7342a461",
+      "name": "朝特急",
+      "trainType": "limitedExpress",
+      "updatedAt": "2026-02-04T08:00:00Z",
+      "timelineElements": [
+        {
+          "type": "segment",
+          "id": "049fef2d-fd42-58f1-2729-c7cfa51f119a",
+          "name": "プログラミング",
+          "note": null,
+          "plannedStartTime": "2026-02-04T09:00:00Z",
+          "plannedEndTime": "2026-02-04T09:30:00Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "segmentStatus": "pending",
+          "updatedAt": "2026-02-04T08:05:00Z",
+          "tasks": [
+            {
+              "id": "1054a267-0c47-8fc8-43b4-e54c33439100",
+              "title": "入出力ロジック実装",
+              "note": "git status 指差し確認!!",
+              "taskStatus": "pending",
+              "categoryTag": 1,
+              "updatedAt": "2026-02-04T08:00:00Z"
+            }
+          ]
+        },
+        {
+          "type": "buffer",
+          "id": "3524d3c3-0f95-5308-91fc-a2ffae4b94d0",
+          "name": null,
+          "plannedStartTime": "2026-02-04T09:30:00Z",
+          "plannedEndTime": "2026-02-04T09:35:00Z"
+        },
+        {
+          "type": "segment",
+          "id": "a946a9f8-33df-f991-16af-d4661943f8bd",
+          "name": "イラスト",
+          "plannedStartTime": "2026-02-04T09:35:00Z",
+          "plannedEndTime": "2026-02-04T10:05:00Z",
+          "segmentStatus": "pending",
+          "tasks": []
+        }
+      ]
+    }
+  ]
+}
