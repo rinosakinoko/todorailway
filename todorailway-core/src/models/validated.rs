@@ -96,6 +96,9 @@ pub struct ValidatedTask {
 // ======================================================
 
 impl ValidatedSchedule {
+    // ----------------------
+    // コンストラクター
+    // ----------------------
     pub fn try_new(
         id: Uuid,
         name: String,
@@ -112,6 +115,7 @@ impl ValidatedSchedule {
         let start = train_paths.first().planned_time_range().start_and_end().0;
         let end = train_paths.last().planned_time_range().start_and_end().1;
 
+        // TODO: サマータイムの切り替わり日をまたぐとバグが発生する可能性。修正しよう。
         if (end - start).num_hours() > 24 {
             return Err(ValidationError::TooLongSchedule { start, end });
         }
@@ -127,10 +131,39 @@ impl ValidatedSchedule {
             planned_time_range,
         })
     }
-    pub fn train_paths(&self) -> &NonEmpty<ValidatedTrainPath> {
-        &self.train_paths
+
+    // ----------------------
+    // ゲッター
+    // ----------------------
+    pub fn id(&self) -> &Uuid {
+        &self.id
+    }
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+    pub fn note(&self) -> Option<&str> {
+        self.note.as_deref()
+    }
+    pub fn is_archived(&self) -> bool {
+        self.is_archived
+    }
+    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+        self.updated_at.as_ref()
     }
 
+    pub fn train_paths(&self) -> impl Iterator<Item = &ValidatedTrainPath> {
+        // 学習メモ：イテレータを返すことで、内部のNonEmptyを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNonEmptyにもcollectできるから便利。
+        // impl Iterator<Item = T>という書き方は比較的新しいもの。
+        // ジェネリック型引数の部分で関連型を指定しているのですな。
+        self.train_paths.iter()
+    }
+    pub fn planned_time_range(&self) -> &TimeRange {
+        &self.planned_time_range
+    }
+
+    // ----------------------
+    // プライベートメソッド
+    // ----------------------
     fn format_train_paths(train_paths: &mut [ValidatedTrainPath]) -> Result<(), ValidationError> {
         train_paths.sort_by_key(|s| s.planned_time_range().start_and_end().0);
 
@@ -195,8 +228,8 @@ impl ValidatedTrainPath {
     pub fn name(&self) -> &str {
         &self.name
     }
-    pub fn timeline_elements(&self) -> &NonEmpty<ValidatedTimelineElement> {
-        &self.timeline_elements
+    pub fn timeline_elements(&self) -> impl Iterator<Item = &ValidatedTimelineElement> {
+        self.timeline_elements.iter()
     }
     fn format_timeline_elements(
         timeline_elements: &mut [ValidatedTimelineElement],
