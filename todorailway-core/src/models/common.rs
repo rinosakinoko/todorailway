@@ -8,7 +8,7 @@ use crate::error::ValidationError;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-pub enum TypeName {
+pub enum TrainType {
     LimitedExpress,
     RapidExpress,
     Express,

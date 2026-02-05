@@ -29,7 +29,7 @@ mod test {
             running
                 .find_active_train_path(Utc.with_ymd_and_hms(2026, 2, 4, 9, 40, 0).unwrap())
                 .unwrap()
-                .train_path_name(),
+                .name(),
             active_path_name
         );
 

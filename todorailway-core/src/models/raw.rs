@@ -11,7 +11,7 @@ use uuid::Uuid;
 #[serde(rename_all = "camelCase")]
 pub struct RawSchedule {
     pub id: Uuid,
-    pub schedule_name: String,
+    pub name: String,
     pub note: Option<String>,
     pub is_archived: bool,
     pub updated_at: Option<DateTime<Utc>>, // 学習メモ：Cargo.toml で`feature = ["serde"]`と書かないと、エラーになるよ！
@@ -28,8 +28,8 @@ impl RawSchedule {
 #[serde(rename_all = "camelCase")]
 pub struct RawTrainPath {
     pub id: Uuid,
-    pub train_path_name: String,
-    pub type_name: TypeName,
+    pub name: String,
+    pub train_type: TrainType,
     pub updated_at: Option<DateTime<Utc>>,
     pub timeline_elements: Vec<RawTimelineElement>,
 }
@@ -61,7 +61,7 @@ impl RawTimelineElement {
 #[serde(rename_all = "camelCase")]
 pub struct RawSegment {
     pub id: Uuid,
-    pub segment_name: String,
+    pub name: String,
     pub note: Option<String>,
     pub planned_start_time: DateTime<Utc>,
     pub planned_end_time: DateTime<Utc>,
@@ -76,7 +76,7 @@ pub struct RawSegment {
 #[serde(rename_all = "camelCase")]
 pub struct RawBuffer {
     pub id: Uuid,
-    pub buffer_name: Option<String>,
+    pub name: Option<String>,
     pub planned_start_time: DateTime<Utc>,
     pub planned_end_time: DateTime<Utc>,
 }

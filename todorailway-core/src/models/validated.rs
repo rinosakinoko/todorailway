@@ -2,7 +2,7 @@ use std::ops::Deref;
 
 use crate::{
     error::ValidationError,
-    models::common::{SegmentStatus, TaskStatus, TimeManager, TimeRange, TypeName},
+    models::common::{SegmentStatus, TaskStatus, TimeManager, TimeRange, TrainType},
 };
 use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
@@ -39,7 +39,7 @@ use uuid::Uuid;
 #[derive(Debug, Clone)]
 pub struct ValidatedSchedule {
     id: Uuid,
-    schedule_name: String,
+    name: String,
     note: Option<String>,
     is_archived: bool,
     updated_at: Option<DateTime<Utc>>,
@@ -50,8 +50,8 @@ pub struct ValidatedSchedule {
 #[derive(Debug, Clone)]
 pub struct ValidatedTrainPath {
     id: Uuid,
-    train_path_name: String,
-    type_name: TypeName,
+    name: String,
+    train_type: TrainType,
     updated_at: Option<DateTime<Utc>>,
     timeline_elements: NonEmpty<ValidatedTimelineElement>,
     planned_time_range: TimeRange,
@@ -66,7 +66,7 @@ pub enum ValidatedTimelineElement {
 #[derive(Debug, Clone)]
 pub struct ValidatedSegment {
     id: Uuid,
-    segment_name: String,
+    name: String,
     note: Option<String>,
     time_manager: TimeManager,
     segment_status: SegmentStatus,
@@ -77,7 +77,7 @@ pub struct ValidatedSegment {
 #[derive(Debug, Clone)]
 pub struct ValidatedBuffer {
     id: Uuid,
-    buffer_name: Option<String>,
+    name: Option<String>,
     time_range: TimeRange,
 }
 
@@ -98,17 +98,15 @@ pub struct ValidatedTask {
 impl ValidatedSchedule {
     pub fn try_new(
         id: Uuid,
-        schedule_name: String,
+        name: String,
         note: Option<String>,
         is_archived: bool,
         updated_at: Option<DateTime<Utc>>,
         mut train_paths: Vec<ValidatedTrainPath>,
     ) -> Result<Self, ValidationError> {
         Self::format_train_paths(&mut train_paths)?;
-        let train_paths =
-            NonEmpty::from_vec(train_paths).ok_or(ValidationError::EmptySchedule {
-                schedule_name: schedule_name.clone(),
-            })?;
+        let train_paths = NonEmpty::from_vec(train_paths)
+            .ok_or(ValidationError::EmptySchedule { name: name.clone() })?;
 
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
         let start = train_paths.first().planned_time_range().start_and_end().0;
@@ -121,7 +119,7 @@ impl ValidatedSchedule {
         let planned_time_range = TimeRange::new(start, end)?;
         Ok(Self {
             id,
-            schedule_name,
+            name,
             note,
             is_archived,
             updated_at,
@@ -162,16 +160,14 @@ impl ValidatedSchedule {
 impl ValidatedTrainPath {
     pub fn try_new(
         id: Uuid,
-        train_path_name: String,
-        type_name: TypeName,
+        name: String,
+        train_type: TrainType,
         updated_at: Option<DateTime<Utc>>,
         mut timeline_elements: Vec<ValidatedTimelineElement>,
     ) -> Result<Self, ValidationError> {
         Self::format_timeline_elements(&mut timeline_elements)?;
-        let timeline_elements =
-            NonEmpty::from_vec(timeline_elements).ok_or(ValidationError::EmptyTrainPath {
-                train_path_name: train_path_name.clone(),
-            })?;
+        let timeline_elements = NonEmpty::from_vec(timeline_elements)
+            .ok_or(ValidationError::EmptyTrainPath { name: name.clone() })?;
 
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
         let start = timeline_elements
@@ -189,15 +185,15 @@ impl ValidatedTrainPath {
 
         Ok(Self {
             id,
-            train_path_name,
-            type_name,
+            name,
+            train_type,
             updated_at,
             timeline_elements,
             planned_time_range,
         })
     }
-    pub fn train_path_name(&self) -> &str {
-        &self.train_path_name
+    pub fn name(&self) -> &str {
+        &self.name
     }
     pub fn timeline_elements(&self) -> &NonEmpty<ValidatedTimelineElement> {
         &self.timeline_elements
@@ -251,8 +247,8 @@ impl ValidatedTimelineElement {
     }
     pub fn name(&self) -> Option<&str> {
         let name = match self {
-            ValidatedTimelineElement::Segment(s) => Some(s.segment_name.as_str()),
-            ValidatedTimelineElement::Buffer(b) => b.buffer_name.as_deref(), // as_derefとは？
+            ValidatedTimelineElement::Segment(s) => Some(s.name.as_str()),
+            ValidatedTimelineElement::Buffer(b) => b.name.as_deref(), // as_derefとは？
         };
         name
     }
@@ -260,7 +256,7 @@ impl ValidatedTimelineElement {
 impl ValidatedSegment {
     pub fn new(
         id: Uuid,
-        segment_name: String,
+        name: String,
         note: Option<String>,
         time_manager: TimeManager,
         segment_status: SegmentStatus,
@@ -269,7 +265,7 @@ impl ValidatedSegment {
     ) -> Self {
         Self {
             id,
-            segment_name,
+            name,
             note,
             time_manager,
             segment_status,
@@ -280,10 +276,10 @@ impl ValidatedSegment {
 }
 
 impl ValidatedBuffer {
-    pub fn new(id: Uuid, buffer_name: Option<String>, time_range: TimeRange) -> Self {
+    pub fn new(id: Uuid, name: Option<String>, time_range: TimeRange) -> Self {
         Self {
             id,
-            buffer_name,
+            name,
             time_range,
         }
     }

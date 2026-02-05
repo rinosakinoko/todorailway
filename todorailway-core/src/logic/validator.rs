@@ -15,7 +15,7 @@ use crate::{
 pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule, ValidationError> {
     let RawSchedule {
         id,
-        schedule_name,
+        name,
         note,
         is_archived,
         updated_at,
@@ -29,7 +29,7 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
 
     ValidatedSchedule::try_new(
         id,
-        schedule_name,
+        name,
         note,
         is_archived,
         updated_at,
@@ -41,8 +41,8 @@ fn validate_train_path_from_raw(
 ) -> Result<ValidatedTrainPath, ValidationError> {
     let RawTrainPath {
         id,
-        train_path_name,
-        type_name,
+        name,
+        train_type,
         updated_at,
         timeline_elements,
     } = raw_train_path;
@@ -54,8 +54,8 @@ fn validate_train_path_from_raw(
 
     ValidatedTrainPath::try_new(
         id,
-        train_path_name,
-        type_name,
+        name,
+        train_type,
         updated_at,
         validated_timeline_elements,
     )
@@ -80,7 +80,7 @@ fn validate_timeline_element_from_raw(
 fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment, ValidationError> {
     let RawSegment {
         id,
-        segment_name,
+        name,
         note,
         planned_start_time,
         planned_end_time,
@@ -109,7 +109,7 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
 
     Ok(ValidatedSegment::new(
         id,
-        segment_name,
+        name,
         note,
         time_manager,
         segment_status,
@@ -120,14 +120,14 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
 fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, ValidationError> {
     let RawBuffer {
         id,
-        buffer_name,
+        name,
         planned_start_time,
         planned_end_time,
     } = raw_buffer;
 
     let time_range = TimeRange::new(planned_start_time, planned_end_time)?;
 
-    Ok(ValidatedBuffer::new(id, buffer_name, time_range))
+    Ok(ValidatedBuffer::new(id, name, time_range))
 }
 fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ValidationError> {
     let RawTask {
@@ -152,7 +152,7 @@ fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, Validation
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::models::common::{SegmentStatus, TaskStatus, TypeName};
+    use crate::models::common::{SegmentStatus, TaskStatus, TrainType};
     use chrono::{DateTime, Duration, TimeZone, Utc};
     use uuid::Uuid;
 
@@ -175,7 +175,7 @@ mod test {
     fn mock_raw_segment(name: &str, start: DateTime<Utc>, end: DateTime<Utc>) -> RawSegment {
         RawSegment {
             id: Uuid::new_v4(),
-            segment_name: name.to_string(),
+            name: name.to_string(),
             note: None,
             planned_start_time: start,
             planned_end_time: end,
@@ -199,8 +199,8 @@ mod test {
         // 正常系：2つのセグメントが連続している
         let raw_train_path = RawTrainPath {
             id: Uuid::new_v4(),
-            train_path_name: "りのさき".to_string(),
-            type_name: TypeName::LimitedExpress,
+            name: "りのさき".to_string(),
+            train_type: TrainType::LimitedExpress,
             updated_at: Some(Utc::now()),
             timeline_elements: vec![
                 RawTimelineElement::Segment(mock_raw_segment("運番1", t1, t2)),
@@ -210,7 +210,7 @@ mod test {
 
         let raw_schedule = RawSchedule {
             id: Uuid::new_v4(),
-            schedule_name: "テストダイヤ".to_string(),
+            name: "テストダイヤ".to_string(),
             note: None,
             is_archived: false,
             updated_at: Some(Utc::now()),
@@ -233,8 +233,8 @@ mod test {
 
         let raw_train_path = RawTrainPath {
             id: Uuid::new_v4(),
-            train_path_name: "エラー候補".to_string(),
-            type_name: TypeName::LimitedExpress,
+            name: "エラー候補".to_string(),
+            train_type: TrainType::LimitedExpress,
             updated_at: Some(Utc::now()),
             timeline_elements: vec![
                 RawTimelineElement::Segment(mock_raw_segment("運番1", t1, t2)),
@@ -248,7 +248,7 @@ mod test {
 
         let raw_schedule = RawSchedule {
             id: Uuid::new_v4(),
-            schedule_name: "重複ダイヤ".to_string(),
+            name: "重複ダイヤ".to_string(),
             note: None,
             is_archived: false,
             updated_at: Some(Utc::now()),
