@@ -13,7 +13,6 @@ mod test {
         models::{dispatcher::TrainDispatcher, raw::RawSchedule},
     };
 
-    use super::*;
     const RAW_JSON_1S: &str = include_str!("mocks/mock_schedule_1.json");
 
     #[test]

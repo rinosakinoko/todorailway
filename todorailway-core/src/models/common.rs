@@ -51,6 +51,9 @@ pub struct TimeManager {
 }
 
 impl TimeRange {
+    // ----------------------
+    // コンストラクター
+    // ----------------------
     pub fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, ValidationError> {
         if start >= end {
             return Err(ValidationError::InvalidTimeRange { start, end });
@@ -58,12 +61,50 @@ impl TimeRange {
         Ok(Self { start, end })
     }
 
+    // ----------------------
+    // ゲッター
+    // ----------------------
     pub fn start_and_end(&self) -> (DateTime<Utc>, DateTime<Utc>) {
         (self.start, self.end)
+    }
+
+    // ----------------------
+    // セッター
+    // ----------------------
+    pub fn set_start(&mut self, start: DateTime<Utc>) -> Result<(), ValidationError> {
+        let end = self.end;
+
+        if start >= end {
+            return Err(ValidationError::InvalidTimeRange { start, end });
+        };
+
+        self.start = start;
+        Ok(())
+    }
+
+    pub fn set_end(&mut self, end: DateTime<Utc>) -> Result<(), ValidationError> {
+        let start = self.start;
+
+        if start >= end {
+            return Err(ValidationError::InvalidTimeRange { start, end });
+        };
+
+        self.end = end;
+        Ok(())
+    }
+
+    // ----------------------
+    // その他公開関数
+    // ----------------------
+    pub fn is_active(&self, now: DateTime<Utc>) -> bool {
+        self.start <= now && now < self.end
     }
 }
 
 impl TimeManager {
+    // ----------------------
+    // コンストラクター
+    // ----------------------
     pub fn new(
         planned: TimeRange,
         actual: Option<TimeRange>,
@@ -76,16 +117,28 @@ impl TimeManager {
         }
     }
 
-    /// 早く終われば、delay_millisecは負になる
-    pub fn update_actual(&mut self, actual: TimeRange) {
-        self.actual = Some(actual);
+    // ----------------------
+    // ゲッター
+    // ----------------------
+    pub fn planned(&self) -> &TimeRange {
+        &self.planned
     }
-
+    pub fn actual(&self) -> Option<&TimeRange> {
+        self.actual.as_ref()
+    }
     pub fn delay_reason(&self) -> Option<&str> {
         self.delay_reason.as_deref()
     }
 
-    pub fn overwrite_delay_reason(
+    // ----------------------
+    // セッター
+    // ----------------------
+    /// 早く終われば、delay_millisecは負になる
+    pub fn set_actual(&mut self, actual: TimeRange) {
+        self.actual = Some(actual);
+    }
+
+    pub fn set_delay_reason(
         &mut self,
         reason: impl Into<String>, /*&strでもStringでも大丈夫！*/
     ) {
@@ -95,25 +148,7 @@ impl TimeManager {
     pub fn clear_delay_reason(&mut self) {
         self.delay_reason = None;
     }
-
-    pub fn planned(&self) -> &TimeRange {
-        &self.planned
-    }
-
-    pub fn actual(&self) -> Option<&TimeRange> {
-        self.actual.as_ref()
-    }
-
-    fn calc_delay_millisec(&self) -> Option<i64> {
-        self.actual
-            .as_ref()
-            .map(|actual| (actual.end - self.planned.end).num_milliseconds())
-    }
 }
-
-// ======================================
-// ========== 2.2.   functions ==========
-// ======================================
 
 // ==========================
 // ========== test ==========

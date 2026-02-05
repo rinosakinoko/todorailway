@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use uuid::Uuid;
 
 use crate::models::validated::{ValidatedSchedule, ValidatedTimelineElement, ValidatedTrainPath};
 
@@ -9,26 +10,52 @@ use crate::models::validated::{ValidatedSchedule, ValidatedTimelineElement, Vali
 // 「前の要素が終わっていないのに、次の要素を始めていいのか？」
 // 「予定より遅れているが、次の駅の到着予定はどう修正すべきか？」
 // これらは TrainDispatcher が ValidatedSchedule を知っているからこそ計算できる、非常に付加価値の高いロジックだよ。
+
+// ==================================
+// ========== 1. data type ==========
+// ==================================
 #[derive(Debug, Clone)]
 pub struct TrainDispatcher {
-    pub schedule: ValidatedSchedule,
+    schedule: ValidatedSchedule,
+    active_train: ActiveTrain,
 }
 
+#[derive(Debug, Clone)]
+pub struct ActiveTrain {
+    train_path_id: Option<Uuid>,
+    timeline_element_id: Option<Uuid>,
+    element_start: Option<DateTime<Utc>>,
+    element_end: Option<DateTime<Utc>>,
+}
+
+// ==============================
+// ========== 2. impls ==========
+// ==============================
 impl TrainDispatcher {
+    // ----------------------
+    // コンストラクター
+    // ----------------------
     pub fn from(schedule: &ValidatedSchedule) -> Self {
         Self {
             schedule: schedule.clone(),
+            active_train: ActiveTrain::new(),
         }
     }
+    // ----------------------
+    // ゲッター
+    // ----------------------
+    // ----------------------
+    // セッター
+    // ----------------------
 
+    // ----------------------
+    // その他公開関数
+    // ----------------------
     pub fn find_active_train_path(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
         // このmutはIteratorのカーソルを可変にするイメージ。もとのNonEmpty<ValidatedTrainPath>は何ら変更されないよ。
         let mut paths = self.schedule.train_paths();
 
-        let active_path = paths.find(|path| {
-            let (start, end) = path.planned_time_range().start_and_end();
-            start <= now && now < end
-        });
+        let active_path = paths.find(|path| path.planned_time_range().is_active(now));
 
         active_path
     }
@@ -49,13 +76,32 @@ impl TrainDispatcher {
 
         let active_element = active_path.and_then(|path| {
             // このpathは暗黙的にmutableになる。コンパイラがクロージャのロジックを見て、ああ可変にしとくか、ってしてくれる。
-            path.timeline_elements().find(|element| {
-                let (start, end) = element.planned_time_range().start_and_end();
-                start <= now && now < end
-            })
+            path.timeline_elements()
+                .find(|element| element.planned_time_range().is_active(now))
         });
 
         // 学習メモ：zipは2つのOptionを1つのOption<(T,U)>に変換するメソッド！！便利だぜ
         active_path.zip(active_element)
     }
+
+    // ----------------------
+    // プライベートメソッド
+    // ----------------------
+}
+
+impl ActiveTrain {
+    // ----------------------
+    // コンストラクター
+    // ----------------------
+    fn new() -> Self {
+        Self {
+            train_path_id: None,
+            timeline_element_id: None,
+            element_start: None,
+            element_end: None,
+        }
+    }
+    // ----------------------
+    // セッター
+    // ----------------------
 }
