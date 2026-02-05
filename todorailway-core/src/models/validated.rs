@@ -1,5 +1,3 @@
-use std::ops::Deref;
-
 use crate::{
     error::ValidationError,
     models::common::{SegmentStatus, TaskStatus, TimeManager, TimeRange, TrainType},
@@ -78,7 +76,7 @@ pub struct ValidatedSegment {
 pub struct ValidatedBuffer {
     id: Uuid,
     name: Option<String>,
-    time_range: TimeRange,
+    planned_time_range: TimeRange,
 }
 
 #[derive(Debug, Clone)]
@@ -191,6 +189,9 @@ impl ValidatedSchedule {
 }
 
 impl ValidatedTrainPath {
+    // ----------------------
+    // コンストラクター
+    // ----------------------
     pub fn try_new(
         id: Uuid,
         name: String,
@@ -225,12 +226,32 @@ impl ValidatedTrainPath {
             planned_time_range,
         })
     }
+
+    // ----------------------
+    // ゲッター
+    // ----------------------
+    pub fn id(&self) -> &Uuid {
+        &self.id
+    }
     pub fn name(&self) -> &str {
         &self.name
+    }
+    pub fn train_type(&self) -> &TrainType {
+        &self.train_type
+    }
+    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+        self.updated_at.as_ref()
     }
     pub fn timeline_elements(&self) -> impl Iterator<Item = &ValidatedTimelineElement> {
         self.timeline_elements.iter()
     }
+    pub fn planned_time_range(&self) -> &TimeRange {
+        &self.planned_time_range
+    }
+
+    // ----------------------
+    // プライベートメソッド
+    // ----------------------
     fn format_timeline_elements(
         timeline_elements: &mut [ValidatedTimelineElement],
     ) -> Result<(), ValidationError> {
@@ -261,32 +282,35 @@ impl ValidatedTrainPath {
         }
         Ok(())
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
-        &self.planned_time_range
-    }
 }
 impl ValidatedTimelineElement {
+    // ----------------------
+    // ゲッター
+    // ----------------------
+    pub fn id(&self) -> &Uuid {
+        match self {
+            ValidatedTimelineElement::Segment(s) => s.id(),
+            ValidatedTimelineElement::Buffer(b) => b.id(),
+        }
+    }
     pub fn planned_time_range(&self) -> &TimeRange {
         match self {
-            ValidatedTimelineElement::Segment(s) => s.time_manager.planned(),
-            ValidatedTimelineElement::Buffer(b) => &b.time_range,
+            ValidatedTimelineElement::Segment(s) => s.time_manager().planned(),
+            ValidatedTimelineElement::Buffer(b) => b.planned_time_range(),
         }
     }
-    pub fn id(&self) -> Uuid {
-        match self {
-            ValidatedTimelineElement::Segment(s) => s.id,
-            ValidatedTimelineElement::Buffer(b) => b.id,
-        }
-    }
+
     pub fn name(&self) -> Option<&str> {
-        let name = match self {
-            ValidatedTimelineElement::Segment(s) => Some(s.name.as_str()),
-            ValidatedTimelineElement::Buffer(b) => b.name.as_deref(), // as_derefとは？
-        };
-        name
+        match self {
+            ValidatedTimelineElement::Segment(s) => Some(s.name()),
+            ValidatedTimelineElement::Buffer(b) => b.name(),
+        }
     }
 }
 impl ValidatedSegment {
+    // ----------------------
+    // コンストラクター
+    // ----------------------
     pub fn new(
         id: Uuid,
         name: String,
@@ -306,19 +330,64 @@ impl ValidatedSegment {
             tasks,
         }
     }
+
+    // ----------------------
+    // ゲッター
+    // ----------------------
+    pub fn id(&self) -> &Uuid {
+        &self.id
+    }
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+    pub fn note(&self) -> Option<&str> {
+        self.note.as_deref()
+    }
+    pub fn time_manager(&self) -> &TimeManager {
+        &self.time_manager
+    }
+    pub fn segment_status(&self) -> &SegmentStatus {
+        &self.segment_status
+    }
+    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+        self.updated_at.as_ref()
+    }
+    pub fn tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
+        self.tasks.iter()
+    }
 }
 
 impl ValidatedBuffer {
-    pub fn new(id: Uuid, name: Option<String>, time_range: TimeRange) -> Self {
+    // ----------------------
+    // コンストラクター
+    // ----------------------
+    pub fn new(id: Uuid, name: Option<String>, planned_time_range: TimeRange) -> Self {
         Self {
             id,
             name,
-            time_range,
+            planned_time_range,
         }
+    }
+
+    // ----------------------
+    // ゲッター
+    // ----------------------
+    pub fn id(&self) -> &Uuid {
+        &self.id
+    }
+    pub fn planned_time_range(&self) -> &TimeRange {
+        &self.planned_time_range
+    }
+
+    pub fn name(&self) -> Option<&str> {
+        self.name.as_deref()
     }
 }
 
 impl ValidatedTask {
+    // ----------------------
+    // コンストラクター
+    // ----------------------
     pub fn new(
         id: Uuid,
         title: String,
@@ -336,9 +405,29 @@ impl ValidatedTask {
             updated_at,
         }
     }
+
+    // ----------------------
+    // ゲッター
+    // ----------------------
+    pub fn id(&self) -> &Uuid {
+        &self.id
+    }
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+    pub fn note(&self) -> Option<&str> {
+        self.note.as_deref()
+    }
+    pub fn task_status(&self) -> &TaskStatus {
+        &self.task_status
+    }
+    pub fn category_tag(&self) -> Option<&i32> {
+        self.category_tag.as_ref()
+    }
+    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+        self.updated_at.as_ref()
+    }
 }
 
 #[cfg(test)]
-mod test {
-    use super::*;
-}
+mod test {}
