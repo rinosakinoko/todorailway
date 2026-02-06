@@ -31,9 +31,6 @@ use uuid::Uuid;
 // コスト,メモリ使用量が2倍になる。,メモリ効率は最高だが、ライフタイム管理が大変。
 // 安全性,実行中のミスが元の計画を汚染しない。,誤って共有データを変えるリスク（Arcなら防げる）。
 
-// ============================================
-// ========== 2. Validated data type ==========
-// ============================================
 #[derive(Debug, Clone)]
 pub struct ValidatedSchedule {
     id: Uuid,
@@ -44,55 +41,6 @@ pub struct ValidatedSchedule {
     train_paths: NonEmpty<ValidatedTrainPath>,
     planned_time_range: TimeRange,
 }
-
-#[derive(Debug, Clone)]
-pub struct ValidatedTrainPath {
-    id: Uuid,
-    name: String,
-    train_type: TrainType,
-    updated_at: Option<DateTime<Utc>>,
-    timeline_elements: NonEmpty<ValidatedTimelineElement>,
-    planned_time_range: TimeRange,
-}
-
-#[derive(Debug, Clone)]
-pub enum ValidatedTimelineElement {
-    Segment(ValidatedSegment),
-    Buffer(ValidatedBuffer),
-}
-
-#[derive(Debug, Clone)]
-pub struct ValidatedSegment {
-    id: Uuid,
-    name: String,
-    note: Option<String>,
-    time_manager: TimeManager,
-    segment_status: SegmentStatus,
-    updated_at: Option<DateTime<Utc>>,
-    tasks: Vec<ValidatedTask>, // empty許容である点に注意！
-}
-
-#[derive(Debug, Clone)]
-pub struct ValidatedBuffer {
-    id: Uuid,
-    name: Option<String>,
-    planned_time_range: TimeRange,
-}
-
-#[derive(Debug, Clone)]
-pub struct ValidatedTask {
-    id: Uuid,
-    title: String,
-    note: Option<String>,
-    task_status: TaskStatus,
-    category_tag: Option<i32>, // 準備工事
-    updated_at: Option<DateTime<Utc>>,
-}
-
-// ======================================================
-// ========== 2.1. Validated data type methods ==========
-// ======================================================
-
 impl ValidatedSchedule {
     // ----------------------
     // コンストラクター
@@ -188,6 +136,15 @@ impl ValidatedSchedule {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct ValidatedTrainPath {
+    id: Uuid,
+    name: String,
+    train_type: TrainType,
+    updated_at: Option<DateTime<Utc>>,
+    timeline_elements: NonEmpty<ValidatedTimelineElement>,
+    planned_time_range: TimeRange,
+}
 impl ValidatedTrainPath {
     // ----------------------
     // コンストラクター
@@ -283,6 +240,12 @@ impl ValidatedTrainPath {
         Ok(())
     }
 }
+
+#[derive(Debug, Clone)]
+pub enum ValidatedTimelineElement {
+    Segment(ValidatedSegment),
+    Buffer(ValidatedBuffer),
+}
 impl ValidatedTimelineElement {
     // ----------------------
     // ゲッター
@@ -306,6 +269,17 @@ impl ValidatedTimelineElement {
             ValidatedTimelineElement::Buffer(b) => b.name(),
         }
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct ValidatedSegment {
+    id: Uuid,
+    name: String,
+    note: Option<String>,
+    time_manager: TimeManager,
+    segment_status: SegmentStatus,
+    updated_at: Option<DateTime<Utc>>,
+    tasks: Vec<ValidatedTask>, // empty許容である点に注意！
 }
 impl ValidatedSegment {
     // ----------------------
@@ -357,6 +331,12 @@ impl ValidatedSegment {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct ValidatedBuffer {
+    id: Uuid,
+    name: Option<String>,
+    planned_time_range: TimeRange,
+}
 impl ValidatedBuffer {
     // ----------------------
     // コンストラクター
@@ -384,6 +364,15 @@ impl ValidatedBuffer {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct ValidatedTask {
+    id: Uuid,
+    title: String,
+    note: Option<String>,
+    task_status: TaskStatus,
+    category_tag: Option<i32>, // 準備工事
+    updated_at: Option<DateTime<Utc>>,
+}
 impl ValidatedTask {
     // ----------------------
     // コンストラクター

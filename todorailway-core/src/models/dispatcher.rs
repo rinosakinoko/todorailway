@@ -11,26 +11,13 @@ use crate::models::validated::{ValidatedSchedule, ValidatedTimelineElement, Vali
 // 「予定より遅れているが、次の駅の到着予定はどう修正すべきか？」
 // これらは TrainDispatcher が ValidatedSchedule を知っているからこそ計算できる、非常に付加価値の高いロジックだよ。
 
-// ==================================
-// ========== 1. data type ==========
-// ==================================
 #[derive(Debug, Clone)]
 pub struct TrainDispatcher {
     schedule: ValidatedSchedule,
-    active_train: ActiveTrain,
+    active_train_path: Option<Uuid>,
+    active_timeline_element_info: ActiveTimelineElementInfo,
 }
 
-#[derive(Debug, Clone)]
-pub struct ActiveTrain {
-    train_path_id: Option<Uuid>,
-    timeline_element_id: Option<Uuid>,
-    element_start: Option<DateTime<Utc>>,
-    element_end: Option<DateTime<Utc>>,
-}
-
-// ==============================
-// ========== 2. impls ==========
-// ==============================
 impl TrainDispatcher {
     // ----------------------
     // コンストラクター
@@ -38,7 +25,8 @@ impl TrainDispatcher {
     pub fn from(schedule: &ValidatedSchedule) -> Self {
         Self {
             schedule: schedule.clone(),
-            active_train: ActiveTrain::new(),
+            active_train_path: None,
+            active_timeline_element_info: ActiveTimelineElementInfo::new(),
         }
     }
     // ----------------------
@@ -89,13 +77,19 @@ impl TrainDispatcher {
     // ----------------------
 }
 
-impl ActiveTrain {
+#[derive(Debug, Clone)]
+pub struct ActiveTimelineElementInfo {
+    timeline_element_id: Option<Uuid>,
+    element_start: Option<DateTime<Utc>>,
+    element_end: Option<DateTime<Utc>>,
+}
+
+impl ActiveTimelineElementInfo {
     // ----------------------
     // コンストラクター
     // ----------------------
     fn new() -> Self {
         Self {
-            train_path_id: None,
             timeline_element_id: None,
             element_start: None,
             element_end: None,

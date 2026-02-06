@@ -1,2 +1,3 @@
-- ゲッターを追加しよう！！validated
 - アップデートメソッドを追加しよう！！validated
+- activeと、supposed_to_be_activeを区別する dispatcher
+  - 計画と実際を区別しようってこと
