@@ -1,7 +1,10 @@
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use crate::models::validated::{ValidatedSchedule, ValidatedTimelineElement, ValidatedTrainPath};
+use crate::{
+    error::ProcessError,
+    models::validated::{ValidatedSchedule, ValidatedTimelineElement, ValidatedTrainPath},
+};
 
 // ❌ アンチパターン： Dispatcher が個別の要素（Segment）の内部をいじりすぎる TrainDispatcher はあくまで「全体を俯瞰して、今どこにいるかを見つける」のが仕事。 もし「セグメントの開始時間を記録する」ロジックを Dispatcher の中に長々と書いてしまうと、Dispatcher が巨大になりすぎてしまう。 「Dispatcher は見つけ出し、更新はその対象（Segment/TrainPath）自身にやらせる」 という、責任の委譲を意識しよう。 指令員はマイクで指示を出すのが仕事であって、運転席に座って直接ブレーキを引くわけじゃないからね。
 
@@ -14,8 +17,7 @@ use crate::models::validated::{ValidatedSchedule, ValidatedTimelineElement, Vali
 #[derive(Debug, Clone)]
 pub struct TrainDispatcher {
     schedule: ValidatedSchedule,
-    active_train_path: Option<Uuid>,
-    active_timeline_element_info: ActiveTimelineElementInfo,
+    active_train: ActiveTrain,
 }
 
 impl TrainDispatcher {
@@ -25,13 +27,16 @@ impl TrainDispatcher {
     pub fn from(schedule: &ValidatedSchedule) -> Self {
         Self {
             schedule: schedule.clone(),
-            active_train_path: None,
-            active_timeline_element_info: ActiveTimelineElementInfo::new(),
+            active_train: ActiveTrain::new(),
         }
     }
     // ----------------------
     // ゲッター
     // ----------------------
+    pub fn active_train(&self) -> &ActiveTrain {
+        &self.active_train
+    }
+
     // ----------------------
     // セッター
     // ----------------------
@@ -39,7 +44,7 @@ impl TrainDispatcher {
     // ----------------------
     // その他公開関数
     // ----------------------
-    pub fn find_active_train_path(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
+    pub fn find_planned_train_path(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
         // このmutはIteratorのカーソルを可変にするイメージ。もとのNonEmpty<ValidatedTrainPath>は何ら変更されないよ。
         let mut paths = self.schedule.train_paths();
 
@@ -48,19 +53,19 @@ impl TrainDispatcher {
         active_path
     }
 
-    pub fn find_active_timeline_element(
+    pub fn find_planned_timeline_element(
         &self,
         now: DateTime<Utc>,
     ) -> Option<&ValidatedTimelineElement> {
-        self.find_active_train_path_and_timeline_element(now)
+        self.find_planned_train_path_and_timeline_element(now)
             .map(|path_elem| path_elem.1)
     }
 
-    pub fn find_active_train_path_and_timeline_element(
+    pub fn find_planned_train_path_and_timeline_element(
         &self,
         now: DateTime<Utc>,
     ) -> Option<(&ValidatedTrainPath, &ValidatedTimelineElement)> {
-        let active_path = self.find_active_train_path(now);
+        let active_path = self.find_planned_train_path(now);
 
         let active_element = active_path.and_then(|path| {
             // このpathは暗黙的にmutableになる。コンパイラがクロージャのロジックを見て、ああ可変にしとくか、ってしてくれる。
@@ -78,24 +83,39 @@ impl TrainDispatcher {
 }
 
 #[derive(Debug, Clone)]
-pub struct ActiveTimelineElementInfo {
+pub struct ActiveTrain {
+    train_path_id: Option<Uuid>,
     timeline_element_id: Option<Uuid>,
     element_start: Option<DateTime<Utc>>,
     element_end: Option<DateTime<Utc>>,
 }
 
-impl ActiveTimelineElementInfo {
+impl ActiveTrain {
     // ----------------------
     // コンストラクター
     // ----------------------
     fn new() -> Self {
         Self {
+            train_path_id: None,
             timeline_element_id: None,
             element_start: None,
             element_end: None,
         }
     }
     // ----------------------
+    // ゲッター
+    // ----------------------
+    pub fn train_path_id(&self) -> Option<&Uuid> {
+        self.train_path_id.as_ref()
+    }
+    pub fn timeline_element_id(&self) -> Option<&Uuid> {
+        self.timeline_element_id.as_ref()
+    }
+    // ----------------------
     // セッター
     // ----------------------
+    pub fn set_train_path_id(&mut self, id: Uuid) -> Result<(), ProcessError> {}
+    pub fn set_timeline_element_id(&mut self, id: Uuid) -> Result<(), ProcessError> {}
+    pub fn set_element_start(&mut self, start: DateTime<Utc>) -> Result<(), ProcessError> {}
+    pub fn set_element_end(&mut self, end: DateTime<Utc>) -> Result<(), ProcessError> {}
 }

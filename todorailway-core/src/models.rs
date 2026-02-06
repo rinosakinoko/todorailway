@@ -26,7 +26,7 @@ mod test {
 
         assert_eq!(
             dispatcher
-                .find_active_train_path(Utc.with_ymd_and_hms(2026, 2, 4, 9, 40, 0).unwrap())
+                .find_planned_train_path(Utc.with_ymd_and_hms(2026, 2, 4, 9, 40, 0).unwrap())
                 .unwrap()
                 .name(),
             active_path_name
@@ -34,7 +34,7 @@ mod test {
 
         assert_eq!(
             dispatcher
-                .find_active_timeline_element(Utc.with_ymd_and_hms(2026, 2, 4, 10, 4, 59).unwrap())
+                .find_planned_timeline_element(Utc.with_ymd_and_hms(2026, 2, 4, 10, 4, 59).unwrap())
                 .unwrap()
                 .name()
                 .unwrap(),
@@ -42,7 +42,7 @@ mod test {
         );
 
         assert!(dispatcher
-            .find_active_timeline_element(Utc.with_ymd_and_hms(2026, 2, 4, 10, 5, 0).unwrap())
+            .find_planned_timeline_element(Utc.with_ymd_and_hms(2026, 2, 4, 10, 5, 0).unwrap())
             .is_none());
     }
 }

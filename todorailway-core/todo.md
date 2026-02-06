@@ -1,3 +1,4 @@
 - アップデートメソッドを追加しよう！！validated
 - activeと、supposed_to_be_activeを区別する dispatcher
   - 計画と実際を区別しようってこと
+- 実際の運用方法を想像しながら、必要なメソッドや仕様を考えよう。dispatcher
