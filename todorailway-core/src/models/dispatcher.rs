@@ -36,6 +36,23 @@ impl TrainDispatcher {
     // ----------------------
     // ゲッター
     // ----------------------
+    pub fn active_train_path_id(&self) -> Option<Uuid> {
+        match self.active_train_status {
+            ActiveTrainStatus::Pending { train_path_id } => Some(train_path_id),
+            ActiveTrainStatus::Running { train_path_id, .. } => Some(train_path_id),
+            ActiveTrainStatus::Finished { train_path_id, .. } => Some(train_path_id),
+            ActiveTrainStatus::Idle => None,
+        }
+    }
+    pub fn active_timeline_element_id(&self) -> Option<Uuid> {
+        match self.active_train_status {
+            ActiveTrainStatus::Running {
+                timeline_element_id,
+                ..
+            } => Some(timeline_element_id),
+            _ => None,
+        }
+    }
 
     // ----------------------
     // セッター
@@ -103,6 +120,11 @@ impl TrainDispatcher {
                 })
             }
         }
+    }
+
+    pub fn proceed_next_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+        self.finish_current_active_element(now)?;
+        unimplemented!()
     }
 
     // pub fn activate_element(&mut self, id: Uuid, now: DateTime<Utc>) -> Result<(), RunningError> {
