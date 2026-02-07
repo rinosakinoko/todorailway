@@ -133,7 +133,6 @@ impl TimeManager {
     // ----------------------
     // セッター
     // ----------------------
-    /// 早く終われば、delay_millisecは負になる
     pub fn set_actual(&mut self, actual: TimeRange) {
         self.actual = Some(actual);
     }

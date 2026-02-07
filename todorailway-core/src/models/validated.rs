@@ -103,6 +103,14 @@ impl ValidatedSchedule {
         // ジェネリック型引数の部分で関連型を指定しているのですな。
         self.train_paths.iter()
     }
+
+    pub fn train_paths_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTrainPath> {
+        // 学習メモ：イテレータを返すことで、内部のNonEmptyを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNonEmptyにもcollectできるから便利。
+        // impl Iterator<Item = T>という書き方は比較的新しいもの。
+        // ジェネリック型引数の部分で関連型を指定しているのですな。
+        self.train_paths.iter_mut()
+    }
+
     pub fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
@@ -201,6 +209,9 @@ impl ValidatedTrainPath {
     }
     pub fn timeline_elements(&self) -> impl Iterator<Item = &ValidatedTimelineElement> {
         self.timeline_elements.iter()
+    }
+    pub fn timeline_elements_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTimelineElement> {
+        self.timeline_elements.iter_mut()
     }
     pub fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
@@ -319,6 +330,9 @@ impl ValidatedSegment {
     }
     pub fn time_manager(&self) -> &TimeManager {
         &self.time_manager
+    }
+    pub fn time_manager_mut(&mut self) -> &mut TimeManager {
+        &mut self.time_manager
     }
     pub fn segment_status(&self) -> &SegmentStatus {
         &self.segment_status

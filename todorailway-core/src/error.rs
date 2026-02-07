@@ -25,7 +25,7 @@ pub enum CoreError {
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "type", content = "message")]
 pub enum ValidationError {
-    #[error("Schedule `{}` has no train_paths.", name)]
+    #[error("Schedule `{name}` has no train_paths.")]
     EmptySchedule { name: String },
 
     #[error("TrainPath `{}` has no segments.", name)]
@@ -66,12 +66,6 @@ pub enum ValidationError {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     },
-
-    #[error("Other error: {0}")]
-    Other(String),
-
-    #[error("Unknown error")]
-    Unknown,
 }
 
 #[derive(Debug, Serialize, Error)]
@@ -79,32 +73,38 @@ pub enum ValidationError {
 pub enum ProcessError {
     #[error("Could not parse JSON data: {0}")]
     JsonParse(String),
-
-    #[error("Other error: {0}")]
-    Other(String),
-
-    #[error("Unknown error")]
-    Unknown,
-}
-
-#[derive(Debug, Serialize, Error)]
-#[serde(tag = "type", content = "message")]
-pub enum RunningError {
-    #[error(
-        "Cannot start next element because previos element `{}` is still running",
-        element_id
-    )]
-    PreviosElementStillRunning { element_id: Uuid },
-
-    #[error("Other error: {0}")]
-    Other(String),
-
-    #[error("Unknown error")]
-    Unknown,
 }
 
 impl From<serde_json::Error> for ProcessError {
     fn from(err: serde_json::Error) -> Self {
         ProcessError::JsonParse(err.to_string())
     }
+}
+
+#[derive(Debug, Serialize, Error)]
+#[serde(tag = "type", content = "message")]
+pub enum RunningError {
+    #[error(
+        "Cannot set the train_path because previos train_path `{}` is still set",
+        path_id
+    )]
+    PreviosTrainPathStillSet { path_id: Uuid },
+
+    #[error("No train_path set now.")]
+    NoTrainPathSet,
+
+    #[error("No train_path with the id `{path_id}` found.")]
+    TrainPathNotFound { path_id: Uuid },
+
+    #[error(
+        "Cannot start next element because previos element `{}` is still running",
+        element_id
+    )]
+    PreviosElementStillRunning { element_id: Uuid },
+
+    #[error("No elements running now.")]
+    NoElementsRunning,
+
+    #[error("No timeline_element with the id `{element_id}` found.")]
+    TimelineElementNotFound { element_id: Uuid },
 }

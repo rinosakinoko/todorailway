@@ -2,8 +2,11 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::{
-    error::ProcessError,
-    models::validated::{ValidatedSchedule, ValidatedTimelineElement, ValidatedTrainPath},
+    error::{CoreError, RunningError},
+    models::{
+        common::TimeRange,
+        validated::{ValidatedSchedule, ValidatedTimelineElement, ValidatedTrainPath},
+    },
 };
 
 // ❌ アンチパターン： Dispatcher が個別の要素（Segment）の内部をいじりすぎる TrainDispatcher はあくまで「全体を俯瞰して、今どこにいるかを見つける」のが仕事。 もし「セグメントの開始時間を記録する」ロジックを Dispatcher の中に長々と書いてしまうと、Dispatcher が巨大になりすぎてしまう。 「Dispatcher は見つけ出し、更新はその対象（Segment/TrainPath）自身にやらせる」 という、責任の委譲を意識しよう。 指令員はマイクで指示を出すのが仕事であって、運転席に座って直接ブレーキを引くわけじゃないからね。
@@ -17,7 +20,7 @@ use crate::{
 #[derive(Debug, Clone)]
 pub struct TrainDispatcher {
     schedule: ValidatedSchedule,
-    active_train: ActiveTrain,
+    active_train: ActiveTrain, // 整理用構造体。直接のゲッター・セッターの公開禁止
 }
 
 impl TrainDispatcher {
@@ -33,16 +36,13 @@ impl TrainDispatcher {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn active_train(&self) -> &ActiveTrain {
-        &self.active_train
-    }
 
     // ----------------------
     // セッター
     // ----------------------
 
     // ----------------------
-    // その他公開関数
+    // 検索系関数
     // ----------------------
     pub fn find_planned_train_path(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
         // このmutはIteratorのカーソルを可変にするイメージ。もとのNonEmpty<ValidatedTrainPath>は何ら変更されないよ。
@@ -77,9 +77,76 @@ impl TrainDispatcher {
         active_path.zip(active_element)
     }
 
+    pub fn find_train_path_from_id(&self, id: Uuid) -> Option<&ValidatedTrainPath> {
+        self.schedule.train_paths().find(|&path| *path.id() == id)
+    }
+    pub fn find_train_path_mut_from_id(&mut self, id: Uuid) -> Option<&mut ValidatedTrainPath> {
+        self.schedule
+            .train_paths_mut()
+            .find(|path| *path.id() == id)
+    }
+
     // ----------------------
-    // プライベートメソッド
+    // 運行管理系関数
     // ----------------------
+    pub fn set_train_path_id(&mut self, id: Uuid) -> Result<(), RunningError> {
+        if let Some(path_id) = self.active_train.train_path_id {
+            return Err(RunningError::PreviosTrainPathStillSet { path_id });
+        };
+        self.active_train.train_path_id = Some(id);
+        Ok(())
+    }
+
+    pub fn activate_element(&mut self, id: Uuid, now: DateTime<Utc>) -> Result<(), RunningError> {
+        let active_train = &mut self.active_train;
+        if let Some(element_id) = active_train.timeline_element_id {
+            return Err(RunningError::PreviosElementStillRunning { element_id });
+        };
+        active_train.timeline_element_id = Some(id);
+        active_train.element_start = Some(now);
+        Ok(())
+    }
+
+    pub fn finish_current_active_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+        // 1. 現在elementが運行中であるか確認
+        let path_id = self
+            .active_train
+            .train_path_id
+            .ok_or(RunningError::NoTrainPathSet)?;
+        let element_id = self
+            .active_train
+            .timeline_element_id
+            .ok_or(RunningError::NoElementsRunning)?;
+
+        // 2. 実績の整合性をTimeRange型のコンストラクタ経由で確認
+        let start = self
+            .active_train
+            .element_start
+            .ok_or(RunningError::NoElementsRunning)?;
+        let actual_time_range = TimeRange::new(start, now)?;
+
+        // 3. 運行中のelementやそれを内包するpathがscheduleに存在するか確認
+        let train_path = self
+            .find_train_path_mut_from_id(path_id)
+            .ok_or(RunningError::TrainPathNotFound { path_id })?;
+
+        let timeline_element = train_path
+            .timeline_elements_mut()
+            .find(|elem| *elem.id() == element_id)
+            .ok_or(RunningError::TimelineElementNotFound { element_id })?;
+
+        // 4. timeline_elementがsegmentならば実績を保存
+        if let ValidatedTimelineElement::Segment(s) = timeline_element {
+            s.time_manager_mut().set_actual(actual_time_range);
+        };
+
+        // 5. active_trainをリセット
+        self.active_train.timeline_element_id = None;
+        self.active_train.element_start = None;
+        self.active_train.element_end = None;
+
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -102,20 +169,10 @@ impl ActiveTrain {
             element_end: None,
         }
     }
-    // ----------------------
-    // ゲッター
-    // ----------------------
-    pub fn train_path_id(&self) -> Option<&Uuid> {
-        self.train_path_id.as_ref()
-    }
-    pub fn timeline_element_id(&self) -> Option<&Uuid> {
-        self.timeline_element_id.as_ref()
-    }
-    // ----------------------
-    // セッター
-    // ----------------------
-    pub fn set_train_path_id(&mut self, id: Uuid) -> Result<(), ProcessError> {}
-    pub fn set_timeline_element_id(&mut self, id: Uuid) -> Result<(), ProcessError> {}
-    pub fn set_element_start(&mut self, start: DateTime<Utc>) -> Result<(), ProcessError> {}
-    pub fn set_element_end(&mut self, end: DateTime<Utc>) -> Result<(), ProcessError> {}
+}
+
+#[cfg(test)]
+mod test {
+    #[test]
+    fn test_1() {}
 }
