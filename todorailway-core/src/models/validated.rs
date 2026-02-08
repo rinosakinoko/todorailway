@@ -116,6 +116,40 @@ impl ValidatedSchedule {
     }
 
     // ----------------------
+    // 検索系メソッド
+    // ----------------------
+
+    // 学習メモ：密結合になりすぎないように気をつけよう。検索系メソッドは自身の子フィールド内に限るのが吉。孫フィールドが気になるなら、一回子フィールドを経由してから検索しよう。デメテルの法則（最小知識の原則）
+    // 学習メモ：「不変参照用と可変参照用の2つのメソッドを定義すること」はRustの標準的なお作法
+    pub fn find_train_path_from_id(&self, id: Uuid) -> Option<&ValidatedTrainPath> {
+        self.train_paths().find(|&path| *path.id() == id)
+    }
+    pub fn find_train_path_mut_from_id(&mut self, id: Uuid) -> Option<&mut ValidatedTrainPath> {
+        self.train_paths_mut().find(|path| *path.id() == id)
+    }
+
+    pub fn find_train_path_from_now(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
+        self.train_paths()
+            .find(|&path| path.planned_time_range().is_active(now))
+    }
+    pub fn find_train_path_mut_from_now(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Option<&mut ValidatedTrainPath> {
+        self.train_paths_mut()
+            .find(|path| path.planned_time_range().is_active(now))
+    }
+
+    /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
+    pub fn find_first_train_path(&self) -> &ValidatedTrainPath {
+        self.train_paths.first()
+    }
+    /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
+    pub fn find_first_train_path_mut(&mut self) -> &mut ValidatedTrainPath {
+        self.train_paths.first_mut()
+    }
+
+    // ----------------------
     // プライベートメソッド
     // ----------------------
     fn format_train_paths(train_paths: &mut [ValidatedTrainPath]) -> Result<(), ValidationError> {
@@ -216,6 +250,37 @@ impl ValidatedTrainPath {
     pub fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
+
+    // ----------------------
+    // 検索系メソッド
+    // ----------------------
+
+    pub fn find_timeline_element_from_id(&self, id: Uuid) -> Option<&ValidatedTimelineElement> {
+        self.timeline_elements().find(|elem| *elem.id() == id)
+    }
+    pub fn find_timeline_element_mut_from_id(
+        &mut self,
+        id: Uuid,
+    ) -> Option<&mut ValidatedTimelineElement> {
+        self.timeline_elements_mut().find(|elem| *elem.id() == id)
+    }
+    pub fn find_timeline_element_from_now(
+        &self,
+        now: DateTime<Utc>,
+    ) -> Option<&ValidatedTimelineElement> {
+        self.timeline_elements()
+            .find(|elem| elem.planned_time_range().is_active(now))
+    }
+    pub fn find_timeline_element_mut_from_now(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Option<&mut ValidatedTimelineElement> {
+        self.timeline_elements_mut()
+            .find(|elem| elem.planned_time_range().is_active(now))
+    }
+    // ----------------------
+    // その他公開関数
+    // ----------------------
 
     // ----------------------
     // プライベートメソッド

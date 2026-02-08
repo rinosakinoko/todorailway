@@ -36,6 +36,12 @@ impl TrainDispatcher {
     // ----------------------
     // ゲッター
     // ----------------------
+    pub fn schedule(&self) -> &ValidatedSchedule {
+        &self.schedule
+    }
+    pub fn schedule_mut(&mut self) -> &mut ValidatedSchedule {
+        &mut self.schedule
+    }
     pub fn active_train_path_id(&self) -> Option<Uuid> {
         match self.active_train_status {
             ActiveTrainStatus::Pending { train_path_id } => Some(train_path_id),
@@ -61,52 +67,20 @@ impl TrainDispatcher {
     // ----------------------
     // 検索系関数
     // ----------------------
-    pub fn find_planned_train_path(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
-        // このmutはIteratorのカーソルを可変にするイメージ。もとのNonEmpty<ValidatedTrainPath>は何ら変更されないよ。
-        let mut paths = self.schedule.train_paths();
 
-        let active_path = paths.find(|path| path.planned_time_range().is_active(now));
-
-        active_path
-    }
-
-    pub fn find_planned_timeline_element(
-        &self,
-        now: DateTime<Utc>,
-    ) -> Option<&ValidatedTimelineElement> {
-        self.find_planned_train_path_and_timeline_element(now)
-            .map(|path_elem| path_elem.1)
-    }
-
-    pub fn find_planned_train_path_and_timeline_element(
-        &self,
-        now: DateTime<Utc>,
-    ) -> Option<(&ValidatedTrainPath, &ValidatedTimelineElement)> {
-        let active_path = self.find_planned_train_path(now);
-
-        let active_element = active_path.and_then(|path| {
-            // このpathは暗黙的にmutableになる。コンパイラがクロージャのロジックを見て、ああ可変にしとくか、ってしてくれる。
-            path.timeline_elements()
-                .find(|element| element.planned_time_range().is_active(now))
-        });
-
-        // 学習メモ：zipは2つのOptionを1つのOption<(T,U)>に変換するメソッド！！便利だぜ
-        active_path.zip(active_element)
-    }
-
-    pub fn find_train_path_from_id(&self, id: Uuid) -> Option<&ValidatedTrainPath> {
-        self.schedule.train_paths().find(|&path| *path.id() == id)
-    }
-    pub fn find_train_path_mut_from_id(&mut self, id: Uuid) -> Option<&mut ValidatedTrainPath> {
-        self.schedule
-            .train_paths_mut()
-            .find(|path| *path.id() == id)
-    }
+    //     pub fn active_train_path_id(&self) -> Option<Uuid> {
+    //     match self.active_train_status {
+    //         ActiveTrainStatus::Pending { train_path_id } => Some(train_path_id),
+    //         ActiveTrainStatus::Running { train_path_id, .. } => Some(train_path_id),
+    //         ActiveTrainStatus::Finished { train_path_id, .. } => Some(train_path_id),
+    //         ActiveTrainStatus::Idle => None,
+    //     }
+    // }
 
     // ----------------------
     // 運行管理系関数
     // ----------------------
-    pub fn set_train_path_id(&mut self, id: Uuid) -> Result<(), RunningError> {
+    pub fn activate_train_path_from_id(&mut self, id: Uuid) -> Result<(), RunningError> {
         match self.active_train_status {
             ActiveTrainStatus::Idle => {
                 self.active_train_status = ActiveTrainStatus::Pending { train_path_id: id };
@@ -121,23 +95,47 @@ impl TrainDispatcher {
             }
         }
     }
+    pub fn activate_first_train_path(&mut self) -> Result<(), RunningError> {
+        match self.active_train_status {
+            ActiveTrainStatus::Running { train_path_id, .. }
+            | ActiveTrainStatus::Finished { train_path_id }
+            | ActiveTrainStatus::Pending { train_path_id } => {
+                return Err(RunningError::PreviosTrainPathStillSet {
+                    path_id: train_path_id,
+                });
+            }
+            _ => {}
+        };
+        let first_path_id = *self.schedule().find_first_train_path().id();
+
+        self.active_train_status = ActiveTrainStatus::Pending {
+            train_path_id: first_path_id,
+        };
+
+        Ok(())
+    }
 
     pub fn proceed_next_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
         self.finish_current_active_element(now)?;
         unimplemented!()
     }
 
-    // pub fn activate_element(&mut self, id: Uuid, now: DateTime<Utc>) -> Result<(), RunningError> {
+    // pub fn activate_timeline_element_from_id(
+    //     &mut self,
+    //     id: Uuid,
+    //     now: DateTime<Utc>,
+    // ) -> Result<(), RunningError> {
     //     match self.active_train_status {
-    //         Ac
+    //         ActiveTrainStatus::Running {
+    //             timeline_element_id,
+    //             ..
+    //         } => {
+    //             return Err(RunningError::PreviosElementStillRunning {
+    //                 element_id: timeline_element_id,
+    //             })
+    //         },
+    //         ActiveTrainStatus::Finished { train_path_id }
     //     }
-    //     let active_train = &mut self.active_train;
-    //     if let Some(element_id) = active_train.timeline_element_id {
-    //         return Err(RunningError::PreviosElementStillRunning { element_id });
-    //     };
-    //     active_train.timeline_element_id = Some(id);
-    //     active_train.element_start = Some(now);
-    //     Ok(())
     // }
 
     pub fn finish_current_active_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
@@ -159,6 +157,7 @@ impl TrainDispatcher {
 
         // 3. 運行中のelementやそれを内包するpathがscheduleに存在するか確認
         let train_path = self
+            .schedule
             .find_train_path_mut_from_id(path_id)
             .ok_or(RunningError::TrainPathNotFound { path_id })?;
 
