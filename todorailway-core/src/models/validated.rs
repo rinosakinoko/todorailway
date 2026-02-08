@@ -278,6 +278,15 @@ impl ValidatedTrainPath {
         self.timeline_elements_mut()
             .find(|elem| elem.planned_time_range().is_active(now))
     }
+    /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
+    pub fn find_first_timeline_element(&self) -> &ValidatedTimelineElement {
+        self.timeline_elements.first()
+    }
+    /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
+    pub fn find_first_timeline_element_mut(&mut self) -> &mut ValidatedTimelineElement {
+        self.timeline_elements.first_mut()
+    }
+
     // ----------------------
     // その他公開関数
     // ----------------------
