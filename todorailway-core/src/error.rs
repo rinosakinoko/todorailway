@@ -100,6 +100,9 @@ pub enum RunningError {
     #[error("No train_path left now.")]
     AllTheTrainPathIsGone,
 
+    #[error("No train_path is planned for now.")]
+    NoTrainPathPlannedForNow,
+
     // elem系
     #[error(
         "Cannot start next element because previos element `{}` is still running",
