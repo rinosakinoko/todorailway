@@ -9,6 +9,7 @@ mod test {
     use chrono::{TimeZone, Utc};
 
     use crate::{
+        error::RunningError,
         logic::validator::validate_schedule_from_raw,
         models::{
             dispatcher::TrainDispatcher,
@@ -27,13 +28,16 @@ mod test {
         hour: u32,
         min: u32,
         sec: u32,
-    ) -> (&ValidatedTrainPath, &ValidatedTimelineElement) {
+    ) -> Result<(&ValidatedTrainPath, &ValidatedTimelineElement), RunningError> {
         let now = Utc
             .with_ymd_and_hms(year, month, day, hour, min, sec)
             .unwrap();
-        let path = dispatcher.schedule().find_train_path_from_now(now).unwrap();
+        let path = dispatcher
+            .schedule()
+            .find_train_path_from_now(now)
+            .ok_or(RunningError::NoTrainPathPlannedForNow)?;
         let elem = path.find_timeline_element_from_now(now).unwrap();
-        (path, elem)
+        Ok((path, elem))
     }
 
     #[test]
@@ -47,6 +51,7 @@ mod test {
 
         assert_eq!(
             find_path_and_elem_from_now(&dispatcher, 2026, 2, 4, 9, 40, 0)
+                .unwrap()
                 .0
                 .name(),
             active_path_name
@@ -54,17 +59,16 @@ mod test {
 
         assert_eq!(
             find_path_and_elem_from_now(&dispatcher, 2026, 2, 4, 10, 4, 59)
+                .unwrap()
                 .1
                 .name()
                 .unwrap(),
             active_element_name
         );
 
-        assert!(
-            find_path_and_elem_from_now(&dispatcher, 2026, 2, 4, 10, 5, 0)
-                .1
-                .name()
-                .is_none()
+        matches!(
+            find_path_and_elem_from_now(&dispatcher, 2026, 2, 4, 10, 5, 0),
+            Err(RunningError::NoTrainPathPlannedForNow)
         );
     }
 }
