@@ -84,6 +84,7 @@ impl From<serde_json::Error> for ProcessError {
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "type", content = "message")]
 pub enum RunningError {
+    // path系
     #[error(
         "Cannot set the train_path because previos train_path `{}` is still set",
         path_id
@@ -96,6 +97,10 @@ pub enum RunningError {
     #[error("No train_path with the id `{path_id}` found.")]
     TrainPathNotFound { path_id: Uuid },
 
+    #[error("No train_path left now.")]
+    AllTheTrainPathIsGone,
+
+    // elem系
     #[error(
         "Cannot start next element because previos element `{}` is still running",
         element_id
@@ -107,4 +112,7 @@ pub enum RunningError {
 
     #[error("No timeline_element with the id `{element_id}` found.")]
     TimelineElementNotFound { element_id: Uuid },
+
+    #[error("No timeline_element left now.")]
+    AllTheTimelineElementIsGone,
 }

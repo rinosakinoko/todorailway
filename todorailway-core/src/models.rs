@@ -6,7 +6,7 @@ pub mod validated;
 
 #[cfg(test)]
 mod test {
-    use chrono::{DateTime, TimeZone, Utc};
+    use chrono::{TimeZone, Utc};
 
     use crate::{
         logic::validator::validate_schedule_from_raw,

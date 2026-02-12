@@ -5,7 +5,7 @@ use crate::{
     error::{CoreError, RunningError},
     models::{
         common::TimeRange,
-        validated::{ValidatedSchedule, ValidatedTimelineElement, ValidatedTrainPath},
+        validated::{ValidatedSchedule, ValidatedTimelineElement},
     },
 };
 
@@ -80,7 +80,6 @@ impl TrainDispatcher {
         let first_elem_id = *self
             .schedule()
             .find_train_path_from_id(path_id)
-            .ok_or(RunningError::TrainPathNotFound { path_id })
             .map(|path| path.find_first_timeline_element().id())?;
 
         self.active_train_status = ActiveTrainStatus::Running {
@@ -92,12 +91,49 @@ impl TrainDispatcher {
         Ok(())
     }
 
-    pub fn proceed_next_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
-        self.finish_current_active_element(now)?;
-        unimplemented!()
+    pub fn activate_timeline_element_from_id(
+        &mut self,
+        id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<(), RunningError> {
+        let path_id = self.active_train_status.require_pending()?;
+
+        let path = self.schedule().find_train_path_from_id(path_id)?;
+
+        let elem_id = *path
+            .find_timeline_element_from_id(id)
+            .ok_or(RunningError::TimelineElementNotFound { element_id: id })
+            .map(|elem| elem.id())?;
+
+        self.active_train_status = ActiveTrainStatus::Running {
+            train_path_id: path_id,
+            timeline_element_id: elem_id,
+            element_start: now,
+        };
+
+        Ok(())
     }
 
-    pub fn finish_current_active_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+    pub fn proceed_next_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+        let (current_path_id, current_elem_id, _) = self.active_train_status.require_running()?;
+
+        let next_elem_id = *self
+            .schedule()
+            .find_train_path_from_id(current_path_id)?
+            .find_nth_timeline_element_based_on_id(current_elem_id, 0)?
+            .ok_or(RunningError::AllTheTimelineElementIsGone)?
+            .id();
+
+        self.finish_current_active_timeline_element(now)?;
+        self.activate_timeline_element_from_id(next_elem_id, now)?;
+
+        Ok(())
+    }
+
+    pub fn finish_current_active_timeline_element(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Result<(), CoreError> {
         // 1. elementがそもそも運行中かどうか確認
         // 学習メモ：借用はなるべく手短に。
         // 「match は『状態の判定とデータの取り出し』だけに使い、重い処理や self の変更はその外側で行う」。 この「判定」と「実行」の分離を意識するだけで、ライフタイムの悩みは 8 割解決する
@@ -108,10 +144,7 @@ impl TrainDispatcher {
         let actual_time_range = TimeRange::new(elem_start, now)?;
 
         // 3. 運行中のelementやそれを内包するpathがscheduleに存在するか確認
-        let train_path = self
-            .schedule
-            .find_train_path_mut_from_id(path_id)
-            .ok_or(RunningError::TrainPathNotFound { path_id })?;
+        let train_path = self.schedule.find_train_path_mut_from_id(path_id)?;
 
         let timeline_element = train_path
             .timeline_elements_mut()

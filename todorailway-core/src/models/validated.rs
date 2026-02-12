@@ -1,5 +1,5 @@
 use crate::{
-    error::ValidationError,
+    error::{RunningError, ValidationError},
     models::common::{SegmentStatus, TaskStatus, TimeManager, TimeRange, TrainType},
 };
 use chrono::{DateTime, Utc};
@@ -121,11 +121,18 @@ impl ValidatedSchedule {
 
     // 学習メモ：密結合になりすぎないように気をつけよう。検索系メソッドは自身の子フィールド内に限るのが吉。孫フィールドが気になるなら、一回子フィールドを経由してから検索しよう。デメテルの法則（最小知識の原則）
     // 学習メモ：「不変参照用と可変参照用の2つのメソッドを定義すること」はRustの標準的なお作法
-    pub fn find_train_path_from_id(&self, id: Uuid) -> Option<&ValidatedTrainPath> {
-        self.train_paths().find(|&path| *path.id() == id)
+    pub fn find_train_path_from_id(&self, id: Uuid) -> Result<&ValidatedTrainPath, RunningError> {
+        self.train_paths()
+            .find(|&path| *path.id() == id)
+            .ok_or(RunningError::TrainPathNotFound { path_id: id })
     }
-    pub fn find_train_path_mut_from_id(&mut self, id: Uuid) -> Option<&mut ValidatedTrainPath> {
-        self.train_paths_mut().find(|path| *path.id() == id)
+    pub fn find_train_path_mut_from_id(
+        &mut self,
+        id: Uuid,
+    ) -> Result<&mut ValidatedTrainPath, RunningError> {
+        self.train_paths_mut()
+            .find(|path| *path.id() == id)
+            .ok_or(RunningError::TrainPathNotFound { path_id: id })
     }
 
     pub fn find_train_path_from_now(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
@@ -140,6 +147,38 @@ impl ValidatedSchedule {
             .find(|path| path.planned_time_range().is_active(now))
     }
 
+    /// idの次のtrain_pathがほしければnth=0としよう。
+    pub fn find_nth_train_path_based_on_id(
+        &self,
+        id: Uuid,
+        nth: usize,
+    ) -> Result<Option<&ValidatedTrainPath>, RunningError> {
+        if !self.train_paths().any(|path| *path.id() == id) {
+            return Err(RunningError::TrainPathNotFound { path_id: id });
+        }
+        let nth_path = self
+            .train_paths()
+            .skip_while(|path| *path.id() != id)
+            .skip(1) // 見つけたidの次から開始
+            .nth(nth);
+        Ok(nth_path)
+    }
+    /// idの次のtrain_pathがほしければnth=0としよう。
+    pub fn find_nth_train_path_mut_based_on_id(
+        &mut self,
+        id: Uuid,
+        nth: usize,
+    ) -> Result<Option<&mut ValidatedTrainPath>, RunningError> {
+        if !self.train_paths().any(|path| *path.id() == id) {
+            return Err(RunningError::TrainPathNotFound { path_id: id });
+        }
+        let nth_path = self
+            .train_paths_mut()
+            .skip_while(|path| *path.id() != id)
+            .skip(1) // 見つけたidの次から開始
+            .nth(nth);
+        Ok(nth_path)
+    }
     /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
     pub fn find_first_train_path(&self) -> &ValidatedTrainPath {
         self.train_paths.first()
@@ -277,6 +316,39 @@ impl ValidatedTrainPath {
     ) -> Option<&mut ValidatedTimelineElement> {
         self.timeline_elements_mut()
             .find(|elem| elem.planned_time_range().is_active(now))
+    }
+
+    /// idの次のtimeline_elementがほしければnth=0としよう。
+    pub fn find_nth_timeline_element_based_on_id(
+        &self,
+        id: Uuid,
+        nth: usize,
+    ) -> Result<Option<&ValidatedTimelineElement>, RunningError> {
+        if !self.timeline_elements().any(|elem| *elem.id() == id) {
+            return Err(RunningError::TimelineElementNotFound { element_id: id });
+        }
+        let nth_elem = self
+            .timeline_elements()
+            .skip_while(|elem| *elem.id() != id)
+            .skip(1) // 見つけたidの次から開始
+            .nth(nth);
+        Ok(nth_elem)
+    }
+    /// idの次のtimeline_elementがほしければnth=0としよう。
+    pub fn find_nth_timeline_element_mut_based_on_id(
+        &mut self,
+        id: Uuid,
+        nth: usize,
+    ) -> Result<Option<&mut ValidatedTimelineElement>, RunningError> {
+        if !self.timeline_elements_mut().any(|elem| *elem.id() == id) {
+            return Err(RunningError::TimelineElementNotFound { element_id: id });
+        }
+        let nth_elem = self
+            .timeline_elements_mut()
+            .skip_while(|elem| *elem.id() != id)
+            .skip(1) // 見つけたidの次から開始
+            .nth(nth);
+        Ok(nth_elem)
     }
     /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
     pub fn find_first_timeline_element(&self) -> &ValidatedTimelineElement {
