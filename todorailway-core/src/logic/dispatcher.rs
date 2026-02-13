@@ -42,24 +42,19 @@ pub fn proceed_next_timeline_element(now: DateTime<Utc>) -> Result<(), CoreError
 // ヘルパー関数
 // ----------------------
 
-fn command_global_dispatcher<F>(f: F) -> Result<(), CoreError>
+fn command_global_dispatcher<F, T>(f: F) -> Result<T, CoreError>
 where
-    F: FnOnce(&mut TrainDispatcher) -> Result<(), CoreError>,
+    F: FnOnce(&mut TrainDispatcher) -> Result<T, CoreError>,
 {
     let mut lock = lock_global_dispatcher()?;
 
-    // TODO: CoreErrorに修正
     let dispatcher = lock.as_mut().ok_or(RunningError::TrainDispatcherNotSet)?;
 
-    f(dispatcher)?;
-
-    Ok(())
+    f(dispatcher)
 }
 
 fn lock_global_dispatcher() -> Result<MutexGuard<'static, Option<TrainDispatcher>>, CoreError> {
-    let mutex = GLOBAL_DISPATCHER
-        .get()
-        .ok_or(RunningError::FailedToLockMutex)?;
+    let mutex = GLOBAL_DISPATCHER.get_or_init(|| Mutex::new(None));
 
     let lock = mutex.lock().map_err(|_| RunningError::FailedToLockMutex)?;
     Ok(lock)
