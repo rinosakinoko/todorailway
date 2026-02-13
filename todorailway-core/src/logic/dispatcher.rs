@@ -11,21 +11,21 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 // - データ競合の危険性
 // - 所有権ルールの崩壊
 // をコンパイラが防げないからであって、Mutexという型で無理やりそれを解決してしまえばよいのだ。
-static GLOBAL_DISPATCHER: OnceLock<Mutex<Option<TrainDispatcher>>> = OnceLock::new();
+static TRAIN_DISPATCHER: OnceLock<Mutex<Option<TrainDispatcher>>> = OnceLock::new();
 
 // ----------------------
-// 初期化など
+//ssss 初期化など
 // ----------------------
 
-pub fn setup_global_dispatcher(schedule: ValidatedSchedule) -> Result<(), CoreError> {
-    let mut lock = lock_global_dispatcher()?;
+pub fn setup_train_dispatcher(schedule: ValidatedSchedule) -> Result<(), CoreError> {
+    let mut lock = lock_train_dispatcher()?;
     *lock = Some(TrainDispatcher::from(&schedule));
 
     Ok(())
 }
 
-pub fn kill_global_dispatcher() -> Result<(), CoreError> {
-    let mut lock = lock_global_dispatcher()?;
+pub fn kill_train_dispatcher() -> Result<(), CoreError> {
+    let mut lock = lock_train_dispatcher()?;
     *lock = None;
 
     Ok(())
@@ -35,26 +35,26 @@ pub fn kill_global_dispatcher() -> Result<(), CoreError> {
 // 指示系
 // ----------------------
 pub fn proceed_next_timeline_element(now: DateTime<Utc>) -> Result<(), CoreError> {
-    command_global_dispatcher(|d| d.proceed_next_timeline_element(now))
+    command_train_dispatcher(|d| d.proceed_next_timeline_element(now))
 }
 
 // ----------------------
 // ヘルパー関数
 // ----------------------
 
-fn command_global_dispatcher<F, T>(f: F) -> Result<T, CoreError>
+fn command_train_dispatcher<F, T>(f: F) -> Result<T, CoreError>
 where
     F: FnOnce(&mut TrainDispatcher) -> Result<T, CoreError>,
 {
-    let mut lock = lock_global_dispatcher()?;
+    let mut lock = lock_train_dispatcher()?;
 
     let dispatcher = lock.as_mut().ok_or(RunningError::TrainDispatcherNotSet)?;
 
     f(dispatcher)
 }
 
-fn lock_global_dispatcher() -> Result<MutexGuard<'static, Option<TrainDispatcher>>, CoreError> {
-    let mutex = GLOBAL_DISPATCHER.get_or_init(|| Mutex::new(None));
+fn lock_train_dispatcher() -> Result<MutexGuard<'static, Option<TrainDispatcher>>, CoreError> {
+    let mutex = TRAIN_DISPATCHER.get_or_init(|| Mutex::new(None));
 
     let lock = mutex.lock().map_err(|_| RunningError::FailedToLockMutex)?;
     Ok(lock)
