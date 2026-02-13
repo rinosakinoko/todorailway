@@ -38,19 +38,15 @@ static GLOBAL_DISPATCHER: OnceLock<Mutex<Option<TrainDispatcher>>> = OnceLock::n
 // ----------------------
 
 pub fn setup_global_dispatcher(schedule: ValidatedSchedule) -> Result<(), CoreError> {
-    let mutex = GLOBAL_DISPATCHER.get_or_init(|| Mutex::new(None));
-    let mut lock = mutex.lock().map_err(|_| "Failed to lock mutex")?;
-
+    let mut lock = lock_global_dispatcher()?;
     *lock = Some(TrainDispatcher::from(&schedule));
 
     Ok(())
 }
 
 pub fn kill_global_dispatcher() -> Result<(), CoreError> {
-    if let Some(mutex) = GLOBAL_DISPATCHER.get() {
-        let mut lock = mutex.lock().map_err(|_| "Failed to lock mutex")?;
-        *lock = None;
-    }
+    let mut lock = lock_global_dispatcher()?;
+    *lock = None;
 
     Ok(())
 }
@@ -77,7 +73,7 @@ where
 }
 
 // ----------------------
-// mutex処理系
+// ヘルパー関数
 // ----------------------
 
 fn lock_global_dispatcher() -> Result<MutexGuard<'static, Option<TrainDispatcher>>, CoreError> {
