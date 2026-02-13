@@ -3,8 +3,10 @@ use serde::Serialize;
 use thiserror::Error;
 use uuid::Uuid;
 
+/// エラーメッセージの中に「動的な値（例：あと5分待ってください）」を含めたい場合は、Rust側から params として数値を返し、フロント側で i18next の補完機能（Interpolation）を使う
 #[derive(Debug, Serialize, Error)]
-#[serde(tag = "type", content = "message")]
+#[serde(tag = "code", content = "params")]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum CoreError {
     #[error(transparent)]
     ValidationError(#[from] ValidationError),
