@@ -1,5 +1,5 @@
 use crate::{
-    error::ApiError,
+    error::{CoreError, RunningError},
     models::{dispatcher::TrainDispatcher, validated::ValidatedSchedule},
 };
 use chrono::{DateTime, Utc};
@@ -17,14 +17,14 @@ static GLOBAL_DISPATCHER: OnceLock<Mutex<Option<TrainDispatcher>>> = OnceLock::n
 // 初期化など
 // ----------------------
 
-pub fn setup_global_dispatcher(schedule: ValidatedSchedule) -> Result<(), ApiError> {
+pub fn setup_global_dispatcher(schedule: ValidatedSchedule) -> Result<(), CoreError> {
     let mut lock = lock_global_dispatcher()?;
     *lock = Some(TrainDispatcher::from(&schedule));
 
     Ok(())
 }
 
-pub fn kill_global_dispatcher() -> Result<(), ApiError> {
+pub fn kill_global_dispatcher() -> Result<(), CoreError> {
     let mut lock = lock_global_dispatcher()?;
     *lock = None;
 
@@ -34,7 +34,7 @@ pub fn kill_global_dispatcher() -> Result<(), ApiError> {
 // ----------------------
 // 指示系
 // ----------------------
-pub fn proceed_next_timeline_element(now: DateTime<Utc>) -> Result<(), ApiError> {
+pub fn proceed_next_timeline_element(now: DateTime<Utc>) -> Result<(), CoreError> {
     command_global_dispatcher(|d| d.proceed_next_timeline_element(now))
 }
 
@@ -42,25 +42,25 @@ pub fn proceed_next_timeline_element(now: DateTime<Utc>) -> Result<(), ApiError>
 // ヘルパー関数
 // ----------------------
 
-fn command_global_dispatcher<F>(f: F) -> Result<(), ApiError>
+fn command_global_dispatcher<F>(f: F) -> Result<(), CoreError>
 where
-    F: FnOnce(&mut TrainDispatcher) -> Result<(), ApiError>,
+    F: FnOnce(&mut TrainDispatcher) -> Result<(), CoreError>,
 {
     let mut lock = lock_global_dispatcher()?;
 
-    // TODO: ApiErrorに修正
-    let dispatcher = lock.as_mut().ok_or("Train Dispatcher not found")?;
+    // TODO: CoreErrorに修正
+    let dispatcher = lock.as_mut().ok_or(RunningError::TrainDispatcherNotSet)?;
 
     f(dispatcher)?;
 
     Ok(())
 }
 
-fn lock_global_dispatcher() -> Result<MutexGuard<'static, Option<TrainDispatcher>>, ApiError> {
+fn lock_global_dispatcher() -> Result<MutexGuard<'static, Option<TrainDispatcher>>, CoreError> {
     let mutex = GLOBAL_DISPATCHER
         .get()
-        .ok_or("Dispatcher not Initialized")?;
+        .ok_or(RunningError::FailedToLockMutex)?;
 
-    let lock = mutex.lock().map_err(|_| "Failed to lock mutex")?;
+    let lock = mutex.lock().map_err(|_| RunningError::FailedToLockMutex)?;
     Ok(lock)
 }

@@ -1,5 +1,5 @@
 use crate::{
-    error::ValidationError,
+    error::{CoreError, ValidationError},
     models::{
         common::{TimeManager, TimeRange},
         raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
@@ -12,7 +12,7 @@ use crate::{
 
 // 学習メモ: 責任の分散を意識して、各関数、スコープ内のコードの量を小さく保とう！
 // 学習メモ: 意味が違うものは、コードが似ていても分けるべき。無闇矢鱈に共通化しないこと！
-pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule, ValidationError> {
+pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule, CoreError> {
     let RawSchedule {
         id,
         name,
@@ -27,14 +27,16 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
         .map(validate_train_path_from_raw)
         .collect::<Result<Vec<ValidatedTrainPath>, ValidationError>>()?;
 
-    ValidatedSchedule::try_new(
+    let validated_schedule = ValidatedSchedule::try_new(
         id,
         name,
         note,
         is_archived,
         updated_at,
         validated_train_paths,
-    )
+    )?;
+
+    Ok(validated_schedule)
 }
 fn validate_train_path_from_raw(
     raw_train_path: RawTrainPath,

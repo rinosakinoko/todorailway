@@ -2,7 +2,7 @@ use serde::Serialize;
 use thiserror::Error;
 
 #[derive(Debug, Serialize, Error)]
-#[serde(tag = "type", content = "message")]
+#[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ProcessError {
     #[error("Could not parse JSON data: {0}")]
     JsonParse(String),
