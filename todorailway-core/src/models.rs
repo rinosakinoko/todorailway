@@ -9,7 +9,7 @@ mod test {
     use chrono::{TimeZone, Utc};
 
     use crate::{
-        error::DispatcherError,
+        error::ScheduleError,
         logic::validator::validate_schedule_from_raw,
         models::{
             dispatcher::TrainDispatcher,
@@ -28,14 +28,14 @@ mod test {
         hour: u32,
         min: u32,
         sec: u32,
-    ) -> Result<(&ValidatedTrainPath, &ValidatedTimelineElement), DispatcherError> {
+    ) -> Result<(&ValidatedTrainPath, &ValidatedTimelineElement), ScheduleError> {
         let now = Utc
             .with_ymd_and_hms(year, month, day, hour, min, sec)
             .unwrap();
         let path = dispatcher
             .schedule()
             .find_train_path_from_now(now)
-            .ok_or(DispatcherError::NoTrainPathPlannedForNow)?;
+            .ok_or(ScheduleError::NoTrainPathPlannedForNow)?;
         let elem = path.find_timeline_element_from_now(now).unwrap();
         Ok((path, elem))
     }
@@ -68,7 +68,7 @@ mod test {
 
         matches!(
             find_path_and_elem_from_now(&dispatcher, 2026, 2, 4, 10, 5, 0),
-            Err(DispatcherError::NoTrainPathPlannedForNow)
+            Err(ScheduleError::NoTrainPathPlannedForNow)
         );
     }
 }

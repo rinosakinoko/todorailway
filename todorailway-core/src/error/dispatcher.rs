@@ -15,14 +15,8 @@ pub enum DispatcherError {
     #[error("No train_path set now.")]
     NoTrainPathSet,
 
-    #[error("No train_path with the id `{path_id}` found.")]
-    TrainPathNotFound { path_id: Uuid },
-
     #[error("No train_path left now.")]
     AllTheTrainPathIsGone,
-
-    #[error("No train_path is planned for now.")]
-    NoTrainPathPlannedForNow,
 
     // elem系
     #[error(
@@ -33,9 +27,6 @@ pub enum DispatcherError {
 
     #[error("No elements running now.")]
     NoElementsRunning,
-
-    #[error("No timeline_element with the id `{element_id}` found.")]
-    TimelineElementNotFound { element_id: Uuid },
 
     #[error("No timeline_element left now.")]
     AllTheTimelineElementIsGone,

@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::{
-    error::{CoreError, DispatcherError},
+    error::{CoreError, DispatcherError, ScheduleError},
     models::{
         common::TimeRange,
         validated::{ValidatedSchedule, ValidatedTimelineElement},
@@ -74,16 +74,13 @@ impl TrainDispatcher {
         Ok(())
     }
 
-    pub fn activate_train_path_from_now(
-        &mut self,
-        now: DateTime<Utc>,
-    ) -> Result<(), DispatcherError> {
+    pub fn activate_train_path_from_now(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
         self.active_train_status.require_idle()?;
 
         let path_id = *self
             .schedule()
             .find_train_path_from_now(now)
-            .ok_or(DispatcherError::NoTrainPathPlannedForNow)?
+            .ok_or(ScheduleError::NoTrainPathPlannedForNow)?
             .id();
 
         self.active_train_status = ActiveTrainStatus::Pending {
@@ -107,10 +104,7 @@ impl TrainDispatcher {
     }
     // === Element系 ===
 
-    pub fn activate_first_timeline_element(
-        &mut self,
-        now: DateTime<Utc>,
-    ) -> Result<(), DispatcherError> {
+    pub fn activate_first_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
         let path_id = self.active_train_status.require_pending()?;
 
         let first_elem_id = *self
@@ -131,14 +125,14 @@ impl TrainDispatcher {
         &mut self,
         id: Uuid,
         now: DateTime<Utc>,
-    ) -> Result<(), DispatcherError> {
+    ) -> Result<(), CoreError> {
         let path_id = self.active_train_status.require_pending()?;
 
         let path = self.schedule().find_train_path_from_id(path_id)?;
 
         let elem_id = *path
             .find_timeline_element_from_id(id)
-            .ok_or(DispatcherError::TimelineElementNotFound { element_id: id })
+            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })
             .map(|elem| elem.id())?;
 
         self.active_train_status = ActiveTrainStatus::Running {
@@ -185,7 +179,7 @@ impl TrainDispatcher {
         let timeline_element = train_path
             .timeline_elements_mut()
             .find(|elem| *elem.id() == elem_id)
-            .ok_or(DispatcherError::TimelineElementNotFound {
+            .ok_or(ScheduleError::TimelineElementNotFound {
                 element_id: elem_id,
             })?;
 
@@ -203,7 +197,7 @@ impl TrainDispatcher {
     }
 
     /// 現在運行中のElementは含めない
-    pub fn count_remaining_timeline_element(&self) -> Result<usize, DispatcherError> {
+    pub fn count_remaining_timeline_element(&self) -> Result<usize, CoreError> {
         let (current_path_id, current_elem_id, ..) = self.active_train_status.require_running()?;
         let count = self
             .schedule()

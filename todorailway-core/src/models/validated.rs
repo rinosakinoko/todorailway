@@ -1,5 +1,5 @@
 use crate::{
-    error::{DispatcherError, ValidationError},
+    error::{ScheduleError, ValidationError},
     models::common::{SegmentStatus, TaskStatus, TimeManager, TimeRange, TrainType},
 };
 use chrono::{DateTime, Utc};
@@ -121,21 +121,18 @@ impl ValidatedSchedule {
 
     // 学習メモ：密結合になりすぎないように気をつけよう。検索系メソッドは自身の子フィールド内に限るのが吉。孫フィールドが気になるなら、一回子フィールドを経由してから検索しよう。デメテルの法則（最小知識の原則）
     // 学習メモ：「不変参照用と可変参照用の2つのメソッドを定義すること」はRustの標準的なお作法
-    pub fn find_train_path_from_id(
-        &self,
-        id: Uuid,
-    ) -> Result<&ValidatedTrainPath, DispatcherError> {
+    pub fn find_train_path_from_id(&self, id: Uuid) -> Result<&ValidatedTrainPath, ScheduleError> {
         self.train_paths()
             .find(|&path| *path.id() == id)
-            .ok_or(DispatcherError::TrainPathNotFound { path_id: id })
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })
     }
     pub fn find_train_path_mut_from_id(
         &mut self,
         id: Uuid,
-    ) -> Result<&mut ValidatedTrainPath, DispatcherError> {
+    ) -> Result<&mut ValidatedTrainPath, ScheduleError> {
         self.train_paths_mut()
             .find(|path| *path.id() == id)
-            .ok_or(DispatcherError::TrainPathNotFound { path_id: id })
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })
     }
 
     pub fn find_train_path_from_now(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
@@ -155,11 +152,11 @@ impl ValidatedSchedule {
         &self,
         id: Uuid,
         nth: usize,
-    ) -> Result<Option<&ValidatedTrainPath>, DispatcherError> {
+    ) -> Result<Option<&ValidatedTrainPath>, ScheduleError> {
         let current_index = self
             .train_paths()
             .position(|path| *path.id() == id)
-            .ok_or(DispatcherError::TrainPathNotFound { path_id: id })?;
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
 
         // 1 は、idの次からカウントするため
         Ok(self.train_paths().nth(current_index + 1 + nth))
@@ -169,11 +166,11 @@ impl ValidatedSchedule {
         &mut self,
         id: Uuid,
         nth: usize,
-    ) -> Result<Option<&mut ValidatedTrainPath>, DispatcherError> {
+    ) -> Result<Option<&mut ValidatedTrainPath>, ScheduleError> {
         let current_index = self
             .train_paths()
             .position(|path| *path.id() == id)
-            .ok_or(DispatcherError::TrainPathNotFound { path_id: id })?;
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
 
         // 1 は、idの次からカウントするため
         Ok(self.train_paths_mut().nth(current_index + 1 + nth))
@@ -322,11 +319,11 @@ impl ValidatedTrainPath {
         &self,
         id: Uuid,
         nth: usize,
-    ) -> Result<Option<&ValidatedTimelineElement>, DispatcherError> {
+    ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
         let current_index = self
             .timeline_elements()
             .position(|path| *path.id() == id)
-            .ok_or(DispatcherError::TrainPathNotFound { path_id: id })?;
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
 
         // 1 は、idの次からカウントするため
         Ok(self.timeline_elements().nth(current_index + 1 + nth))
@@ -336,11 +333,11 @@ impl ValidatedTrainPath {
         &mut self,
         id: Uuid,
         nth: usize,
-    ) -> Result<Option<&mut ValidatedTimelineElement>, DispatcherError> {
+    ) -> Result<Option<&mut ValidatedTimelineElement>, ScheduleError> {
         let current_index = self
             .timeline_elements()
             .position(|path| *path.id() == id)
-            .ok_or(DispatcherError::TrainPathNotFound { path_id: id })?;
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
 
         // 1 は、idの次からカウントするため
         Ok(self.timeline_elements_mut().nth(current_index + 1 + nth))
