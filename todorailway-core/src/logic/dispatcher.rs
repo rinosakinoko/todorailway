@@ -4,6 +4,7 @@ use crate::{
 };
 use chrono::{DateTime, Utc};
 use std::sync::{Mutex, MutexGuard, OnceLock};
+use uuid::Uuid;
 
 // 学習メモ：OnceLockはstatic変数の初期化のみをunsafeなしで安全に行うことができる型。
 // Mutexを併用することで、内部可変性を安全に獲得することができ、「初期化は1度だけ、書き換えは誰でも何度でも」を実現可能
@@ -34,6 +35,15 @@ pub fn kill_train_dispatcher() -> Result<(), CoreError> {
 // ----------------------
 // 指示系
 // ----------------------
+// === Path系 ===
+pub fn activate_train_path_from_id(id: Uuid) -> Result<(), CoreError> {
+    command_train_dispatcher(|d| d.activate_train_path_from_id(id))
+}
+
+pub fn activate_first_train_path() -> Result<(), CoreError> {
+    command_train_dispatcher(|d| d.activate_first_train_path())
+}
+// === Element系 ===
 pub fn proceed_next_timeline_element(now: DateTime<Utc>) -> Result<(), CoreError> {
     command_train_dispatcher(|d| d.proceed_next_timeline_element(now))
 }
@@ -42,15 +52,17 @@ pub fn proceed_next_timeline_element(now: DateTime<Utc>) -> Result<(), CoreError
 // ヘルパー関数
 // ----------------------
 
-fn command_train_dispatcher<F, T>(f: F) -> Result<T, CoreError>
+fn command_train_dispatcher<F, T, E>(f: F) -> Result<T, CoreError>
 where
-    F: FnOnce(&mut TrainDispatcher) -> Result<T, CoreError>,
+    F: FnOnce(&mut TrainDispatcher) -> Result<T, E>,
+    E: Into<CoreError>,
 {
     let mut lock = lock_train_dispatcher()?;
 
     let dispatcher = lock.as_mut().ok_or(RunningError::TrainDispatcherNotSet)?;
 
-    f(dispatcher)
+    // ErrorはCoreErrorに変換して返す。
+    f(dispatcher).map_err(Into::into)
 }
 
 fn lock_train_dispatcher() -> Result<MutexGuard<'static, Option<TrainDispatcher>>, CoreError> {
