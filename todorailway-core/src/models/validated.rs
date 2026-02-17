@@ -39,6 +39,7 @@ pub struct ValidatedSchedule {
     is_archived: bool,
     updated_at: Option<DateTime<Utc>>,
     train_paths: NonEmpty<ValidatedTrainPath>,
+    tasks: Vec<ValidatedTask>,
     planned_time_range: TimeRange,
 }
 impl ValidatedSchedule {
@@ -52,7 +53,9 @@ impl ValidatedSchedule {
         is_archived: bool,
         updated_at: Option<DateTime<Utc>>,
         mut train_paths: Vec<ValidatedTrainPath>,
+        tasks: Vec<ValidatedTask>,
     ) -> Result<Self, ValidationError> {
+        // 1. Path同士の整合性をチェク
         Self::format_train_paths(&mut train_paths)?;
         let train_paths = NonEmpty::from_vec(train_paths)
             .ok_or(ValidationError::EmptySchedule { name: name.clone() })?;
@@ -66,6 +69,20 @@ impl ValidatedSchedule {
             return Err(ValidationError::TooLongSchedule { start, end });
         }
 
+        // 2. segment_idを持っているなら、そのIDを持つSegmentが存在するかチェック
+
+        for task in &tasks {
+            if let Some(segment_id) = task.segment_id {
+                let is_valid_segment_id = train_paths
+                    .iter()
+                    .any(|path| path.find_timeline_element_from_id(segment_id).is_some());
+
+                if !is_valid_segment_id {
+                    return Err(ValidationError::TaskHasInvalidSegmentId { segment_id });
+                }
+            };
+        }
+
         let planned_time_range = TimeRange::new(start, end)?;
         Ok(Self {
             id,
@@ -74,6 +91,7 @@ impl ValidatedSchedule {
             is_archived,
             updated_at,
             train_paths,
+            tasks,
             planned_time_range,
         })
     }
@@ -111,6 +129,13 @@ impl ValidatedSchedule {
         self.train_paths.iter_mut()
     }
 
+    pub fn tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
+        self.tasks.iter()
+    }
+
+    pub fn tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
+        self.tasks.iter_mut()
+    }
     pub fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
@@ -428,7 +453,6 @@ pub struct ValidatedSegment {
     time_manager: TimeManager,
     segment_status: SegmentStatus,
     updated_at: Option<DateTime<Utc>>,
-    tasks: Vec<ValidatedTask>, // empty許容である点に注意！
 }
 impl ValidatedSegment {
     // ----------------------
@@ -441,7 +465,6 @@ impl ValidatedSegment {
         time_manager: TimeManager,
         segment_status: SegmentStatus,
         updated_at: Option<DateTime<Utc>>,
-        tasks: Vec<ValidatedTask>, // empty許容である点に注意！
     ) -> Self {
         Self {
             id,
@@ -450,7 +473,6 @@ impl ValidatedSegment {
             time_manager,
             segment_status,
             updated_at,
-            tasks,
         }
     }
 
@@ -477,9 +499,6 @@ impl ValidatedSegment {
     }
     pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
-    }
-    pub fn tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
-        self.tasks.iter()
     }
 }
 
@@ -521,6 +540,7 @@ pub struct ValidatedTask {
     id: Uuid,
     title: String,
     note: Option<String>,
+    segment_id: Option<Uuid>,
     task_status: TaskStatus,
     category_tag: Option<i32>, // 準備工事
     updated_at: Option<DateTime<Utc>>,
@@ -533,6 +553,7 @@ impl ValidatedTask {
         id: Uuid,
         title: String,
         note: Option<String>,
+        segment_id: Option<Uuid>,
         task_status: TaskStatus,
         category_tag: Option<i32>, // 準備工事
         updated_at: Option<DateTime<Utc>>,
@@ -541,6 +562,7 @@ impl ValidatedTask {
             id,
             title,
             note,
+            segment_id,
             task_status,
             category_tag,
             updated_at,
@@ -558,6 +580,9 @@ impl ValidatedTask {
     }
     pub fn note(&self) -> Option<&str> {
         self.note.as_deref()
+    }
+    pub fn segment_id(&self) -> Option<&Uuid> {
+        self.segment_id.as_ref()
     }
     pub fn task_status(&self) -> &TaskStatus {
         &self.task_status

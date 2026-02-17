@@ -16,6 +16,7 @@ pub struct RawSchedule {
     pub is_archived: bool,
     pub updated_at: Option<DateTime<Utc>>, // 学習メモ：Cargo.toml で`feature = ["serde"]`と書かないと、エラーになるよ！
     pub train_paths: Vec<RawTrainPath>,
+    pub tasks: Vec<RawTask>,
 }
 impl RawSchedule {
     pub fn from_json(json: &str) -> Result<Self, ProcessError> {
@@ -70,7 +71,6 @@ pub struct RawSegment {
     pub delay_reason: Option<String>,
     pub segment_status: SegmentStatus,
     pub updated_at: Option<DateTime<Utc>>,
-    pub tasks: Vec<RawTask>, // empty許容である点に注意！
 }
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -89,4 +89,5 @@ pub struct RawTask {
     pub task_status: TaskStatus,
     pub category_tag: Option<i32>, // 準備工事
     pub updated_at: Option<DateTime<Utc>>,
+    pub segment_id: Option<Uuid>,
 }
