@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use thiserror::Error;
+use uuid::Uuid;
 
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
@@ -46,4 +47,7 @@ pub enum ValidationError {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     },
+
+    #[error("segment_id the task has (`{segment_id}`) does NOT exist.")]
+    TaskHasInvalidSegmentId { segment_id: Uuid },
 }
