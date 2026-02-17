@@ -1,13 +1,11 @@
-#[cfg(test)]
-use chrono::{DateTime, Utc};
-#[cfg(test)]
+use crate::models::{
+    common::{SegmentStatus, TaskStatus, TrainType},
+    raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
+};
+use chrono::{DateTime, TimeZone, Utc};
+
 use uuid::Uuid;
 
-#[cfg(test)]
-use crate::models::raw::RawTrainPath;
-
-#[cfg(test)]
-#[derive(Default)]
 pub struct RawScheduleBuilder {
     pub id: Uuid,
     pub name: String,
@@ -15,22 +13,25 @@ pub struct RawScheduleBuilder {
     pub is_archived: bool,
     pub updated_at: Option<DateTime<Utc>>,
     pub train_paths: Vec<RawTrainPath>,
+    pub tasks: Vec<RawTask>,
 }
 
 // 学習メモ：Builderパターン
-// 1. まず適当なデフォルト値で初期化
-// 2. 変更したいフィールドだけ変更できるメソッドを作成する
+// 1. まず適当なデフォルト値で初期化`new()->Self`
+// 2. 変更したいフィールドだけ変更できるメソッドを作成する`field(mut self)->Self`
 //    フィールド変更メソッドは、自分自身を所有権ごとmutで引き取って、変更後の自分を返す。
-#[cfg(test)]
+// 3. 目的の構造体へ変換する関数で変換`build(self)->TargetStruct`
+
 impl RawScheduleBuilder {
     pub fn new() -> Self {
         Self {
             id: Uuid::new_v4(),
-            name: String::from("Untitled"),
+            name: String::from("Untitled Schedule"),
             note: None,
             is_archived: false,
             updated_at: None,
             train_paths: Vec::<RawTrainPath>::new(),
+            tasks: Vec::<RawTask>::new(),
         }
     }
     pub fn id(mut self, id: Uuid) -> Self {
@@ -66,5 +67,319 @@ impl RawScheduleBuilder {
     pub fn train_paths(mut self, train_path: Vec<RawTrainPath>) -> Self {
         self.train_paths = train_path;
         self
+    }
+
+    pub fn push_train_path(mut self, path: RawTrainPath) -> Self {
+        self.train_paths.push(path);
+        self
+    }
+    pub fn push_task(mut self, task: RawTask) -> Self {
+        self.tasks.push(task);
+        self
+    }
+
+    pub fn build(self) -> RawSchedule {
+        RawSchedule {
+            id: self.id,
+            name: self.name,
+            note: self.note,
+            is_archived: self.is_archived,
+            updated_at: self.updated_at,
+            train_paths: self.train_paths,
+            tasks: self.tasks,
+        }
+    }
+}
+
+impl Default for RawScheduleBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+pub struct RawTrainPathBuilder {
+    pub id: Uuid,
+    pub name: String,
+    pub train_type: TrainType,
+    pub updated_at: Option<DateTime<Utc>>,
+    pub timeline_elements: Vec<RawTimelineElement>,
+}
+impl RawTrainPathBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: Uuid::new_v4(),
+            name: String::from("Untitled Train Path"),
+            train_type: TrainType::Local,
+            updated_at: None,
+            timeline_elements: Vec::<RawTimelineElement>::new(),
+        }
+    }
+
+    pub fn id(mut self, id: Uuid) -> Self {
+        self.id = id;
+        self
+    }
+
+    pub fn name<T>(mut self, name: T) -> Self
+    where
+        T: Into<String>,
+    {
+        self.name = name.into();
+        self
+    }
+    pub fn train_type(mut self, train_type: TrainType) -> Self {
+        self.train_type = train_type;
+        self
+    }
+    pub fn updated_at(mut self, updated_at: Option<DateTime<Utc>>) -> Self {
+        self.updated_at = updated_at;
+        self
+    }
+    pub fn timeline_elements(mut self, timeline_elements: Vec<RawTimelineElement>) -> Self {
+        self.timeline_elements = timeline_elements;
+        self
+    }
+    pub fn push_timeline_element(mut self, timeline_element: RawTimelineElement) -> Self {
+        self.timeline_elements.push(timeline_element);
+        self
+    }
+
+    pub fn build(self) -> RawTrainPath {
+        RawTrainPath {
+            id: self.id,
+            name: self.name,
+            train_type: self.train_type,
+            updated_at: self.updated_at,
+            timeline_elements: self.timeline_elements,
+        }
+    }
+}
+impl Default for RawTrainPathBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+pub struct RawSegmentElementBuilder {
+    pub id: Uuid,
+    pub name: String,
+    pub note: Option<String>,
+    pub planned_start_time: DateTime<Utc>,
+    pub planned_end_time: DateTime<Utc>,
+    pub actual_start_time: Option<DateTime<Utc>>,
+    pub actual_end_time: Option<DateTime<Utc>>,
+    pub delay_reason: Option<String>,
+    pub segment_status: SegmentStatus,
+    pub updated_at: Option<DateTime<Utc>>,
+}
+
+impl RawSegmentElementBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: Uuid::new_v4(),
+            name: String::from("Untitled Segment"),
+            note: None,
+            planned_start_time: Utc.with_ymd_and_hms(2026, 1, 1, 8, 00, 00).unwrap(),
+            planned_end_time: Utc.with_ymd_and_hms(2026, 1, 1, 9, 00, 00).unwrap(),
+            actual_start_time: None,
+            actual_end_time: None,
+            delay_reason: None,
+            segment_status: SegmentStatus::Pending,
+            updated_at: None,
+        }
+    }
+    pub fn id(mut self, id: Uuid) -> Self {
+        self.id = id;
+        self
+    }
+
+    pub fn name<T>(mut self, name: T) -> Self
+    where
+        T: Into<String>,
+    {
+        self.name = name.into();
+        self
+    }
+
+    pub fn note<T>(mut self, note: Option<T>) -> Self
+    where
+        T: Into<String>,
+    {
+        self.note = note.map(Into::into);
+        self
+    }
+
+    pub fn planned_start_time(mut self, planned_start_time: DateTime<Utc>) -> Self {
+        self.planned_start_time = planned_start_time;
+        self
+    }
+
+    pub fn planned_end_time(mut self, planned_end_time: DateTime<Utc>) -> Self {
+        self.planned_end_time = planned_end_time;
+        self
+    }
+
+    pub fn actual_start_time(mut self, actual_start_time: Option<DateTime<Utc>>) -> Self {
+        self.actual_start_time = actual_start_time;
+        self
+    }
+
+    pub fn actual_end_time(mut self, actual_end_time: Option<DateTime<Utc>>) -> Self {
+        self.actual_end_time = actual_end_time;
+        self
+    }
+    pub fn delay_reason<T>(mut self, delay_reason: Option<T>) -> Self
+    where
+        T: Into<String>,
+    {
+        self.delay_reason = delay_reason.map(Into::into);
+        self
+    }
+    pub fn segment_status(mut self, segment_status: SegmentStatus) -> Self {
+        self.segment_status = segment_status;
+        self
+    }
+    pub fn updated_at(mut self, updated_at: Option<DateTime<Utc>>) -> Self {
+        self.updated_at = updated_at;
+        self
+    }
+    pub fn build(self) -> RawTimelineElement {
+        RawTimelineElement::Segment(RawSegment {
+            id: self.id,
+            name: self.name,
+            note: self.note,
+            planned_start_time: self.planned_start_time,
+            planned_end_time: self.planned_end_time,
+            actual_start_time: self.actual_start_time,
+            actual_end_time: self.actual_end_time,
+            delay_reason: self.delay_reason,
+            segment_status: self.segment_status,
+            updated_at: self.updated_at,
+        })
+    }
+}
+impl Default for RawSegmentElementBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+pub struct RawBufferElementBuilder {
+    pub id: Uuid,
+    pub name: Option<String>,
+    pub planned_start_time: DateTime<Utc>,
+    pub planned_end_time: DateTime<Utc>,
+}
+impl RawBufferElementBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: Uuid::new_v4(),
+            name: None,
+            planned_start_time: Utc.with_ymd_and_hms(2026, 1, 1, 8, 00, 00).unwrap(),
+            planned_end_time: Utc.with_ymd_and_hms(2026, 1, 1, 9, 00, 00).unwrap(),
+        }
+    }
+    pub fn planned_start_time(mut self, planned_start_time: DateTime<Utc>) -> Self {
+        self.planned_start_time = planned_start_time;
+        self
+    }
+
+    pub fn planned_end_time(mut self, planned_end_time: DateTime<Utc>) -> Self {
+        self.planned_end_time = planned_end_time;
+        self
+    }
+    pub fn id(mut self, id: Uuid) -> Self {
+        self.id = id;
+        self
+    }
+
+    pub fn build(self) -> RawTimelineElement {
+        RawTimelineElement::Buffer(RawBuffer {
+            id: self.id,
+            name: self.name,
+            planned_start_time: self.planned_start_time,
+            planned_end_time: self.planned_end_time,
+        })
+    }
+}
+
+impl Default for RawBufferElementBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+pub struct RawTaskBuilder {
+    pub id: Uuid,
+    pub title: String,
+    pub note: Option<String>,
+    pub task_status: TaskStatus,
+    pub category_tag: Option<i32>, // 準備工事
+    pub updated_at: Option<DateTime<Utc>>,
+    pub segment_id: Option<Uuid>,
+}
+impl RawTaskBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: Uuid::new_v4(),
+            title: String::from("Untitled Task"),
+            note: None,
+            task_status: TaskStatus::Pending,
+            category_tag: None,
+            updated_at: None,
+            segment_id: None,
+        }
+    }
+
+    pub fn id(mut self, id: Uuid) -> Self {
+        self.id = id;
+        self
+    }
+
+    pub fn title<T>(mut self, title: T) -> Self
+    where
+        T: Into<String>,
+    {
+        self.title = title.into();
+        self
+    }
+
+    pub fn note<T>(mut self, note: Option<T>) -> Self
+    where
+        T: Into<String>,
+    {
+        self.note = note.map(Into::into);
+        self
+    }
+
+    pub fn task_status(mut self, task_status: TaskStatus) -> Self {
+        self.task_status = task_status;
+        self
+    }
+    pub fn category_tag(mut self, category_tag: Option<i32>) -> Self {
+        self.category_tag = category_tag;
+        self
+    }
+    pub fn updated_at(mut self, updated_at: Option<DateTime<Utc>>) -> Self {
+        self.updated_at = updated_at;
+        self
+    }
+    pub fn segment_id(mut self, segment_id: Option<Uuid>) -> Self {
+        self.segment_id = segment_id;
+        self
+    }
+    pub fn build(self) -> RawTask {
+        RawTask {
+            id: self.id,
+            title: self.title,
+            note: self.note,
+            task_status: self.task_status,
+            category_tag: self.category_tag,
+            updated_at: self.updated_at,
+            segment_id: self.segment_id,
+        }
+    }
+}
+
+impl Default for RawTaskBuilder {
+    fn default() -> Self {
+        Self::new()
     }
 }
