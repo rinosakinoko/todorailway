@@ -20,12 +20,18 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
         is_archived,
         updated_at,
         train_paths,
+        tasks,
     } = raw;
 
     let validated_train_paths = train_paths
         .into_iter()
         .map(validate_train_path_from_raw)
         .collect::<Result<Vec<ValidatedTrainPath>, ValidationError>>()?;
+
+    let validated_tasks = tasks
+        .into_iter()
+        .map(validate_task_from_raw)
+        .collect::<Result<Vec<ValidatedTask>, ValidationError>>()?;
 
     let validated_schedule = ValidatedSchedule::try_new(
         id,
@@ -34,6 +40,7 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
         is_archived,
         updated_at,
         validated_train_paths,
+        validated_tasks,
     )?;
 
     Ok(validated_schedule)
@@ -91,7 +98,6 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         delay_reason,
         segment_status,
         updated_at,
-        tasks,
     } = raw_segment;
 
     let planned = TimeRange::new(planned_start_time, planned_end_time)?;
@@ -104,11 +110,6 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
 
     let time_manager = TimeManager::new(planned, actual, delay_reason);
 
-    let validated_tasks = tasks
-        .into_iter()
-        .map(validate_task_from_raw) // mapには直接関数を記述することもできる！ただ、Fn,FnOnceとかの違いは意識してね
-        .collect::<Result<Vec<ValidatedTask>, ValidationError>>()?;
-
     Ok(ValidatedSegment::new(
         id,
         name,
@@ -116,7 +117,6 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         time_manager,
         segment_status,
         updated_at,
-        validated_tasks,
     ))
 }
 fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, ValidationError> {
@@ -139,12 +139,14 @@ fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, Validation
         task_status,
         category_tag,
         updated_at,
+        segment_id,
     } = raw_task;
 
     Ok(ValidatedTask::new(
         id,
         title,
         note,
+        segment_id,
         task_status,
         category_tag,
         updated_at,
@@ -171,6 +173,7 @@ mod test {
             task_status: TaskStatus::Pending,
             category_tag: None,
             updated_at: Some(Utc::now()),
+            segment_id: None,
         }
     }
 
@@ -186,7 +189,6 @@ mod test {
             delay_reason: None,
             segment_status: SegmentStatus::Pending,
             updated_at: Some(Utc::now()),
-            tasks: vec![mock_raw_task("Task 1")],
         }
     }
 
@@ -217,6 +219,7 @@ mod test {
             is_archived: false,
             updated_at: Some(Utc::now()),
             train_paths: vec![raw_train_path],
+            tasks: Vec::<RawTask>::new(),
         };
 
         let result = validate_schedule_from_raw(raw_schedule);
@@ -255,6 +258,7 @@ mod test {
             is_archived: false,
             updated_at: Some(Utc::now()),
             train_paths: vec![raw_train_path],
+            tasks: Vec::<RawTask>::new(),
         };
 
         let result = validate_schedule_from_raw(raw_schedule);
