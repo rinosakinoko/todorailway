@@ -9,11 +9,36 @@ mod test {
     use chrono::{TimeZone, Utc};
 
     use crate::{
+        error::ScheduleError,
         logic::validator::validate_schedule_from_raw,
-        models::{dispatcher::TrainDispatcher, raw::RawSchedule},
+        models::{
+            dispatcher::TrainDispatcher,
+            raw::RawSchedule,
+            validated::{ValidatedTimelineElement, ValidatedTrainPath},
+        },
     };
 
     const RAW_JSON_1S: &str = include_str!("mocks/mock_schedule_1.json");
+
+    fn find_path_and_elem_from_now(
+        dispatcher: &TrainDispatcher,
+        year: i32,
+        month: u32,
+        day: u32,
+        hour: u32,
+        min: u32,
+        sec: u32,
+    ) -> Result<(&ValidatedTrainPath, &ValidatedTimelineElement), ScheduleError> {
+        let now = Utc
+            .with_ymd_and_hms(year, month, day, hour, min, sec)
+            .unwrap();
+        let path = dispatcher
+            .schedule()
+            .find_train_path_from_now(now)
+            .ok_or(ScheduleError::NoTrainPathPlannedForNow)?;
+        let elem = path.find_timeline_element_from_now(now).unwrap();
+        Ok((path, elem))
+    }
 
     #[test]
     fn data_initialize() {
@@ -25,24 +50,25 @@ mod test {
         let active_element_name = "イラスト";
 
         assert_eq!(
-            dispatcher
-                .find_active_train_path(Utc.with_ymd_and_hms(2026, 2, 4, 9, 40, 0).unwrap())
+            find_path_and_elem_from_now(&dispatcher, 2026, 2, 4, 9, 40, 0)
                 .unwrap()
+                .0
                 .name(),
             active_path_name
         );
 
         assert_eq!(
-            dispatcher
-                .find_active_timeline_element(Utc.with_ymd_and_hms(2026, 2, 4, 10, 4, 59).unwrap())
+            find_path_and_elem_from_now(&dispatcher, 2026, 2, 4, 10, 4, 59)
                 .unwrap()
+                .1
                 .name()
                 .unwrap(),
             active_element_name
         );
 
-        assert!(dispatcher
-            .find_active_timeline_element(Utc.with_ymd_and_hms(2026, 2, 4, 10, 5, 0).unwrap())
-            .is_none());
+        matches!(
+            find_path_and_elem_from_now(&dispatcher, 2026, 2, 4, 10, 5, 0),
+            Err(ScheduleError::NoTrainPathPlannedForNow)
+        );
     }
 }

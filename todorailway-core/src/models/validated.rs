@@ -1,5 +1,5 @@
 use crate::{
-    error::ValidationError,
+    error::{ScheduleError, ValidationError},
     models::common::{SegmentStatus, TaskStatus, TimeManager, TimeRange, TrainType},
 };
 use chrono::{DateTime, Utc};
@@ -31,9 +31,6 @@ use uuid::Uuid;
 // コスト,メモリ使用量が2倍になる。,メモリ効率は最高だが、ライフタイム管理が大変。
 // 安全性,実行中のミスが元の計画を汚染しない。,誤って共有データを変えるリスク（Arcなら防げる）。
 
-// ============================================
-// ========== 2. Validated data type ==========
-// ============================================
 #[derive(Debug, Clone)]
 pub struct ValidatedSchedule {
     id: Uuid,
@@ -44,55 +41,6 @@ pub struct ValidatedSchedule {
     train_paths: NonEmpty<ValidatedTrainPath>,
     planned_time_range: TimeRange,
 }
-
-#[derive(Debug, Clone)]
-pub struct ValidatedTrainPath {
-    id: Uuid,
-    name: String,
-    train_type: TrainType,
-    updated_at: Option<DateTime<Utc>>,
-    timeline_elements: NonEmpty<ValidatedTimelineElement>,
-    planned_time_range: TimeRange,
-}
-
-#[derive(Debug, Clone)]
-pub enum ValidatedTimelineElement {
-    Segment(ValidatedSegment),
-    Buffer(ValidatedBuffer),
-}
-
-#[derive(Debug, Clone)]
-pub struct ValidatedSegment {
-    id: Uuid,
-    name: String,
-    note: Option<String>,
-    time_manager: TimeManager,
-    segment_status: SegmentStatus,
-    updated_at: Option<DateTime<Utc>>,
-    tasks: Vec<ValidatedTask>, // empty許容である点に注意！
-}
-
-#[derive(Debug, Clone)]
-pub struct ValidatedBuffer {
-    id: Uuid,
-    name: Option<String>,
-    planned_time_range: TimeRange,
-}
-
-#[derive(Debug, Clone)]
-pub struct ValidatedTask {
-    id: Uuid,
-    title: String,
-    note: Option<String>,
-    task_status: TaskStatus,
-    category_tag: Option<i32>, // 準備工事
-    updated_at: Option<DateTime<Utc>>,
-}
-
-// ======================================================
-// ========== 2.1. Validated data type methods ==========
-// ======================================================
-
 impl ValidatedSchedule {
     // ----------------------
     // コンストラクター
@@ -155,8 +103,85 @@ impl ValidatedSchedule {
         // ジェネリック型引数の部分で関連型を指定しているのですな。
         self.train_paths.iter()
     }
+
+    pub fn train_paths_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTrainPath> {
+        // 学習メモ：イテレータを返すことで、内部のNonEmptyを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNonEmptyにもcollectできるから便利。
+        // impl Iterator<Item = T>という書き方は比較的新しいもの。
+        // ジェネリック型引数の部分で関連型を指定しているのですな。
+        self.train_paths.iter_mut()
+    }
+
     pub fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
+    }
+
+    // ----------------------
+    // 検索系メソッド
+    // ----------------------
+
+    // 学習メモ：密結合になりすぎないように気をつけよう。検索系メソッドは自身の子フィールド内に限るのが吉。孫フィールドが気になるなら、一回子フィールドを経由してから検索しよう。デメテルの法則（最小知識の原則）
+    // 学習メモ：「不変参照用と可変参照用の2つのメソッドを定義すること」はRustの標準的なお作法
+    pub fn find_train_path_from_id(&self, id: Uuid) -> Result<&ValidatedTrainPath, ScheduleError> {
+        self.train_paths()
+            .find(|&path| *path.id() == id)
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })
+    }
+    pub fn find_train_path_mut_from_id(
+        &mut self,
+        id: Uuid,
+    ) -> Result<&mut ValidatedTrainPath, ScheduleError> {
+        self.train_paths_mut()
+            .find(|path| *path.id() == id)
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })
+    }
+
+    pub fn find_train_path_from_now(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
+        self.train_paths()
+            .find(|&path| path.planned_time_range().is_active(now))
+    }
+    pub fn find_train_path_mut_from_now(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Option<&mut ValidatedTrainPath> {
+        self.train_paths_mut()
+            .find(|path| path.planned_time_range().is_active(now))
+    }
+
+    /// idの次のtrain_pathがほしければnth=0としよう。
+    pub fn find_nth_train_path_based_on_id(
+        &self,
+        id: Uuid,
+        nth: usize,
+    ) -> Result<Option<&ValidatedTrainPath>, ScheduleError> {
+        let current_index = self
+            .train_paths()
+            .position(|path| *path.id() == id)
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
+
+        // 1 は、idの次からカウントするため
+        Ok(self.train_paths().nth(current_index + 1 + nth))
+    }
+    /// idの次のtrain_pathがほしければnth=0としよう。
+    pub fn find_nth_train_path_mut_based_on_id(
+        &mut self,
+        id: Uuid,
+        nth: usize,
+    ) -> Result<Option<&mut ValidatedTrainPath>, ScheduleError> {
+        let current_index = self
+            .train_paths()
+            .position(|path| *path.id() == id)
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
+
+        // 1 は、idの次からカウントするため
+        Ok(self.train_paths_mut().nth(current_index + 1 + nth))
+    }
+    /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
+    pub fn find_first_train_path(&self) -> &ValidatedTrainPath {
+        self.train_paths.first()
+    }
+    /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
+    pub fn find_first_train_path_mut(&mut self) -> &mut ValidatedTrainPath {
+        self.train_paths.first_mut()
     }
 
     // ----------------------
@@ -188,6 +213,15 @@ impl ValidatedSchedule {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct ValidatedTrainPath {
+    id: Uuid,
+    name: String,
+    train_type: TrainType,
+    updated_at: Option<DateTime<Utc>>,
+    timeline_elements: NonEmpty<ValidatedTimelineElement>,
+    planned_time_range: TimeRange,
+}
 impl ValidatedTrainPath {
     // ----------------------
     // コンストラクター
@@ -245,9 +279,81 @@ impl ValidatedTrainPath {
     pub fn timeline_elements(&self) -> impl Iterator<Item = &ValidatedTimelineElement> {
         self.timeline_elements.iter()
     }
+    pub fn timeline_elements_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTimelineElement> {
+        self.timeline_elements.iter_mut()
+    }
     pub fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
+
+    // ----------------------
+    // 検索系メソッド
+    // ----------------------
+
+    pub fn find_timeline_element_from_id(&self, id: Uuid) -> Option<&ValidatedTimelineElement> {
+        self.timeline_elements().find(|elem| *elem.id() == id)
+    }
+    pub fn find_timeline_element_mut_from_id(
+        &mut self,
+        id: Uuid,
+    ) -> Option<&mut ValidatedTimelineElement> {
+        self.timeline_elements_mut().find(|elem| *elem.id() == id)
+    }
+    pub fn find_timeline_element_from_now(
+        &self,
+        now: DateTime<Utc>,
+    ) -> Option<&ValidatedTimelineElement> {
+        self.timeline_elements()
+            .find(|elem| elem.planned_time_range().is_active(now))
+    }
+    pub fn find_timeline_element_mut_from_now(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Option<&mut ValidatedTimelineElement> {
+        self.timeline_elements_mut()
+            .find(|elem| elem.planned_time_range().is_active(now))
+    }
+
+    /// idの次のtimeline_elementがほしければnth=0としよう。
+    pub fn find_nth_timeline_element_based_on_id(
+        &self,
+        id: Uuid,
+        nth: usize,
+    ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
+        let current_index = self
+            .timeline_elements()
+            .position(|path| *path.id() == id)
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
+
+        // 1 は、idの次からカウントするため
+        Ok(self.timeline_elements().nth(current_index + 1 + nth))
+    }
+    /// idの次のtimeline_elementがほしければnth=0としよう。
+    pub fn find_nth_timeline_element_mut_based_on_id(
+        &mut self,
+        id: Uuid,
+        nth: usize,
+    ) -> Result<Option<&mut ValidatedTimelineElement>, ScheduleError> {
+        let current_index = self
+            .timeline_elements()
+            .position(|path| *path.id() == id)
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
+
+        // 1 は、idの次からカウントするため
+        Ok(self.timeline_elements_mut().nth(current_index + 1 + nth))
+    }
+    /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
+    pub fn find_first_timeline_element(&self) -> &ValidatedTimelineElement {
+        self.timeline_elements.first()
+    }
+    /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
+    pub fn find_first_timeline_element_mut(&mut self) -> &mut ValidatedTimelineElement {
+        self.timeline_elements.first_mut()
+    }
+
+    // ----------------------
+    // その他公開関数
+    // ----------------------
 
     // ----------------------
     // プライベートメソッド
@@ -283,6 +389,12 @@ impl ValidatedTrainPath {
         Ok(())
     }
 }
+
+#[derive(Debug, Clone)]
+pub enum ValidatedTimelineElement {
+    Segment(ValidatedSegment),
+    Buffer(ValidatedBuffer),
+}
 impl ValidatedTimelineElement {
     // ----------------------
     // ゲッター
@@ -306,6 +418,17 @@ impl ValidatedTimelineElement {
             ValidatedTimelineElement::Buffer(b) => b.name(),
         }
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct ValidatedSegment {
+    id: Uuid,
+    name: String,
+    note: Option<String>,
+    time_manager: TimeManager,
+    segment_status: SegmentStatus,
+    updated_at: Option<DateTime<Utc>>,
+    tasks: Vec<ValidatedTask>, // empty許容である点に注意！
 }
 impl ValidatedSegment {
     // ----------------------
@@ -346,6 +469,9 @@ impl ValidatedSegment {
     pub fn time_manager(&self) -> &TimeManager {
         &self.time_manager
     }
+    pub fn time_manager_mut(&mut self) -> &mut TimeManager {
+        &mut self.time_manager
+    }
     pub fn segment_status(&self) -> &SegmentStatus {
         &self.segment_status
     }
@@ -357,6 +483,12 @@ impl ValidatedSegment {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct ValidatedBuffer {
+    id: Uuid,
+    name: Option<String>,
+    planned_time_range: TimeRange,
+}
 impl ValidatedBuffer {
     // ----------------------
     // コンストラクター
@@ -384,6 +516,15 @@ impl ValidatedBuffer {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct ValidatedTask {
+    id: Uuid,
+    title: String,
+    note: Option<String>,
+    task_status: TaskStatus,
+    category_tag: Option<i32>, // 準備工事
+    updated_at: Option<DateTime<Utc>>,
+}
 impl ValidatedTask {
     // ----------------------
     // コンストラクター

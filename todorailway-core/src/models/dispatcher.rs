@@ -1,7 +1,13 @@
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use crate::models::validated::{ValidatedSchedule, ValidatedTimelineElement, ValidatedTrainPath};
+use crate::{
+    error::{CoreError, DispatcherError, ScheduleError},
+    models::{
+        common::TimeRange,
+        validated::{ValidatedSchedule, ValidatedTimelineElement},
+    },
+};
 
 // ❌ アンチパターン： Dispatcher が個別の要素（Segment）の内部をいじりすぎる TrainDispatcher はあくまで「全体を俯瞰して、今どこにいるかを見つける」のが仕事。 もし「セグメントの開始時間を記録する」ロジックを Dispatcher の中に長々と書いてしまうと、Dispatcher が巨大になりすぎてしまう。 「Dispatcher は見つけ出し、更新はその対象（Segment/TrainPath）自身にやらせる」 という、責任の委譲を意識しよう。 指令員はマイクで指示を出すのが仕事であって、運転席に座って直接ブレーキを引くわけじゃないからね。
 
@@ -11,26 +17,12 @@ use crate::models::validated::{ValidatedSchedule, ValidatedTimelineElement, Vali
 // 「予定より遅れているが、次の駅の到着予定はどう修正すべきか？」
 // これらは TrainDispatcher が ValidatedSchedule を知っているからこそ計算できる、非常に付加価値の高いロジックだよ。
 
-// ==================================
-// ========== 1. data type ==========
-// ==================================
 #[derive(Debug, Clone)]
 pub struct TrainDispatcher {
     schedule: ValidatedSchedule,
-    active_train: ActiveTrain,
+    active_train_status: ActiveTrainStatus,
 }
 
-#[derive(Debug, Clone)]
-pub struct ActiveTrain {
-    train_path_id: Option<Uuid>,
-    timeline_element_id: Option<Uuid>,
-    element_start: Option<DateTime<Utc>>,
-    element_end: Option<DateTime<Utc>>,
-}
-
-// ==============================
-// ========== 2. impls ==========
-// ==============================
 impl TrainDispatcher {
     // ----------------------
     // コンストラクター
@@ -38,70 +30,272 @@ impl TrainDispatcher {
     pub fn from(schedule: &ValidatedSchedule) -> Self {
         Self {
             schedule: schedule.clone(),
-            active_train: ActiveTrain::new(),
+            active_train_status: ActiveTrainStatus::Idle,
         }
     }
     // ----------------------
     // ゲッター
     // ----------------------
-    // ----------------------
-    // セッター
-    // ----------------------
-
-    // ----------------------
-    // その他公開関数
-    // ----------------------
-    pub fn find_active_train_path(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
-        // このmutはIteratorのカーソルを可変にするイメージ。もとのNonEmpty<ValidatedTrainPath>は何ら変更されないよ。
-        let mut paths = self.schedule.train_paths();
-
-        let active_path = paths.find(|path| path.planned_time_range().is_active(now));
-
-        active_path
+    pub fn schedule(&self) -> &ValidatedSchedule {
+        &self.schedule
+    }
+    pub fn schedule_mut(&mut self) -> &mut ValidatedSchedule {
+        &mut self.schedule
     }
 
-    pub fn find_active_timeline_element(
-        &self,
+    // ----------------------
+    // 運行管理系関数
+    // ----------------------
+
+    // === Path系 ===
+
+    pub fn activate_train_path_from_id(&mut self, id: Uuid) -> Result<(), DispatcherError> {
+        self.active_train_status.require_idle()?;
+        self.active_train_status = ActiveTrainStatus::Pending { train_path_id: id };
+        Ok(())
+    }
+    pub fn activate_first_train_path(&mut self) -> Result<(), DispatcherError> {
+        self.active_train_status.require_idle()?;
+
+        let first_path_id = *self.schedule().find_first_train_path().id();
+
+        self.active_train_status = ActiveTrainStatus::Pending {
+            train_path_id: first_path_id,
+        };
+
+        Ok(())
+    }
+
+    pub fn activate_train_path_from_now(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+        self.active_train_status.require_idle()?;
+
+        let path_id = *self
+            .schedule()
+            .find_train_path_from_now(now)
+            .ok_or(ScheduleError::NoTrainPathPlannedForNow)?
+            .id();
+
+        self.active_train_status = ActiveTrainStatus::Pending {
+            train_path_id: path_id,
+        };
+
+        Ok(())
+    }
+
+    /// 現在運行中のPathは含めない
+    pub fn count_remaining_path(&self) -> Result<usize, DispatcherError> {
+        let current_path_id = self.active_train_status.require_not_idle()?;
+        let count = self
+            .schedule()
+            .train_paths()
+            .skip_while(|path| *path.id() == current_path_id)
+            .skip(1)
+            .count();
+
+        Ok(count)
+    }
+    // === Element系 ===
+
+    pub fn activate_first_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+        let path_id = self.active_train_status.require_pending()?;
+
+        let first_elem_id = *self
+            .schedule()
+            .find_train_path_from_id(path_id)
+            .map(|path| path.find_first_timeline_element().id())?;
+
+        self.active_train_status = ActiveTrainStatus::Running {
+            train_path_id: path_id,
+            timeline_element_id: first_elem_id,
+            element_start: now,
+        };
+
+        Ok(())
+    }
+
+    pub fn activate_timeline_element_from_id(
+        &mut self,
+        id: Uuid,
         now: DateTime<Utc>,
-    ) -> Option<&ValidatedTimelineElement> {
-        self.find_active_train_path_and_timeline_element(now)
-            .map(|path_elem| path_elem.1)
+    ) -> Result<(), CoreError> {
+        let path_id = self.active_train_status.require_pending()?;
+
+        let path = self.schedule().find_train_path_from_id(path_id)?;
+
+        let elem_id = *path
+            .find_timeline_element_from_id(id)
+            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })
+            .map(|elem| elem.id())?;
+
+        self.active_train_status = ActiveTrainStatus::Running {
+            train_path_id: path_id,
+            timeline_element_id: elem_id,
+            element_start: now,
+        };
+
+        Ok(())
     }
 
-    pub fn find_active_train_path_and_timeline_element(
-        &self,
+    pub fn proceed_next_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+        let (current_path_id, current_elem_id, _) = self.active_train_status.require_running()?;
+
+        let next_elem_id = *self
+            .schedule()
+            .find_train_path_from_id(current_path_id)?
+            .find_nth_timeline_element_based_on_id(current_elem_id, 0)?
+            .ok_or(DispatcherError::AllTheTimelineElementIsGone)?
+            .id();
+
+        self.finish_current_active_timeline_element(now)?;
+        self.activate_timeline_element_from_id(next_elem_id, now)?;
+
+        Ok(())
+    }
+
+    pub fn finish_current_active_timeline_element(
+        &mut self,
         now: DateTime<Utc>,
-    ) -> Option<(&ValidatedTrainPath, &ValidatedTimelineElement)> {
-        let active_path = self.find_active_train_path(now);
+    ) -> Result<(), CoreError> {
+        // 1. elementがそもそも運行中かどうか確認
+        // 学習メモ：借用はなるべく手短に。
+        // 「match は『状態の判定とデータの取り出し』だけに使い、重い処理や self の変更はその外側で行う」。 この「判定」と「実行」の分離を意識するだけで、ライフタイムの悩みは 8 割解決する
+        let (path_id, elem_id, elem_start) = self.active_train_status.require_running()?;
 
-        let active_element = active_path.and_then(|path| {
-            // このpathは暗黙的にmutableになる。コンパイラがクロージャのロジックを見て、ああ可変にしとくか、ってしてくれる。
-            path.timeline_elements()
-                .find(|element| element.planned_time_range().is_active(now))
-        });
+        // 2. 実績の整合性をTimeRange型のコンストラクタ経由で確認
 
-        // 学習メモ：zipは2つのOptionを1つのOption<(T,U)>に変換するメソッド！！便利だぜ
-        active_path.zip(active_element)
+        let actual_time_range = TimeRange::new(elem_start, now)?;
+
+        // 3. 運行中のelementやそれを内包するpathがscheduleに存在するか確認
+        let train_path = self.schedule.find_train_path_mut_from_id(path_id)?;
+
+        let timeline_element = train_path
+            .timeline_elements_mut()
+            .find(|elem| *elem.id() == elem_id)
+            .ok_or(ScheduleError::TimelineElementNotFound {
+                element_id: elem_id,
+            })?;
+
+        // 4. timeline_elementがsegmentならば実績を保存
+        if let ValidatedTimelineElement::Segment(s) = timeline_element {
+            s.time_manager_mut().set_actual(actual_time_range);
+        };
+
+        // 5. リセット
+        self.active_train_status = ActiveTrainStatus::Pending {
+            train_path_id: path_id,
+        };
+
+        Ok(())
     }
 
-    // ----------------------
-    // プライベートメソッド
-    // ----------------------
+    /// 現在運行中のElementは含めない
+    pub fn count_remaining_timeline_element(&self) -> Result<usize, CoreError> {
+        let (current_path_id, current_elem_id, ..) = self.active_train_status.require_running()?;
+        let count = self
+            .schedule()
+            .find_train_path_from_id(current_path_id)?
+            .timeline_elements()
+            .skip_while(|elem| *elem.id() == current_elem_id)
+            .skip(1)
+            .count();
+
+        Ok(count)
+    }
 }
 
-impl ActiveTrain {
+#[derive(Debug, Clone)]
+pub enum ActiveTrainStatus {
+    Idle,
+    Pending {
+        train_path_id: Uuid,
+    },
+    Running {
+        train_path_id: Uuid,
+        timeline_element_id: Uuid,
+        element_start: DateTime<Utc>,
+    },
+}
+
+impl ActiveTrainStatus {
     // ----------------------
-    // コンストラクター
+    // ゲッター
     // ----------------------
-    fn new() -> Self {
-        Self {
-            train_path_id: None,
-            timeline_element_id: None,
-            element_start: None,
-            element_end: None,
+    pub fn active_train_path_id(&self) -> Option<Uuid> {
+        match self {
+            Self::Pending { train_path_id } => Some(*train_path_id),
+            Self::Running { train_path_id, .. } => Some(*train_path_id),
+
+            Self::Idle => None,
+        }
+    }
+    pub fn active_timeline_element_id(&self) -> Option<Uuid> {
+        match self {
+            Self::Running {
+                timeline_element_id,
+                ..
+            } => Some(*timeline_element_id),
+            _ => None,
         }
     }
     // ----------------------
-    // セッター
+    // matchヘルパー
     // ----------------------
+    pub fn require_idle(&self) -> Result<(), DispatcherError> {
+        match self {
+            Self::Idle => Ok(()),
+            Self::Pending { train_path_id } => Err(DispatcherError::PreviosTrainPathStillSet {
+                path_id: *train_path_id,
+            }),
+            Self::Running {
+                timeline_element_id,
+                ..
+            } => Err(DispatcherError::PreviosElementStillRunning {
+                element_id: *timeline_element_id,
+            }),
+        }
+    }
+    /// Pending状態であることを確認した後、Pendingのフィールドの値のコピーを返す。
+    /// &self -> Result<timeline_element_id, DispatcherError>
+    pub fn require_pending(&self) -> Result<Uuid, DispatcherError> {
+        match self {
+            Self::Idle => Err(DispatcherError::NoTrainPathSet),
+            Self::Pending { train_path_id } => Ok(*train_path_id),
+            Self::Running {
+                timeline_element_id,
+                ..
+            } => Err(DispatcherError::PreviosElementStillRunning {
+                element_id: *timeline_element_id,
+            }),
+        }
+    }
+
+    /// Running状態であることを確認した後、Runningのフィールドの値のコピーを返す。
+    /// &self -> Result<(train_path_id, timeline_element_id, element_start), DispatcherError>
+    pub fn require_running(&self) -> Result<(Uuid, Uuid, DateTime<Utc>), DispatcherError> {
+        match self {
+            Self::Idle => Err(DispatcherError::NoTrainPathSet),
+            Self::Pending { .. } => Err(DispatcherError::NoElementsRunning),
+            Self::Running {
+                train_path_id,
+                timeline_element_id,
+                element_start,
+            } => Ok((*train_path_id, *timeline_element_id, *element_start)),
+        }
+    }
+
+    /// Idle状態で「ない」ことを確認した後、train_path_idのコピーを返す。
+    /// &self -> Result<(train_path_id, timeline_element_id, element_start), DispatcherError>
+    pub fn require_not_idle(&self) -> Result<Uuid, DispatcherError> {
+        match self {
+            Self::Idle => Err(DispatcherError::NoTrainPathSet),
+            Self::Pending { train_path_id } => Ok(*train_path_id),
+            Self::Running { train_path_id, .. } => Ok(*train_path_id),
+        }
+    }
+}
+
+#[cfg(test)]
+mod test {
+    #[test]
+    fn test_1() {}
 }
