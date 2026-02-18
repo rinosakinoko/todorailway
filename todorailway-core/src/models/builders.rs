@@ -39,19 +39,13 @@ impl RawScheduleBuilder {
         self
     }
 
-    pub fn name<T>(mut self, name: T) -> Self
-    where
-        T: Into<String>,
-    {
+    pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = name.into();
         self
     }
 
-    pub fn note<T>(mut self, note: Option<T>) -> Self
-    where
-        T: Into<String>,
-    {
-        self.note = note.map(Into::into);
+    pub fn note(mut self, note: impl Into<String>) -> Self {
+        self.note = Some(note.into());
         self
     }
 
@@ -59,8 +53,8 @@ impl RawScheduleBuilder {
         self.is_archived = is_archived;
         self
     }
-    pub fn updated_at(mut self, updated_at: Option<DateTime<Utc>>) -> Self {
-        self.updated_at = updated_at;
+    pub fn updated_at(mut self, updated_at: DateTime<Utc>) -> Self {
+        self.updated_at = Some(updated_at);
         self
     }
 
@@ -120,10 +114,7 @@ impl RawTrainPathBuilder {
         self
     }
 
-    pub fn name<T>(mut self, name: T) -> Self
-    where
-        T: Into<String>,
-    {
+    pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = name.into();
         self
     }
@@ -131,8 +122,8 @@ impl RawTrainPathBuilder {
         self.train_type = train_type;
         self
     }
-    pub fn updated_at(mut self, updated_at: Option<DateTime<Utc>>) -> Self {
-        self.updated_at = updated_at;
+    pub fn updated_at(mut self, updated_at: DateTime<Utc>) -> Self {
+        self.updated_at = Some(updated_at);
         self
     }
     pub fn timeline_elements(mut self, timeline_elements: Vec<RawTimelineElement>) -> Self {
@@ -192,19 +183,13 @@ impl RawSegmentElementBuilder {
         self
     }
 
-    pub fn name<T>(mut self, name: T) -> Self
-    where
-        T: Into<String>,
-    {
+    pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = name.into();
         self
     }
 
-    pub fn note<T>(mut self, note: Option<T>) -> Self
-    where
-        T: Into<String>,
-    {
-        self.note = note.map(Into::into);
+    pub fn note(mut self, note: impl Into<String>) -> Self {
+        self.note = Some(note.into());
         self
     }
 
@@ -218,28 +203,25 @@ impl RawSegmentElementBuilder {
         self
     }
 
-    pub fn actual_start_time(mut self, actual_start_time: Option<DateTime<Utc>>) -> Self {
-        self.actual_start_time = actual_start_time;
+    pub fn actual_start_time(mut self, actual_start_time: DateTime<Utc>) -> Self {
+        self.actual_start_time = Some(actual_start_time);
         self
     }
 
-    pub fn actual_end_time(mut self, actual_end_time: Option<DateTime<Utc>>) -> Self {
-        self.actual_end_time = actual_end_time;
+    pub fn actual_end_time(mut self, actual_end_time: DateTime<Utc>) -> Self {
+        self.actual_end_time = Some(actual_end_time);
         self
     }
-    pub fn delay_reason<T>(mut self, delay_reason: Option<T>) -> Self
-    where
-        T: Into<String>,
-    {
-        self.delay_reason = delay_reason.map(Into::into);
+    pub fn delay_reason(mut self, delay_reason: impl Into<String>) -> Self {
+        self.delay_reason = Some(delay_reason.into());
         self
     }
     pub fn segment_status(mut self, segment_status: SegmentStatus) -> Self {
         self.segment_status = segment_status;
         self
     }
-    pub fn updated_at(mut self, updated_at: Option<DateTime<Utc>>) -> Self {
-        self.updated_at = updated_at;
+    pub fn updated_at(mut self, updated_at: DateTime<Utc>) -> Self {
+        self.updated_at = Some(updated_at);
         self
     }
     pub fn build(self) -> RawTimelineElement {
@@ -333,19 +315,13 @@ impl RawTaskBuilder {
         self
     }
 
-    pub fn title<T>(mut self, title: T) -> Self
-    where
-        T: Into<String>,
-    {
+    pub fn title(mut self, title: impl Into<String>) -> Self {
         self.title = title.into();
         self
     }
 
-    pub fn note<T>(mut self, note: Option<T>) -> Self
-    where
-        T: Into<String>,
-    {
-        self.note = note.map(Into::into);
+    pub fn note(mut self, note: impl Into<String>) -> Self {
+        self.note = Some(note.into());
         self
     }
 
@@ -353,16 +329,16 @@ impl RawTaskBuilder {
         self.task_status = task_status;
         self
     }
-    pub fn category_tag(mut self, category_tag: Option<i32>) -> Self {
-        self.category_tag = category_tag;
+    pub fn category_tag(mut self, category_tag: i32) -> Self {
+        self.category_tag = Some(category_tag);
         self
     }
-    pub fn updated_at(mut self, updated_at: Option<DateTime<Utc>>) -> Self {
-        self.updated_at = updated_at;
+    pub fn updated_at(mut self, updated_at: DateTime<Utc>) -> Self {
+        self.updated_at = Some(updated_at);
         self
     }
-    pub fn segment_id(mut self, segment_id: Option<Uuid>) -> Self {
-        self.segment_id = segment_id;
+    pub fn segment_id(mut self, segment_id: Uuid) -> Self {
+        self.segment_id = Some(segment_id);
         self
     }
     pub fn build(self) -> RawTask {
