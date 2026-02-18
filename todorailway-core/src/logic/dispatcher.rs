@@ -15,7 +15,7 @@ use uuid::Uuid;
 static TRAIN_DISPATCHER: OnceLock<Mutex<Option<TrainDispatcher>>> = OnceLock::new();
 
 // ----------------------
-//ssss 初期化など
+// 初期化など
 // ----------------------
 
 pub fn setup_train_dispatcher(schedule: ValidatedSchedule) -> Result<(), CoreError> {
@@ -43,11 +43,34 @@ pub fn activate_train_path_from_id(id: Uuid) -> Result<(), CoreError> {
 pub fn activate_first_train_path() -> Result<(), CoreError> {
     command_train_dispatcher(|d| d.activate_first_train_path())
 }
+pub fn activate_train_path_from_now(now: DateTime<Utc>) -> Result<(), CoreError> {
+    command_train_dispatcher(|d| d.activate_train_path_from_now(now))
+}
+
+pub fn count_remaining_path() -> Result<usize, CoreError> {
+    command_train_dispatcher(|d| d.count_remaining_path())
+}
+
 // === Element系 ===
+pub fn activate_first_timeline_element(now: DateTime<Utc>) -> Result<(), CoreError> {
+    command_train_dispatcher(|d| d.activate_first_timeline_element(now))
+}
+
+pub fn activate_timeline_element_from_id(id: Uuid, now: DateTime<Utc>) -> Result<(), CoreError> {
+    command_train_dispatcher(|d| d.activate_timeline_element_from_id(id, now))
+}
+
 pub fn proceed_next_timeline_element(now: DateTime<Utc>) -> Result<(), CoreError> {
     command_train_dispatcher(|d| d.proceed_next_timeline_element(now))
 }
 
+pub fn finish_current_active_timeline_element(now: DateTime<Utc>) -> Result<(), CoreError> {
+    command_train_dispatcher(|d| d.finish_current_active_timeline_element(now))
+}
+
+pub fn count_remaining_timeline_element() -> Result<usize, CoreError> {
+    command_train_dispatcher(|d| d.count_remaining_timeline_element())
+}
 // ----------------------
 // ヘルパー関数
 // ----------------------
