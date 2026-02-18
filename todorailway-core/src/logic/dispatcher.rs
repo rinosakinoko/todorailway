@@ -36,13 +36,14 @@ pub fn kill_train_dispatcher() -> Result<(), CoreError> {
 // 指示系
 // ----------------------
 // === Path系 ===
+pub fn activate_first_train_path() -> Result<(), CoreError> {
+    command_train_dispatcher(|d| d.activate_first_train_path())
+}
+
 pub fn activate_train_path_from_id(id: Uuid) -> Result<(), CoreError> {
     command_train_dispatcher(|d| d.activate_train_path_from_id(id))
 }
 
-pub fn activate_first_train_path() -> Result<(), CoreError> {
-    command_train_dispatcher(|d| d.activate_first_train_path())
-}
 pub fn activate_train_path_from_now(now: DateTime<Utc>) -> Result<(), CoreError> {
     command_train_dispatcher(|d| d.activate_train_path_from_now(now))
 }
