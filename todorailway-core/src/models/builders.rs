@@ -67,8 +67,19 @@ impl RawScheduleBuilder {
         self.train_paths.push(path);
         self
     }
+
+    pub fn push_train_path_from_builder(mut self, builder: RawTrainPathBuilder) -> Self {
+        self.train_paths.push(builder.build());
+        self
+    }
+
     pub fn push_task(mut self, task: RawTask) -> Self {
         self.tasks.push(task);
+        self
+    }
+
+    pub fn push_task_from_builder(mut self, builder: RawTaskBuilder) -> Self {
+        self.tasks.push(builder.build());
         self
     }
 
@@ -130,8 +141,12 @@ impl RawTrainPathBuilder {
         self.timeline_elements = timeline_elements;
         self
     }
-    pub fn push_timeline_element(mut self, timeline_element: RawTimelineElement) -> Self {
-        self.timeline_elements.push(timeline_element);
+    pub fn push_segment_element_from_builder(mut self, builder: RawSegmentElementBuilder) -> Self {
+        self.timeline_elements.push(builder.build());
+        self
+    }
+    pub fn push_buffer_element_from_builder(mut self, builder: RawBufferElementBuilder) -> Self {
+        self.timeline_elements.push(builder.build());
         self
     }
 
@@ -150,6 +165,7 @@ impl Default for RawTrainPathBuilder {
         Self::new()
     }
 }
+
 pub struct RawSegmentElementBuilder {
     pub id: Uuid,
     pub name: String,
@@ -259,6 +275,17 @@ impl RawBufferElementBuilder {
             planned_end_time: Utc.with_ymd_and_hms(2026, 1, 1, 9, 00, 00).unwrap(),
         }
     }
+
+    pub fn id(mut self, id: Uuid) -> Self {
+        self.id = id;
+        self
+    }
+
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
     pub fn planned_start_time(mut self, planned_start_time: DateTime<Utc>) -> Self {
         self.planned_start_time = planned_start_time;
         self
@@ -266,10 +293,6 @@ impl RawBufferElementBuilder {
 
     pub fn planned_end_time(mut self, planned_end_time: DateTime<Utc>) -> Self {
         self.planned_end_time = planned_end_time;
-        self
-    }
-    pub fn id(mut self, id: Uuid) -> Self {
-        self.id = id;
         self
     }
 
