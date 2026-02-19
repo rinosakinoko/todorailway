@@ -1,13 +1,15 @@
 use crate::{error::ProcessError, models::common::*};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use uuid::Uuid;
 
 // ======================================
 // ========== 1. Raw data type ==========
 // ======================================
 // Raw系の構造体はとりあえずデータを保存しておく器であるから、フィールドはプライベートにしても問題ない。むしろそのほうが使い勝手がいいよ。
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RawSchedule {
     pub id: Uuid,
@@ -25,7 +27,8 @@ impl RawSchedule {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RawTrainPath {
     pub id: Uuid,
@@ -35,7 +38,8 @@ pub struct RawTrainPath {
     pub timeline_elements: Vec<RawTimelineElement>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase", tag = "type"/* <-typeというキーにsegmentかbufferかを保存する */)]
 pub enum RawTimelineElement {
     Segment(RawSegment),
@@ -58,7 +62,8 @@ impl RawTimelineElement {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RawSegment {
     pub id: Uuid,
@@ -72,7 +77,8 @@ pub struct RawSegment {
     pub segment_status: SegmentStatus,
     pub updated_at: Option<DateTime<Utc>>,
 }
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RawBuffer {
     pub id: Uuid,
@@ -80,7 +86,8 @@ pub struct RawBuffer {
     pub planned_start_time: DateTime<Utc>,
     pub planned_end_time: DateTime<Utc>,
 }
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RawTask {
     pub id: Uuid,

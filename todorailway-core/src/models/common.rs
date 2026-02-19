@@ -1,12 +1,14 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::error::ValidationError;
 // ===================================
 // ========== 3. Other Enum ==========
 // ===================================
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub enum TrainType {
     LimitedExpress,
@@ -17,14 +19,16 @@ pub enum TrainType {
     Extra,
     Other(String),
 }
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub enum SegmentStatus {
     Pending,
     Completed,
     Canceled,
 }
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub enum TaskStatus {
     Pending,
