@@ -1,6 +1,11 @@
 use crate::{
     error::{ScheduleError, ValidationError},
-    models::common::{SegmentStatus, TaskStatus, TimeManager, TimeRange, TrainType},
+    models::{
+        common::{
+            SegmentStatus, TaskStatus, TimeManager, TimeManagerRawParts, TimeRange, TrainType,
+        },
+        raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
+    },
 };
 use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
@@ -94,6 +99,26 @@ impl ValidatedSchedule {
             tasks,
             planned_time_range,
         })
+    }
+
+    // ----------------------
+    // Raw書き出し
+    // ----------------------
+
+    pub fn into_raw(self) -> RawSchedule {
+        RawSchedule {
+            id: self.id,
+            name: self.name,
+            note: self.note,
+            is_archived: self.is_archived,
+            updated_at: self.updated_at,
+            train_paths: self
+                .train_paths
+                .into_iter()
+                .map(|path| path.into_raw())
+                .collect(),
+            tasks: self.tasks.into_iter().map(|task| task.into_raw()).collect(),
+        }
     }
 
     // ----------------------
@@ -287,6 +312,23 @@ impl ValidatedTrainPath {
     }
 
     // ----------------------
+    // Raw書き出し
+    // ----------------------
+    pub fn into_raw(self) -> RawTrainPath {
+        RawTrainPath {
+            id: self.id,
+            name: self.name,
+            train_type: self.train_type,
+            updated_at: self.updated_at,
+            timeline_elements: self
+                .timeline_elements
+                .into_iter()
+                .map(|el| el.into_raw())
+                .collect(),
+        }
+    }
+
+    // ----------------------
     // ゲッター
     // ----------------------
     pub fn id(&self) -> &Uuid {
@@ -421,6 +463,45 @@ pub enum ValidatedTimelineElement {
     Buffer(ValidatedBuffer),
 }
 impl ValidatedTimelineElement {
+    // ----------------------
+    // Raw書き出し
+    // ----------------------
+    pub fn into_raw(self) -> RawTimelineElement {
+        match self {
+            Self::Segment(s) => {
+                let TimeManagerRawParts {
+                    planned_start,
+                    planned_end,
+                    actual_start,
+                    actual_end,
+                    delay_reason,
+                } = s.time_manager.into_raw();
+
+                RawTimelineElement::Segment(RawSegment {
+                    id: s.id,
+                    name: s.name,
+                    note: s.note,
+                    planned_start_time: planned_start,
+                    planned_end_time: planned_end,
+                    actual_start_time: actual_start,
+                    actual_end_time: actual_end,
+                    delay_reason,
+                    segment_status: s.segment_status,
+                    updated_at: s.updated_at,
+                })
+            }
+            Self::Buffer(b) => {
+                let (p_start, p_end) = b.planned_time_range.into_raw();
+                RawTimelineElement::Buffer(RawBuffer {
+                    id: b.id,
+                    name: b.name,
+                    planned_start_time: p_start,
+                    planned_end_time: p_end,
+                })
+            }
+        }
+    }
+
     // ----------------------
     // ゲッター
     // ----------------------
@@ -569,6 +650,20 @@ impl ValidatedTask {
         }
     }
 
+    // ----------------------
+    // Raw書き出し
+    // ----------------------
+    pub fn into_raw(self) -> RawTask {
+        RawTask {
+            id: self.id,
+            title: self.title,
+            note: self.note,
+            task_status: self.task_status,
+            category_tag: self.category_tag,
+            updated_at: self.updated_at,
+            segment_id: self.segment_id,
+        }
+    }
     // ----------------------
     // ゲッター
     // ----------------------
