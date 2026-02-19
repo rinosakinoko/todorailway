@@ -1,6 +1,3 @@
-mod commands;
-mod database;
-use database::sqlite_handlers::init_db;
 use tauri::Manager; // これをインポートすることで app.path() が使えるようになる
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -21,8 +18,6 @@ pub fn run() {
                 .path()
                 .app_data_dir()
                 .map_err(|err| format!("Could not get app data dir: {}", err))?;
-
-            init_db(&app_dir)?;
 
             Ok(())
         })
