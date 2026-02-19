@@ -48,6 +48,15 @@ pub fn activate_train_path_from_now(now: DateTime<Utc>) -> Result<(), CoreError>
     command_train_dispatcher(|d| d.activate_train_path_from_now(now))
 }
 
+/// 終了させたtimeline_elementのUuidを返す
+pub fn finish_current_active_train_path() -> Result<Uuid, CoreError> {
+    command_train_dispatcher(|d| d.finish_current_active_train_path())
+}
+
+pub fn proceed_next_train_path() -> Result<(), CoreError> {
+    command_train_dispatcher(|d| d.proceed_next_train_path())
+}
+
 pub fn count_remaining_path() -> Result<usize, CoreError> {
     command_train_dispatcher(|d| d.count_remaining_path())
 }
@@ -65,7 +74,11 @@ pub fn proceed_next_timeline_element(now: DateTime<Utc>) -> Result<(), CoreError
     command_train_dispatcher(|d| d.proceed_next_timeline_element(now))
 }
 
-pub fn finish_current_active_timeline_element(now: DateTime<Utc>) -> Result<(), CoreError> {
+/// 現在のpath_id及び、終了させたtimeline_elementのUuidを返す
+/// DateTime<Utc> -> Result<(path_id, elem_id), CoreError>
+pub fn finish_current_active_timeline_element(
+    now: DateTime<Utc>,
+) -> Result<(Uuid, Uuid), CoreError> {
     command_train_dispatcher(|d| d.finish_current_active_timeline_element(now))
 }
 

@@ -82,6 +82,29 @@ impl TrainDispatcher {
         Ok(())
     }
 
+    /// pendingであればいつでも成功する
+    /// 終了させたtrain_pathのIdを返す
+    pub fn finish_current_active_train_path(&mut self) -> Result<Uuid, CoreError> {
+        let path_id_to_finish = self.active_train_status.require_pending()?;
+
+        self.active_train_status = ActiveTrainStatus::Idle;
+        Ok(path_id_to_finish)
+    }
+
+    /// pendingでなければならない
+    pub fn proceed_next_train_path(&mut self) -> Result<(), CoreError> {
+        let previous_path_id = self.finish_current_active_train_path()?;
+
+        let next_path_id = self
+            .schedule()
+            .find_nth_train_path_based_on_id(previous_path_id, 0)?
+            .ok_or(DispatcherError::AllTheTrainPathIsGone)?
+            .id();
+
+        self.activate_train_path_from_id(*next_path_id)?;
+        Ok(())
+    }
+
     /// 現在運行中のPathは含めない
     pub fn count_remaining_path(&self) -> Result<usize, DispatcherError> {
         let current_path_id = self.active_train_status.require_not_idle()?;
@@ -137,25 +160,26 @@ impl TrainDispatcher {
     }
 
     pub fn proceed_next_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
-        let (current_path_id, current_elem_id, _) = self.active_train_status.require_running()?;
+        let (prev_path_id, prev_elem_id) = self.finish_current_active_timeline_element(now)?;
 
         let next_elem_id = *self
             .schedule()
-            .find_train_path_from_id(current_path_id)?
-            .find_nth_timeline_element_based_on_id(current_elem_id, 0)?
+            .find_train_path_from_id(prev_path_id)?
+            .find_nth_timeline_element_based_on_id(prev_elem_id, 0)?
             .ok_or(DispatcherError::AllTheTimelineElementIsGone)?
             .id();
 
-        self.finish_current_active_timeline_element(now)?;
         self.activate_timeline_element_from_id(next_elem_id, now)?;
 
         Ok(())
     }
 
+    /// 現在のpath_id及び、終了させたtimeline_elementのUuidを返す
+    /// DateTime<Utc> -> Result<(path_id, elem_id), CoreError>
     pub fn finish_current_active_timeline_element(
         &mut self,
         now: DateTime<Utc>,
-    ) -> Result<(), CoreError> {
+    ) -> Result<(Uuid, Uuid), CoreError> {
         // 1. elementがそもそも運行中かどうか確認
         // 学習メモ：借用はなるべく手短に。
         // 「match は『状態の判定とデータの取り出し』だけに使い、重い処理や self の変更はその外側で行う」。 この「判定」と「実行」の分離を意識するだけで、ライフタイムの悩みは 8 割解決する
@@ -185,7 +209,7 @@ impl TrainDispatcher {
             train_path_id: path_id,
         };
 
-        Ok(())
+        Ok((path_id, elem_id))
     }
 
     /// 現在運行中のElementは含めない
@@ -255,7 +279,7 @@ impl ActiveTrainStatus {
         }
     }
     /// Pending状態であることを確認した後、Pendingのフィールドの値のコピーを返す。
-    /// &self -> Result<timeline_element_id, DispatcherError>
+    /// &self -> Result<train_path_id, DispatcherError>
     pub fn require_pending(&self) -> Result<Uuid, DispatcherError> {
         match self {
             Self::Idle => Err(DispatcherError::NoTrainPathSet),
