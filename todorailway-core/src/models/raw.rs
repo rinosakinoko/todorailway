@@ -1,13 +1,23 @@
-use crate::{error::ProcessError, models::common::*};
+use crate::{
+    error::ProcessError,
+    models::{
+        common::*,
+        validated::{
+            ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
+        },
+    },
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use uuid::Uuid;
 
 // ======================================
 // ========== 1. Raw data type ==========
 // ======================================
 // Raw系の構造体はとりあえずデータを保存しておく器であるから、フィールドはプライベートにしても問題ない。むしろそのほうが使い勝手がいいよ。
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RawSchedule {
     pub id: Uuid,
@@ -25,7 +35,21 @@ impl RawSchedule {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+impl From<&ValidatedSchedule> for RawSchedule {
+    fn from(validated: &ValidatedSchedule) -> Self {
+        Self {
+            id: *validated.id(),
+            name: validated.name().to_string(),
+            note: validated.note().map(|note| note.to_string()),
+            is_archived: validated.is_archived(),
+            updated_at: validated.updated_at().copied(),
+            train_paths: validated.train_paths().map(Into::into).collect(),
+            tasks: validated.tasks().map(Into::into).collect(),
+        }
+    }
+}
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RawTrainPath {
     pub id: Uuid,
@@ -34,8 +58,19 @@ pub struct RawTrainPath {
     pub updated_at: Option<DateTime<Utc>>,
     pub timeline_elements: Vec<RawTimelineElement>,
 }
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
+impl From<&ValidatedTrainPath> for RawTrainPath {
+    fn from(validated: &ValidatedTrainPath) -> Self {
+        Self {
+            id: *validated.id(),
+            name: validated.name().to_string(),
+            train_type: validated.train_type().clone(),
+            updated_at: validated.updated_at().copied(),
+            timeline_elements: validated.timeline_elements().map(Into::into).collect(),
+        }
+    }
+}
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase", tag = "type"/* <-typeというキーにsegmentかbufferかを保存する */)]
 pub enum RawTimelineElement {
     Segment(RawSegment),
@@ -58,7 +93,37 @@ impl RawTimelineElement {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+impl From<&ValidatedTimelineElement> for RawTimelineElement {
+    fn from(validated: &ValidatedTimelineElement) -> Self {
+        match validated {
+            ValidatedTimelineElement::Segment(s) => {
+                let tm = s.time_manager();
+
+                Self::Segment(RawSegment {
+                    id: *s.id(),
+                    name: s.name().to_string(),
+                    note: s.note().map(|note| note.to_string()),
+                    planned_start_time: tm.planned().start_and_end().0,
+                    planned_end_time: tm.planned().start_and_end().1,
+                    actual_start_time: tm.actual().map(|t| t.start_and_end().0),
+                    actual_end_time: tm.actual().map(|t| t.start_and_end().1),
+                    delay_reason: tm.delay_reason().map(|r| r.to_string()),
+                    segment_status: s.segment_status().clone(),
+                    updated_at: s.updated_at().copied(),
+                })
+            }
+            ValidatedTimelineElement::Buffer(b) => Self::Buffer(RawBuffer {
+                id: *b.id(),
+                name: b.name().map(|name| name.to_string()),
+                planned_start_time: b.planned_time_range().start_and_end().0,
+                planned_end_time: b.planned_time_range().start_and_end().1,
+            }),
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RawSegment {
     pub id: Uuid,
@@ -72,7 +137,8 @@ pub struct RawSegment {
     pub segment_status: SegmentStatus,
     pub updated_at: Option<DateTime<Utc>>,
 }
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RawBuffer {
     pub id: Uuid,
@@ -80,7 +146,8 @@ pub struct RawBuffer {
     pub planned_start_time: DateTime<Utc>,
     pub planned_end_time: DateTime<Utc>,
 }
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub struct RawTask {
     pub id: Uuid,
@@ -90,4 +157,17 @@ pub struct RawTask {
     pub category_tag: Option<i32>, // 準備工事
     pub updated_at: Option<DateTime<Utc>>,
     pub segment_id: Option<Uuid>,
+}
+impl From<&ValidatedTask> for RawTask {
+    fn from(validated: &ValidatedTask) -> Self {
+        Self {
+            id: *validated.id(),
+            title: validated.title().to_string(),
+            note: validated.note().map(|note| note.to_string()),
+            task_status: validated.task_status().clone(),
+            category_tag: validated.category_tag().copied(),
+            updated_at: validated.updated_at().copied(),
+            segment_id: validated.segment_id().copied(),
+        }
+    }
 }

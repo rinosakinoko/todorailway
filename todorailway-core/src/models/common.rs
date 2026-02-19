@@ -1,12 +1,14 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::error::ValidationError;
 // ===================================
 // ========== 3. Other Enum ==========
 // ===================================
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub enum TrainType {
     LimitedExpress,
@@ -17,14 +19,16 @@ pub enum TrainType {
     Extra,
     Other(String),
 }
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub enum SegmentStatus {
     Pending,
     Completed,
     Canceled,
 }
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export)]
 #[serde(rename_all = "camelCase")]
 pub enum TaskStatus {
     Pending,
@@ -50,6 +54,15 @@ pub struct TimeManager {
     delay_reason: Option<String>,
 }
 
+#[derive(Debug, Clone)]
+pub struct TimeManagerRawParts {
+    pub planned_start: DateTime<Utc>,
+    pub planned_end: DateTime<Utc>,
+    pub actual_start: Option<DateTime<Utc>>,
+    pub actual_end: Option<DateTime<Utc>>,
+    pub delay_reason: Option<String>,
+}
+
 impl TimeRange {
     // ----------------------
     // コンストラクター
@@ -59,6 +72,14 @@ impl TimeRange {
             return Err(ValidationError::InvalidTimeRange { start, end });
         }
         Ok(Self { start, end })
+    }
+
+    // ----------------------
+    // Raw書き出し
+    // ----------------------
+    // self -> (start, end)
+    pub fn into_raw(self) -> (DateTime<Utc>, DateTime<Utc>) {
+        (self.start, self.end)
     }
 
     // ----------------------
@@ -114,6 +135,23 @@ impl TimeManager {
             planned,
             actual,
             delay_reason,
+        }
+    }
+
+    // ----------------------
+    // Raw書き出し
+    // ----------------------
+    pub fn into_raw(self) -> TimeManagerRawParts {
+        let (p_start, p_end) = self.planned.into_raw();
+        let actual = self.actual.map(|t| t.into_raw());
+
+        // 学習メモ：返り値が複雑になるのならば、構造体として定義してしまおう。
+        TimeManagerRawParts {
+            planned_start: p_start,
+            planned_end: p_end,
+            actual_start: actual.map(|a| a.0),
+            actual_end: actual.map(|a| a.1),
+            delay_reason: self.delay_reason,
         }
     }
 
