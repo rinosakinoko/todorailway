@@ -2,14 +2,16 @@ import { useState } from "react";
 import "./App.css";
 import { Dispatcher } from "./services/api/staffService";
 import { RawSchedule } from "./bindings/raw";
+import { Utc } from "./utc";
 function App() {
   // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
   const [schedule, setSchedule] = useState<RawSchedule>();
 
   const fetchMock = async () => {
-    setSchedule(await Dispatcher.fetchScheduleForToday("2026-02-04T08:00:00Z"));
+    setSchedule(await Dispatcher.fetchScheduleForToday(Utc.nowISOString()));
     console.log(schedule);
+    console.log(Utc.nowISOString());
   };
 
   return (
