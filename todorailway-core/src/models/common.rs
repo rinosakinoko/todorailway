@@ -8,7 +8,7 @@ use crate::error::ValidationError;
 // ===================================
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export)]
+#[ts(export, export_to = "../../src/bindings/common.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum TrainType {
     LimitedExpress,
@@ -20,7 +20,7 @@ pub enum TrainType {
     Other(String),
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export)]
+#[ts(export, export_to = "../../src/bindings/common.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum SegmentStatus {
     Pending,
@@ -28,7 +28,7 @@ pub enum SegmentStatus {
     Canceled,
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export)]
+#[ts(export, export_to = "../../src/bindings/common.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum TaskStatus {
     Pending,
@@ -192,11 +192,9 @@ impl TimeManager {
 // ==========================
 
 #[cfg(test)]
-mod test {
-
-    use chrono::TimeZone;
-
+mod tests {
     use super::*;
+    use chrono::TimeZone;
 
     #[test]
     fn time_range() {
@@ -222,5 +220,14 @@ mod test {
             not_consistent_time_range,
             Err(ValidationError::InvalidTimeRange { .. })
         ));
+    }
+    #[test]
+    fn export_bindings() {
+        let conf = ts_rs::Config::new();
+        // 各構造体の export_all() を呼ぶことで、
+        // 依存関係にある型も含めて一気に bindings/ フォルダへ出力されるよ
+        TrainType::export_all(&conf).expect("TS bindings export failed");
+        SegmentStatus::export_all(&conf).expect("TS bindings export failed");
+        TaskStatus::export_all(&conf).expect("TS bindings export failed");
     }
 }
