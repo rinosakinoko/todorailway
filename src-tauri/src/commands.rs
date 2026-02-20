@@ -1,3 +1,6 @@
-pub mod fetch_data;
-pub mod type_database_raw;
-pub mod type_schedule_manager;
+use todorailway_core::{error::CoreError, logic::dispatcher};
+
+#[tauri::command]
+pub async fn setup_train_dispatcher() -> Result<(), CoreError> {
+    unimplemented!()
+}
