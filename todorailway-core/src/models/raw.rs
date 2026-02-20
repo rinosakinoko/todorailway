@@ -17,7 +17,7 @@ use uuid::Uuid;
 // ======================================
 // Raw系の構造体はとりあえずデータを保存しておく器であるから、フィールドはプライベートにしても問題ない。むしろそのほうが使い勝手がいいよ。
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export)]
+#[ts(export, export_to = "../../src/bindings/raw.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct RawSchedule {
     pub id: Uuid,
@@ -49,7 +49,7 @@ impl From<&ValidatedSchedule> for RawSchedule {
     }
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export)]
+#[ts(export, export_to = "../../src/bindings/raw.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct RawTrainPath {
     pub id: Uuid,
@@ -70,7 +70,7 @@ impl From<&ValidatedTrainPath> for RawTrainPath {
     }
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export)]
+#[ts(export, export_to = "../../src/bindings/raw.ts")]
 #[serde(rename_all = "camelCase", tag = "type"/* <-typeというキーにsegmentかbufferかを保存する */)]
 pub enum RawTimelineElement {
     Segment(RawSegment),
@@ -123,7 +123,7 @@ impl From<&ValidatedTimelineElement> for RawTimelineElement {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export)]
+#[ts(export, export_to = "../../src/bindings/raw.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct RawSegment {
     pub id: Uuid,
@@ -138,7 +138,7 @@ pub struct RawSegment {
     pub updated_at: Option<DateTime<Utc>>,
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export)]
+#[ts(export, export_to = "../../src/bindings/raw.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct RawBuffer {
     pub id: Uuid,
@@ -147,7 +147,7 @@ pub struct RawBuffer {
     pub planned_end_time: DateTime<Utc>,
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export)]
+#[ts(export, export_to = "../../src/bindings/raw.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct RawTask {
     pub id: Uuid,
@@ -169,5 +169,18 @@ impl From<&ValidatedTask> for RawTask {
             updated_at: validated.updated_at().copied(),
             segment_id: validated.segment_id().copied(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn export_bindings() {
+        let conf = ts_rs::Config::new();
+        // 各構造体の export_all() を呼ぶことで、
+        // 依存関係にある型も含めて一気に bindings/ フォルダへ出力されるよ
+        RawSchedule::export_all(&conf).expect("TS bindings export failed");
     }
 }
