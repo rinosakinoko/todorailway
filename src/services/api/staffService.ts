@@ -1,15 +1,19 @@
 import { apiClient } from "./client";
+import { RawSchedule } from "../../bindings/raw";
+import { errorToResult, Result } from "../../errors";
 
-export interface Staff {
-  id: string;
-  name: string;
-  // ...その他の型定義
-}
-
-export const staffService = {
-  // 全スタフを取得する
-  getAllStaffs: () => apiClient.execute<Staff[]>("get_all_staffs"),
-
-  // 新しいスタフを保存する
-  saveStaff: (staff: Staff) => apiClient.execute<void>("save_staff", { staff }),
+export const Dispatcher = {
+  fetchScheduleForToday: async (now: string): Promise<Result<RawSchedule>> => {
+    try {
+      const data = await apiClient.execute<RawSchedule>(
+        "fetch_schedule_for_today",
+        {
+          now,
+        },
+      );
+      return { status: "success", data };
+    } catch (e) {
+      return errorToResult(e);
+    }
+  },
 };

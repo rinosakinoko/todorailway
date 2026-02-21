@@ -1,6 +1,6 @@
 use chrono::{DateTime, TimeZone, Utc};
 use todorailway_core::{
-    error::CoreError,
+    error::{CoreError, ScheduleError},
     models::{
         builders::{
             RawBufferElementBuilder, RawScheduleBuilder, RawSegmentElementBuilder,
@@ -10,11 +10,15 @@ use todorailway_core::{
         raw::RawSchedule,
     },
 };
+use uuid::Uuid;
 
 /// とりあえずモックデータぶち込んどきます
 #[tauri::command]
 pub async fn fetch_schedule_for_today(now: DateTime<Utc>) -> Result<RawSchedule, CoreError> {
     Ok(create_mock_data())
+    // Err(CoreError::ScheduleError(ScheduleError::TrainPathNotFound {
+    //     path_id: Uuid::new_v4(),
+    // }))
 }
 
 fn create_mock_data() -> RawSchedule {

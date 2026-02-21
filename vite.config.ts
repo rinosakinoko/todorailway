@@ -15,7 +15,7 @@ export default defineConfig(async ({ mode }) => ({
         if (mode === "development") {
           return html.replace(
             "</head>",
-            `  <script src="http://localhost:8097"></script>\n</head>`
+            `  <script src="http://localhost:8097"></script>\n</head>`,
           );
         }
         return html;
@@ -29,9 +29,9 @@ export default defineConfig(async ({ mode }) => ({
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
-    port: 1420,
+    port: 5173,
     strictPort: true,
-    host: host || false,
+    host: host || false, // 起動しないときは、tauri.conf.jsonと、ここにlocalhostではなく、127.0.0.1と記述しよう
     hmr: host
       ? {
           protocol: "ws",

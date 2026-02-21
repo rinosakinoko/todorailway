@@ -1,49 +1,52 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
+import { JSX, useState } from "react";
 import "./App.css";
-
+import { Dispatcher } from "./services/api/staffService";
+import { Utc } from "./utc";
 function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+  const [scheduleDisplay, setScheduleDisplay] = useState<JSX.Element>();
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+  const fetchMock = async () => {
+    const fetchedResult = await Dispatcher.fetchScheduleForToday(
+      Utc.nowISOString(),
+    );
+
+    if (fetchedResult.status === "success") {
+      const display = (
+        <ul>
+          <li>schedule name: {fetchedResult.data.name}</li>
+          <li>
+            paths:
+            <ul>
+              {fetchedResult.data.trainPaths.map((path) => (
+                <li key={path.id}>{path.name}</li>
+              ))}
+            </ul>
+          </li>
+        </ul>
+      );
+      setScheduleDisplay(display);
+      return;
+    } else if (fetchedResult.status === "coreError") {
+      const display = (
+        <div>
+          <p>データの取得に失敗しました</p>
+          <p>{fetchedResult.error.todorailway_core_error_type}</p>
+          <p>{fetchedResult.error.code}</p>
+        </div>
+      );
+      setScheduleDisplay(display);
+      return;
+    }
+  };
 
   return (
     <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
       <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
+        <button type="button" onClick={fetchMock}>
+          Fetch mock
+        </button>
       </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
+      <div>{scheduleDisplay}</div>
     </main>
   );
 }
