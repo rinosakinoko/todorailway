@@ -120,8 +120,11 @@ impl TrainDispatcher {
         let path_id = self.active_train_status.require_pending()?;
         let train_path = self.schedule.find_train_path_mut_from_id(path_id)?;
 
+        // TODO: self.active_train_statusとscheduleのtrain_pathの状態を別々で遷移させているから同時に遷移させるヘルパー関数の導入をしよう。
         let first_elem = train_path.find_first_timeline_element_mut();
-        first_elem.timeline_element_status_mut().make_running()?;
+        first_elem
+            .timeline_element_status_mut()
+            .transition_running()?;
 
         self.active_train_status = ActiveTrainStatus::Running {
             train_path_id: path_id,
@@ -256,6 +259,23 @@ impl ActiveTrainStatus {
             } => Some(*timeline_element_id),
             _ => None,
         }
+    }
+    // ----------------------
+    // 状態遷移ヘルパー
+    // ----------------------
+    fn transition_to_running(
+        &mut self,
+        path_id: Uuid,
+        elem_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<(), DispatcherError> {
+        let _ = self.require_pending();
+        *self = Self::Running {
+            train_path_id: path_id,
+            timeline_element_id: elem_id,
+            element_start: now,
+        };
+        Ok(())
     }
     // ----------------------
     // matchヘルパー

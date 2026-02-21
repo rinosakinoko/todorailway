@@ -712,6 +712,9 @@ impl ValidatedTask {
     pub fn task_status(&self) -> &TaskStatus {
         &self.task_status
     }
+    pub fn task_status_mut(&mut self) -> &mut TaskStatus {
+        &mut self.task_status
+    }
     pub fn category_tag(&self) -> Option<&i32> {
         self.category_tag.as_ref()
     }
