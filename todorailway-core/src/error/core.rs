@@ -5,7 +5,10 @@ use ts_rs::TS;
 use crate::error::{DispatcherError, ProcessError, RunningError, ScheduleError, ValidationError};
 
 #[derive(Debug, Serialize, TS, Error)]
-#[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
+#[serde(
+    tag = "todorailway_core_error_type",
+    rename_all = "SCREAMING_SNAKE_CASE"
+)]
 #[ts(export, export_to = "../../src/bindings/error.ts")]
 pub enum CoreError {
     #[error(transparent)]
@@ -22,12 +25,6 @@ pub enum CoreError {
 
     #[error(transparent)]
     ScheduleError(#[from] ScheduleError),
-
-    #[error("OtherError: {0}")]
-    Other(String),
-
-    #[error("UnknownError")]
-    Unknown,
 }
 
 #[cfg(test)]
