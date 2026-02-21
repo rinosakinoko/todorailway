@@ -1,3 +1,5 @@
+use core::time;
+
 use crate::{
     error::{CoreError, ValidationError},
     models::{
@@ -96,7 +98,7 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         actual_start_time,
         actual_end_time,
         delay_reason,
-        segment_status,
+        timeline_element_status,
         updated_at,
     } = raw_segment;
 
@@ -115,7 +117,7 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         name,
         note,
         time_manager,
-        segment_status,
+        timeline_element_status,
         updated_at,
     ))
 }
@@ -123,13 +125,19 @@ fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, Va
     let RawBuffer {
         id,
         name,
+        timeline_element_status,
         planned_start_time,
         planned_end_time,
     } = raw_buffer;
 
     let time_range = TimeRange::new(planned_start_time, planned_end_time)?;
 
-    Ok(ValidatedBuffer::new(id, name, time_range))
+    Ok(ValidatedBuffer::new(
+        id,
+        name,
+        time_range,
+        timeline_element_status,
+    ))
 }
 fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ValidationError> {
     let RawTask {
@@ -156,7 +164,7 @@ fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, Validation
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::models::common::{SegmentStatus, TrainType};
+    use crate::models::common::{TimelineElementStatus, TrainType};
     use chrono::{DateTime, Duration, TimeZone, Utc};
     use uuid::Uuid;
 
@@ -175,7 +183,7 @@ mod test {
             actual_start_time: None,
             actual_end_time: None,
             delay_reason: None,
-            segment_status: SegmentStatus::Idle,
+            timeline_element_status: TimelineElementStatus::Idle,
             updated_at: Some(Utc::now()),
         }
     }

@@ -22,14 +22,14 @@ pub enum TrainType {
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/common.ts")]
 #[serde(rename_all = "camelCase")]
-pub enum SegmentStatus {
+pub enum TimelineElementStatus {
     Idle,
     Running,
     Completed,
     Canceled,
 }
 
-impl SegmentStatus {
+impl TimelineElementStatus {
     pub fn new() -> Self {
         Self::Idle
     }
@@ -63,7 +63,7 @@ impl SegmentStatus {
         *self = Self::Canceled;
     }
 }
-impl Default for SegmentStatus {
+impl Default for TimelineElementStatus {
     fn default() -> Self {
         Self::new()
     }
@@ -294,7 +294,7 @@ mod tests {
         // 各構造体の export_all() を呼ぶことで、
         // 依存関係にある型も含めて一気に bindings/ フォルダへ出力されるよ
         TrainType::export_all(&conf).expect("TS bindings export failed");
-        SegmentStatus::export_all(&conf).expect("TS bindings export failed");
+        TimelineElementStatus::export_all(&conf).expect("TS bindings export failed");
         TaskStatus::export_all(&conf).expect("TS bindings export failed");
     }
 }

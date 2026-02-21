@@ -1,5 +1,5 @@
 use crate::models::{
-    common::{SegmentStatus, TaskStatus, TrainType},
+    common::{TaskStatus, TimelineElementStatus, TrainType},
     raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
 };
 use chrono::{DateTime, TimeZone, Utc};
@@ -175,7 +175,7 @@ pub struct RawSegmentElementBuilder {
     pub actual_start_time: Option<DateTime<Utc>>,
     pub actual_end_time: Option<DateTime<Utc>>,
     pub delay_reason: Option<String>,
-    pub segment_status: SegmentStatus,
+    pub timeline_element_status: TimelineElementStatus,
     pub updated_at: Option<DateTime<Utc>>,
 }
 
@@ -190,7 +190,7 @@ impl RawSegmentElementBuilder {
             actual_start_time: None,
             actual_end_time: None,
             delay_reason: None,
-            segment_status: SegmentStatus::new(),
+            timeline_element_status: TimelineElementStatus::new(),
             updated_at: None,
         }
     }
@@ -232,8 +232,11 @@ impl RawSegmentElementBuilder {
         self.delay_reason = Some(delay_reason.into());
         self
     }
-    pub fn segment_status(mut self, segment_status: SegmentStatus) -> Self {
-        self.segment_status = segment_status;
+    pub fn timeline_element_status(
+        mut self,
+        timeline_element_status: TimelineElementStatus,
+    ) -> Self {
+        self.timeline_element_status = timeline_element_status;
         self
     }
     pub fn updated_at(mut self, updated_at: DateTime<Utc>) -> Self {
@@ -250,7 +253,7 @@ impl RawSegmentElementBuilder {
             actual_start_time: self.actual_start_time,
             actual_end_time: self.actual_end_time,
             delay_reason: self.delay_reason,
-            segment_status: self.segment_status,
+            timeline_element_status: self.timeline_element_status,
             updated_at: self.updated_at,
         })
     }
@@ -263,6 +266,7 @@ impl Default for RawSegmentElementBuilder {
 pub struct RawBufferElementBuilder {
     pub id: Uuid,
     pub name: Option<String>,
+    pub timeline_element_status: TimelineElementStatus,
     pub planned_start_time: DateTime<Utc>,
     pub planned_end_time: DateTime<Utc>,
 }
@@ -271,6 +275,7 @@ impl RawBufferElementBuilder {
         Self {
             id: Uuid::new_v4(),
             name: None,
+            timeline_element_status: TimelineElementStatus::new(),
             planned_start_time: Utc.with_ymd_and_hms(2026, 1, 1, 8, 00, 00).unwrap(),
             planned_end_time: Utc.with_ymd_and_hms(2026, 1, 1, 9, 00, 00).unwrap(),
         }
@@ -300,6 +305,7 @@ impl RawBufferElementBuilder {
         RawTimelineElement::Buffer(RawBuffer {
             id: self.id,
             name: self.name,
+            timeline_element_status: self.timeline_element_status,
             planned_start_time: self.planned_start_time,
             planned_end_time: self.planned_end_time,
         })

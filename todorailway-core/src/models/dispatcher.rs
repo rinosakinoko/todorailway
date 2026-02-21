@@ -118,15 +118,14 @@ impl TrainDispatcher {
 
     pub fn activate_first_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
         let path_id = self.active_train_status.require_pending()?;
+        let train_path = self.schedule.find_train_path_mut_from_id(path_id)?;
 
-        let first_elem_id = *self
-            .schedule()
-            .find_train_path_from_id(path_id)
-            .map(|path| path.find_first_timeline_element().id())?;
+        let first_elem = train_path.find_first_timeline_element_mut();
+        first_elem.timeline_element_status_mut().make_running()?;
 
         self.active_train_status = ActiveTrainStatus::Running {
             train_path_id: path_id,
-            timeline_element_id: first_elem_id,
+            timeline_element_id: *first_elem.id(),
             element_start: now,
         };
 

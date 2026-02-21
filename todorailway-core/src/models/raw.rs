@@ -108,13 +108,14 @@ impl From<&ValidatedTimelineElement> for RawTimelineElement {
                     actual_start_time: tm.actual().map(|t| t.start_and_end().0),
                     actual_end_time: tm.actual().map(|t| t.start_and_end().1),
                     delay_reason: tm.delay_reason().map(|r| r.to_string()),
-                    segment_status: s.segment_status().clone(),
+                    timeline_element_status: s.timeline_element_status().clone(),
                     updated_at: s.updated_at().copied(),
                 })
             }
             ValidatedTimelineElement::Buffer(b) => Self::Buffer(RawBuffer {
                 id: *b.id(),
                 name: b.name().map(|name| name.to_string()),
+                timeline_element_status: b.timeline_element_status().clone(),
                 planned_start_time: b.planned_time_range().start_and_end().0,
                 planned_end_time: b.planned_time_range().start_and_end().1,
             }),
@@ -134,7 +135,7 @@ pub struct RawSegment {
     pub actual_start_time: Option<DateTime<Utc>>,
     pub actual_end_time: Option<DateTime<Utc>>,
     pub delay_reason: Option<String>,
-    pub segment_status: SegmentStatus,
+    pub timeline_element_status: TimelineElementStatus,
     pub updated_at: Option<DateTime<Utc>>,
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
@@ -143,6 +144,7 @@ pub struct RawSegment {
 pub struct RawBuffer {
     pub id: Uuid,
     pub name: Option<String>,
+    pub timeline_element_status: TimelineElementStatus,
     pub planned_start_time: DateTime<Utc>,
     pub planned_end_time: DateTime<Utc>,
 }

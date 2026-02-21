@@ -2,7 +2,9 @@ use serde::Serialize;
 use thiserror::Error;
 use ts_rs::TS;
 
-use crate::error::{DispatcherError, ProcessError, RunningError, ScheduleError, ValidationError};
+use crate::error::{
+    DispatcherError, ProcessError, RunningError, ScheduleError, StatusError, ValidationError,
+};
 
 #[derive(Debug, Serialize, TS, Error)]
 #[serde(
@@ -25,6 +27,9 @@ pub enum CoreError {
 
     #[error(transparent)]
     ScheduleError(#[from] ScheduleError),
+
+    #[error(transparent)]
+    StatusError(#[from] StatusError),
 }
 
 #[cfg(test)]
