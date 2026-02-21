@@ -190,7 +190,7 @@ impl RawSegmentElementBuilder {
             actual_start_time: None,
             actual_end_time: None,
             delay_reason: None,
-            segment_status: SegmentStatus::Idle,
+            segment_status: SegmentStatus::new(),
             updated_at: None,
         }
     }
@@ -326,7 +326,7 @@ impl RawTaskBuilder {
             id: Uuid::new_v4(),
             title: String::from("Untitled Task"),
             note: None,
-            task_status: TaskStatus::Idle,
+            task_status: TaskStatus::new(),
             category_tag: None,
             updated_at: None,
             segment_id: None,

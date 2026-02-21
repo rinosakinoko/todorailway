@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::error::ValidationError;
+use crate::error::{StatusError, ValidationError};
 // ===================================
 // ========== 3. Other Enum ==========
 // ===================================
@@ -28,6 +28,46 @@ pub enum SegmentStatus {
     Completed,
     Canceled,
 }
+
+impl SegmentStatus {
+    pub fn new() -> Self {
+        Self::Idle
+    }
+
+    pub fn is_idle(&self) -> bool {
+        matches!(self, Self::Idle)
+    }
+    pub fn is_running(&self) -> bool {
+        matches!(self, Self::Running)
+    }
+    pub fn is_completed(&self) -> bool {
+        matches!(self, Self::Completed)
+    }
+    pub fn is_canceled(&self) -> bool {
+        matches!(self, Self::Canceled)
+    }
+
+    pub fn make_running(&mut self) -> Result<(), StatusError> {
+        if self.is_completed() {
+            return Err(StatusError::AlreadyCompletedSegment);
+        } else if self.is_canceled() {
+            return Err(StatusError::CanceledSegment);
+        }
+        *self = Self::Running;
+        Ok(())
+    }
+    pub fn make_completed(&mut self) {
+        *self = Self::Completed;
+    }
+    pub fn make_canceled(&mut self) {
+        *self = Self::Canceled;
+    }
+}
+impl Default for SegmentStatus {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/common.ts")]
 #[serde(rename_all = "camelCase")]
@@ -36,7 +76,33 @@ pub enum TaskStatus {
     Completed,
     Canceled,
 }
+impl TaskStatus {
+    pub fn new() -> Self {
+        Self::Idle
+    }
 
+    pub fn is_idle(&self) -> bool {
+        matches!(self, Self::Idle)
+    }
+    pub fn is_completed(&self) -> bool {
+        matches!(self, Self::Completed)
+    }
+    pub fn is_canceled(&self) -> bool {
+        matches!(self, Self::Canceled)
+    }
+
+    pub fn make_completed(&mut self) {
+        *self = Self::Completed;
+    }
+    pub fn make_canceled(&mut self) {
+        *self = Self::Canceled;
+    }
+}
+impl Default for TaskStatus {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 // =====================================
 // ========== 4. Utility type ==========
 // =====================================
