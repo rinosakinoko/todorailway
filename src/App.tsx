@@ -3,8 +3,6 @@ import "./App.css";
 import { Dispatcher } from "./services/api/staffService";
 import { Utc } from "./utc";
 function App() {
-  // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-
   const [scheduleDisplay, setScheduleDisplay] = useState<JSX.Element>();
 
   const fetchMock = async () => {
@@ -43,7 +41,6 @@ function App() {
 
   return (
     <main className="container">
-      <h1>Welcome to Tauri + React</h1>
       <div className="row">
         <button type="button" onClick={fetchMock}>
           Fetch mock
