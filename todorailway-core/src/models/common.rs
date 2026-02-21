@@ -23,7 +23,8 @@ pub enum TrainType {
 #[ts(export, export_to = "../../src/bindings/common.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum SegmentStatus {
-    Pending,
+    Idle,
+    Running,
     Completed,
     Canceled,
 }
@@ -31,7 +32,7 @@ pub enum SegmentStatus {
 #[ts(export, export_to = "../../src/bindings/common.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum TaskStatus {
-    Pending,
+    Idle,
     Completed,
     Canceled,
 }

@@ -39,9 +39,6 @@ impl TrainDispatcher {
     pub fn schedule(&self) -> &ValidatedSchedule {
         &self.schedule
     }
-    pub fn schedule_mut(&mut self) -> &mut ValidatedSchedule {
-        &mut self.schedule
-    }
 
     // ----------------------
     // 運行管理系関数
