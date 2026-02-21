@@ -1,3 +1,5 @@
+use core::time;
+
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
@@ -54,7 +56,7 @@ impl TrainDispatcher {
     pub fn activate_first_train_path(&mut self) -> Result<(), DispatcherError> {
         self.active_train_status.require_idle()?;
 
-        let first_path_id = *self.schedule().find_first_train_path().id();
+        let first_path_id = *self.schedule.find_first_train_path().id();
 
         self.active_train_status = ActiveTrainStatus::Pending {
             train_path_id: first_path_id,
@@ -67,7 +69,7 @@ impl TrainDispatcher {
         self.active_train_status.require_idle()?;
 
         let path_id = *self
-            .schedule()
+            .schedule
             .find_train_path_from_now(now)
             .ok_or(ScheduleError::NoTrainPathPlannedForNow)?
             .id();
@@ -93,7 +95,7 @@ impl TrainDispatcher {
         let previous_path_id = self.finish_current_active_train_path()?;
 
         let next_path_id = self
-            .schedule()
+            .schedule
             .find_nth_train_path_based_on_id(previous_path_id, 0)?
             .ok_or(DispatcherError::AllTheTrainPathIsGone)?
             .id();
@@ -106,7 +108,7 @@ impl TrainDispatcher {
     pub fn count_remaining_path(&self) -> Result<usize, DispatcherError> {
         let current_path_id = self.active_train_status.require_not_idle()?;
         let count = self
-            .schedule()
+            .schedule
             .train_paths()
             .skip_while(|path| *path.id() == current_path_id)
             .skip(1)
@@ -124,7 +126,7 @@ impl TrainDispatcher {
         let first_elem = train_path.find_first_timeline_element_mut();
         first_elem
             .timeline_element_status_mut()
-            .transition_running()?;
+            .transition_to_running()?;
 
         self.active_train_status = ActiveTrainStatus::Running {
             train_path_id: path_id,
@@ -141,13 +143,13 @@ impl TrainDispatcher {
         now: DateTime<Utc>,
     ) -> Result<(), CoreError> {
         let path_id = self.active_train_status.require_pending()?;
+        let train_path = self.schedule.find_train_path_mut_from_id(path_id)?;
 
-        let path = self.schedule().find_train_path_from_id(path_id)?;
-
-        let elem_id = *path
-            .find_timeline_element_from_id(id)
-            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })
-            .map(|elem| elem.id())?;
+        let elem = train_path
+            .find_timeline_element_mut_from_id(id)
+            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
+        let elem_id = *elem.id();
+        elem.timeline_element_status_mut().transition_to_running()?;
 
         self.active_train_status = ActiveTrainStatus::Running {
             train_path_id: path_id,
@@ -162,7 +164,7 @@ impl TrainDispatcher {
         let (prev_path_id, prev_elem_id) = self.finish_current_active_timeline_element(now)?;
 
         let next_elem_id = *self
-            .schedule()
+            .schedule
             .find_train_path_from_id(prev_path_id)?
             .find_nth_timeline_element_based_on_id(prev_elem_id, 0)?
             .ok_or(DispatcherError::AllTheTimelineElementIsGone)?
@@ -204,6 +206,9 @@ impl TrainDispatcher {
         };
 
         // 5. リセット
+        timeline_element
+            .timeline_element_status_mut()
+            .transition_to_completed();
         self.active_train_status = ActiveTrainStatus::Pending {
             train_path_id: path_id,
         };
@@ -213,9 +218,10 @@ impl TrainDispatcher {
 
     /// 現在運行中のElementは含めない
     pub fn count_remaining_timeline_element(&self) -> Result<usize, CoreError> {
+        // TODO: idでスキップするのではなく、TimelinelementStatusで判断するようにするべきでは？
         let (current_path_id, current_elem_id, ..) = self.active_train_status.require_running()?;
         let count = self
-            .schedule()
+            .schedule
             .find_train_path_from_id(current_path_id)?
             .timeline_elements()
             .skip_while(|elem| *elem.id() == current_elem_id)
@@ -224,6 +230,25 @@ impl TrainDispatcher {
 
         Ok(count)
     }
+
+    // ----------------------
+    // その他ヘルパー関数
+    // ----------------------
+    // fn activate_timeline_element(
+    //     &mut self,
+    //     path_id: Uuid,
+    //     timeline_element: &mut ValidatedTimelineElement,
+    //     now: DateTime<Utc>,
+    // ) -> Result<(), CoreError> {
+    //     timeline_element
+    //         .timeline_element_status_mut()
+    //         .transition_to_running()?;
+
+    //     self.active_train_status
+    //         .transition_to_running(path_id, *timeline_element.id(), now)?;
+
+    //     Ok(())
+    // }
 }
 
 #[derive(Debug, Clone)]
@@ -269,7 +294,7 @@ impl ActiveTrainStatus {
         elem_id: Uuid,
         now: DateTime<Utc>,
     ) -> Result<(), DispatcherError> {
-        let _ = self.require_pending();
+        let _ = self.require_pending()?;
         *self = Self::Running {
             train_path_id: path_id,
             timeline_element_id: elem_id,

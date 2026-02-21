@@ -47,7 +47,7 @@ impl TimelineElementStatus {
         matches!(self, Self::Canceled)
     }
 
-    pub fn transition_running(&mut self) -> Result<(), StatusError> {
+    pub fn transition_to_running(&mut self) -> Result<(), StatusError> {
         if self.is_completed() {
             return Err(StatusError::AlreadyCompletedSegment);
         } else if self.is_canceled() {
@@ -56,10 +56,10 @@ impl TimelineElementStatus {
         *self = Self::Running;
         Ok(())
     }
-    pub fn transition_completed(&mut self) {
+    pub fn transition_to_completed(&mut self) {
         *self = Self::Completed;
     }
-    pub fn transition_canceled(&mut self) {
+    pub fn transition_to_canceled(&mut self) {
         *self = Self::Canceled;
     }
 }
@@ -91,10 +91,10 @@ impl TaskStatus {
         matches!(self, Self::Canceled)
     }
 
-    pub fn transition_completed(&mut self) {
+    pub fn transition_to_completed(&mut self) {
         *self = Self::Completed;
     }
-    pub fn transition_canceled(&mut self) {
+    pub fn transition_to_canceled(&mut self) {
         *self = Self::Canceled;
     }
 }
