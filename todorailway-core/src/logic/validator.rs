@@ -156,25 +156,13 @@ fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, Validation
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::models::common::{SegmentStatus, TaskStatus, TrainType};
+    use crate::models::common::{SegmentStatus, TrainType};
     use chrono::{DateTime, Duration, TimeZone, Utc};
     use uuid::Uuid;
 
     // --- ヘルパー関数群：テストのノイズを減らす ---
     fn base_time() -> DateTime<Utc> {
         Utc.with_ymd_and_hms(2026, 1, 26, 9, 0, 0).unwrap()
-    }
-
-    fn mock_raw_task(title: &str) -> RawTask {
-        RawTask {
-            id: Uuid::new_v4(),
-            title: title.to_string(),
-            note: None,
-            task_status: TaskStatus::Pending,
-            category_tag: None,
-            updated_at: Some(Utc::now()),
-            segment_id: None,
-        }
     }
 
     fn mock_raw_segment(name: &str, start: DateTime<Utc>, end: DateTime<Utc>) -> RawSegment {
@@ -187,7 +175,7 @@ mod test {
             actual_start_time: None,
             actual_end_time: None,
             delay_reason: None,
-            segment_status: SegmentStatus::Pending,
+            segment_status: SegmentStatus::Idle,
             updated_at: Some(Utc::now()),
         }
     }
