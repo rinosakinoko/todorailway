@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::error::ValidationError;
+use crate::error::{StatusError, ValidationError};
 // ===================================
 // ========== 3. Other Enum ==========
 // ===================================
@@ -22,20 +22,87 @@ pub enum TrainType {
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/common.ts")]
 #[serde(rename_all = "camelCase")]
-pub enum SegmentStatus {
-    Pending,
+pub enum TimelineElementStatus {
+    Idle,
+    Running,
     Completed,
     Canceled,
+}
+
+impl TimelineElementStatus {
+    pub fn new() -> Self {
+        Self::Idle
+    }
+
+    pub fn is_idle(&self) -> bool {
+        matches!(self, Self::Idle)
+    }
+    pub fn is_running(&self) -> bool {
+        matches!(self, Self::Running)
+    }
+    pub fn is_completed(&self) -> bool {
+        matches!(self, Self::Completed)
+    }
+    pub fn is_canceled(&self) -> bool {
+        matches!(self, Self::Canceled)
+    }
+
+    pub fn transition_to_running(&mut self) -> Result<(), StatusError> {
+        if self.is_completed() {
+            return Err(StatusError::AlreadyCompletedSegment);
+        } else if self.is_canceled() {
+            return Err(StatusError::CanceledSegment);
+        }
+        *self = Self::Running;
+        Ok(())
+    }
+    pub fn transition_to_completed(&mut self) {
+        *self = Self::Completed;
+    }
+    pub fn transition_to_canceled(&mut self) {
+        *self = Self::Canceled;
+    }
+}
+impl Default for TimelineElementStatus {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/common.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum TaskStatus {
-    Pending,
+    Idle,
     Completed,
     Canceled,
 }
+impl TaskStatus {
+    pub fn new() -> Self {
+        Self::Idle
+    }
 
+    pub fn is_idle(&self) -> bool {
+        matches!(self, Self::Idle)
+    }
+    pub fn is_completed(&self) -> bool {
+        matches!(self, Self::Completed)
+    }
+    pub fn is_canceled(&self) -> bool {
+        matches!(self, Self::Canceled)
+    }
+
+    pub fn transition_to_completed(&mut self) {
+        *self = Self::Completed;
+    }
+    pub fn transition_to_canceled(&mut self) {
+        *self = Self::Canceled;
+    }
+}
+impl Default for TaskStatus {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 // =====================================
 // ========== 4. Utility type ==========
 // =====================================
@@ -227,7 +294,7 @@ mod tests {
         // 各構造体の export_all() を呼ぶことで、
         // 依存関係にある型も含めて一気に bindings/ フォルダへ出力されるよ
         TrainType::export_all(&conf).expect("TS bindings export failed");
-        SegmentStatus::export_all(&conf).expect("TS bindings export failed");
+        TimelineElementStatus::export_all(&conf).expect("TS bindings export failed");
         TaskStatus::export_all(&conf).expect("TS bindings export failed");
     }
 }

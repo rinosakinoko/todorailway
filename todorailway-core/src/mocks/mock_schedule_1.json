@@ -21,13 +21,14 @@
           "actualStartTime": null,
           "actualEndTime": null,
           "delayReason": null,
-          "segmentStatus": "pending",
+          "timelineElementStatus": "idle",
           "updatedAt": "2026-02-04T08:05:00Z"
         },
         {
           "type": "buffer",
           "id": "3524d3c3-0f95-5308-91fc-a2ffae4b94d0",
           "name": null,
+          "timelineElementStatus": "idle",
           "plannedStartTime": "2026-02-04T09:30:00Z",
           "plannedEndTime": "2026-02-04T09:35:00Z"
         },
@@ -37,7 +38,7 @@
           "name": "イラスト",
           "plannedStartTime": "2026-02-04T09:35:00Z",
           "plannedEndTime": "2026-02-04T10:05:00Z",
-          "segmentStatus": "pending"
+          "timelineElementStatus": "idle"
         }
       ]
     }
@@ -47,7 +48,7 @@
       "id": "1054a267-0c47-8fc8-43b4-e54c33439100",
       "title": "入出力ロジック実装",
       "note": "git status 指差し確認!!",
-      "taskStatus": "pending",
+      "taskStatus": "idle",
       "categoryTag": 1,
       "updatedAt": "2026-02-04T08:00:00Z",
       "segmentId": "049fef2d-fd42-58f1-2729-c7cfa51f119a"

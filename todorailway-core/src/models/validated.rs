@@ -2,7 +2,8 @@ use crate::{
     error::{ScheduleError, ValidationError},
     models::{
         common::{
-            SegmentStatus, TaskStatus, TimeManager, TimeManagerRawParts, TimeRange, TrainType,
+            TaskStatus, TimeManager, TimeManagerRawParts, TimeRange, TimelineElementStatus,
+            TrainType,
         },
         raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
     },
@@ -486,7 +487,7 @@ impl ValidatedTimelineElement {
                     actual_start_time: actual_start,
                     actual_end_time: actual_end,
                     delay_reason,
-                    segment_status: s.segment_status,
+                    timeline_element_status: s.timeline_element_status,
                     updated_at: s.updated_at,
                 })
             }
@@ -495,6 +496,7 @@ impl ValidatedTimelineElement {
                 RawTimelineElement::Buffer(RawBuffer {
                     id: b.id,
                     name: b.name,
+                    timeline_element_status: b.timeline_element_status,
                     planned_start_time: p_start,
                     planned_end_time: p_end,
                 })
@@ -524,6 +526,18 @@ impl ValidatedTimelineElement {
             ValidatedTimelineElement::Buffer(b) => b.name(),
         }
     }
+    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
+        match self {
+            ValidatedTimelineElement::Segment(s) => s.timeline_element_status(),
+            ValidatedTimelineElement::Buffer(b) => b.timeline_element_status(),
+        }
+    }
+    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
+        match self {
+            ValidatedTimelineElement::Segment(s) => s.timeline_element_status_mut(),
+            ValidatedTimelineElement::Buffer(b) => b.timeline_element_status_mut(),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -532,7 +546,7 @@ pub struct ValidatedSegment {
     name: String,
     note: Option<String>,
     time_manager: TimeManager,
-    segment_status: SegmentStatus,
+    timeline_element_status: TimelineElementStatus,
     updated_at: Option<DateTime<Utc>>,
 }
 impl ValidatedSegment {
@@ -544,7 +558,7 @@ impl ValidatedSegment {
         name: String,
         note: Option<String>,
         time_manager: TimeManager,
-        segment_status: SegmentStatus,
+        timeline_element_status: TimelineElementStatus,
         updated_at: Option<DateTime<Utc>>,
     ) -> Self {
         Self {
@@ -552,7 +566,7 @@ impl ValidatedSegment {
             name,
             note,
             time_manager,
-            segment_status,
+            timeline_element_status,
             updated_at,
         }
     }
@@ -575,8 +589,11 @@ impl ValidatedSegment {
     pub fn time_manager_mut(&mut self) -> &mut TimeManager {
         &mut self.time_manager
     }
-    pub fn segment_status(&self) -> &SegmentStatus {
-        &self.segment_status
+    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
+        &self.timeline_element_status
+    }
+    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
+        &mut self.timeline_element_status
     }
     pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
@@ -588,16 +605,23 @@ pub struct ValidatedBuffer {
     id: Uuid,
     name: Option<String>,
     planned_time_range: TimeRange,
+    timeline_element_status: TimelineElementStatus,
 }
 impl ValidatedBuffer {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(id: Uuid, name: Option<String>, planned_time_range: TimeRange) -> Self {
+    pub fn new(
+        id: Uuid,
+        name: Option<String>,
+        planned_time_range: TimeRange,
+        timeline_element_status: TimelineElementStatus,
+    ) -> Self {
         Self {
             id,
             name,
             planned_time_range,
+            timeline_element_status,
         }
     }
 
@@ -613,6 +637,12 @@ impl ValidatedBuffer {
 
     pub fn name(&self) -> Option<&str> {
         self.name.as_deref()
+    }
+    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
+        &self.timeline_element_status
+    }
+    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
+        &mut self.timeline_element_status
     }
 }
 
@@ -681,6 +711,9 @@ impl ValidatedTask {
     }
     pub fn task_status(&self) -> &TaskStatus {
         &self.task_status
+    }
+    pub fn task_status_mut(&mut self) -> &mut TaskStatus {
+        &mut self.task_status
     }
     pub fn category_tag(&self) -> Option<&i32> {
         self.category_tag.as_ref()
