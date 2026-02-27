@@ -1,7 +1,7 @@
 [workspace]
-members = [
-    "src-tauri",
-    "todorailway-core",
+members = ["src-server",
+    "src-tauri", "src-wasm", "todorailway-app",
+    "todorailway-core", "todorailway-io",
 
 ]
 resolver = "2"
