@@ -1,9 +1,6 @@
 use tauri::Manager; // これをインポートすることで app.path() が使えるようになる
 
 mod commands;
-mod io_handlers;
-
-use io_handlers::fetch_schedule_for_today;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
@@ -24,7 +21,7 @@ pub fn run() {
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .invoke_handler(tauri::generate_handler![fetch_schedule_for_today]) //この配列内にjsに渡す関数を入れよう！
+        .invoke_handler(tauri::generate_handler![]) //この配列内にjsに渡す関数を入れよう！
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

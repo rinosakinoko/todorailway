@@ -12,8 +12,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-# --- 自作コアロジックを接続 ---
-todorailway-core = { path = "../todorailway-core" }
+todorailway-app = { path = "../todorailway-app" }
 
 
 
