@@ -1,2 +1,65 @@
 pub mod error;
-pub mod temp;
+
+use chrono::{DateTime, Utc};
+use todorailway_core::{
+    models::{dispatcher::TrainDispatcher, validated::ValidatedSchedule},
+    validator::validate_schedule_from_json,
+};
+use uuid::Uuid;
+
+use crate::error::AppError;
+
+// 学習メモ：OnceLockはstatic変数の初期化のみをunsafeなしで安全に行うことができる型。
+// Mutexを併用することで、内部可変性を安全に獲得することができ、「初期化は1度だけ、書き換えは誰でも何度でも」を実現可能
+// そもそもstatic mut が危険な理由は、
+// - データ競合の危険性
+// - 所有権ルールの崩壊
+// をコンパイラが防げないからであって、Mutexという型で無理やりそれを解決してしまえばよいのだ。
+
+pub struct TodorailwayApp {
+    dispatcher: Option<TrainDispatcher>,
+}
+
+impl TodorailwayApp {
+    fn new(schedule: &ValidatedSchedule) -> Self {
+        Self {
+            dispatcher: Some(TrainDispatcher::from(schedule)),
+        }
+    }
+
+    // -----------------------
+    // API
+    // -----------------------
+    pub fn init_from_raw_json(json_str: &str) -> Result<(), AppError> {
+        let validated = validate_schedule_from_json(json_str)?;
+        Self::new(&validated);
+        Ok(())
+    }
+
+    pub fn activate_first_path(&mut self) -> Result<(), AppError> {
+        self.command_dispatcher(|dispatcher| dispatcher.activate_first_train_path())
+    }
+
+    pub fn start_first_element(&mut self, now: DateTime<Utc>) -> Result<(), AppError> {
+        self.command_dispatcher(|dispatcher| dispatcher.activate_first_timeline_element(now))
+    }
+
+    pub fn finish_current_element(&mut self, now: DateTime<Utc>) -> Result<(Uuid, Uuid), AppError> {
+        self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_timeline_element(now))
+    }
+
+    // -----------------------
+    // ヘルパー関数
+    // -----------------------
+    fn command_dispatcher<F, T, E>(&mut self, command: F) -> Result<T, AppError>
+    where
+        F: FnOnce(&mut TrainDispatcher) -> Result<T, E>,
+        E: Into<AppError>,
+    {
+        if let Some(dispatcher) = self.dispatcher.as_mut() {
+            command(dispatcher).map_err(Into::into)
+        } else {
+            Err(AppError::TrainDispatcherNotSet)
+        }
+    }
+}
