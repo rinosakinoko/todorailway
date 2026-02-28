@@ -2,7 +2,12 @@ pub mod error;
 
 use chrono::{DateTime, Utc};
 use todorailway_core::{
-    models::{dispatcher::TrainDispatcher, raw::RawTrainPath, validated::ValidatedSchedule},
+    error::dispatcher,
+    models::{
+        dispatcher::TrainDispatcher,
+        raw::{RawTimelineElement, RawTrainPath},
+        validated::ValidatedSchedule,
+    },
     validator::validate_schedule_from_json,
 };
 use uuid::Uuid;
@@ -63,8 +68,12 @@ impl TodorailwayApp {
     // -----------------------
     // API - データ取得系
     // -----------------------
-    pub fn get_active_path(&self) -> Result<Option<RawTrainPath>, AppError> {
-        unimplemented!()
+    pub fn get_active_path(&mut self) -> Result<Option<RawTrainPath>, AppError> {
+        self.command_dispatcher(|dispatcher| dispatcher.get_active_train_path())
+    }
+
+    pub fn get_active_element(&mut self) -> Result<Option<RawTimelineElement>, AppError> {
+        self.command_dispatcher(|dispatcher| dispatcher.get_active_timeline_element())
     }
 
     // -----------------------
