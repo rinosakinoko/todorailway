@@ -30,24 +30,24 @@ pub enum TimelineElementStatus {
 }
 
 impl TimelineElementStatus {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::Idle
     }
 
-    pub fn is_idle(&self) -> bool {
+    pub(crate) fn is_idle(&self) -> bool {
         matches!(self, Self::Idle)
     }
-    pub fn is_running(&self) -> bool {
+    pub(crate) fn is_running(&self) -> bool {
         matches!(self, Self::Running)
     }
-    pub fn is_completed(&self) -> bool {
+    pub(crate) fn is_completed(&self) -> bool {
         matches!(self, Self::Completed)
     }
-    pub fn is_canceled(&self) -> bool {
+    pub(crate) fn is_canceled(&self) -> bool {
         matches!(self, Self::Canceled)
     }
 
-    pub fn transition_to_running(&mut self) -> Result<(), StatusError> {
+    pub(crate) fn transition_to_running(&mut self) -> Result<(), StatusError> {
         if self.is_completed() {
             return Err(StatusError::AlreadyCompletedSegment);
         } else if self.is_canceled() {
@@ -56,10 +56,10 @@ impl TimelineElementStatus {
         *self = Self::Running;
         Ok(())
     }
-    pub fn transition_to_completed(&mut self) {
+    pub(crate) fn transition_to_completed(&mut self) {
         *self = Self::Completed;
     }
-    pub fn transition_to_canceled(&mut self) {
+    pub(crate) fn transition_to_canceled(&mut self) {
         *self = Self::Canceled;
     }
 }
@@ -77,24 +77,24 @@ pub enum TaskStatus {
     Canceled,
 }
 impl TaskStatus {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::Idle
     }
 
-    pub fn is_idle(&self) -> bool {
+    pub(crate) fn is_idle(&self) -> bool {
         matches!(self, Self::Idle)
     }
-    pub fn is_completed(&self) -> bool {
+    pub(crate) fn is_completed(&self) -> bool {
         matches!(self, Self::Completed)
     }
-    pub fn is_canceled(&self) -> bool {
+    pub(crate) fn is_canceled(&self) -> bool {
         matches!(self, Self::Canceled)
     }
 
-    pub fn transition_to_completed(&mut self) {
+    pub(crate) fn transition_to_completed(&mut self) {
         *self = Self::Completed;
     }
-    pub fn transition_to_canceled(&mut self) {
+    pub(crate) fn transition_to_canceled(&mut self) {
         *self = Self::Canceled;
     }
 }
@@ -134,7 +134,7 @@ impl TimeRange {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, ValidationError> {
+    pub(crate) fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, ValidationError> {
         if start >= end {
             return Err(ValidationError::InvalidTimeRange { start, end });
         }
@@ -145,21 +145,21 @@ impl TimeRange {
     // Raw書き出し
     // ----------------------
     // self -> (start, end)
-    pub fn into_raw(self) -> (DateTime<Utc>, DateTime<Utc>) {
+    pub(crate) fn into_raw(self) -> (DateTime<Utc>, DateTime<Utc>) {
         (self.start, self.end)
     }
 
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn start_and_end(&self) -> (DateTime<Utc>, DateTime<Utc>) {
+    pub(crate) fn start_and_end(&self) -> (DateTime<Utc>, DateTime<Utc>) {
         (self.start, self.end)
     }
 
     // ----------------------
     // セッター
     // ----------------------
-    pub fn set_start(&mut self, start: DateTime<Utc>) -> Result<(), ValidationError> {
+    pub(crate) fn set_start(&mut self, start: DateTime<Utc>) -> Result<(), ValidationError> {
         let end = self.end;
 
         if start >= end {
@@ -170,7 +170,7 @@ impl TimeRange {
         Ok(())
     }
 
-    pub fn set_end(&mut self, end: DateTime<Utc>) -> Result<(), ValidationError> {
+    pub(crate) fn set_end(&mut self, end: DateTime<Utc>) -> Result<(), ValidationError> {
         let start = self.start;
 
         if start >= end {
@@ -184,7 +184,7 @@ impl TimeRange {
     // ----------------------
     // その他公開関数
     // ----------------------
-    pub fn is_active(&self, now: DateTime<Utc>) -> bool {
+    pub(crate) fn is_active(&self, now: DateTime<Utc>) -> bool {
         self.start <= now && now < self.end
     }
 }
@@ -193,7 +193,7 @@ impl TimeManager {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(
+    pub(crate) fn new(
         planned: TimeRange,
         actual: Option<TimeRange>,
         delay_reason: Option<String>,
@@ -208,7 +208,7 @@ impl TimeManager {
     // ----------------------
     // Raw書き出し
     // ----------------------
-    pub fn into_raw(self) -> TimeManagerRawParts {
+    pub(crate) fn into_raw(self) -> TimeManagerRawParts {
         let (p_start, p_end) = self.planned.into_raw();
         let actual = self.actual.map(|t| t.into_raw());
 
@@ -225,31 +225,31 @@ impl TimeManager {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn planned(&self) -> &TimeRange {
+    pub(crate) fn planned(&self) -> &TimeRange {
         &self.planned
     }
-    pub fn actual(&self) -> Option<&TimeRange> {
+    pub(crate) fn actual(&self) -> Option<&TimeRange> {
         self.actual.as_ref()
     }
-    pub fn delay_reason(&self) -> Option<&str> {
+    pub(crate) fn delay_reason(&self) -> Option<&str> {
         self.delay_reason.as_deref()
     }
 
     // ----------------------
     // セッター
     // ----------------------
-    pub fn set_actual(&mut self, actual: TimeRange) {
+    pub(crate) fn set_actual(&mut self, actual: TimeRange) {
         self.actual = Some(actual);
     }
 
-    pub fn set_delay_reason(
+    pub(crate) fn set_delay_reason(
         &mut self,
         reason: impl Into<String>, /*&strでもStringでも大丈夫！*/
     ) {
         self.delay_reason = Some(reason.into());
     }
 
-    pub fn clear_delay_reason(&mut self) {
+    pub(crate) fn clear_delay_reason(&mut self) {
         self.delay_reason = None;
     }
 }

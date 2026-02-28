@@ -49,12 +49,12 @@ impl TrainDispatcher {
 
     // === Path系 ===
 
-    pub fn activate_train_path_from_id(&mut self, id: Uuid) -> Result<(), DispatcherError> {
+    pub fn activate_train_path_from_id(&mut self, id: Uuid) -> Result<(), CoreError> {
         self.active_train_status.require_idle()?;
         self.active_train_status = ActiveTrainStatus::Pending { train_path_id: id };
         Ok(())
     }
-    pub fn activate_first_train_path(&mut self) -> Result<(), DispatcherError> {
+    pub fn activate_first_train_path(&mut self) -> Result<(), CoreError> {
         self.active_train_status.require_idle()?;
 
         let first_path_id = *self.schedule.find_first_train_path().id();
@@ -106,7 +106,7 @@ impl TrainDispatcher {
     }
 
     /// 現在運行中のPathは含めない
-    pub fn count_remaining_path(&self) -> Result<usize, DispatcherError> {
+    pub fn count_remaining_path(&self) -> Result<usize, CoreError> {
         let current_path_id = self.active_train_status.require_not_idle()?;
         let count = self
             .schedule
@@ -285,7 +285,7 @@ impl ActiveTrainStatus {
     // ----------------------
     // matchヘルパー
     // ----------------------
-    pub fn require_idle(&self) -> Result<(), DispatcherError> {
+    fn require_idle(&self) -> Result<(), DispatcherError> {
         match self {
             Self::Idle => Ok(()),
             Self::Pending { train_path_id } => Err(DispatcherError::PreviosTrainPathStillSet {
@@ -301,7 +301,7 @@ impl ActiveTrainStatus {
     }
     /// Pending状態であることを確認した後、Pendingのフィールドの値のコピーを返す。
     /// &self -> Result<train_path_id, DispatcherError>
-    pub fn require_pending(&self) -> Result<Uuid, DispatcherError> {
+    fn require_pending(&self) -> Result<Uuid, DispatcherError> {
         match self {
             Self::Idle => Err(DispatcherError::NoTrainPathSet),
             Self::Pending { train_path_id } => Ok(*train_path_id),
@@ -316,7 +316,7 @@ impl ActiveTrainStatus {
 
     /// Running状態であることを確認した後、Runningのフィールドの値のコピーを返す。
     /// &self -> Result<(train_path_id, timeline_element_id, element_start), DispatcherError>
-    pub fn require_running(&self) -> Result<(Uuid, Uuid, DateTime<Utc>), DispatcherError> {
+    fn require_running(&self) -> Result<(Uuid, Uuid, DateTime<Utc>), DispatcherError> {
         match self {
             Self::Idle => Err(DispatcherError::NoTrainPathSet),
             Self::Pending { .. } => Err(DispatcherError::NoElementsRunning),
@@ -330,7 +330,7 @@ impl ActiveTrainStatus {
 
     /// Idle状態で「ない」ことを確認した後、train_path_idのコピーを返す。
     /// &self -> Result<(train_path_id, timeline_element_id, element_start), DispatcherError>
-    pub fn require_not_idle(&self) -> Result<Uuid, DispatcherError> {
+    fn require_not_idle(&self) -> Result<Uuid, DispatcherError> {
         match self {
             Self::Idle => Err(DispatcherError::NoTrainPathSet),
             Self::Pending { train_path_id } => Ok(*train_path_id),

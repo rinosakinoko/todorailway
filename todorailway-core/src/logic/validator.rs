@@ -10,6 +10,11 @@ use crate::{
     },
 };
 
+pub fn validate_schedule_from_json(json_str: &str) -> Result<ValidatedSchedule, CoreError> {
+    let raw = RawSchedule::from_json(json_str)?;
+    validate_schedule_from_raw(raw)
+}
+
 // 学習メモ: 責任の分散を意識して、各関数、スコープ内のコードの量を小さく保とう！
 // 学習メモ: 意味が違うものは、コードが似ていても分けるべき。無闇矢鱈に共通化しないこと！
 pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule, CoreError> {

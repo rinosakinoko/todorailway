@@ -1,5 +1,5 @@
 use crate::{
-    error::ProcessError,
+    error::{CoreError, ProcessError},
     models::{
         common::*,
         validated::{
@@ -29,8 +29,8 @@ pub struct RawSchedule {
     pub tasks: Vec<RawTask>,
 }
 impl RawSchedule {
-    pub fn from_json(json: &str) -> Result<Self, ProcessError> {
-        let raw: Self = serde_json::from_str(json)?;
+    pub fn from_json(json: &str) -> Result<Self, CoreError> {
+        let raw: Self = serde_json::from_str(json).map_err(ProcessError::from)?;
         Ok(raw)
     }
 }

@@ -52,7 +52,7 @@ impl ValidatedSchedule {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn try_new(
+    pub(crate) fn try_new(
         id: Uuid,
         name: String,
         note: Option<String>,
@@ -106,7 +106,7 @@ impl ValidatedSchedule {
     // Raw書き出し
     // ----------------------
 
-    pub fn into_raw(self) -> RawSchedule {
+    pub(crate) fn into_raw(self) -> RawSchedule {
         RawSchedule {
             id: self.id,
             name: self.name,
@@ -125,44 +125,44 @@ impl ValidatedSchedule {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn name(&self) -> &str {
+    pub(crate) fn name(&self) -> &str {
         &self.name
     }
-    pub fn note(&self) -> Option<&str> {
+    pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub fn is_archived(&self) -> bool {
+    pub(crate) fn is_archived(&self) -> bool {
         self.is_archived
     }
-    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+    pub(crate) fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
     }
 
-    pub fn train_paths(&self) -> impl Iterator<Item = &ValidatedTrainPath> {
+    pub(crate) fn train_paths(&self) -> impl Iterator<Item = &ValidatedTrainPath> {
         // 学習メモ：イテレータを返すことで、内部のNonEmptyを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNonEmptyにもcollectできるから便利。
         // impl Iterator<Item = T>という書き方は比較的新しいもの。
         // ジェネリック型引数の部分で関連型を指定しているのですな。
         self.train_paths.iter()
     }
 
-    pub fn train_paths_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTrainPath> {
+    pub(crate) fn train_paths_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTrainPath> {
         // 学習メモ：イテレータを返すことで、内部のNonEmptyを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNonEmptyにもcollectできるから便利。
         // impl Iterator<Item = T>という書き方は比較的新しいもの。
         // ジェネリック型引数の部分で関連型を指定しているのですな。
         self.train_paths.iter_mut()
     }
 
-    pub fn tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
+    pub(crate) fn tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
         self.tasks.iter()
     }
 
-    pub fn tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
+    pub(crate) fn tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
         self.tasks.iter_mut()
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub(crate) fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
 
@@ -172,12 +172,15 @@ impl ValidatedSchedule {
 
     // 学習メモ：密結合になりすぎないように気をつけよう。検索系メソッドは自身の子フィールド内に限るのが吉。孫フィールドが気になるなら、一回子フィールドを経由してから検索しよう。デメテルの法則（最小知識の原則）
     // 学習メモ：「不変参照用と可変参照用の2つのメソッドを定義すること」はRustの標準的なお作法
-    pub fn find_train_path_from_id(&self, id: Uuid) -> Result<&ValidatedTrainPath, ScheduleError> {
+    pub(crate) fn find_train_path_from_id(
+        &self,
+        id: Uuid,
+    ) -> Result<&ValidatedTrainPath, ScheduleError> {
         self.train_paths()
             .find(|&path| *path.id() == id)
             .ok_or(ScheduleError::TrainPathNotFound { path_id: id })
     }
-    pub fn find_train_path_mut_from_id(
+    pub(crate) fn find_train_path_mut_from_id(
         &mut self,
         id: Uuid,
     ) -> Result<&mut ValidatedTrainPath, ScheduleError> {
@@ -186,11 +189,14 @@ impl ValidatedSchedule {
             .ok_or(ScheduleError::TrainPathNotFound { path_id: id })
     }
 
-    pub fn find_train_path_from_now(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
+    pub(crate) fn find_train_path_from_now(
+        &self,
+        now: DateTime<Utc>,
+    ) -> Option<&ValidatedTrainPath> {
         self.train_paths()
             .find(|&path| path.planned_time_range().is_active(now))
     }
-    pub fn find_train_path_mut_from_now(
+    pub(crate) fn find_train_path_mut_from_now(
         &mut self,
         now: DateTime<Utc>,
     ) -> Option<&mut ValidatedTrainPath> {
@@ -199,7 +205,7 @@ impl ValidatedSchedule {
     }
 
     /// idの次のtrain_pathがほしければnth=0としよう。
-    pub fn find_nth_train_path_based_on_id(
+    pub(crate) fn find_nth_train_path_based_on_id(
         &self,
         id: Uuid,
         nth: usize,
@@ -213,7 +219,7 @@ impl ValidatedSchedule {
         Ok(self.train_paths().nth(current_index + 1 + nth))
     }
     /// idの次のtrain_pathがほしければnth=0としよう。
-    pub fn find_nth_train_path_mut_based_on_id(
+    pub(crate) fn find_nth_train_path_mut_based_on_id(
         &mut self,
         id: Uuid,
         nth: usize,
@@ -227,11 +233,11 @@ impl ValidatedSchedule {
         Ok(self.train_paths_mut().nth(current_index + 1 + nth))
     }
     /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
-    pub fn find_first_train_path(&self) -> &ValidatedTrainPath {
+    pub(crate) fn find_first_train_path(&self) -> &ValidatedTrainPath {
         self.train_paths.first()
     }
     /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
-    pub fn find_first_train_path_mut(&mut self) -> &mut ValidatedTrainPath {
+    pub(crate) fn find_first_train_path_mut(&mut self) -> &mut ValidatedTrainPath {
         self.train_paths.first_mut()
     }
 
@@ -277,7 +283,7 @@ impl ValidatedTrainPath {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn try_new(
+    pub(crate) fn try_new(
         id: Uuid,
         name: String,
         train_type: TrainType,
@@ -315,7 +321,7 @@ impl ValidatedTrainPath {
     // ----------------------
     // Raw書き出し
     // ----------------------
-    pub fn into_raw(self) -> RawTrainPath {
+    pub(crate) fn into_raw(self) -> RawTrainPath {
         RawTrainPath {
             id: self.id,
             name: self.name,
@@ -332,25 +338,27 @@ impl ValidatedTrainPath {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn name(&self) -> &str {
+    pub(crate) fn name(&self) -> &str {
         &self.name
     }
-    pub fn train_type(&self) -> &TrainType {
+    pub(crate) fn train_type(&self) -> &TrainType {
         &self.train_type
     }
-    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+    pub(crate) fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
     }
-    pub fn timeline_elements(&self) -> impl Iterator<Item = &ValidatedTimelineElement> {
+    pub(crate) fn timeline_elements(&self) -> impl Iterator<Item = &ValidatedTimelineElement> {
         self.timeline_elements.iter()
     }
-    pub fn timeline_elements_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTimelineElement> {
+    pub(crate) fn timeline_elements_mut(
+        &mut self,
+    ) -> impl Iterator<Item = &mut ValidatedTimelineElement> {
         self.timeline_elements.iter_mut()
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub(crate) fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
 
@@ -358,23 +366,26 @@ impl ValidatedTrainPath {
     // 検索系メソッド
     // ----------------------
 
-    pub fn find_timeline_element_from_id(&self, id: Uuid) -> Option<&ValidatedTimelineElement> {
+    pub(crate) fn find_timeline_element_from_id(
+        &self,
+        id: Uuid,
+    ) -> Option<&ValidatedTimelineElement> {
         self.timeline_elements().find(|elem| *elem.id() == id)
     }
-    pub fn find_timeline_element_mut_from_id(
+    pub(crate) fn find_timeline_element_mut_from_id(
         &mut self,
         id: Uuid,
     ) -> Option<&mut ValidatedTimelineElement> {
         self.timeline_elements_mut().find(|elem| *elem.id() == id)
     }
-    pub fn find_timeline_element_from_now(
+    pub(crate) fn find_timeline_element_from_now(
         &self,
         now: DateTime<Utc>,
     ) -> Option<&ValidatedTimelineElement> {
         self.timeline_elements()
             .find(|elem| elem.planned_time_range().is_active(now))
     }
-    pub fn find_timeline_element_mut_from_now(
+    pub(crate) fn find_timeline_element_mut_from_now(
         &mut self,
         now: DateTime<Utc>,
     ) -> Option<&mut ValidatedTimelineElement> {
@@ -383,7 +394,7 @@ impl ValidatedTrainPath {
     }
 
     /// idの次のtimeline_elementがほしければnth=0としよう。
-    pub fn find_nth_timeline_element_based_on_id(
+    pub(crate) fn find_nth_timeline_element_based_on_id(
         &self,
         id: Uuid,
         nth: usize,
@@ -397,7 +408,7 @@ impl ValidatedTrainPath {
         Ok(self.timeline_elements().nth(current_index + 1 + nth))
     }
     /// idの次のtimeline_elementがほしければnth=0としよう。
-    pub fn find_nth_timeline_element_mut_based_on_id(
+    pub(crate) fn find_nth_timeline_element_mut_based_on_id(
         &mut self,
         id: Uuid,
         nth: usize,
@@ -411,11 +422,11 @@ impl ValidatedTrainPath {
         Ok(self.timeline_elements_mut().nth(current_index + 1 + nth))
     }
     /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
-    pub fn find_first_timeline_element(&self) -> &ValidatedTimelineElement {
+    pub(crate) fn find_first_timeline_element(&self) -> &ValidatedTimelineElement {
         self.timeline_elements.first()
     }
     /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
-    pub fn find_first_timeline_element_mut(&mut self) -> &mut ValidatedTimelineElement {
+    pub(crate) fn find_first_timeline_element_mut(&mut self) -> &mut ValidatedTimelineElement {
         self.timeline_elements.first_mut()
     }
 
@@ -467,7 +478,7 @@ impl ValidatedTimelineElement {
     // ----------------------
     // Raw書き出し
     // ----------------------
-    pub fn into_raw(self) -> RawTimelineElement {
+    pub(crate) fn into_raw(self) -> RawTimelineElement {
         match self {
             Self::Segment(s) => {
                 let TimeManagerRawParts {
@@ -507,32 +518,32 @@ impl ValidatedTimelineElement {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         match self {
             ValidatedTimelineElement::Segment(s) => s.id(),
             ValidatedTimelineElement::Buffer(b) => b.id(),
         }
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub(crate) fn planned_time_range(&self) -> &TimeRange {
         match self {
             ValidatedTimelineElement::Segment(s) => s.time_manager().planned(),
             ValidatedTimelineElement::Buffer(b) => b.planned_time_range(),
         }
     }
 
-    pub fn name(&self) -> Option<&str> {
+    pub(crate) fn name(&self) -> Option<&str> {
         match self {
             ValidatedTimelineElement::Segment(s) => Some(s.name()),
             ValidatedTimelineElement::Buffer(b) => b.name(),
         }
     }
-    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
+    pub(crate) fn timeline_element_status(&self) -> &TimelineElementStatus {
         match self {
             ValidatedTimelineElement::Segment(s) => s.timeline_element_status(),
             ValidatedTimelineElement::Buffer(b) => b.timeline_element_status(),
         }
     }
-    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
+    pub(crate) fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
         match self {
             ValidatedTimelineElement::Segment(s) => s.timeline_element_status_mut(),
             ValidatedTimelineElement::Buffer(b) => b.timeline_element_status_mut(),
@@ -553,7 +564,7 @@ impl ValidatedSegment {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(
+    pub(crate) fn new(
         id: Uuid,
         name: String,
         note: Option<String>,
@@ -574,28 +585,28 @@ impl ValidatedSegment {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn name(&self) -> &str {
+    pub(crate) fn name(&self) -> &str {
         &self.name
     }
-    pub fn note(&self) -> Option<&str> {
+    pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub fn time_manager(&self) -> &TimeManager {
+    pub(crate) fn time_manager(&self) -> &TimeManager {
         &self.time_manager
     }
-    pub fn time_manager_mut(&mut self) -> &mut TimeManager {
+    pub(crate) fn time_manager_mut(&mut self) -> &mut TimeManager {
         &mut self.time_manager
     }
-    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
+    pub(crate) fn timeline_element_status(&self) -> &TimelineElementStatus {
         &self.timeline_element_status
     }
-    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
+    pub(crate) fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
         &mut self.timeline_element_status
     }
-    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+    pub(crate) fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
     }
 }
@@ -611,7 +622,7 @@ impl ValidatedBuffer {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(
+    pub(crate) fn new(
         id: Uuid,
         name: Option<String>,
         planned_time_range: TimeRange,
@@ -628,20 +639,20 @@ impl ValidatedBuffer {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub(crate) fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
 
-    pub fn name(&self) -> Option<&str> {
+    pub(crate) fn name(&self) -> Option<&str> {
         self.name.as_deref()
     }
-    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
+    pub(crate) fn timeline_element_status(&self) -> &TimelineElementStatus {
         &self.timeline_element_status
     }
-    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
+    pub(crate) fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
         &mut self.timeline_element_status
     }
 }
@@ -660,7 +671,7 @@ impl ValidatedTask {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(
+    pub(crate) fn new(
         id: Uuid,
         title: String,
         note: Option<String>,
@@ -683,7 +694,7 @@ impl ValidatedTask {
     // ----------------------
     // Raw書き出し
     // ----------------------
-    pub fn into_raw(self) -> RawTask {
+    pub(crate) fn into_raw(self) -> RawTask {
         RawTask {
             id: self.id,
             title: self.title,
@@ -697,28 +708,28 @@ impl ValidatedTask {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn title(&self) -> &str {
+    pub(crate) fn title(&self) -> &str {
         &self.title
     }
-    pub fn note(&self) -> Option<&str> {
+    pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub fn segment_id(&self) -> Option<&Uuid> {
+    pub(crate) fn segment_id(&self) -> Option<&Uuid> {
         self.segment_id.as_ref()
     }
-    pub fn task_status(&self) -> &TaskStatus {
+    pub(crate) fn task_status(&self) -> &TaskStatus {
         &self.task_status
     }
-    pub fn task_status_mut(&mut self) -> &mut TaskStatus {
+    pub(crate) fn task_status_mut(&mut self) -> &mut TaskStatus {
         &mut self.task_status
     }
-    pub fn category_tag(&self) -> Option<&i32> {
+    pub(crate) fn category_tag(&self) -> Option<&i32> {
         self.category_tag.as_ref()
     }
-    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+    pub(crate) fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
     }
 }
