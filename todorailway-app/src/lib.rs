@@ -2,7 +2,7 @@ pub mod error;
 
 use chrono::{DateTime, Utc};
 use todorailway_core::{
-    models::{dispatcher::TrainDispatcher, validated::ValidatedSchedule},
+    models::{dispatcher::TrainDispatcher, raw::RawTrainPath, validated::ValidatedSchedule},
     validator::validate_schedule_from_json,
 };
 use uuid::Uuid;
@@ -28,7 +28,7 @@ impl TodorailwayApp {
     }
 
     // -----------------------
-    // API
+    // API - 運行管理系
     // -----------------------
     pub fn init_from_raw_json(json_str: &str) -> Result<(), AppError> {
         let validated = validate_schedule_from_json(json_str)?;
@@ -46,6 +46,25 @@ impl TodorailwayApp {
 
     pub fn finish_current_element(&mut self, now: DateTime<Utc>) -> Result<(Uuid, Uuid), AppError> {
         self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_timeline_element(now))
+    }
+
+    pub fn proceed_next_element(&mut self, now: DateTime<Utc>) -> Result<(), AppError> {
+        self.command_dispatcher(|dispatcher| dispatcher.proceed_next_timeline_element(now))
+    }
+
+    pub fn finish_current_path(&mut self) -> Result<Uuid, AppError> {
+        self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_train_path())
+    }
+
+    pub fn proceed_next_path(&mut self) -> Result<(), AppError> {
+        self.command_dispatcher(|dispatcher| dispatcher.proceed_next_train_path())
+    }
+
+    // -----------------------
+    // API - データ取得系
+    // -----------------------
+    pub fn get_active_path(&self) -> Result<Option<RawTrainPath>, AppError> {
+        unimplemented!()
     }
 
     // -----------------------
