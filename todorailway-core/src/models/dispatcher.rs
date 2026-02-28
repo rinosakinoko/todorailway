@@ -39,6 +39,9 @@ impl TrainDispatcher {
     pub fn schedule(&self) -> &ValidatedSchedule {
         &self.schedule
     }
+    pub fn active_train_status(&self) -> &ActiveTrainStatus {
+        &self.active_train_status
+    }
 
     // ----------------------
     // 運行管理系関数
@@ -118,7 +121,7 @@ impl TrainDispatcher {
 
     pub fn activate_first_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
         let path_id = self.active_train_status.require_pending()?;
-        let train_path = self.schedule.find_train_path_mut_from_id(path_id)?;
+        let train_path = self.schedule.find_train_path_from_id(path_id)?;
 
         // TODO: self.active_train_statusとscheduleのtrain_pathの状態を別々で遷移させているから同時に遷移させるヘルパー関数の導入をしよう。
         let first_elem_id = *train_path.find_first_timeline_element().id();
@@ -138,7 +141,7 @@ impl TrainDispatcher {
         now: DateTime<Utc>,
     ) -> Result<(), CoreError> {
         let path_id = self.active_train_status.require_pending()?;
-        let train_path = self.schedule.find_train_path_mut_from_id(path_id)?;
+        let train_path = self.schedule.find_train_path_from_id(path_id)?;
 
         let elem_id = *train_path
             .find_timeline_element_from_id(id)
@@ -150,21 +153,6 @@ impl TrainDispatcher {
             timeline_element_id: elem_id,
             element_start: now,
         };
-
-        Ok(())
-    }
-
-    pub fn proceed_next_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
-        let (prev_path_id, prev_elem_id) = self.finish_current_active_timeline_element(now)?;
-
-        let next_elem_id = *self
-            .schedule
-            .find_train_path_from_id(prev_path_id)?
-            .find_nth_timeline_element_based_on_id(prev_elem_id, 0)?
-            .ok_or(DispatcherError::AllTheTimelineElementIsGone)?
-            .id();
-
-        self.activate_timeline_element_from_id(next_elem_id, now)?;
 
         Ok(())
     }
@@ -200,7 +188,6 @@ impl TrainDispatcher {
         };
 
         // 5. リセット
-
         self.active_train_status = ActiveTrainStatus::Pending {
             train_path_id: path_id,
         };
@@ -208,6 +195,20 @@ impl TrainDispatcher {
         Ok((path_id, elem_id))
     }
 
+    pub fn proceed_next_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+        let (path_id, prev_elem_id) = self.finish_current_active_timeline_element(now)?;
+
+        let next_elem_id = *self
+            .schedule
+            .find_train_path_from_id(path_id)?
+            .find_nth_timeline_element_based_on_id(prev_elem_id, 0)?
+            .ok_or(DispatcherError::AllTheTimelineElementIsGone)?
+            .id();
+
+        self.activate_timeline_element_from_id(next_elem_id, now)?;
+
+        Ok(())
+    }
     /// 現在運行中のElementは含めない
     pub fn count_remaining_timeline_element(&self) -> Result<usize, CoreError> {
         // TODO: idでスキップするのではなく、TimelinelementStatusで判断するようにするべきでは？
