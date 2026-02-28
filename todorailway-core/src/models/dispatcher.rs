@@ -121,14 +121,11 @@ impl TrainDispatcher {
         let train_path = self.schedule.find_train_path_mut_from_id(path_id)?;
 
         // TODO: self.active_train_statusとscheduleのtrain_pathの状態を別々で遷移させているから同時に遷移させるヘルパー関数の導入をしよう。
-        let first_elem = train_path.find_first_timeline_element_mut();
-        first_elem
-            .timeline_element_status_mut()
-            .transition_to_running()?;
+        let first_elem_id = *train_path.find_first_timeline_element().id();
 
         self.active_train_status = ActiveTrainStatus::Running {
             train_path_id: path_id,
-            timeline_element_id: *first_elem.id(),
+            timeline_element_id: first_elem_id,
             element_start: now,
         };
 
@@ -143,11 +140,10 @@ impl TrainDispatcher {
         let path_id = self.active_train_status.require_pending()?;
         let train_path = self.schedule.find_train_path_mut_from_id(path_id)?;
 
-        let elem = train_path
-            .find_timeline_element_mut_from_id(id)
-            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
-        let elem_id = *elem.id();
-        elem.timeline_element_status_mut().transition_to_running()?;
+        let elem_id = *train_path
+            .find_timeline_element_from_id(id)
+            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?
+            .id();
 
         self.active_train_status = ActiveTrainStatus::Running {
             train_path_id: path_id,
@@ -204,9 +200,7 @@ impl TrainDispatcher {
         };
 
         // 5. リセット
-        timeline_element
-            .timeline_element_status_mut()
-            .transition_to_completed();
+
         self.active_train_status = ActiveTrainStatus::Pending {
             train_path_id: path_id,
         };
@@ -286,20 +280,7 @@ impl ActiveTrainStatus {
     // ----------------------
     // 状態遷移ヘルパー
     // ----------------------
-    fn transition_to_running(
-        &mut self,
-        path_id: Uuid,
-        elem_id: Uuid,
-        now: DateTime<Utc>,
-    ) -> Result<(), DispatcherError> {
-        let _ = self.require_pending()?;
-        *self = Self::Running {
-            train_path_id: path_id,
-            timeline_element_id: elem_id,
-            element_start: now,
-        };
-        Ok(())
-    }
+
     // ----------------------
     // matchヘルパー
     // ----------------------
