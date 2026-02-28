@@ -14,6 +14,9 @@ pub enum DispatcherError {
     )]
     PreviosTrainPathStillSet { path_id: Uuid },
 
+    #[error("No previous train_path found.")]
+    PreviousTrainPathNotFound,
+
     #[error("No train_path set now.")]
     NoTrainPathSet,
 
@@ -26,6 +29,9 @@ pub enum DispatcherError {
         element_id
     )]
     PreviosElementStillRunning { element_id: Uuid },
+
+    #[error("No previous element found.")]
+    PreviousElementNotFound,
 
     #[error("No elements running now.")]
     NoElementsRunning,

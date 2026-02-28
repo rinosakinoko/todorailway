@@ -1,3 +1,5 @@
+use std::path;
+
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
@@ -21,6 +23,8 @@ use crate::{
 pub struct TrainDispatcher {
     schedule: ValidatedSchedule,
     active_train_status: ActiveTrainStatus,
+    previous_train_path_id: Option<Uuid>,
+    previous_timeline_element_id: Option<Uuid>,
 }
 
 impl TrainDispatcher {
@@ -31,6 +35,8 @@ impl TrainDispatcher {
         Self {
             schedule: schedule.clone(),
             active_train_status: ActiveTrainStatus::Idle,
+            previous_train_path_id: None,
+            previous_timeline_element_id: None,
         }
     }
     // ----------------------
@@ -87,13 +93,16 @@ impl TrainDispatcher {
     pub fn finish_current_active_train_path(&mut self) -> Result<Uuid, CoreError> {
         let path_id_to_finish = self.active_train_status.require_pending()?;
 
+        self.previous_train_path_id = Some(path_id_to_finish);
         self.active_train_status = ActiveTrainStatus::Idle;
         Ok(path_id_to_finish)
     }
 
     /// pendingでなければならない
     pub fn proceed_next_train_path(&mut self) -> Result<(), CoreError> {
-        let previous_path_id = self.finish_current_active_train_path()?;
+        let previous_path_id = self
+            .previous_train_path_id
+            .ok_or(DispatcherError::PreviousTrainPathNotFound)?;
 
         let next_path_id = self
             .schedule
@@ -188,6 +197,7 @@ impl TrainDispatcher {
         };
 
         // 5. リセット
+        self.previous_timeline_element_id = Some(elem_id);
         self.active_train_status = ActiveTrainStatus::Pending {
             train_path_id: path_id,
         };
@@ -196,7 +206,10 @@ impl TrainDispatcher {
     }
 
     pub fn proceed_next_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
-        let (path_id, prev_elem_id) = self.finish_current_active_timeline_element(now)?;
+        let path_id = self.active_train_status.require_pending()?;
+        let prev_elem_id = self
+            .previous_timeline_element_id
+            .ok_or(DispatcherError::PreviousElementNotFound)?;
 
         let next_elem_id = *self
             .schedule
