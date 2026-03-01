@@ -1,8 +1,8 @@
-use crate::models::{
-    common::{TaskStatus, TimelineElementStatus, TrainType},
-    raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
-};
 use chrono::{DateTime, Duration, TimeZone, Utc};
+use todorailway_contracts::{
+    RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath, TaskStatus,
+    TimelineElementStatus, TrainType,
+};
 
 use uuid::Uuid;
 

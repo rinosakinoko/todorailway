@@ -1,13 +1,9 @@
 pub mod error;
 pub mod mock_builder;
 use chrono::{DateTime, Utc};
+use todorailway_contracts::{RawTimelineElement, RawTrainPath};
 use todorailway_core::{
-    error::dispatcher,
-    models::{
-        dispatcher::TrainDispatcher,
-        raw::{RawTimelineElement, RawTrainPath},
-        validated::ValidatedSchedule,
-    },
+    models::dispatcher::TrainDispatcher,
     validator::{validate_schedule_from_json, validate_schedule_from_raw},
 };
 use uuid::Uuid;

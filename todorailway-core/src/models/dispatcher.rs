@@ -1,13 +1,13 @@
 use std::{os::raw, path};
 
 use chrono::{DateTime, Utc};
+use todorailway_contracts::{RawTimelineElement, RawTrainPath};
 use uuid::Uuid;
 
 use crate::{
     error::{CoreError, DispatcherError, ScheduleError},
     models::{
-        common::TimeRange,
-        raw::{RawTimelineElement, RawTrainPath},
+        time::TimeRange,
         validated::{ValidatedSchedule, ValidatedTimelineElement},
     },
 };

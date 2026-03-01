@@ -5,6 +5,7 @@ edition = "2024"
 
 
 [dependencies]
+todorailway-contracts = { path = "../todorailway-contracts" }
 todorailway-core = { path = "../todorailway-core" }
 chrono = {workspace=true}
 serde = { workspace=true}

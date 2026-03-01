@@ -1,11 +1,8 @@
 use chrono::{DateTime, TimeZone, Utc};
-use todorailway_core::models::{
-    builders::{
-        RawBufferElementBuilder, RawScheduleBuilder, RawSegmentElementBuilder,
-        RawTimelineElementVecGenerator, RawTrainPathBuilder,
-    },
-    common::TrainType,
-    raw::RawSchedule,
+use todorailway_contracts::{RawSchedule, TrainType};
+use todorailway_core::models::builders::{
+    RawBufferElementBuilder, RawScheduleBuilder, RawSegmentElementBuilder,
+    RawTimelineElementVecGenerator, RawTrainPathBuilder,
 };
 
 pub fn build_mock_schedule() -> RawSchedule {

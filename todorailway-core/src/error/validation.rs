@@ -1,13 +1,14 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use thiserror::Error;
-use ts_rs::TS;
 use uuid::Uuid;
 
-#[derive(Debug, Serialize, Error, TS)]
+#[derive(Debug, Serialize, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
-#[ts(export, export_to = "../../src/bindings/error.ts")]
 pub enum ValidationError {
+    #[error("Invalid JSON: {message}")]
+    InvalidJson { message: String },
+
     #[error("Schedule `{name}` has no train_paths.")]
     EmptySchedule { name: String },
 

@@ -4,4 +4,4 @@ export type TaskStatus = "idle" | "completed" | "canceled";
 
 export type TimelineElementStatus = "idle" | "running" | "completed" | "canceled";
 
-export type TrainType = "limitedExpress" | "rapidExpress" | "express" | "semiExpress" | "local" | "extra" | { "other": string };
+export type TrainType = "limitedExpress" | "rapidExpress" | "express" | "semiExpress" | "local" | "extra";

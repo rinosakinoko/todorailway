@@ -1,8 +1,11 @@
+use todorailway_contracts::{
+    RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
+};
+
 use crate::{
     error::{CoreError, ValidationError},
     models::{
-        common::{TimeManager, TimeRange},
-        raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
+        time::{TimeManager, TimeRange},
         validated::{
             ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedTask,
             ValidatedTimelineElement, ValidatedTrainPath,
@@ -11,7 +14,11 @@ use crate::{
 };
 
 pub fn validate_schedule_from_json(json_str: &str) -> Result<ValidatedSchedule, CoreError> {
-    let raw = RawSchedule::from_json(json_str)?;
+    let raw: RawSchedule = serde_json::from_str(json_str).map_err(|e| {
+        CoreError::ValidationError(ValidationError::InvalidJson {
+            message: e.to_string(),
+        })
+    })?;
     validate_schedule_from_raw(raw)
 }
 
@@ -167,8 +174,8 @@ fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, Validation
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::models::common::{TimelineElementStatus, TrainType};
     use chrono::{DateTime, Duration, TimeZone, Utc};
+    use todorailway_contracts::{TimelineElementStatus, TrainType};
     use uuid::Uuid;
 
     // --- ヘルパー関数群：テストのノイズを減らす ---
