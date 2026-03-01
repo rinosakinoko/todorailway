@@ -64,7 +64,7 @@ impl TodorailwayApp {
         self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_timeline_element(now))
     }
 
-    pub fn proceed_next_element(&mut self, now: DateTime<Utc>) -> Result<(), AppError> {
+    pub fn proceed_to_next_element(&mut self, now: DateTime<Utc>) -> Result<(), AppError> {
         self.command_dispatcher(|dispatcher| dispatcher.proceed_next_timeline_element(now))
     }
 
@@ -72,7 +72,7 @@ impl TodorailwayApp {
         self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_train_path())
     }
 
-    pub fn proceed_next_path(&mut self) -> Result<(), AppError> {
+    pub fn proceed_to_next_path(&mut self) -> Result<(), AppError> {
         self.command_dispatcher(|dispatcher| dispatcher.proceed_next_train_path())
     }
 
