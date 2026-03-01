@@ -7,13 +7,13 @@ use chrono::{DateTime, Duration, TimeZone, Utc};
 use uuid::Uuid;
 
 pub struct RawScheduleBuilder {
-    pub id: Uuid,
-    pub name: String,
-    pub note: Option<String>,
-    pub is_archived: bool,
-    pub updated_at: Option<DateTime<Utc>>,
-    pub train_paths: Vec<RawTrainPath>,
-    pub tasks: Vec<RawTask>,
+    id: Uuid,
+    name: String,
+    note: Option<String>,
+    is_archived: bool,
+    updated_at: Option<DateTime<Utc>>,
+    train_paths: Vec<RawTrainPath>,
+    tasks: Vec<RawTask>,
 }
 
 // 学習メモ：Builderパターン
@@ -103,11 +103,11 @@ impl Default for RawScheduleBuilder {
 }
 
 pub struct RawTrainPathBuilder {
-    pub id: Uuid,
-    pub name: String,
-    pub train_type: TrainType,
-    pub updated_at: Option<DateTime<Utc>>,
-    pub timeline_elements: Vec<RawTimelineElement>,
+    id: Uuid,
+    name: String,
+    train_type: TrainType,
+    updated_at: Option<DateTime<Utc>>,
+    timeline_elements: Vec<RawTimelineElement>,
 }
 impl RawTrainPathBuilder {
     pub fn new() -> Self {
@@ -167,8 +167,8 @@ impl Default for RawTrainPathBuilder {
 }
 
 pub struct RawTimelineElementVecGenerator {
-    pub start: DateTime<Utc>,
-    pub timeline_elements: Vec<RawTimelineElement>,
+    start: DateTime<Utc>,
+    timeline_elements: Vec<RawTimelineElement>,
 }
 
 impl RawTimelineElementVecGenerator {
@@ -184,7 +184,7 @@ impl RawTimelineElementVecGenerator {
         &mut self,
         train_type: TrainType,
         seg_number: usize,
-    ) -> &Self {
+    ) -> &mut Self {
         let (seg_duration, buf_duration) = match train_type {
             TrainType::LimitedExpress => (75, 15),
             TrainType::RapidExpress => (50, 10),
@@ -259,16 +259,16 @@ impl RawTimelineElementVecGenerator {
 }
 
 pub struct RawSegmentElementBuilder {
-    pub id: Uuid,
-    pub name: String,
-    pub note: Option<String>,
-    pub planned_start_time: DateTime<Utc>,
-    pub planned_end_time: DateTime<Utc>,
-    pub actual_start_time: Option<DateTime<Utc>>,
-    pub actual_end_time: Option<DateTime<Utc>>,
-    pub delay_reason: Option<String>,
-    pub timeline_element_status: TimelineElementStatus,
-    pub updated_at: Option<DateTime<Utc>>,
+    id: Uuid,
+    name: String,
+    note: Option<String>,
+    planned_start_time: DateTime<Utc>,
+    planned_end_time: DateTime<Utc>,
+    actual_start_time: Option<DateTime<Utc>>,
+    actual_end_time: Option<DateTime<Utc>>,
+    delay_reason: Option<String>,
+    timeline_element_status: TimelineElementStatus,
+    updated_at: Option<DateTime<Utc>>,
 }
 
 impl RawSegmentElementBuilder {
@@ -356,11 +356,11 @@ impl Default for RawSegmentElementBuilder {
     }
 }
 pub struct RawBufferElementBuilder {
-    pub id: Uuid,
-    pub name: Option<String>,
-    pub timeline_element_status: TimelineElementStatus,
-    pub planned_start_time: DateTime<Utc>,
-    pub planned_end_time: DateTime<Utc>,
+    id: Uuid,
+    name: Option<String>,
+    timeline_element_status: TimelineElementStatus,
+    planned_start_time: DateTime<Utc>,
+    planned_end_time: DateTime<Utc>,
 }
 impl RawBufferElementBuilder {
     pub fn new() -> Self {
@@ -410,13 +410,13 @@ impl Default for RawBufferElementBuilder {
     }
 }
 pub struct RawTaskBuilder {
-    pub id: Uuid,
-    pub title: String,
-    pub note: Option<String>,
-    pub task_status: TaskStatus,
-    pub category_tag: Option<i32>, // 準備工事
-    pub updated_at: Option<DateTime<Utc>>,
-    pub segment_id: Option<Uuid>,
+    id: Uuid,
+    title: String,
+    note: Option<String>,
+    task_status: TaskStatus,
+    category_tag: Option<i32>, // 準備工事
+    updated_at: Option<DateTime<Utc>>,
+    segment_id: Option<Uuid>,
 }
 impl RawTaskBuilder {
     pub fn new() -> Self {
