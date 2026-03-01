@@ -1,6 +1,6 @@
 [workspace]
 members = ["src-server",
-    "src-tauri", "src-wasm", "todorailway-app",
+    "src-tauri", "src-wasm", "todorailway-app", "todorailway-contracts",
     "todorailway-core", "todorailway-io",
 
 ]
@@ -12,3 +12,5 @@ chrono = {version="0.4.43",features=["serde"]}
 thiserror = "2.0.18"
 uuid = { version = "1.19.0", features = ["v4", "serde"] }
 serde_json= {version= "1.0.149"}
+nonempty = "0.12.0"
+ts-rs = {version="12.0.1",features = ["chrono-impl", "uuid-impl"]}

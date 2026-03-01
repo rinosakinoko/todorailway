@@ -3929,6 +3929,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "todorailway-contracts"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "nonempty",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
 name = "todorailway-core"
 version = "0.1.0"
 dependencies = [
