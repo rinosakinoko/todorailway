@@ -5,10 +5,7 @@ use ts_rs::TS;
 #[derive(Debug, Clone, Serialize, TS, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
 #[ts(export, export_to = "../../src/bindings/api_error.ts")]
-pub enum ApiError {
-    #[error("Invalid state: {message}")]
-    InvalidState { message: String },
-}
+pub enum ApiError {}
 #[cfg(test)]
 mod tests {
     use super::*;

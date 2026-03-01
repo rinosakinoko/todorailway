@@ -282,7 +282,7 @@ impl RawSegmentElementBuilder {
             actual_start_time: None,
             actual_end_time: None,
             delay_reason: None,
-            timeline_element_status: TimelineElementStatus::new(),
+            timeline_element_status: TimelineElementStatus::Idle,
             updated_at: None,
         }
     }
@@ -367,7 +367,7 @@ impl RawBufferElementBuilder {
         Self {
             id: Uuid::new_v4(),
             name: None,
-            timeline_element_status: TimelineElementStatus::new(),
+            timeline_element_status: TimelineElementStatus::Idle,
             planned_start_time: Utc.with_ymd_and_hms(2026, 1, 1, 8, 00, 00).unwrap(),
             planned_end_time: Utc.with_ymd_and_hms(2026, 1, 1, 9, 00, 00).unwrap(),
         }
@@ -424,7 +424,7 @@ impl RawTaskBuilder {
             id: Uuid::new_v4(),
             title: String::from("Untitled Task"),
             note: None,
-            task_status: TaskStatus::new(),
+            task_status: TaskStatus::Idle,
             category_tag: None,
             updated_at: None,
             segment_id: None,
