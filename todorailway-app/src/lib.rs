@@ -115,15 +115,15 @@ pub struct TrainPathInfo {
     pub train_type: String,
 }
 
-impl TrainPathInfo {
-    pub fn from_raw_train_path(raw: &RawTrainPath) -> Self {
-        Self {
-            id: raw.id,
-            name: raw.name.clone(),
-            train_type: raw.train_type.to_string(),
-        }
-    }
-}
+// impl TrainPathInfo {
+//     pub fn from_raw_train_path(raw: &RawTrainPath) -> Self {
+//         Self {
+//             id: raw.id,
+//             name: raw.name.clone(),
+//             train_type: raw.train_type.to_string(),
+//         }
+//     }
+// }
 
 pub struct TimelineElementInfo {
     pub id: Uuid,
