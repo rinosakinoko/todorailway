@@ -55,6 +55,19 @@ pub async fn proceed_to_next_path<R: Runtime>(app: tauri::AppHandle<R>) -> Resul
     command_todorailway_app(app, |tdr| tdr.proceed_to_next_path())
 }
 
+#[tauri::command]
+pub async fn get_active_path<R: Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<RawTrainPath, ApiError> {
+    command_todorailway_app(app, |tdr| tdr.get_active_path())
+}
+#[tauri::command]
+pub async fn get_active_element<R: Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<RawTimelineElement, ApiError> {
+    command_todorailway_app(app, |tdr| tdr.get_active_element())
+}
+
 fn command_todorailway_app<F, T, E, R>(app: tauri::AppHandle<R>, command: F) -> Result<T, ApiError>
 where
     F: FnOnce(&mut TodorailwayApp) -> Result<T, E>,

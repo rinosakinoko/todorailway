@@ -108,3 +108,26 @@ impl Default for TodorailwayApp {
         Self::new()
     }
 }
+
+pub struct TrainPathInfo {
+    pub id: Uuid,
+    pub name: String,
+    pub train_type: String,
+}
+
+impl TrainPathInfo {
+    pub fn from_raw_train_path(raw: &RawTrainPath) -> Self {
+        Self {
+            id: raw.id,
+            name: raw.name.clone(),
+            train_type: raw.train_type.to_string(),
+        }
+    }
+}
+
+pub struct TimelineElementInfo {
+    pub id: Uuid,
+    pub name: String,
+    pub planned_start_time: DateTime<Utc>,
+    pub planned_end_time: DateTime<Utc>,
+}
