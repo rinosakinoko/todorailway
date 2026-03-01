@@ -1,11 +1,37 @@
 use serde::Serialize;
-use thiserror::Error;
 use ts_rs::TS;
 
-#[derive(Debug, Clone, Serialize, TS, Error)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
 #[ts(export, export_to = "../../src/bindings/api_error.ts")]
-pub enum ApiError {}
+pub enum ApiError {
+    // あまり粒度を細かくしすぎないこと。細かすぎるとフロントエンドが死ぬ。
+    NotInitialized {
+        message: String,
+        details: Option<String>,
+    },
+
+    InvalidInput {
+        message: String,
+        details: Option<String>,
+    },
+
+    InvalidState {
+        message: String,
+        details: Option<String>,
+    },
+
+    NotFound {
+        message: String,
+        details: Option<String>,
+    },
+
+    Internal {
+        message: String,
+        details: Option<String>,
+    },
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
