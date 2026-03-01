@@ -1,8 +1,10 @@
+use core::num;
+
 use crate::models::{
     common::{TaskStatus, TimelineElementStatus, TrainType},
     raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
 };
-use chrono::{DateTime, TimeZone, Utc};
+use chrono::{DateTime, Duration, TimeZone, Utc};
 
 use uuid::Uuid;
 
@@ -163,6 +165,98 @@ impl RawTrainPathBuilder {
 impl Default for RawTrainPathBuilder {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+pub struct RawTimelineElementVecGenerator {
+    pub start: DateTime<Utc>,
+    pub timeline_elements: Vec<RawTimelineElement>,
+}
+
+impl RawTimelineElementVecGenerator {
+    pub fn new(start: DateTime<Utc>) -> Self {
+        Self {
+            start,
+            timeline_elements: Vec::new(),
+        }
+    }
+
+    // segmentとbufferを交互に生成する。segmentが先。train_typeによってdurationが変わる。
+    pub fn generate_element_vec_from_train_type(
+        &mut self,
+        train_type: TrainType,
+        seg_number: usize,
+    ) -> &Self {
+        let (seg_duration, buf_duration) = match train_type {
+            TrainType::LimitedExpress => (75, 15),
+            TrainType::RapidExpress => (50, 10),
+            TrainType::Express => (25, 5),
+            _ => (10, 5),
+        };
+
+        for _ in 0..seg_number {
+            self.push_segment_builder_with_duration(seg_duration, RawSegmentElementBuilder::new());
+            self.push_buffer_builder_with_duration(buf_duration, RawBufferElementBuilder::new());
+        }
+
+        self
+    }
+
+    /// planned_start_timeとplanned_end_timeは上書きされます。
+    pub fn push_segment_builder_with_duration(
+        &mut self,
+        minutes: i64,
+        segment_builder: RawSegmentElementBuilder,
+    ) -> &mut Self {
+        let duration = Duration::minutes(minutes);
+        // なければstartから、start+durationまで
+        // あればendからend+durationまで
+        if let Some(last_seg) = self.timeline_elements.last() {
+            let last_seg_end = last_seg.get_planned().1;
+            let segment = segment_builder
+                .planned_start_time(last_seg_end)
+                .planned_end_time(last_seg_end + duration)
+                .build();
+            self.timeline_elements.push(segment);
+        } else {
+            let segment = segment_builder
+                .planned_start_time(self.start)
+                .planned_end_time(self.start + duration)
+                .build();
+            self.timeline_elements.push(segment);
+        }
+        self
+    }
+
+    /// planned_start_timeとplanned_end_timeは上書きされます。
+    pub fn push_buffer_builder_with_duration(
+        &mut self,
+        minutes: i64,
+        buffer_builder: RawBufferElementBuilder,
+    ) -> &mut Self {
+        let duration = Duration::minutes(minutes);
+        // なければstartから、start+durationまで
+        // あればendからend+durationまで
+        if let Some(last_buf) = self.timeline_elements.last() {
+            let last_buf_end = last_buf.get_planned().1;
+            let buffer = buffer_builder
+                .planned_start_time(last_buf_end)
+                .planned_end_time(last_buf_end + duration)
+                .build();
+            self.timeline_elements.push(buffer);
+        } else {
+            let buffer = buffer_builder
+                .planned_start_time(self.start)
+                .planned_end_time(self.start + duration)
+                .build();
+            self.timeline_elements.push(buffer);
+        }
+        self
+    }
+
+    pub fn finish(&mut self) -> Vec<RawTimelineElement> {
+        // 学習メモ: `std::mem::take`は、引数に与えた値をデフォルト値に置き換えて、その元の値を返す関数。self.timeline_elementsから、元の値の所有権を奪って、代わりにVec::new()を入れるイメージ。
+        std::mem::take(&mut self.timeline_elements)
     }
 }
 
