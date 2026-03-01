@@ -18,7 +18,7 @@ pub fn build_mock_schedule() -> RawSchedule {
         .name("昼快急")
         .train_type(TrainType::RapidExpress)
         .timeline_elements(
-            RawTimelineElementVecGenerator::new(utc_from(1, 12, 0, 0))
+            RawTimelineElementVecGenerator::new(utc_from(1, 13, 0, 0))
                 .push_segment_builder_with_duration(
                     50,
                     RawSegmentElementBuilder::new().name("プログラミング"),

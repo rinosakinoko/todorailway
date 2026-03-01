@@ -1,16 +1,26 @@
 import { JSX, useState } from "react";
 import "./App.css";
-import { Dispatcher } from "./api/staffService";
-import { Utc } from "./utc";
+import { HomeDisplay } from "./displays/HomeDisplay";
+import { RunDisplay } from "./displays/RunDisplay";
+
+type DisplayType = "home" | "run";
+type DisplayComponents = Record<DisplayType, () => JSX.Element>;
+const displayComponents: DisplayComponents = {
+  home: HomeDisplay,
+  run: RunDisplay,
+};
+
 function App() {
+  const [currentDisplay, setCurrentDisplay] = useState<DisplayType>("run");
   return (
     <main className="container">
-      <div className="row">
-        <button type="button" onClick={fetchMock}>
-          Fetch mock
-        </button>
-      </div>
-      <div>{scheduleDisplay}</div>
+      <button type="button" onClick={() => setCurrentDisplay("home")}>
+        home
+      </button>
+      <button type="button" onClick={() => setCurrentDisplay("run")}>
+        run
+      </button>
+      <div>{displayComponents[currentDisplay]()}</div>
     </main>
   );
 }

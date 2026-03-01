@@ -174,8 +174,7 @@ class WebBackend implements TrainOperationBackend {
   async proceedNextElement(now: number): Promise<State> {
     // WASM の同期処理を「非同期の見た目」にラップ
     // （実際には同期だが、インターフェース統一のため）
-    // rejectはいらないかも？CoreErrorは成功扱いになる気がする
-    // 👉️要検証
+
     return new Promise((resolve, reject) => {
       try {
         const result = this.wasmModule.proceedNextElement(now);
