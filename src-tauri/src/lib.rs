@@ -5,7 +5,6 @@ use tauri::Manager;
 use todorailway_app::TodorailwayApp; // これをインポートすることで app.path() が使えるようになる
 
 pub mod commands;
-pub mod errors;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 

@@ -1,21 +1,21 @@
-// import { CoreError } from "./bindings/error";
+import { ApiError } from "./bindings/api_error";
 
-// export type Result<T> =
-//   | { status: "success"; data: T }
-//   | { status: "coreError"; error: CoreError }
-//   | { status: "otherError"; error: unknown };
+export type Result<T> =
+  | { status: "success"; data: T }
+  | { status: "apiError"; error: ApiError }
+  | { status: "otherError"; error: unknown };
 
-// export const isCoreError = (err: unknown): err is CoreError => {
-//   // まず err が null ではないオブジェクトであることを確認
-//   if (typeof err !== "object" || err === null) return false;
+export const isApiError = (err: unknown): err is ApiError => {
+  // まず err が null ではないオブジェクトであることを確認
+  if (typeof err !== "object" || err === null) return false;
 
-//   return "todorailway_core_error_type" in err;
-// };
+  return "tdr_api_error_type" in err;
+};
 
-// export const errorToResult = <_>(err: unknown): Result<_> => {
-//   if (isCoreError(err)) {
-//     return { status: "coreError", error: err };
-//   } else {
-//     return { status: "otherError", error: err };
-//   }
-// };
+export const errorToResult = <_>(err: unknown): Result<_> => {
+  if (isApiError(err)) {
+    return { status: "apiError", error: err };
+  } else {
+    return { status: "otherError", error: err };
+  }
+};

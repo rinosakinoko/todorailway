@@ -3969,6 +3969,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "thiserror 2.0.18",
  "todorailway-app",
+ "todorailway-contracts",
  "ts-rs",
  "uuid",
 ]
