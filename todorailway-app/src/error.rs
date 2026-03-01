@@ -16,4 +16,7 @@ pub enum AppError {
 
     #[error("train dispatcher is not set.")]
     TrainDispatcherNotSet,
+
+    #[error("train dispatcher is already set.")]
+    TrainDispatcherAlreadySet,
 }

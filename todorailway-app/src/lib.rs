@@ -8,11 +8,11 @@ use todorailway_core::{
         raw::{RawTimelineElement, RawTrainPath},
         validated::ValidatedSchedule,
     },
-    validator::validate_schedule_from_json,
+    validator::{validate_schedule_from_json, validate_schedule_from_raw},
 };
 use uuid::Uuid;
 
-use crate::error::AppError;
+use crate::{error::AppError, mock_builder::build_mock_schedule};
 
 // 学習メモ：OnceLockはstatic変数の初期化のみをunsafeなしで安全に行うことができる型。
 // Mutexを併用することで、内部可変性を安全に獲得することができ、「初期化は1度だけ、書き換えは誰でも何度でも」を実現可能
@@ -26,18 +26,29 @@ pub struct TodorailwayApp {
 }
 
 impl TodorailwayApp {
-    fn new(schedule: &ValidatedSchedule) -> Self {
-        Self {
-            dispatcher: Some(TrainDispatcher::from(schedule)),
-        }
+    pub fn new() -> Self {
+        Self { dispatcher: None }
     }
 
     // -----------------------
     // API - 運行管理系
     // -----------------------
-    pub fn init_from_raw_json(json_str: &str) -> Result<(), AppError> {
+    pub fn init_from_raw_json(&mut self, json_str: &str) -> Result<(), AppError> {
+        if self.dispatcher.is_some() {
+            return Err(AppError::TrainDispatcherAlreadySet);
+        }
         let validated = validate_schedule_from_json(json_str)?;
-        Self::new(&validated);
+        self.dispatcher = Some(TrainDispatcher::from(&validated));
+        Ok(())
+    }
+
+    /// データベース実装前なのでモックデータを投げています。
+    pub fn init_from_now(&mut self, _now: DateTime<Utc>) -> Result<(), AppError> {
+        if self.dispatcher.is_some() {
+            return Err(AppError::TrainDispatcherAlreadySet);
+        }
+        let validated = validate_schedule_from_raw(build_mock_schedule())?;
+        self.dispatcher = Some(TrainDispatcher::from(&validated));
         Ok(())
     }
 
@@ -89,5 +100,11 @@ impl TodorailwayApp {
         } else {
             Err(AppError::TrainDispatcherNotSet)
         }
+    }
+}
+
+impl Default for TodorailwayApp {
+    fn default() -> Self {
+        Self::new()
     }
 }
