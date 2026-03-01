@@ -1,3 +1,7 @@
 export function HomeDisplay() {
-  return <div>Home Display</div>;
+  return (
+    <div>
+      <h1>Home Display</h1>
+    </div>
+  );
 }

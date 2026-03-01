@@ -1,7 +1,7 @@
 use std::{os::raw, path};
 
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{RawTimelineElement, RawTrainPath};
+use todorailway_contracts::{RawSchedule, RawTimelineElement, RawTrainPath};
 use uuid::Uuid;
 
 use crate::{
@@ -43,9 +43,7 @@ impl TrainDispatcher {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn schedule(&self) -> &ValidatedSchedule {
-        &self.schedule
-    }
+
     pub fn active_train_status(&self) -> &ActiveTrainStatus {
         &self.active_train_status
     }
@@ -241,6 +239,10 @@ impl TrainDispatcher {
     // -----------------------
     // データ取得
     // -----------------------
+    pub fn get_schedule(&self) -> RawSchedule {
+        RawSchedule::from(&self.schedule)
+    }
+
     pub fn get_active_train_path(&self) -> Result<Option<RawTrainPath>, CoreError> {
         if let Some(path_id) = self.active_train_status.active_train_path_id() {
             let validated_path = self.schedule.find_train_path_from_id(path_id)?;

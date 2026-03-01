@@ -37,7 +37,11 @@ pub fn run() {
             commands::finish_current_element,
             commands::proceed_to_next_element,
             commands::finish_current_path,
-            commands::proceed_to_next_path
+            commands::proceed_to_next_path,
+            commands::get_schedule,
+            commands::get_active_path,
+            commands::get_active_element,
+            commands::kill_dispatcher,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

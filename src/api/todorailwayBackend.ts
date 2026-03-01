@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { RawTimelineElement, RawTrainPath } from "../bindings/raw";
+import { RawSchedule, RawTimelineElement, RawTrainPath } from "../bindings/raw";
 
 // シングルトンパターンを採用しています。
 export class TodorailwayHandler {
@@ -27,12 +27,14 @@ export class TodorailwayHandler {
 // バックエンドのこのAPI使いたい！ってのをリストアップする
 interface TodorailwayBackend {
   initScheduleForNow: () => Promise<void>;
+  killDispatcher: () => Promise<void>;
   activateFirstPath: () => Promise<void>;
   startFirstElement: () => Promise<void>;
   finishCurrentElement: () => Promise<void>;
   proceedToNextElement: () => Promise<void>;
   finishCurrentPath: () => Promise<void>;
   proceedToNextPath: () => Promise<void>;
+  getActiveSchedule: () => Promise<RawSchedule | null>;
   getActivePath: () => Promise<RawTrainPath | null>;
   getActiveElement: () => Promise<RawTimelineElement | null>;
 }
@@ -44,11 +46,20 @@ class TauriBackend implements TodorailwayBackend {
       await invoke<void>("init_schedule_for_now", {
         now: new Date().toISOString(),
       });
+      console.log("Schedule initialized for now");
     } catch (e) {
       console.error("Failed to initialize schedule for now", e);
     }
   }
 
+  async killDispatcher(): Promise<void> {
+    try {
+      await invoke<void>("kill_dispatcher");
+      console.log("Dispatcher killed successfully");
+    } catch (e) {
+      console.error("Failed to kill dispatcher", e);
+    }
+  }
   async activateFirstPath(): Promise<void> {
     try {
       await invoke<void>("activate_first_path");
@@ -94,11 +105,19 @@ class TauriBackend implements TodorailwayBackend {
     }
   }
 
+  async getActiveSchedule(): Promise<RawSchedule | null> {
+    try {
+      return await invoke<RawSchedule>("get_schedule");
+    } catch (e) {
+      console.warn("Failed to get active schedule", e);
+      return null;
+    }
+  }
   async getActivePath(): Promise<RawTrainPath | null> {
     try {
       return await invoke<RawTrainPath>("get_active_path");
     } catch (e) {
-      console.error("Failed to get active path", e);
+      console.warn("Failed to get active path", e);
       return null;
     }
   }
@@ -106,7 +125,7 @@ class TauriBackend implements TodorailwayBackend {
     try {
       return await invoke<RawTimelineElement>("get_active_element");
     } catch (e) {
-      console.error("Failed to get active element", e);
+      console.warn("Failed to get active element", e);
       return null;
     }
   }

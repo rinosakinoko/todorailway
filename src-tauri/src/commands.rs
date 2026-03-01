@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use chrono::{DateTime, Utc};
 use tauri::Manager;
 use todorailway_app::{self, TodorailwayApp};
-use todorailway_contracts::{ApiError, RawTimelineElement, RawTrainPath};
+use todorailway_contracts::{ApiError, RawSchedule, RawTimelineElement, RawTrainPath};
 
 #[tauri::command]
 pub fn init_schedule_for_now(app: tauri::AppHandle, now: DateTime<Utc>) -> Result<(), ApiError> {
@@ -11,10 +11,14 @@ pub fn init_schedule_for_now(app: tauri::AppHandle, now: DateTime<Utc>) -> Resul
 }
 
 #[tauri::command]
+pub fn kill_dispatcher(app: tauri::AppHandle) -> Result<(), ApiError> {
+    command_todorailway_app(app, |tdr| tdr.kill_dispatcher())
+}
+
+#[tauri::command]
 pub fn activate_first_path(app: tauri::AppHandle) -> Result<(), ApiError> {
     command_todorailway_app(app, |tdr| tdr.activate_first_path())
 }
-
 #[tauri::command]
 pub fn start_first_element(app: tauri::AppHandle, now: DateTime<Utc>) -> Result<(), ApiError> {
     command_todorailway_app(app, |tdr| tdr.start_first_element(now))
@@ -40,6 +44,11 @@ pub fn finish_current_path(app: tauri::AppHandle) -> Result<(), ApiError> {
 #[tauri::command]
 pub fn proceed_to_next_path(app: tauri::AppHandle) -> Result<(), ApiError> {
     command_todorailway_app(app, |tdr| tdr.proceed_to_next_path())
+}
+
+#[tauri::command]
+pub fn get_schedule(app: tauri::AppHandle) -> Result<RawSchedule, ApiError> {
+    command_todorailway_app(app, |tdr| tdr.get_active_schedule())
 }
 
 #[tauri::command]

@@ -1,7 +1,7 @@
 pub mod error;
 pub mod mock_builder;
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{RawTimelineElement, RawTrainPath};
+use todorailway_contracts::{RawSchedule, RawTimelineElement, RawTrainPath};
 use todorailway_core::{
     models::dispatcher::TrainDispatcher,
     validator::{validate_schedule_from_json, validate_schedule_from_raw},
@@ -48,6 +48,11 @@ impl TodorailwayApp {
         Ok(())
     }
 
+    pub fn kill_dispatcher(&mut self) -> Result<(), AppError> {
+        self.dispatcher = None;
+        Ok(())
+    }
+
     pub fn activate_first_path(&mut self) -> Result<(), AppError> {
         self.command_dispatcher(|dispatcher| dispatcher.activate_first_train_path())
     }
@@ -75,6 +80,10 @@ impl TodorailwayApp {
     // -----------------------
     // API - データ取得系
     // -----------------------
+    pub fn get_active_schedule(&mut self) -> Result<RawSchedule, AppError> {
+        self.command_dispatcher(|dispatcher| Ok::<RawSchedule, AppError>(dispatcher.get_schedule()))
+    }
+
     pub fn get_active_path(&mut self) -> Result<Option<RawTrainPath>, AppError> {
         self.command_dispatcher(|dispatcher| dispatcher.get_active_train_path())
     }
