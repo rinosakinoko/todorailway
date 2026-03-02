@@ -3,7 +3,7 @@ pub mod mock_builder;
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{RawSchedule, RawTimelineElement, RawTrainPath};
 use todorailway_core::{
-    models::dispatcher::TrainDispatcher,
+    models::dispatcher::{ActiveTrainStatus, TrainDispatcher},
     validator::{validate_schedule_from_json, validate_schedule_from_raw},
 };
 use uuid::Uuid;
@@ -80,6 +80,19 @@ impl TodorailwayApp {
     // -----------------------
     // API - データ取得系
     // -----------------------
+
+    pub fn get_active_train_info(&mut self) -> Result<Option<ActiveTrainInfo>, AppError> {
+        self.command_dispatcher(|dispatcher| {
+            let status = dispatcher.active_train_status();
+            match status {
+                
+                ActiveTrainStatus::Idle => ,
+                ActiveTrainStatus::Pending { train_path_id },
+                ActiveTrainStatus::Running { train_path_id, timeline_element_id, element_start }
+            }
+            unimplemented!()
+        })
+    }
     pub fn get_active_schedule(&mut self) -> Result<RawSchedule, AppError> {
         self.command_dispatcher(|dispatcher| Ok::<RawSchedule, AppError>(dispatcher.get_schedule()))
     }
@@ -114,25 +127,3 @@ impl Default for TodorailwayApp {
     }
 }
 
-pub struct TrainPathInfo {
-    pub id: Uuid,
-    pub name: String,
-    pub train_type: String,
-}
-
-// impl TrainPathInfo {
-//     pub fn from_raw_train_path(raw: &RawTrainPath) -> Self {
-//         Self {
-//             id: raw.id,
-//             name: raw.name.clone(),
-//             train_type: raw.train_type.to_string(),
-//         }
-//     }
-// }
-
-pub struct TimelineElementInfo {
-    pub id: Uuid,
-    pub name: String,
-    pub planned_start_time: DateTime<Utc>,
-    pub planned_end_time: DateTime<Utc>,
-}

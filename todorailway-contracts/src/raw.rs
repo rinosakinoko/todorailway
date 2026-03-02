@@ -3,7 +3,6 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
-
 // ⚠️変換ロジックなどをcontractsに置いて、エラーがApiErrorになると、backendがApiErrorを抱えることになり、依存関係が逆転してしまう。そのため、Raw::from_jsonなどは、coreに置いています
 
 // Raw系の構造体はとりあえずデータを保存しておく器であるから、フィールドはプライベートにしても問題ない。むしろそのほうが使い勝手がいいよ。
