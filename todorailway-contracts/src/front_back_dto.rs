@@ -3,15 +3,11 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::TrainType;
-
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct CurrentDispatcherInfo {
-    pub schedule_id: Uuid,
-    pub schedule_name: String,
-    // pub status: TrainStatus,
+pub struct AppInfo {
+    pub info: DispatcherInfo,
     pub available_actions: Vec<Action>,
 }
 
@@ -23,29 +19,89 @@ pub enum Action {
     // -----------------
     // Dispatcher
     // -----------------
-    InitFromJson { json: String },
-    InitFromNow { now: DateTime<Utc> },
+    InitFromJson,
+    InitFromNow,
     Kill,
-    StartDirect { now: DateTime<Utc> },
 
     // -----------------
     // 運行中
     // -----------------
-    Start { now: DateTime<Utc> },
-    End { now: DateTime<Utc> },
-    CompleteTask { task_id: Uuid, now: DateTime<Utc> },
-    Delay { now: DateTime<Utc> },
+    Start,
+    End,
+    CompleteTask,
+    Delay,
 
     // -----------------
     // 再計画関連
     // -----------------
-    RequestReplan { now: DateTime<Utc> },
-    ApplyReplan { now: DateTime<Utc> },
-    DeclineReplan { now: DateTime<Utc> },
+    RequestReplan,
+    ApplyReplan,
+    DeclineReplan,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum DispatcherInfo {
+    Idle {
+        schedule: SchedueleInfo,
+    },
+    Pending {
+        schedule: SchedueleInfo,
+        train_path: TrainPathInfo,
+    },
+    Running {
+        schedule: SchedueleInfo,
+        train_path: TrainPathInfo,
+        timeline_element: TimelineElementInfo,
+        tasks: Vec<TaskInfo>,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SchedueleInfo {
+    pub id: Uuid,
+    pub name: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct TrainPathInfo {
+    pub id: Uuid,
+    pub name: String,
+    pub train_type: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum TimelineElementInfo {
+    Segment {
+        id: Uuid,
+        name: String,
+        start: DateTime<Utc>,
+    },
+    Buffer {
+        id: Uuid,
+        name: Option<String>,
+        start: DateTime<Utc>,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct TaskInfo {
+    pub id: Uuid,
+    pub title: String,
+    pub note: Option<String>,
 }
 
 #[test]
 fn export_bindings() {
     let conf = ts_rs::Config::new();
-    CurrentDispatcherInfo::export_all(&conf).expect("TS bindings export failed");
+    AppInfo::export_all(&conf).expect("TS bindings export failed");
 }
