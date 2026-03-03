@@ -3,7 +3,7 @@ use todorailway_contracts::{RawTask, TaskStatus};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
-pub struct ValidatedTask {
+pub(crate) struct ValidatedTask {
     id: Uuid,
     title: String,
     note: Option<String>,
@@ -16,7 +16,7 @@ impl ValidatedTask {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(
+    pub(crate) fn new(
         id: Uuid,
         title: String,
         note: Option<String>,
@@ -39,7 +39,7 @@ impl ValidatedTask {
     // ----------------------
     // Raw書き出し
     // ----------------------
-    pub fn into_raw(self) -> RawTask {
+    pub(crate) fn into_raw(self) -> RawTask {
         RawTask {
             id: self.id,
             title: self.title,
@@ -53,28 +53,28 @@ impl ValidatedTask {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn title(&self) -> &str {
+    pub(crate) fn title(&self) -> &str {
         &self.title
     }
-    pub fn note(&self) -> Option<&str> {
+    pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub fn segment_id(&self) -> Option<&Uuid> {
+    pub(crate) fn segment_id(&self) -> Option<&Uuid> {
         self.segment_id.as_ref()
     }
-    pub fn task_status(&self) -> &TaskStatus {
+    pub(crate) fn task_status(&self) -> &TaskStatus {
         &self.task_status
     }
-    pub fn task_status_mut(&mut self) -> &mut TaskStatus {
+    pub(crate) fn task_status_mut(&mut self) -> &mut TaskStatus {
         &mut self.task_status
     }
-    pub fn category_tag(&self) -> Option<&i32> {
+    pub(crate) fn category_tag(&self) -> Option<&i32> {
         self.category_tag.as_ref()
     }
-    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+    pub(crate) fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
     }
 }

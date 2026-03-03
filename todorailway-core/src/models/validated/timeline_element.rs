@@ -5,7 +5,7 @@ use uuid::Uuid;
 use crate::models::time::{TimeManager, TimeManagerRawParts, TimeRange};
 
 #[derive(Debug, Clone)]
-pub enum ValidatedTimelineElement {
+pub(crate) enum ValidatedTimelineElement {
     Segment(ValidatedSegment),
     Buffer(ValidatedBuffer),
 }
@@ -13,7 +13,7 @@ impl ValidatedTimelineElement {
     // ----------------------
     // Raw書き出し
     // ----------------------
-    pub fn into_raw(self) -> RawTimelineElement {
+    pub(crate) fn into_raw(self) -> RawTimelineElement {
         match self {
             Self::Segment(s) => {
                 let TimeManagerRawParts {
@@ -53,32 +53,32 @@ impl ValidatedTimelineElement {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         match self {
             ValidatedTimelineElement::Segment(s) => s.id(),
             ValidatedTimelineElement::Buffer(b) => b.id(),
         }
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub(crate) fn planned_time_range(&self) -> &TimeRange {
         match self {
             ValidatedTimelineElement::Segment(s) => s.time_manager().planned(),
             ValidatedTimelineElement::Buffer(b) => b.planned_time_range(),
         }
     }
 
-    pub fn name(&self) -> Option<&str> {
+    pub(crate) fn name(&self) -> Option<&str> {
         match self {
             ValidatedTimelineElement::Segment(s) => Some(s.name()),
             ValidatedTimelineElement::Buffer(b) => b.name(),
         }
     }
-    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
+    pub(crate) fn timeline_element_status(&self) -> &TimelineElementStatus {
         match self {
             ValidatedTimelineElement::Segment(s) => s.timeline_element_status(),
             ValidatedTimelineElement::Buffer(b) => b.timeline_element_status(),
         }
     }
-    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
+    pub(crate) fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
         match self {
             ValidatedTimelineElement::Segment(s) => s.timeline_element_status_mut(),
             ValidatedTimelineElement::Buffer(b) => b.timeline_element_status_mut(),
@@ -87,7 +87,7 @@ impl ValidatedTimelineElement {
 }
 
 #[derive(Debug, Clone)]
-pub struct ValidatedSegment {
+pub(crate) struct ValidatedSegment {
     id: Uuid,
     name: String,
     note: Option<String>,
@@ -99,7 +99,7 @@ impl ValidatedSegment {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(
+    pub(crate) fn new(
         id: Uuid,
         name: String,
         note: Option<String>,
@@ -120,34 +120,34 @@ impl ValidatedSegment {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn name(&self) -> &str {
+    pub(crate) fn name(&self) -> &str {
         &self.name
     }
-    pub fn note(&self) -> Option<&str> {
+    pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub fn time_manager(&self) -> &TimeManager {
+    pub(crate) fn time_manager(&self) -> &TimeManager {
         &self.time_manager
     }
-    pub fn time_manager_mut(&mut self) -> &mut TimeManager {
+    pub(crate) fn time_manager_mut(&mut self) -> &mut TimeManager {
         &mut self.time_manager
     }
-    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
+    pub(crate) fn timeline_element_status(&self) -> &TimelineElementStatus {
         &self.timeline_element_status
     }
-    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
+    pub(crate) fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
         &mut self.timeline_element_status
     }
-    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+    pub(crate) fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
     }
 }
 
 #[derive(Debug, Clone)]
-pub struct ValidatedBuffer {
+pub(crate) struct ValidatedBuffer {
     id: Uuid,
     name: Option<String>,
     planned_time_range: TimeRange,
@@ -157,7 +157,7 @@ impl ValidatedBuffer {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(
+    pub(crate) fn new(
         id: Uuid,
         name: Option<String>,
         planned_time_range: TimeRange,
@@ -174,20 +174,20 @@ impl ValidatedBuffer {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub(crate) fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
 
-    pub fn name(&self) -> Option<&str> {
+    pub(crate) fn name(&self) -> Option<&str> {
         self.name.as_deref()
     }
-    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
+    pub(crate) fn timeline_element_status(&self) -> &TimelineElementStatus {
         &self.timeline_element_status
     }
-    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
+    pub(crate) fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
         &mut self.timeline_element_status
     }
 }

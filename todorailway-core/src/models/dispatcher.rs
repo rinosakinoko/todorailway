@@ -40,16 +40,6 @@ impl TrainDispatcher {
             previous_timeline_element_id: None,
         }
     }
-    // ----------------------
-    // ゲッター
-    // ----------------------
-
-    pub fn schedule(&self) -> &ValidatedSchedule {
-        &self.schedule
-    }
-    pub fn active_train_status(&self) -> &ActiveTrainStatus {
-        &self.active_train_status
-    }
 
     // ----------------------
     // 運行管理系関数
@@ -246,31 +236,22 @@ impl TrainDispatcher {
         RawSchedule::from(&self.schedule)
     }
 
-    pub fn get_active_train_path(&self) -> Result<Option<RawTrainPath>, CoreError> {
-        if let Some(path_id) = self.active_train_status.active_train_path_id() {
-            let validated_path = self.schedule.find_train_path_from_id(path_id)?;
-            let raw_path = RawTrainPath::from(validated_path);
-            Ok(Some(raw_path))
-        } else {
-            Ok(None)
-        }
+    pub fn get_active_train_path(&self) -> Result<RawTrainPath, CoreError> {
+        let path_id = self.active_train_status.require_not_idle()?;
+        let validated_path = self.schedule.find_train_path_from_id(path_id)?;
+        let raw_path = RawTrainPath::from(validated_path);
+        Ok(raw_path)
     }
-    pub fn get_active_timeline_element(&self) -> Result<Option<RawTimelineElement>, CoreError> {
-        if let Some(elem_id) = self.active_train_status.active_timeline_element_id() {
-            let path_id = self.active_train_status.require_running()?.0;
-            let validated_elem = self
-                .schedule
-                .find_train_path_from_id(path_id)?
-                .find_timeline_element_from_id(elem_id)
-                .ok_or(ScheduleError::TimelineElementNotFound {
-                    element_id: elem_id,
-                })?;
-
-            let raw_elem = RawTimelineElement::from(validated_elem);
-            Ok(Some(raw_elem))
-        } else {
-            Ok(None)
-        }
+    pub fn get_active_timeline_element(&self) -> Result<RawTimelineElement, CoreError> {
+        let (path_id, elem_id, ..) = self.active_train_status.require_running()?;
+        let validated_path = self.schedule.find_train_path_from_id(path_id)?;
+        let validated_elem = validated_path
+            .find_timeline_element_from_id(elem_id)
+            .ok_or(ScheduleError::TimelineElementNotFound {
+                element_id: elem_id,
+            })?;
+        let raw_elem = RawTimelineElement::from(validated_elem);
+        Ok(raw_elem)
     }
 
     // ----------------------

@@ -9,7 +9,7 @@ use crate::{
 };
 
 #[derive(Debug, Clone)]
-pub struct ValidatedTrainPath {
+pub(crate) struct ValidatedTrainPath {
     id: Uuid,
     name: String,
     train_type: TrainType,
@@ -21,7 +21,7 @@ impl ValidatedTrainPath {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn try_new(
+    pub(crate) fn try_new(
         id: Uuid,
         name: String,
         train_type: TrainType,
@@ -59,7 +59,7 @@ impl ValidatedTrainPath {
     // ----------------------
     // Raw書き出し
     // ----------------------
-    pub fn into_raw(self) -> RawTrainPath {
+    pub(crate) fn into_raw(self) -> RawTrainPath {
         RawTrainPath {
             id: self.id,
             name: self.name,
@@ -76,25 +76,27 @@ impl ValidatedTrainPath {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub(crate) fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn name(&self) -> &str {
+    pub(crate) fn name(&self) -> &str {
         &self.name
     }
-    pub fn train_type(&self) -> &TrainType {
+    pub(crate) fn train_type(&self) -> &TrainType {
         &self.train_type
     }
-    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
+    pub(crate) fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
     }
-    pub fn timeline_elements(&self) -> impl Iterator<Item = &ValidatedTimelineElement> {
+    pub(crate) fn timeline_elements(&self) -> impl Iterator<Item = &ValidatedTimelineElement> {
         self.timeline_elements.iter()
     }
-    pub fn timeline_elements_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTimelineElement> {
+    pub(crate) fn timeline_elements_mut(
+        &mut self,
+    ) -> impl Iterator<Item = &mut ValidatedTimelineElement> {
         self.timeline_elements.iter_mut()
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub(crate) fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
 
@@ -102,23 +104,26 @@ impl ValidatedTrainPath {
     // 検索系メソッド
     // ----------------------
 
-    pub fn find_timeline_element_from_id(&self, id: Uuid) -> Option<&ValidatedTimelineElement> {
+    pub(crate) fn find_timeline_element_from_id(
+        &self,
+        id: Uuid,
+    ) -> Option<&ValidatedTimelineElement> {
         self.timeline_elements().find(|elem| *elem.id() == id)
     }
-    pub fn find_timeline_element_mut_from_id(
+    pub(crate) fn find_timeline_element_mut_from_id(
         &mut self,
         id: Uuid,
     ) -> Option<&mut ValidatedTimelineElement> {
         self.timeline_elements_mut().find(|elem| *elem.id() == id)
     }
-    pub fn find_timeline_element_from_now(
+    pub(crate) fn find_timeline_element_from_now(
         &self,
         now: DateTime<Utc>,
     ) -> Option<&ValidatedTimelineElement> {
         self.timeline_elements()
             .find(|elem| elem.planned_time_range().is_active(now))
     }
-    pub fn find_timeline_element_mut_from_now(
+    pub(crate) fn find_timeline_element_mut_from_now(
         &mut self,
         now: DateTime<Utc>,
     ) -> Option<&mut ValidatedTimelineElement> {
@@ -127,7 +132,7 @@ impl ValidatedTrainPath {
     }
 
     /// idの次のtimeline_elementがほしければnth=0としよう。
-    pub fn find_nth_timeline_element_based_on_id(
+    pub(crate) fn find_nth_timeline_element_based_on_id(
         &self,
         id: Uuid,
         nth: usize,
@@ -141,7 +146,7 @@ impl ValidatedTrainPath {
         Ok(self.timeline_elements().nth(current_index + 1 + nth))
     }
     /// idの次のtimeline_elementがほしければnth=0としよう。
-    pub fn find_nth_timeline_element_mut_based_on_id(
+    pub(crate) fn find_nth_timeline_element_mut_based_on_id(
         &mut self,
         id: Uuid,
         nth: usize,
@@ -155,11 +160,11 @@ impl ValidatedTrainPath {
         Ok(self.timeline_elements_mut().nth(current_index + 1 + nth))
     }
     /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
-    pub fn find_first_timeline_element(&self) -> &ValidatedTimelineElement {
+    pub(crate) fn find_first_timeline_element(&self) -> &ValidatedTimelineElement {
         self.timeline_elements.first()
     }
     /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
-    pub fn find_first_timeline_element_mut(&mut self) -> &mut ValidatedTimelineElement {
+    pub(crate) fn find_first_timeline_element_mut(&mut self) -> &mut ValidatedTimelineElement {
         self.timeline_elements.first_mut()
     }
 
