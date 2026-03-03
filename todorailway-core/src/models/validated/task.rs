@@ -3,7 +3,7 @@ use todorailway_contracts::{RawTask, TaskStatus};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
-pub(crate) struct ValidatedTask {
+pub struct ValidatedTask {
     id: Uuid,
     title: String,
     note: Option<String>,

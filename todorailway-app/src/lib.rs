@@ -6,8 +6,7 @@ pub mod error;
 pub mod mock_builder;
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{
-    CurrentDispatcherInfo, RawSchedule, RawTimelineElement, RawTrainPath, TrainPathInfo,
-    TrainStatus,
+    CurrentDispatcherInfo, RawSchedule, RawTimelineElement, RawTrainPath, TrainStatus,
 };
 use todorailway_core::{
     error::schedule,
@@ -110,9 +109,7 @@ impl TodorailwayApp {
                 ActiveTrainStatus::Pending { train_path_id } => Ok(CurrentDispatcherInfo {
                     schedule_id,
                     schedule_name,
-                    status: TrainStatus::Pending {
-                        path_info: TrainPathInfo {},
-                    },
+                    status: TrainStatus::Pending { path_info: Train },
                 }),
                 ActiveTrainStatus::Running {
                     train_path_id,

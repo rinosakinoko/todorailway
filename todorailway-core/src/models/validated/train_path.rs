@@ -9,7 +9,7 @@ use crate::{
 };
 
 #[derive(Debug, Clone)]
-pub(crate) struct ValidatedTrainPath {
+pub struct ValidatedTrainPath {
     id: Uuid,
     name: String,
     train_type: TrainType,

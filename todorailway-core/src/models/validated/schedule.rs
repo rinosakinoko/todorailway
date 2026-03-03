@@ -11,7 +11,7 @@ use crate::{
     },
 };
 #[derive(Debug, Clone)]
-pub(crate) struct ValidatedSchedule {
+pub struct ValidatedSchedule {
     id: Uuid,
     name: String,
     note: Option<String>,

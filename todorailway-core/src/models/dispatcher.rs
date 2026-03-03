@@ -275,7 +275,7 @@ impl TrainDispatcher {
 }
 
 #[derive(Debug, Clone)]
-pub enum ActiveTrainStatus {
+pub(crate) enum ActiveTrainStatus {
     Idle,
     Pending {
         train_path_id: Uuid,
@@ -291,7 +291,7 @@ impl ActiveTrainStatus {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn active_train_path_id(&self) -> Option<Uuid> {
+    pub(crate) fn active_train_path_id(&self) -> Option<Uuid> {
         match self {
             Self::Pending { train_path_id } => Some(*train_path_id),
             Self::Running { train_path_id, .. } => Some(*train_path_id),
@@ -299,7 +299,7 @@ impl ActiveTrainStatus {
             Self::Idle => None,
         }
     }
-    pub fn active_timeline_element_id(&self) -> Option<Uuid> {
+    pub(crate) fn active_timeline_element_id(&self) -> Option<Uuid> {
         match self {
             Self::Running {
                 timeline_element_id,
@@ -315,7 +315,7 @@ impl ActiveTrainStatus {
     // ----------------------
     // matchヘルパー
     // ----------------------
-    fn require_idle(&self) -> Result<(), DispatcherError> {
+    pub(crate) fn require_idle(&self) -> Result<(), DispatcherError> {
         match self {
             Self::Idle => Ok(()),
             Self::Pending { train_path_id } => Err(DispatcherError::PreviosTrainPathStillSet {
@@ -331,7 +331,7 @@ impl ActiveTrainStatus {
     }
     /// Pending状態であることを確認した後、Pendingのフィールドの値のコピーを返す。
     /// &self -> Result<train_path_id, DispatcherError>
-    fn require_pending(&self) -> Result<Uuid, DispatcherError> {
+    pub(crate) fn require_pending(&self) -> Result<Uuid, DispatcherError> {
         match self {
             Self::Idle => Err(DispatcherError::NoTrainPathSet),
             Self::Pending { train_path_id } => Ok(*train_path_id),
@@ -346,7 +346,7 @@ impl ActiveTrainStatus {
 
     /// Running状態であることを確認した後、Runningのフィールドの値のコピーを返す。
     /// &self -> Result<(train_path_id, timeline_element_id, element_start), DispatcherError>
-    fn require_running(&self) -> Result<(Uuid, Uuid, DateTime<Utc>), DispatcherError> {
+    pub(crate) fn require_running(&self) -> Result<(Uuid, Uuid, DateTime<Utc>), DispatcherError> {
         match self {
             Self::Idle => Err(DispatcherError::NoTrainPathSet),
             Self::Pending { .. } => Err(DispatcherError::NoElementsRunning),
@@ -360,7 +360,7 @@ impl ActiveTrainStatus {
 
     /// Idle状態で「ない」ことを確認した後、train_path_idのコピーを返す。
     /// &self -> Result<(train_path_id, timeline_element_id, element_start), DispatcherError>
-    fn require_not_idle(&self) -> Result<Uuid, DispatcherError> {
+    pub(crate) fn require_not_idle(&self) -> Result<Uuid, DispatcherError> {
         match self {
             Self::Idle => Err(DispatcherError::NoTrainPathSet),
             Self::Pending { train_path_id } => Ok(*train_path_id),

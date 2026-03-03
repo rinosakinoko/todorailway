@@ -5,7 +5,7 @@ use uuid::Uuid;
 use crate::models::time::{TimeManager, TimeManagerRawParts, TimeRange};
 
 #[derive(Debug, Clone)]
-pub(crate) enum ValidatedTimelineElement {
+pub enum ValidatedTimelineElement {
     Segment(ValidatedSegment),
     Buffer(ValidatedBuffer),
 }
@@ -87,7 +87,7 @@ impl ValidatedTimelineElement {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct ValidatedSegment {
+pub struct ValidatedSegment {
     id: Uuid,
     name: String,
     note: Option<String>,
@@ -147,7 +147,7 @@ impl ValidatedSegment {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct ValidatedBuffer {
+pub struct ValidatedBuffer {
     id: Uuid,
     name: Option<String>,
     planned_time_range: TimeRange,
