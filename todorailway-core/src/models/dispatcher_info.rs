@@ -1,0 +1,53 @@
+use chrono::{DateTime, Utc};
+use todorailway_contracts::TrainType;
+use uuid::Uuid;
+
+#[derive(Debug, Clone)]
+pub enum CoreDispatcherInfo {
+    Idle {
+        schedule: CoreSchedueleInfo,
+    },
+    Pending {
+        schedule: CoreSchedueleInfo,
+        train_path: CoreTrainPathInfo,
+    },
+    Running {
+        schedule: CoreSchedueleInfo,
+        train_path: CoreTrainPathInfo,
+        timeline_element: CoreTimelineElementInfo,
+        tasks: Vec<CoreTaskInfo>,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub struct CoreSchedueleInfo {
+    pub id: Uuid,
+    pub name: String,
+}
+#[derive(Debug, Clone)]
+pub struct CoreTrainPathInfo {
+    pub id: Uuid,
+    pub name: String,
+    pub train_type: TrainType,
+}
+
+#[derive(Debug, Clone)]
+pub enum CoreTimelineElementInfo {
+    Segment {
+        id: Uuid,
+        name: String,
+        start: DateTime<Utc>,
+    },
+    Buffer {
+        id: Uuid,
+        name: Option<String>,
+        start: DateTime<Utc>,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub struct CoreTaskInfo {
+    pub id: Uuid,
+    pub title: String,
+    pub note: Option<String>,
+}

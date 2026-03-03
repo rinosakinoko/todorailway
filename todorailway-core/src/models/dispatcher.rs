@@ -1,14 +1,18 @@
 use std::{os::raw, path};
 
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{RawSchedule, RawTimelineElement, RawTrainPath};
+
 use uuid::Uuid;
 
 use crate::{
     error::{CoreError, DispatcherError, ScheduleError},
     models::{
+        dispatcher_info::{
+            CoreDispatcherInfo, CoreSchedueleInfo, CoreTaskInfo, CoreTimelineElementInfo,
+            CoreTrainPathInfo,
+        },
         time::TimeRange,
-        validated::{ValidatedSchedule, ValidatedTimelineElement},
+        validated::{timeline_element, train_path, ValidatedSchedule, ValidatedTimelineElement},
     },
 };
 
@@ -41,6 +45,12 @@ impl TrainDispatcher {
         }
     }
 
+    // ----------------------
+    // ゲッター
+    // ----------------------
+    pub(crate) fn schedule(&self) -> &ValidatedSchedule {
+        &self.schedule
+    }
     // ----------------------
     // 運行管理系関数
     // ----------------------
@@ -232,47 +242,103 @@ impl TrainDispatcher {
     // -----------------------
     // データ取得
     // -----------------------
-    pub fn get_schedule(&self) -> RawSchedule {
-        RawSchedule::from(&self.schedule)
+    pub fn dispatcher_core_info(&mut self) -> Result<CoreDispatcherInfo, CoreError> {
+        let schedule = {
+            let s = self.schedule();
+            CoreSchedueleInfo {
+                id: *s.id(),
+                name: s.name().into(),
+            }
+        };
+
+        match self.active_train_status {
+            ActiveTrainStatus::Idle => Ok(CoreDispatcherInfo::Idle { schedule }),
+
+            ActiveTrainStatus::Pending { train_path_id } => {
+                let validated_path = self.schedule().find_train_path_from_id(train_path_id)?;
+                let train_path = CoreTrainPathInfo {
+                    id: *validated_path.id(),
+                    name: validated_path.name().into(),
+                    train_type: validated_path.train_type().clone(),
+                };
+                Ok(CoreDispatcherInfo::Pending {
+                    schedule,
+                    train_path,
+                })
+            }
+            ActiveTrainStatus::Running {
+                train_path_id,
+                timeline_element_id,
+                element_start,
+            } => {
+                let validated_path = self.schedule().find_train_path_from_id(train_path_id)?;
+                let train_path = CoreTrainPathInfo {
+                    id: *validated_path.id(),
+                    name: validated_path.name().into(),
+                    train_type: validated_path.train_type().clone(),
+                };
+
+                let validated_elem = validated_path
+                    .find_timeline_element_from_id(timeline_element_id)
+                    .ok_or(ScheduleError::TimelineElementNotFound {
+                        element_id: timeline_element_id,
+                    })?;
+
+                let timeline_element = match validated_elem {
+                    ValidatedTimelineElement::Segment(s) => CoreTimelineElementInfo::Segment {
+                        id: *s.id(),
+                        name: s.name().into(),
+                        start: element_start,
+                    },
+                    ValidatedTimelineElement::Buffer(b) => CoreTimelineElementInfo::Buffer {
+                        id: *b.id(),
+                        name: b.name().map(Into::into),
+                        start: element_start,
+                    },
+                };
+
+                let mut tasks = Vec::<CoreTaskInfo>::new();
+                self.schedule()
+                    .tasks()
+                    .filter(|t| {
+                        t.segment_id()
+                            .map(|id| *id == timeline_element_id)
+                            .unwrap_or(false)
+                    })
+                    .map(|t| CoreTaskInfo {
+                        id: *t.id(),
+                        title: t.title().into(),
+                        note: t.note().map(Into::into),
+                    })
+                    .for_each(|t| tasks.push(t));
+                Ok(CoreDispatcherInfo::Running {
+                    schedule,
+                    train_path,
+                    timeline_element,
+                    tasks,
+                })
+            }
+        }
     }
-
-    pub fn get_active_train_path(&self) -> Result<RawTrainPath, CoreError> {
-        let path_id = self.active_train_status.require_not_idle()?;
-        let validated_path = self.schedule.find_train_path_from_id(path_id)?;
-        let raw_path = RawTrainPath::from(validated_path);
-        Ok(raw_path)
-    }
-    pub fn get_active_timeline_element(&self) -> Result<RawTimelineElement, CoreError> {
-        let (path_id, elem_id, ..) = self.active_train_status.require_running()?;
-        let validated_path = self.schedule.find_train_path_from_id(path_id)?;
-        let validated_elem = validated_path
-            .find_timeline_element_from_id(elem_id)
-            .ok_or(ScheduleError::TimelineElementNotFound {
-                element_id: elem_id,
-            })?;
-        let raw_elem = RawTimelineElement::from(validated_elem);
-        Ok(raw_elem)
-    }
-
-    // ----------------------
-    // その他ヘルパー関数
-    // ----------------------
-    // fn activate_timeline_element(
-    //     &mut self,
-    //     path_id: Uuid,
-    //     timeline_element: &mut ValidatedTimelineElement,
-    //     now: DateTime<Utc>,
-    // ) -> Result<(), CoreError> {
-    //     timeline_element
-    //         .timeline_element_status_mut()
-    //         .transition_to_running()?;
-
-    //     self.active_train_status
-    //         .transition_to_running(path_id, *timeline_element.id(), now)?;
-
-    //     Ok(())
-    // }
 }
+// ----------------------
+// その他ヘルパー関数
+// ----------------------
+// fn activate_timeline_element(
+//     &mut self,
+//     path_id: Uuid,
+//     timeline_element: &mut ValidatedTimelineElement,
+//     now: DateTime<Utc>,
+// ) -> Result<(), CoreError> {
+//     timeline_element
+//         .timeline_element_status_mut()
+//         .transition_to_running()?;
+
+//     self.active_train_status
+//         .transition_to_running(path_id, *timeline_element.id(), now)?;
+
+//     Ok(())
+// }
 
 #[derive(Debug, Clone)]
 pub(crate) enum ActiveTrainStatus {

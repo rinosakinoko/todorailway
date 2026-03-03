@@ -11,7 +11,7 @@ use crate::TrainType;
 pub struct CurrentDispatcherInfo {
     pub schedule_id: Uuid,
     pub schedule_name: String,
-    pub status: TrainStatus,
+    // pub status: TrainStatus,
     pub available_actions: Vec<Action>,
 }
 
@@ -44,46 +44,6 @@ pub enum Action {
     DeclineReplan { now: DateTime<Utc> },
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
-#[serde(rename_all = "camelCase")]
-pub enum TrainStatus {
-    Idle,
-    Pending {
-        path_info: TrainPathInfo,
-    },
-    Running {
-        path_info: TrainPathInfo,
-        element_info: TimelineElementInfo,
-        tasks: Vec<TaskInfo>,
-    },
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct TrainPathInfo {
-    id: Uuid,
-    name: String,
-    train_type: TrainType,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct TimelineElementInfo {
-    id: uuid::Uuid,
-    name: String,
-    element_start: DateTime<Utc>,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct TaskInfo {
-    id: Uuid,
-    title: String,
-}
 #[test]
 fn export_bindings() {
     let conf = ts_rs::Config::new();
