@@ -1,18 +1,23 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+use uuid::Uuid;
+
+use crate::TrainType;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/common.ts")]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct CurrentDispatcherInfo {
+    pub schedule_id: Uuid,
+    pub schedule_name: String,
     pub status: TrainStatus,
     pub available_actions: Vec<Action>,
 }
 
 /// ユーザーの入力をそのまま送るためのDTO
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/common.ts")]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
     // -----------------
@@ -28,6 +33,7 @@ pub enum Action {
     // -----------------
     Start { now: DateTime<Utc> },
     End { now: DateTime<Utc> },
+    CompleteTask { task_id: Uuid, now: DateTime<Utc> },
     Delay { now: DateTime<Utc> },
 
     // -----------------
@@ -39,18 +45,44 @@ pub enum Action {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/common.ts")]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum TrainStatus {
     Idle,
     Pending {
-        train_path_id: uuid::Uuid,
+        path_info: TrainPathInfo,
     },
     Running {
-        train_path_id: uuid::Uuid,
-        timeline_element_id: uuid::Uuid,
-        element_start: DateTime<Utc>,
+        path_info: TrainPathInfo,
+        element_info: TimelineElementInfo,
+        tasks: Vec<TaskInfo>,
     },
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct TrainPathInfo {
+    id: Uuid,
+    name: String,
+    train_type: TrainType,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct TimelineElementInfo {
+    id: uuid::Uuid,
+    name: String,
+    element_start: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/currentDispatcherInfo.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct TaskInfo {
+    id: Uuid,
+    title: String,
 }
 #[test]
 fn export_bindings() {
