@@ -44,6 +44,9 @@ impl TrainDispatcher {
     // ゲッター
     // ----------------------
 
+    pub fn schedule(&self) -> &ValidatedSchedule {
+        &self.schedule
+    }
     pub fn active_train_status(&self) -> &ActiveTrainStatus {
         &self.active_train_status
     }

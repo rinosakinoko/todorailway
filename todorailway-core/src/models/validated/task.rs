@@ -16,7 +16,7 @@ impl ValidatedTask {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub(crate) fn new(
+    pub fn new(
         id: Uuid,
         title: String,
         note: Option<String>,
@@ -39,7 +39,7 @@ impl ValidatedTask {
     // ----------------------
     // Raw書き出し
     // ----------------------
-    pub(crate) fn into_raw(self) -> RawTask {
+    pub fn into_raw(self) -> RawTask {
         RawTask {
             id: self.id,
             title: self.title,
@@ -53,28 +53,28 @@ impl ValidatedTask {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub(crate) fn id(&self) -> &Uuid {
+    pub fn id(&self) -> &Uuid {
         &self.id
     }
-    pub(crate) fn title(&self) -> &str {
+    pub fn title(&self) -> &str {
         &self.title
     }
-    pub(crate) fn note(&self) -> Option<&str> {
+    pub fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub(crate) fn segment_id(&self) -> Option<&Uuid> {
+    pub fn segment_id(&self) -> Option<&Uuid> {
         self.segment_id.as_ref()
     }
-    pub(crate) fn task_status(&self) -> &TaskStatus {
+    pub fn task_status(&self) -> &TaskStatus {
         &self.task_status
     }
-    pub(crate) fn task_status_mut(&mut self) -> &mut TaskStatus {
+    pub fn task_status_mut(&mut self) -> &mut TaskStatus {
         &mut self.task_status
     }
-    pub(crate) fn category_tag(&self) -> Option<&i32> {
+    pub fn category_tag(&self) -> Option<&i32> {
         self.category_tag.as_ref()
     }
-    pub(crate) fn updated_at(&self) -> Option<&DateTime<Utc>> {
+    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
     }
 }

@@ -1,8 +1,16 @@
+//! src-tauri,src-wasm,src-serverの全てで共通して使用するコードを配置するモジュール
+//! srcからくるActionを元に、Coreを操作するための関数を提供する。
+//! また、ioのトレイトの実行を抽象的に実装する。
+
 pub mod error;
 pub mod mock_builder;
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{CurrentDispatcherInfo, RawSchedule, RawTimelineElement, RawTrainPath};
+use todorailway_contracts::{
+    CurrentDispatcherInfo, RawSchedule, RawTimelineElement, RawTrainPath, TrainPathInfo,
+    TrainStatus,
+};
 use todorailway_core::{
+    error::schedule,
     models::dispatcher::{ActiveTrainStatus, TrainDispatcher},
     validator::{validate_schedule_from_json, validate_schedule_from_raw},
 };
@@ -24,7 +32,10 @@ pub struct TodorailwayApp {
 
 impl TodorailwayApp {
     pub fn new() -> Self {
-        Self { dispatcher: None,store: ()}
+        Self {
+            dispatcher: None,
+            store: (),
+        }
     }
 
     // -----------------------
@@ -82,16 +93,41 @@ impl TodorailwayApp {
     // API - データ取得系
     // -----------------------
 
-    pub fn get_active_train_info(&mut self) -> Result<CurrentDispatcherInfo, AppError> {
-        self.command_dispatcher(|dispatcher| {
-            let status = dispatcher.active_train_status();
-            match status {
+    pub fn get_current_dispatcher_info(&mut self) -> Result<CurrentDispatcherInfo, AppError> {
+        let (schedule_id, schedule_name) = self.command_dispatcher(|d| {
+            let s = d.get_schedule();
+            Ok::<(Uuid, String), AppError>((s.id, s.name))
+        })?;
 
-                ActiveTrainStatus::Idle => ,
-                ActiveTrainStatus::Pending { train_path_id },
-                ActiveTrainStatus::Running { train_path_id, timeline_element_id, element_start }
+        self.command_dispatcher(|d| {
+            let status = d.active_train_status();
+            match status {
+                ActiveTrainStatus::Idle => Ok(CurrentDispatcherInfo {
+                    schedule_id,
+                    schedule_name,
+                    status: TrainStatus::Idle,
+                }),
+                ActiveTrainStatus::Pending { train_path_id } => Ok(CurrentDispatcherInfo {
+                    schedule_id,
+                    schedule_name,
+                    status: TrainStatus::Pending {
+                        path_info: TrainPathInfo {},
+                    },
+                }),
+                ActiveTrainStatus::Running {
+                    train_path_id,
+                    timeline_element_id,
+                    element_start,
+                } => Ok(CurrentDispatcherInfo {
+                    schedule_id,
+                    schedule_name,
+                    status: TrainStatus::Running {
+                        train_path_id: *train_path_id,
+                        timeline_element_id: *timeline_element_id,
+                        element_start: *element_start,
+                    },
+                }),
             }
-            unimplemented!()
         })
     }
     pub fn get_active_schedule(&mut self) -> Result<RawSchedule, AppError> {

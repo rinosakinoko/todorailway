@@ -38,12 +38,12 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
     let validated_train_paths = train_paths
         .into_iter()
         .map(validate_train_path_from_raw)
-        .collect::<Result<Vec<ValidatedTrainPath>, ValidationError>>()?;
+        .collect::<Result<Vec<ValidatedTrainPath>, CoreError>>()?;
 
     let validated_tasks = tasks
         .into_iter()
         .map(validate_task_from_raw)
-        .collect::<Result<Vec<ValidatedTask>, ValidationError>>()?;
+        .collect::<Result<Vec<ValidatedTask>, CoreError>>()?;
 
     let validated_schedule = ValidatedSchedule::try_new(
         id,
@@ -59,7 +59,7 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
 }
 fn validate_train_path_from_raw(
     raw_train_path: RawTrainPath,
-) -> Result<ValidatedTrainPath, ValidationError> {
+) -> Result<ValidatedTrainPath, CoreError> {
     let RawTrainPath {
         id,
         name,
@@ -71,7 +71,7 @@ fn validate_train_path_from_raw(
     let validated_timeline_elements = timeline_elements
         .into_iter()
         .map(validate_timeline_element_from_raw)
-        .collect::<Result<Vec<ValidatedTimelineElement>, ValidationError>>()?;
+        .collect::<Result<Vec<ValidatedTimelineElement>, CoreError>>()?;
 
     ValidatedTrainPath::try_new(
         id,
@@ -84,7 +84,7 @@ fn validate_train_path_from_raw(
 
 fn validate_timeline_element_from_raw(
     raw_element: RawTimelineElement,
-) -> Result<ValidatedTimelineElement, ValidationError> {
+) -> Result<ValidatedTimelineElement, CoreError> {
     let validated = match raw_element {
         RawTimelineElement::Segment(s) => {
             let validated_segment = validate_segment_from_raw(s)?;
@@ -98,7 +98,7 @@ fn validate_timeline_element_from_raw(
     Ok(validated)
 }
 
-fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment, ValidationError> {
+fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment, CoreError> {
     let RawSegment {
         id,
         name,
@@ -131,7 +131,7 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         updated_at,
     ))
 }
-fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, ValidationError> {
+fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, CoreError> {
     let RawBuffer {
         id,
         name,
@@ -149,7 +149,7 @@ fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, Va
         timeline_element_status,
     ))
 }
-fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ValidationError> {
+fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, CoreError> {
     let RawTask {
         id,
         title,
