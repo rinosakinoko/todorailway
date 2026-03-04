@@ -27,7 +27,7 @@ impl TimeRange {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub(crate) fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, CoreError> {
+    pub fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, CoreError> {
         if start >= end {
             return Err(ValidationError::InvalidTimeRange { start, end }.into());
         }
@@ -38,21 +38,21 @@ impl TimeRange {
     // Raw書き出し
     // ----------------------
     // self -> (start, end)
-    pub(crate) fn into_raw(self) -> (DateTime<Utc>, DateTime<Utc>) {
+    pub fn into_raw(self) -> (DateTime<Utc>, DateTime<Utc>) {
         (self.start, self.end)
     }
 
     // ----------------------
     // ゲッター
     // ----------------------
-    pub(crate) fn start_and_end(&self) -> (DateTime<Utc>, DateTime<Utc>) {
+    pub fn start_and_end(&self) -> (DateTime<Utc>, DateTime<Utc>) {
         (self.start, self.end)
     }
 
     // ----------------------
     // セッター
     // ----------------------
-    pub(crate) fn set_start(&mut self, start: DateTime<Utc>) -> Result<(), CoreError> {
+    pub fn set_start(&mut self, start: DateTime<Utc>) -> Result<(), CoreError> {
         let end = self.end;
 
         if start >= end {
@@ -63,7 +63,7 @@ impl TimeRange {
         Ok(())
     }
 
-    pub(crate) fn set_end(&mut self, end: DateTime<Utc>) -> Result<(), CoreError> {
+    pub fn set_end(&mut self, end: DateTime<Utc>) -> Result<(), CoreError> {
         let start = self.start;
 
         if start >= end {
@@ -77,7 +77,7 @@ impl TimeRange {
     // ----------------------
     // その他公開関数
     // ----------------------
-    pub(crate) fn is_active(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_active(&self, now: DateTime<Utc>) -> bool {
         self.start <= now && now < self.end
     }
 }
@@ -86,7 +86,7 @@ impl TimeManager {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub(crate) fn new(
+    pub fn new(
         planned: TimeRange,
         actual: Option<TimeRange>,
         delay_reason: Option<String>,
@@ -101,7 +101,7 @@ impl TimeManager {
     // ----------------------
     // Raw書き出し
     // ----------------------
-    pub(crate) fn into_raw(self) -> TimeManagerRawParts {
+    pub fn into_raw(self) -> TimeManagerRawParts {
         let (p_start, p_end) = self.planned.into_raw();
         let actual = self.actual.map(|t| t.into_raw());
 
@@ -118,31 +118,31 @@ impl TimeManager {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub(crate) fn planned(&self) -> &TimeRange {
+    pub fn planned(&self) -> &TimeRange {
         &self.planned
     }
-    pub(crate) fn actual(&self) -> Option<&TimeRange> {
+    pub fn actual(&self) -> Option<&TimeRange> {
         self.actual.as_ref()
     }
-    pub(crate) fn delay_reason(&self) -> Option<&str> {
+    pub fn delay_reason(&self) -> Option<&str> {
         self.delay_reason.as_deref()
     }
 
     // ----------------------
     // セッター
     // ----------------------
-    pub(crate) fn set_actual(&mut self, actual: TimeRange) {
+    pub fn set_actual(&mut self, actual: TimeRange) {
         self.actual = Some(actual);
     }
 
-    pub(crate) fn set_delay_reason(
+    pub fn set_delay_reason(
         &mut self,
         reason: impl Into<String>, /*&strでもStringでも大丈夫！*/
     ) {
         self.delay_reason = Some(reason.into());
     }
 
-    pub(crate) fn clear_delay_reason(&mut self) {
+    pub fn clear_delay_reason(&mut self) {
         self.delay_reason = None;
     }
 }

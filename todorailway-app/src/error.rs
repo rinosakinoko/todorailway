@@ -8,7 +8,7 @@ use todorailway_core::error::CoreError;
     tag = "todorailway_app_error_type",
     rename_all = "SCREAMING_SNAKE_CASE"
 )]
-pub enum AppError {
+pub(crate) enum AppError {
     // TODO: ネストがキモいので後で修正
     #[error(transparent)]
     CoreError(#[from] CoreError),
@@ -23,7 +23,7 @@ pub enum AppError {
 impl From<AppError> for ApiError {
     fn from(error: AppError) -> Self {
         match error {
-            AppError::CoreError(e) => e.into(),
+            AppError::CoreError(e) => core_to_api(e),
             AppError::TrainDispatcherNotSet => ApiError::InvalidState {
                 message: "ディスパッチャーが設定されていません。".to_string(),
                 details: None,
@@ -36,27 +36,25 @@ impl From<AppError> for ApiError {
     }
 }
 
-impl From<CoreError> for ApiError {
-    fn from(error: CoreError) -> Self {
-        match error {
-            CoreError::ValidationError(e) => ApiError::InvalidInput {
-                message: "不正な形式です。".to_string(),
-                details: Some(e.to_string()),
-            },
+pub(crate) fn core_to_api(error: CoreError) -> ApiError {
+    match error {
+        CoreError::ValidationError(e) => ApiError::InvalidInput {
+            message: "不正な形式です。".to_string(),
+            details: Some(e.to_string()),
+        },
 
-            CoreError::DispatcherError(e) => ApiError::InvalidState {
-                message: "現在の状態では、指定された操作を実行できません。".to_string(),
-                details: Some(e.to_string()),
-            },
+        CoreError::DispatcherError(e) => ApiError::InvalidState {
+            message: "現在の状態では、指定された操作を実行できません。".to_string(),
+            details: Some(e.to_string()),
+        },
 
-            CoreError::ScheduleError(e) => ApiError::NotFound {
-                message: "指定されたスケジュールなどが見つかりません。".to_string(),
-                details: Some(e.to_string()),
-            },
-            other => ApiError::Internal {
-                message: "内部エラーが発生しました。".to_string(),
-                details: Some(other.to_string()),
-            },
-        }
+        CoreError::ScheduleError(e) => ApiError::NotFound {
+            message: "指定されたスケジュールなどが見つかりません。".to_string(),
+            details: Some(e.to_string()),
+        },
+        other => ApiError::Internal {
+            message: "内部エラーが発生しました。".to_string(),
+            details: Some(other.to_string()),
+        },
     }
 }

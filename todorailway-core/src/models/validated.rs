@@ -23,15 +23,15 @@
 // コスト,メモリ使用量が2倍になる。,メモリ効率は最高だが、ライフタイム管理が大変。
 // 安全性,実行中のミスが元の計画を汚染しない。,誤って共有データを変えるリスク（Arcなら防げる）。
 
-pub(crate) mod schedule;
-pub(crate) mod task;
-pub(crate) mod timeline_element;
-pub(crate) mod train_path;
+pub mod schedule;
+pub mod task;
+pub mod timeline_element;
+pub mod train_path;
 
-pub(crate) use schedule::*;
-pub(crate) use task::*;
-pub(crate) use timeline_element::*;
-pub(crate) use train_path::*;
+pub use schedule::*;
+pub use task::*;
+pub use timeline_element::*;
+pub use train_path::*;
 
 #[cfg(test)]
 mod test {}

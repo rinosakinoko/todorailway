@@ -24,7 +24,7 @@ impl ValidatedSchedule {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub(crate) fn try_new(
+    pub fn try_new(
         id: Uuid,
         name: String,
         note: Option<String>,
@@ -77,44 +77,44 @@ impl ValidatedSchedule {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub(crate) fn id(&self) -> &Uuid {
+    pub fn id(&self) -> &Uuid {
         &self.id
     }
-    pub(crate) fn name(&self) -> &str {
+    pub fn name(&self) -> &str {
         &self.name
     }
-    pub(crate) fn note(&self) -> Option<&str> {
+    pub fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub(crate) fn is_archived(&self) -> bool {
+    pub fn is_archived(&self) -> bool {
         self.is_archived
     }
-    pub(crate) fn updated_at(&self) -> Option<&DateTime<Utc>> {
+    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
     }
 
-    pub(crate) fn train_paths(&self) -> impl Iterator<Item = &ValidatedTrainPath> {
+    pub fn train_paths(&self) -> impl Iterator<Item = &ValidatedTrainPath> {
         // 学習メモ：イテレータを返すことで、内部のNonEmptyを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNonEmptyにもcollectできるから便利。
         // impl Iterator<Item = T>という書き方は比較新西なもの。
         // ジェネリック型引数の部分で関連型を指定しているのですな。
         self.train_paths.iter()
     }
 
-    pub(crate) fn train_paths_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTrainPath> {
+    pub fn train_paths_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTrainPath> {
         // 学習メモ：イテレータを返すことで、内部のNonEmptyを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNonEmptyにもcollectできるから便利。
         // impl Iterator<Item = T>という書き方は比較的新しいもの。
         // ジェネリック型引数の部分で関連型を指定しているのですな。
         self.train_paths.iter_mut()
     }
 
-    pub(crate) fn tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
+    pub fn tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
         self.tasks.iter()
     }
 
-    pub(crate) fn tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
+    pub fn tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
         self.tasks.iter_mut()
     }
-    pub(crate) fn planned_time_range(&self) -> &TimeRange {
+    pub fn planned_time_range(&self) -> &TimeRange {
         &self.planned_time_range
     }
 
@@ -124,15 +124,12 @@ impl ValidatedSchedule {
 
     // 学習メモ：密結合になりすぎないように気をつけよう。検索系メソッドは自身の子フィールド内に限るのが吉。孫フィールドが気になるなら、一回子フィールドを経由してから検索しよう。デメテルの法則（最小知識の原則）
     // 学習メモ：「不変参照用と可変参照用の2つのメソッドを定義すること」はRustの標準的なお作法
-    pub(crate) fn find_train_path_from_id(
-        &self,
-        id: Uuid,
-    ) -> Result<&ValidatedTrainPath, CoreError> {
+    pub fn find_train_path_from_id(&self, id: Uuid) -> Result<&ValidatedTrainPath, CoreError> {
         self.train_paths()
             .find(|&path| *path.id() == id)
             .ok_or(ScheduleError::TrainPathNotFound { path_id: id }.into())
     }
-    pub(crate) fn find_train_path_mut_from_id(
+    pub fn find_train_path_mut_from_id(
         &mut self,
         id: Uuid,
     ) -> Result<&mut ValidatedTrainPath, CoreError> {
@@ -141,14 +138,11 @@ impl ValidatedSchedule {
             .ok_or(ScheduleError::TrainPathNotFound { path_id: id }.into())
     }
 
-    pub(crate) fn find_train_path_from_now(
-        &self,
-        now: DateTime<Utc>,
-    ) -> Option<&ValidatedTrainPath> {
+    pub fn find_train_path_from_now(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
         self.train_paths()
             .find(|&path| path.planned_time_range().is_active(now))
     }
-    pub(crate) fn find_train_path_mut_from_now(
+    pub fn find_train_path_mut_from_now(
         &mut self,
         now: DateTime<Utc>,
     ) -> Option<&mut ValidatedTrainPath> {
@@ -157,7 +151,7 @@ impl ValidatedSchedule {
     }
 
     /// idの次のtrain_pathがほしければnth=0としよう。
-    pub(crate) fn find_nth_train_path_based_on_id(
+    pub fn find_nth_train_path_based_on_id(
         &self,
         id: Uuid,
         nth: usize,
@@ -171,7 +165,7 @@ impl ValidatedSchedule {
         Ok(self.train_paths().nth(current_index + 1 + nth))
     }
     /// idの次のtrain_pathがほしければnth=0としよう。
-    pub(crate) fn find_nth_train_path_mut_based_on_id(
+    pub fn find_nth_train_path_mut_based_on_id(
         &mut self,
         id: Uuid,
         nth: usize,
@@ -185,11 +179,11 @@ impl ValidatedSchedule {
         Ok(self.train_paths_mut().nth(current_index + 1 + nth))
     }
     /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
-    pub(crate) fn find_first_train_path(&self) -> &ValidatedTrainPath {
+    pub fn find_first_train_path(&self) -> &ValidatedTrainPath {
         self.train_paths.first()
     }
     /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
-    pub(crate) fn find_first_train_path_mut(&mut self) -> &mut ValidatedTrainPath {
+    pub fn find_first_train_path_mut(&mut self) -> &mut ValidatedTrainPath {
         self.train_paths.first_mut()
     }
 

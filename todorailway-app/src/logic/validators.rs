@@ -1,30 +1,27 @@
 use todorailway_contracts::{
-    RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
+    ApiError, RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
 };
-
-use crate::{
-    error::{CoreError, ValidationError},
-    models::{
-        time::{TimeManager, TimeRange},
-        validated::{
-            ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedTask,
-            ValidatedTimelineElement, ValidatedTrainPath,
-        },
+use todorailway_core::{
+    time::{TimeManager, TimeRange},
+    validated::{
+        ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedTask,
+        ValidatedTimelineElement, ValidatedTrainPath,
     },
 };
 
-pub fn validate_schedule_from_json(json_str: &str) -> Result<ValidatedSchedule, CoreError> {
-    let raw: RawSchedule = serde_json::from_str(json_str).map_err(|e| {
-        CoreError::ValidationError(ValidationError::InvalidJson {
-            message: e.to_string(),
-        })
+use crate::error::core_to_api;
+
+pub fn validate_schedule_from_json(json_str: &str) -> Result<ValidatedSchedule, ApiError> {
+    let raw: RawSchedule = serde_json::from_str(json_str).map_err(|e| ApiError::InvalidInput {
+        message: "JSONの形式が不正です。".to_string(),
+        details: Some(e.to_string()),
     })?;
     validate_schedule_from_raw(raw)
 }
 
 // 学習メモ: 責任の分散を意識して、各関数、スコープ内のコードの量を小さく保とう！
 // 学習メモ: 意味が違うものは、コードが似ていても分けるべき。無闇矢鱈に共通化しないこと！
-pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule, CoreError> {
+pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule, ApiError> {
     let RawSchedule {
         id,
         name,
@@ -38,12 +35,12 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
     let validated_train_paths = train_paths
         .into_iter()
         .map(validate_train_path_from_raw)
-        .collect::<Result<Vec<ValidatedTrainPath>, CoreError>>()?;
+        .collect::<Result<Vec<ValidatedTrainPath>, ApiError>>()?;
 
     let validated_tasks = tasks
         .into_iter()
         .map(validate_task_from_raw)
-        .collect::<Result<Vec<ValidatedTask>, CoreError>>()?;
+        .collect::<Result<Vec<ValidatedTask>, ApiError>>()?;
 
     let validated_schedule = ValidatedSchedule::try_new(
         id,
@@ -53,13 +50,14 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
         updated_at,
         validated_train_paths,
         validated_tasks,
-    )?;
+    )
+    .map_err(|e| core_to_api(e))?;
 
     Ok(validated_schedule)
 }
 fn validate_train_path_from_raw(
     raw_train_path: RawTrainPath,
-) -> Result<ValidatedTrainPath, CoreError> {
+) -> Result<ValidatedTrainPath, ApiError> {
     let RawTrainPath {
         id,
         name,
@@ -71,7 +69,7 @@ fn validate_train_path_from_raw(
     let validated_timeline_elements = timeline_elements
         .into_iter()
         .map(validate_timeline_element_from_raw)
-        .collect::<Result<Vec<ValidatedTimelineElement>, CoreError>>()?;
+        .collect::<Result<Vec<ValidatedTimelineElement>, ApiError>>()?;
 
     ValidatedTrainPath::try_new(
         id,
@@ -80,11 +78,12 @@ fn validate_train_path_from_raw(
         updated_at,
         validated_timeline_elements,
     )
+    .map_err(|e| core_to_api(e))
 }
 
 fn validate_timeline_element_from_raw(
     raw_element: RawTimelineElement,
-) -> Result<ValidatedTimelineElement, CoreError> {
+) -> Result<ValidatedTimelineElement, ApiError> {
     let validated = match raw_element {
         RawTimelineElement::Segment(s) => {
             let validated_segment = validate_segment_from_raw(s)?;
@@ -98,7 +97,7 @@ fn validate_timeline_element_from_raw(
     Ok(validated)
 }
 
-fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment, CoreError> {
+fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment, ApiError> {
     let RawSegment {
         id,
         name,
@@ -112,10 +111,11 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         updated_at,
     } = raw_segment;
 
-    let planned = TimeRange::new(planned_start_time, planned_end_time)?;
+    let planned =
+        TimeRange::new(planned_start_time, planned_end_time).map_err(|e| core_to_api(e))?;
 
     let actual = if let (Some(start), Some(end)) = (actual_start_time, actual_end_time) {
-        Some(TimeRange::new(start, end)?)
+        Some(TimeRange::new(start, end).map_err(|e| core_to_api(e))?)
     } else {
         None
     };
@@ -131,7 +131,7 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         updated_at,
     ))
 }
-fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, CoreError> {
+fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, ApiError> {
     let RawBuffer {
         id,
         name,
@@ -140,7 +140,8 @@ fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, Co
         planned_end_time,
     } = raw_buffer;
 
-    let time_range = TimeRange::new(planned_start_time, planned_end_time)?;
+    let time_range =
+        TimeRange::new(planned_start_time, planned_end_time).map_err(|e| core_to_api(e))?;
 
     Ok(ValidatedBuffer::new(
         id,
@@ -149,7 +150,7 @@ fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, Co
         timeline_element_status,
     ))
 }
-fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, CoreError> {
+fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ApiError> {
     let RawTask {
         id,
         title,
@@ -175,7 +176,7 @@ fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, CoreError>
 mod test {
     use super::*;
     use chrono::{DateTime, Duration, TimeZone, Utc};
-    use todorailway_contracts::{TimelineElementStatus, TrainType};
+    use todorailway_types::{TimelineElementStatus, TrainType};
     use uuid::Uuid;
 
     // --- ヘルパー関数群：テストのノイズを減らす ---

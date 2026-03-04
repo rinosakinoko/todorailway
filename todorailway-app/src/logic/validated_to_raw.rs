@@ -2,6 +2,26 @@
 // Raw書き出し
 // ----------------------
 
+use todorailway_contracts::RawSchedule;
+use todorailway_core::validated::ValidatedSchedule;
+
+/// こんなイメージで他の関数も実装していこうぜ
+/// 所有権奪わない版
+pub fn validated_schedule_to_raw(validated: &ValidatedSchedule) -> RawSchedule {
+    RawSchedule {
+        id: *validated.id(),
+        name: validated.name().to_string(),
+        note: validated.note().map(|note| note.to_string()),
+        is_archived: validated.is_archived(),
+        updated_at: validated.updated_at().copied(),
+        train_paths: validated
+            .train_paths()
+            .map(validated_train_path_to_raw)
+            .collect(),
+        tasks: validated.tasks().map(validated_task_to_raw).collect(),
+    }
+}
+
 pub(crate) fn into_raw(self) -> RawSchedule {
     RawSchedule {
         id: self.id,
@@ -15,19 +35,6 @@ pub(crate) fn into_raw(self) -> RawSchedule {
             .map(|path| path.into_raw())
             .collect(),
         tasks: self.tasks.into_iter().map(|task| task.into_raw()).collect(),
-    }
-}
-impl From<&ValidatedSchedule> for RawSchedule {
-    fn from(validated: &ValidatedSchedule) -> Self {
-        Self {
-            id: *validated.id(),
-            name: validated.name().to_string(),
-            note: validated.note().map(|note| note.to_string()),
-            is_archived: validated.is_archived(),
-            updated_at: validated.updated_at().copied(),
-            train_paths: validated.train_paths().map(Into::into).collect(),
-            tasks: validated.tasks().map(Into::into).collect(),
-        }
     }
 }
 

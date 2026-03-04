@@ -1,3 +1,5 @@
+//! 境界DTOを持たない純粋型だけのクレート。coreやcontracts,app,フロントの複数階層が依存する。
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
