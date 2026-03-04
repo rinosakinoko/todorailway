@@ -14,15 +14,6 @@ pub struct ValidatedTimeManager {
     delay_reason: Option<String>,
 }
 
-#[derive(Debug, Clone)]
-pub struct TimeManagerRawParts {
-    pub planned_start: DateTime<Utc>,
-    pub planned_end: DateTime<Utc>,
-    pub actual_start: Option<DateTime<Utc>>,
-    pub actual_end: Option<DateTime<Utc>>,
-    pub delay_reason: Option<String>,
-}
-
 impl ValidatedTimeRange {
     // ----------------------
     // コンストラクター
@@ -35,16 +26,14 @@ impl ValidatedTimeRange {
     }
 
     // ----------------------
-    // Raw書き出し
-    // ----------------------
-    // self -> (start, end)
-    pub fn into_raw(self) -> (DateTime<Utc>, DateTime<Utc>) {
-        (self.start, self.end)
-    }
-
-    // ----------------------
     // ゲッター
     // ----------------------
+    pub fn start(&self) -> DateTime<Utc> {
+        self.start
+    }
+    pub fn end(&self) -> DateTime<Utc> {
+        self.end
+    }
     pub fn start_and_end(&self) -> (DateTime<Utc>, DateTime<Utc>) {
         (self.start, self.end)
     }
@@ -95,23 +84,6 @@ impl ValidatedTimeManager {
             planned,
             actual,
             delay_reason,
-        }
-    }
-
-    // ----------------------
-    // Raw書き出し
-    // ----------------------
-    pub fn into_raw(self) -> TimeManagerRawParts {
-        let (p_start, p_end) = self.planned.into_raw();
-        let actual = self.actual.map(|t| t.into_raw());
-
-        // 学習メモ：返り値が複雑になるのならば、構造体として定義してしまおう。
-        TimeManagerRawParts {
-            planned_start: p_start,
-            planned_end: p_end,
-            actual_start: actual.map(|a| a.0),
-            actual_end: actual.map(|a| a.1),
-            delay_reason: self.delay_reason,
         }
     }
 

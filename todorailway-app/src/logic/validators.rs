@@ -1,12 +1,9 @@
 use todorailway_contracts::{
     ApiError, RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
 };
-use todorailway_core::{
-    time::{TimeManager, TimeRange},
-    validated::{
-        ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedTask,
-        ValidatedTimelineElement, ValidatedTrainPath,
-    },
+use todorailway_core::validated::{
+    ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedTask, ValidatedTimeManager,
+    ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
 };
 
 use crate::error::core_to_api;
@@ -111,16 +108,16 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         updated_at,
     } = raw_segment;
 
-    let planned =
-        TimeRange::new(planned_start_time, planned_end_time).map_err(|e| core_to_api(e))?;
+    let planned = ValidatedTimeRange::new(planned_start_time, planned_end_time)
+        .map_err(|e| core_to_api(e))?;
 
     let actual = if let (Some(start), Some(end)) = (actual_start_time, actual_end_time) {
-        Some(TimeRange::new(start, end).map_err(|e| core_to_api(e))?)
+        Some(ValidatedTimeRange::new(start, end).map_err(|e| core_to_api(e))?)
     } else {
         None
     };
 
-    let time_manager = TimeManager::new(planned, actual, delay_reason);
+    let time_manager = ValidatedTimeManager::new(planned, actual, delay_reason);
 
     Ok(ValidatedSegment::new(
         id,
@@ -140,8 +137,8 @@ fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, Ap
         planned_end_time,
     } = raw_buffer;
 
-    let time_range =
-        TimeRange::new(planned_start_time, planned_end_time).map_err(|e| core_to_api(e))?;
+    let time_range = ValidatedTimeRange::new(planned_start_time, planned_end_time)
+        .map_err(|e| core_to_api(e))?;
 
     Ok(ValidatedBuffer::new(
         id,
