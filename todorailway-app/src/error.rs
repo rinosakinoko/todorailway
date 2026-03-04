@@ -35,3 +35,28 @@ impl From<AppError> for ApiError {
         }
     }
 }
+
+impl From<CoreError> for ApiError {
+    fn from(error: CoreError) -> Self {
+        match error {
+            CoreError::ValidationError(e) => ApiError::InvalidInput {
+                message: "不正な形式です。".to_string(),
+                details: Some(e.to_string()),
+            },
+
+            CoreError::DispatcherError(e) => ApiError::InvalidState {
+                message: "現在の状態では、指定された操作を実行できません。".to_string(),
+                details: Some(e.to_string()),
+            },
+
+            CoreError::ScheduleError(e) => ApiError::NotFound {
+                message: "指定されたスケジュールなどが見つかりません。".to_string(),
+                details: Some(e.to_string()),
+            },
+            other => ApiError::Internal {
+                message: "内部エラーが発生しました。".to_string(),
+                details: Some(other.to_string()),
+            },
+        }
+    }
+}

@@ -1,9 +1,9 @@
 use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
-use todorailway_contracts::{RawTrainPath, TrainType};
 use uuid::Uuid;
 
 use crate::{
+    common::TrainType,
     error::{CoreError, ScheduleError, ValidationError},
     models::{time::TimeRange, validated::ValidatedTimelineElement},
 };
@@ -54,23 +54,6 @@ impl ValidatedTrainPath {
             timeline_elements,
             planned_time_range,
         })
-    }
-
-    // ----------------------
-    // Raw書き出し
-    // ----------------------
-    pub(crate) fn into_raw(self) -> RawTrainPath {
-        RawTrainPath {
-            id: self.id,
-            name: self.name,
-            train_type: self.train_type,
-            updated_at: self.updated_at,
-            timeline_elements: self
-                .timeline_elements
-                .into_iter()
-                .map(|el| el.into_raw())
-                .collect(),
-        }
     }
 
     // ----------------------
@@ -205,17 +188,5 @@ impl ValidatedTrainPath {
             .into());
         }
         Ok(())
-    }
-}
-
-impl From<&ValidatedTrainPath> for RawTrainPath {
-    fn from(validated: &ValidatedTrainPath) -> Self {
-        Self {
-            id: *validated.id(),
-            name: validated.name().to_string(),
-            train_type: validated.train_type().clone(),
-            updated_at: validated.updated_at().copied(),
-            timeline_elements: validated.timeline_elements().map(Into::into).collect(),
-        }
     }
 }

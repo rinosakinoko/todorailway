@@ -1,6 +1,5 @@
 use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
-use todorailway_contracts::RawSchedule;
 use uuid::Uuid;
 
 use crate::{
@@ -73,26 +72,6 @@ impl ValidatedSchedule {
             tasks,
             planned_time_range,
         })
-    }
-
-    // ----------------------
-    // Raw書き出し
-    // ----------------------
-
-    pub(crate) fn into_raw(self) -> RawSchedule {
-        RawSchedule {
-            id: self.id,
-            name: self.name,
-            note: self.note,
-            is_archived: self.is_archived,
-            updated_at: self.updated_at,
-            train_paths: self
-                .train_paths
-                .into_iter()
-                .map(|path| path.into_raw())
-                .collect(),
-            tasks: self.tasks.into_iter().map(|task| task.into_raw()).collect(),
-        }
     }
 
     // ----------------------
@@ -241,19 +220,5 @@ impl ValidatedSchedule {
             .into());
         }
         Ok(())
-    }
-}
-
-impl From<&ValidatedSchedule> for RawSchedule {
-    fn from(validated: &ValidatedSchedule) -> Self {
-        Self {
-            id: *validated.id(),
-            name: validated.name().to_string(),
-            note: validated.note().map(|note| note.to_string()),
-            is_archived: validated.is_archived(),
-            updated_at: validated.updated_at().copied(),
-            train_paths: validated.train_paths().map(Into::into).collect(),
-            tasks: validated.tasks().map(Into::into).collect(),
-        }
     }
 }

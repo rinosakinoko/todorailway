@@ -12,7 +12,7 @@
 //!
 
 pub mod error;
-pub mod logic;
 pub mod models;
 
-pub use logic::validator;
+pub use error::CoreError;
+pub use models::*;

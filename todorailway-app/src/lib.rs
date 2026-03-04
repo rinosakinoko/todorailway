@@ -5,5 +5,5 @@
 pub mod app;
 pub use app::TodorailwayApp;
 pub mod error;
-pub mod info;
-pub mod mock_builder;
+pub mod logic;
+pub mod mocks;

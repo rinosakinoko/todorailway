@@ -5,7 +5,7 @@ use todorailway_core::models::builders::{
     RawTimelineElementVecGenerator, RawTrainPathBuilder,
 };
 
-pub fn build_mock_schedule() -> RawSchedule {
+pub fn mock_2() -> RawSchedule {
     let path_1 = RawTrainPathBuilder::new()
         .name("朝特急")
         .train_type(TrainType::LimitedExpress)

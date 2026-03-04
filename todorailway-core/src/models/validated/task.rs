@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{RawTask, TaskStatus};
 use uuid::Uuid;
+
+use crate::common::TaskStatus;
 
 #[derive(Debug, Clone)]
 pub struct ValidatedTask {
@@ -37,20 +38,6 @@ impl ValidatedTask {
     }
 
     // ----------------------
-    // Raw書き出し
-    // ----------------------
-    pub(crate) fn into_raw(self) -> RawTask {
-        RawTask {
-            id: self.id,
-            title: self.title,
-            note: self.note,
-            task_status: self.task_status,
-            category_tag: self.category_tag,
-            updated_at: self.updated_at,
-            segment_id: self.segment_id,
-        }
-    }
-    // ----------------------
     // ゲッター
     // ----------------------
     pub(crate) fn id(&self) -> &Uuid {
@@ -76,19 +63,5 @@ impl ValidatedTask {
     }
     pub(crate) fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
-    }
-}
-
-impl From<&ValidatedTask> for RawTask {
-    fn from(validated: &ValidatedTask) -> Self {
-        Self {
-            id: *validated.id(),
-            title: validated.title().to_string(),
-            note: validated.note().map(|note| note.to_string()),
-            task_status: validated.task_status().clone(),
-            category_tag: validated.category_tag().copied(),
-            updated_at: validated.updated_at().copied(),
-            segment_id: validated.segment_id().copied(),
-        }
     }
 }

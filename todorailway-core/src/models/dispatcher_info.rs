@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
-use todorailway_contracts::TrainType;
 use uuid::Uuid;
+
+use crate::common::TrainType;
 
 #[derive(Debug, Clone)]
 pub enum CoreDispatcherInfo {
