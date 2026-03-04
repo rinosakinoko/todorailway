@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::{
     error::{CoreError, ScheduleError, ValidationError},
-    models::{time::TimeRange, validated::ValidatedTimelineElement},
+    validated::{ValidatedTimeRange, ValidatedTimelineElement},
 };
 
 #[derive(Debug, Clone)]
@@ -15,7 +15,7 @@ pub struct ValidatedTrainPath {
     train_type: TrainType,
     updated_at: Option<DateTime<Utc>>,
     timeline_elements: NonEmpty<ValidatedTimelineElement>,
-    planned_time_range: TimeRange,
+    planned_time_range: ValidatedTimeRange,
 }
 impl ValidatedTrainPath {
     // ----------------------
@@ -44,7 +44,7 @@ impl ValidatedTrainPath {
             .start_and_end()
             .1;
 
-        let planned_time_range = TimeRange::new(start, end)?;
+        let planned_time_range = ValidatedTimeRange::new(start, end)?;
 
         Ok(Self {
             id,
@@ -77,7 +77,7 @@ impl ValidatedTrainPath {
     pub fn timeline_elements_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTimelineElement> {
         self.timeline_elements.iter_mut()
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub fn planned_time_range(&self) -> &ValidatedTimeRange {
         &self.planned_time_range
     }
 

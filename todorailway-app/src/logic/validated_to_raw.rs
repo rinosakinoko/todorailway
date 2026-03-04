@@ -2,11 +2,12 @@
 // Raw書き出し
 // ----------------------
 
-use todorailway_contracts::RawSchedule;
-use todorailway_core::validated::ValidatedSchedule;
+use todorailway_contracts::{RawSchedule, RawSegment, RawTask, RawTimelineElement};
+use todorailway_core::{
+    time::TimeManagerRawParts,
+    validated::{ValidatedSchedule, ValidatedTask, ValidatedTimelineElement},
+};
 
-/// こんなイメージで他の関数も実装していこうぜ
-/// 所有権奪わない版
 pub fn validated_schedule_to_raw(validated: &ValidatedSchedule) -> RawSchedule {
     RawSchedule {
         id: *validated.id(),
@@ -22,57 +23,23 @@ pub fn validated_schedule_to_raw(validated: &ValidatedSchedule) -> RawSchedule {
     }
 }
 
-pub(crate) fn into_raw(self) -> RawSchedule {
-    RawSchedule {
-        id: self.id,
-        name: self.name,
-        note: self.note,
-        is_archived: self.is_archived,
-        updated_at: self.updated_at,
-        train_paths: self
-            .train_paths
-            .into_iter()
-            .map(|path| path.into_raw())
-            .collect(),
-        tasks: self.tasks.into_iter().map(|task| task.into_raw()).collect(),
-    }
-}
-
-// ----------------------
-// Raw書き出し
-// ----------------------
-pub(crate) fn into_raw(self) -> RawTask {
+pub fn validated_task_to_raw(validated: &ValidatedTask) -> RawTask {
     RawTask {
-        id: self.id,
-        title: self.title,
-        note: self.note,
-        task_status: self.task_status,
-        category_tag: self.category_tag,
-        updated_at: self.updated_at,
-        segment_id: self.segment_id,
+        id: *validated.id(),
+        title: validated.title().to_string(),
+        note: validated.note().map(|note| note.to_string()),
+        task_status: validated.task_status().clone(),
+        category_tag: validated.category_tag().copied(),
+        updated_at: validated.updated_at().copied(),
+        segment_id: validated.segment_id().copied(),
     }
 }
 
-impl From<&ValidatedTask> for RawTask {
-    fn from(validated: &ValidatedTask) -> Self {
-        Self {
-            id: *validated.id(),
-            title: validated.title().to_string(),
-            note: validated.note().map(|note| note.to_string()),
-            task_status: validated.task_status().clone(),
-            category_tag: validated.category_tag().copied(),
-            updated_at: validated.updated_at().copied(),
-            segment_id: validated.segment_id().copied(),
-        }
-    }
-}
-
-// ----------------------
-// Raw書き出し
-// ----------------------
-pub(crate) fn into_raw(self) -> RawTimelineElement {
-    match self {
-        Self::Segment(s) => {
+pub fn validated_timeline_element_to_raw(
+    validated: &ValidatedTimelineElement,
+) -> RawTimelineElement {
+    match validated {
+        ValidatedTimelineElement::Segment(s) => {
             let TimeManagerRawParts {
                 planned_start,
                 planned_end,

@@ -25,11 +25,13 @@
 
 pub mod schedule;
 pub mod task;
+pub mod time;
 pub mod timeline_element;
 pub mod train_path;
 
 pub use schedule::*;
 pub use task::*;
+pub use time::*;
 pub use timeline_element::*;
 pub use train_path::*;
 

@@ -2,15 +2,15 @@ use crate::error::{CoreError, ValidationError};
 use chrono::{DateTime, Utc};
 /// 学習メモ: フィールドが多すぎるならそれは複数の責任を負っている証拠かも？構造体の分割を検討しよう。
 #[derive(Debug, Clone)]
-pub struct TimeRange {
+pub struct ValidatedTimeRange {
     start: DateTime<Utc>,
     end: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone)]
-pub struct TimeManager {
-    planned: TimeRange,
-    actual: Option<TimeRange>,
+pub struct ValidatedTimeManager {
+    planned: ValidatedTimeRange,
+    actual: Option<ValidatedTimeRange>,
     delay_reason: Option<String>,
 }
 
@@ -23,7 +23,7 @@ pub struct TimeManagerRawParts {
     pub delay_reason: Option<String>,
 }
 
-impl TimeRange {
+impl ValidatedTimeRange {
     // ----------------------
     // コンストラクター
     // ----------------------
@@ -82,13 +82,13 @@ impl TimeRange {
     }
 }
 
-impl TimeManager {
+impl ValidatedTimeManager {
     // ----------------------
     // コンストラクター
     // ----------------------
     pub fn new(
-        planned: TimeRange,
-        actual: Option<TimeRange>,
+        planned: ValidatedTimeRange,
+        actual: Option<ValidatedTimeRange>,
         delay_reason: Option<String>,
     ) -> Self {
         Self {
@@ -118,10 +118,10 @@ impl TimeManager {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn planned(&self) -> &TimeRange {
+    pub fn planned(&self) -> &ValidatedTimeRange {
         &self.planned
     }
-    pub fn actual(&self) -> Option<&TimeRange> {
+    pub fn actual(&self) -> Option<&ValidatedTimeRange> {
         self.actual.as_ref()
     }
     pub fn delay_reason(&self) -> Option<&str> {
@@ -131,7 +131,7 @@ impl TimeManager {
     // ----------------------
     // セッター
     // ----------------------
-    pub fn set_actual(&mut self, actual: TimeRange) {
+    pub fn set_actual(&mut self, actual: ValidatedTimeRange) {
         self.actual = Some(actual);
     }
 
@@ -158,15 +158,15 @@ mod tests {
 
     #[test]
     fn time_range() {
-        let validated_time_range = TimeRange::new(
+        let validated_time_range = ValidatedTimeRange::new(
             Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
             Utc.with_ymd_and_hms(2026, 1, 1, 14, 0, 0).unwrap(),
         );
-        let too_short_time_range = TimeRange::new(
+        let too_short_time_range = ValidatedTimeRange::new(
             Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
             Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
         );
-        let not_consistent_time_range = TimeRange::new(
+        let not_consistent_time_range = ValidatedTimeRange::new(
             Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
             Utc.with_ymd_and_hms(2026, 1, 1, 10, 0, 0).unwrap(),
         );

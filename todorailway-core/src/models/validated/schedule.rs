@@ -4,10 +4,7 @@ use uuid::Uuid;
 
 use crate::{
     error::{CoreError, ScheduleError, ValidationError},
-    models::{
-        time::TimeRange,
-        validated::{ValidatedTask, ValidatedTrainPath},
-    },
+    models::validated::{ValidatedTask, ValidatedTimeRange, ValidatedTrainPath},
 };
 #[derive(Debug, Clone)]
 pub struct ValidatedSchedule {
@@ -18,7 +15,7 @@ pub struct ValidatedSchedule {
     updated_at: Option<DateTime<Utc>>,
     train_paths: NonEmpty<ValidatedTrainPath>,
     tasks: Vec<ValidatedTask>,
-    planned_time_range: TimeRange,
+    planned_time_range: ValidatedTimeRange,
 }
 impl ValidatedSchedule {
     // ----------------------
@@ -61,7 +58,7 @@ impl ValidatedSchedule {
             };
         }
 
-        let planned_time_range = TimeRange::new(start, end)?;
+        let planned_time_range = ValidatedTimeRange::new(start, end)?;
         Ok(Self {
             id,
             name,
@@ -114,7 +111,7 @@ impl ValidatedSchedule {
     pub fn tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
         self.tasks.iter_mut()
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub fn planned_time_range(&self) -> &ValidatedTimeRange {
         &self.planned_time_range
     }
 

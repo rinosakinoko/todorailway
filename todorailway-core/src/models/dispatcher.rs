@@ -11,8 +11,7 @@ use crate::{
             CoreDispatcherInfo, CoreSchedueleInfo, CoreTaskInfo, CoreTimelineElementInfo,
             CoreTrainPathInfo,
         },
-        time::TimeRange,
-        validated::{timeline_element, train_path, ValidatedSchedule, ValidatedTimelineElement},
+        validated::{ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement},
     },
 };
 
@@ -181,7 +180,7 @@ impl TrainDispatcher {
 
         // 2. 実績の整合性をTimeRange型のコンストラクタ経由で確認
 
-        let actual_time_range = TimeRange::new(elem_start, now)?;
+        let actual_time_range = ValidatedTimeRange::new(elem_start, now)?;
 
         // 3. 運行中のelementやそれを内包するpathがscheduleに存在するか確認
         let train_path = self.schedule.find_train_path_mut_from_id(path_id)?;

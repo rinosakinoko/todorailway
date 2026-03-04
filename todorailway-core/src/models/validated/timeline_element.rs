@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use todorailway_types::TimelineElementStatus;
 use uuid::Uuid;
 
-use crate::models::time::{TimeManager, TimeManagerRawParts, TimeRange};
+use crate::validated::{ValidatedTimeManager, ValidatedTimeRange};
 
 #[derive(Debug, Clone)]
 pub enum ValidatedTimelineElement {
@@ -19,7 +19,7 @@ impl ValidatedTimelineElement {
             ValidatedTimelineElement::Buffer(b) => b.id(),
         }
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub fn planned_time_range(&self) -> &ValidatedTimeRange {
         match self {
             ValidatedTimelineElement::Segment(s) => s.time_manager().planned(),
             ValidatedTimelineElement::Buffer(b) => b.planned_time_range(),
@@ -51,7 +51,7 @@ pub struct ValidatedSegment {
     id: Uuid,
     name: String,
     note: Option<String>,
-    time_manager: TimeManager,
+    time_manager: ValidatedTimeManager,
     timeline_element_status: TimelineElementStatus,
     updated_at: Option<DateTime<Utc>>,
 }
@@ -63,7 +63,7 @@ impl ValidatedSegment {
         id: Uuid,
         name: String,
         note: Option<String>,
-        time_manager: TimeManager,
+        time_manager: ValidatedTimeManager,
         timeline_element_status: TimelineElementStatus,
         updated_at: Option<DateTime<Utc>>,
     ) -> Self {
@@ -89,10 +89,10 @@ impl ValidatedSegment {
     pub fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub fn time_manager(&self) -> &TimeManager {
+    pub fn time_manager(&self) -> &ValidatedTimeManager {
         &self.time_manager
     }
-    pub fn time_manager_mut(&mut self) -> &mut TimeManager {
+    pub fn time_manager_mut(&mut self) -> &mut ValidatedTimeManager {
         &mut self.time_manager
     }
     pub fn timeline_element_status(&self) -> &TimelineElementStatus {
@@ -110,7 +110,7 @@ impl ValidatedSegment {
 pub struct ValidatedBuffer {
     id: Uuid,
     name: Option<String>,
-    planned_time_range: TimeRange,
+    planned_time_range: ValidatedTimeRange,
     timeline_element_status: TimelineElementStatus,
 }
 impl ValidatedBuffer {
@@ -120,7 +120,7 @@ impl ValidatedBuffer {
     pub fn new(
         id: Uuid,
         name: Option<String>,
-        planned_time_range: TimeRange,
+        planned_time_range: ValidatedTimeRange,
         timeline_element_status: TimelineElementStatus,
     ) -> Self {
         Self {
@@ -137,7 +137,7 @@ impl ValidatedBuffer {
     pub fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn planned_time_range(&self) -> &TimeRange {
+    pub fn planned_time_range(&self) -> &ValidatedTimeRange {
         &self.planned_time_range
     }
 
