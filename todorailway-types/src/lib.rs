@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/common.ts")]
+#[ts(export, export_to = "../../src/bindings/type.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum TrainType {
     LimitedExpress,
@@ -16,7 +16,7 @@ pub enum TrainType {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/common.ts")]
+#[ts(export, export_to = "../../src/bindings/type.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum TimelineElementStatus {
     Idle,
@@ -26,7 +26,7 @@ pub enum TimelineElementStatus {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/common.ts")]
+#[ts(export, export_to = "../../src/bindings/type.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum TaskStatus {
     Idle,

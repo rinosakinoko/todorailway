@@ -50,4 +50,5 @@ pub struct CoreTaskInfo {
     pub id: Uuid,
     pub title: String,
     pub note: Option<String>,
+    pub segment_id: Option<Uuid>,
 }

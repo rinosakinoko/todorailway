@@ -1,11 +1,14 @@
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{ApiError, DispatcherInfo};
+use todorailway_contracts::{ApiError, OperationInfo};
 use todorailway_core::models::dispatcher::TrainDispatcher;
 use uuid::Uuid;
 
 use crate::{
     error::AppError,
-    logic::validators::{validate_schedule_from_json, validate_schedule_from_raw},
+    logic::{
+        info_converter::operation_info_from_core,
+        validators::{validate_schedule_from_json, validate_schedule_from_raw},
+    },
     mocks::mock_2::mock_2,
 };
 
@@ -84,9 +87,9 @@ impl TodorailwayApp {
     // API - データ取得系
     // -----------------------
 
-    pub fn get_current_dispatcher_info(&mut self) -> Result<DispatcherInfo, ApiError> {
+    pub fn get_current_operation_info(&mut self) -> Result<OperationInfo, ApiError> {
         let core_info = self.command_dispatcher(|d| d.dispatcher_core_info())?;
-        unimplemented!()
+        Ok(operation_info_from_core(core_info))
     }
 
     // -----------------------

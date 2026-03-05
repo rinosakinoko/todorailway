@@ -38,9 +38,7 @@ pub fn run() {
             commands::proceed_to_next_element,
             commands::finish_current_path,
             commands::proceed_to_next_path,
-            commands::get_schedule,
-            commands::get_active_path,
-            commands::get_active_element,
+            commands::get_operation_info,
             commands::kill_dispatcher,
         ])
         .run(tauri::generate_context!())

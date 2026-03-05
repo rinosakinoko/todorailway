@@ -3,7 +3,9 @@ use std::sync::Mutex;
 use chrono::{DateTime, Utc};
 use tauri::Manager;
 use todorailway_app::{self, TodorailwayApp};
-use todorailway_contracts::{ApiError, RawSchedule, RawTimelineElement, RawTrainPath};
+use todorailway_contracts::{
+    ApiError, OperationInfo, RawSchedule, RawTimelineElement, RawTrainPath,
+};
 
 #[tauri::command]
 pub fn init_schedule_for_now(app: tauri::AppHandle, now: DateTime<Utc>) -> Result<(), ApiError> {
@@ -47,25 +49,8 @@ pub fn proceed_to_next_path(app: tauri::AppHandle) -> Result<(), ApiError> {
 }
 
 #[tauri::command]
-pub fn get_schedule(app: tauri::AppHandle) -> Result<RawSchedule, ApiError> {
-    command_todorailway_app(app, |tdr| tdr.get_active_schedule())
-}
-
-#[tauri::command]
-pub fn get_active_path(app: tauri::AppHandle) -> Result<RawTrainPath, ApiError> {
-    let result = command_todorailway_app(app, |tdr| tdr.get_active_path())?;
-    result.ok_or(ApiError::NotFound {
-        message: "アクティブなパスが見つかりません。".to_string(),
-        details: None,
-    })
-}
-#[tauri::command]
-pub fn get_active_element(app: tauri::AppHandle) -> Result<RawTimelineElement, ApiError> {
-    let result = command_todorailway_app(app, |tdr| tdr.get_active_element())?;
-    result.ok_or(ApiError::NotFound {
-        message: "アクティブな要素が見つかりません。".to_string(),
-        details: None,
-    })
+pub fn get_operation_info(app: tauri::AppHandle) -> Result<OperationInfo, ApiError> {
+    command_todorailway_app(app, |tdr| tdr.get_current_operation_info())
 }
 
 fn command_todorailway_app<F, T, E>(app: tauri::AppHandle, command: F) -> Result<T, ApiError>

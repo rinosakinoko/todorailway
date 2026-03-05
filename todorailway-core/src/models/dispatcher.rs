@@ -306,6 +306,7 @@ impl TrainDispatcher {
                         id: *t.id(),
                         title: t.title().into(),
                         note: t.note().map(Into::into),
+                        segment_id: t.segment_id().copied(),
                     })
                     .for_each(|t| tasks.push(t));
                 Ok(CoreDispatcherInfo::Running {

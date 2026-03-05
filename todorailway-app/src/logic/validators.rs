@@ -48,7 +48,7 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
         validated_train_paths,
         validated_tasks,
     )
-    .map_err(|e| core_to_api(e))?;
+    .map_err(core_to_api)?;
 
     Ok(validated_schedule)
 }
@@ -75,7 +75,7 @@ fn validate_train_path_from_raw(
         updated_at,
         validated_timeline_elements,
     )
-    .map_err(|e| core_to_api(e))
+    .map_err(core_to_api)
 }
 
 fn validate_timeline_element_from_raw(
@@ -108,11 +108,11 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         updated_at,
     } = raw_segment;
 
-    let planned = ValidatedTimeRange::new(planned_start_time, planned_end_time)
-        .map_err(|e| core_to_api(e))?;
+    let planned =
+        ValidatedTimeRange::new(planned_start_time, planned_end_time).map_err(core_to_api)?;
 
     let actual = if let (Some(start), Some(end)) = (actual_start_time, actual_end_time) {
-        Some(ValidatedTimeRange::new(start, end).map_err(|e| core_to_api(e))?)
+        Some(ValidatedTimeRange::new(start, end).map_err(core_to_api)?)
     } else {
         None
     };
@@ -137,8 +137,8 @@ fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, Ap
         planned_end_time,
     } = raw_buffer;
 
-    let time_range = ValidatedTimeRange::new(planned_start_time, planned_end_time)
-        .map_err(|e| core_to_api(e))?;
+    let time_range =
+        ValidatedTimeRange::new(planned_start_time, planned_end_time).map_err(core_to_api)?;
 
     Ok(ValidatedBuffer::new(
         id,

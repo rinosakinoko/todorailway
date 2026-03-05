@@ -1,5 +1,5 @@
 use todorailway_contracts::{
-    ActionKind, AppInfo, DispatcherInfo, ScheduleInfo, TaskInfo, TimelineElementInfo, TrainPathInfo,
+    DispatcherInfo, OperationInfo, ScheduleInfo, TaskInfo, TimelineElementInfo, TrainPathInfo,
 };
 use todorailway_core::{
     dispatcher_info::{
@@ -8,25 +8,14 @@ use todorailway_core::{
     models::dispatcher_info::CoreDispatcherInfo,
 };
 
-pub fn app_info_from_core(core_info: CoreDispatcherInfo) -> AppInfo {
+use crate::logic::action_handler::derive_available_actions;
+
+pub(crate) fn operation_info_from_core(core_info: CoreDispatcherInfo) -> OperationInfo {
     let d_info = core_dispathcer_info_into_contracts(core_info);
     let available_actions = derive_available_actions(&d_info);
-    AppInfo {
+    OperationInfo {
         info: d_info,
         available_actions,
-    }
-}
-
-fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionKind> {
-    match dispatcher_info {
-        DispatcherInfo::Idle { .. } => vec![ActionKind::InitFromJson, ActionKind::InitFromNow],
-        DispatcherInfo::Pending { .. } => vec![ActionKind::Start, ActionKind::Kill],
-        DispatcherInfo::Running { .. } => vec![
-            ActionKind::End,
-            ActionKind::CompleteTask,
-            ActionKind::Delay,
-            ActionKind::RequestReplan,
-        ],
     }
 }
 
@@ -92,5 +81,6 @@ fn core_task_info_into_contracts(core_info: CoreTaskInfo) -> TaskInfo {
         id: core_info.id,
         title: core_info.title,
         note: core_info.note,
+        segment_id: core_info.segment_id,
     }
 }

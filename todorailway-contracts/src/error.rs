@@ -3,7 +3,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(tag = "tdr_api_error_type", rename_all = "SCREAMING_SNAKE_CASE")]
-#[ts(export, export_to = "../../src/bindings/api_error.ts")]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
 pub enum ApiError {
     // あまり粒度を細かくしすぎないこと。細かすぎるとフロントエンドが死ぬ。
     NotInitialized {
