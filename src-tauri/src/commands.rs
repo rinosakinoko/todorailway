@@ -3,9 +3,7 @@ use std::sync::Mutex;
 use chrono::{DateTime, Utc};
 use tauri::Manager;
 use todorailway_app::{self, TodorailwayApp};
-use todorailway_contracts::{
-    ApiError, OperationInfo, RawSchedule, RawTimelineElement, RawTrainPath,
-};
+use todorailway_contracts::{ApiError, OperationInfo};
 
 #[tauri::command]
 pub fn init_schedule_for_now(app: tauri::AppHandle, now: DateTime<Utc>) -> Result<(), ApiError> {
