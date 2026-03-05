@@ -1,12 +1,13 @@
 use chrono::{DateTime, Utc};
-use todorailway_contracts::CurrentDispatcherInfo;
-use todorailway_core::{
-    models::dispatcher::TrainDispatcher,
-    validator::{validate_schedule_from_json, validate_schedule_from_raw},
-};
+use todorailway_contracts::{ApiError, DispatcherInfo};
+use todorailway_core::models::dispatcher::TrainDispatcher;
 use uuid::Uuid;
 
-use crate::{error::AppError, mock_builder::build_mock_schedule};
+use crate::{
+    error::AppError,
+    logic::validators::{validate_schedule_from_json, validate_schedule_from_raw},
+    mocks::mock_2::mock_2,
+};
 
 // 学習メモ：OnceLockはstatic変数の初期化のみをunsafeなしで安全に行うことができる型。
 // Mutexを併用することで、内部可変性を安全に獲得することができ、「初期化は1度だけ、書き換えは誰でも何度でも」を実現可能
@@ -31,9 +32,9 @@ impl TodorailwayApp {
     // -----------------------
     // API - 運行管理系
     // -----------------------
-    pub fn init_from_raw_json(&mut self, json_str: &str) -> Result<(), AppError> {
+    pub fn init_from_raw_json(&mut self, json_str: &str) -> Result<(), ApiError> {
         if self.dispatcher.is_some() {
-            return Err(AppError::TrainDispatcherAlreadySet);
+            return Err(AppError::TrainDispatcherAlreadySet.into());
         }
         let validated = validate_schedule_from_json(json_str)?;
         self.dispatcher = Some(TrainDispatcher::from(&validated));
@@ -41,41 +42,41 @@ impl TodorailwayApp {
     }
 
     /// データベース実装前なのでモックデータを投げています。
-    pub fn init_from_now(&mut self, _now: DateTime<Utc>) -> Result<(), AppError> {
+    pub fn init_from_now(&mut self, _now: DateTime<Utc>) -> Result<(), ApiError> {
         if self.dispatcher.is_some() {
-            return Err(AppError::TrainDispatcherAlreadySet);
+            return Err(AppError::TrainDispatcherAlreadySet.into());
         }
-        let validated = validate_schedule_from_raw(build_mock_schedule())?;
+        let validated = validate_schedule_from_raw(mock_2())?;
         self.dispatcher = Some(TrainDispatcher::from(&validated));
         Ok(())
     }
 
-    pub fn kill_dispatcher(&mut self) -> Result<(), AppError> {
+    pub fn kill_dispatcher(&mut self) -> Result<(), ApiError> {
         self.dispatcher = None;
         Ok(())
     }
 
-    pub fn activate_first_path(&mut self) -> Result<(), AppError> {
+    pub fn activate_first_path(&mut self) -> Result<(), ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.activate_first_train_path())
     }
 
-    pub fn start_first_element(&mut self, now: DateTime<Utc>) -> Result<(), AppError> {
+    pub fn start_first_element(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.activate_first_timeline_element(now))
     }
 
-    pub fn finish_current_element(&mut self, now: DateTime<Utc>) -> Result<(Uuid, Uuid), AppError> {
+    pub fn finish_current_element(&mut self, now: DateTime<Utc>) -> Result<(Uuid, Uuid), ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_timeline_element(now))
     }
 
-    pub fn proceed_to_next_element(&mut self, now: DateTime<Utc>) -> Result<(), AppError> {
+    pub fn proceed_to_next_element(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.proceed_next_timeline_element(now))
     }
 
-    pub fn finish_current_path(&mut self) -> Result<Uuid, AppError> {
+    pub fn finish_current_path(&mut self) -> Result<Uuid, ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_train_path())
     }
 
-    pub fn proceed_to_next_path(&mut self) -> Result<(), AppError> {
+    pub fn proceed_to_next_path(&mut self) -> Result<(), ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.proceed_next_train_path())
     }
 
@@ -83,23 +84,23 @@ impl TodorailwayApp {
     // API - データ取得系
     // -----------------------
 
-    pub fn get_current_dispatcher_info(&mut self) -> Result<CurrentDispatcherInfo, AppError> {
+    pub fn get_current_dispatcher_info(&mut self) -> Result<DispatcherInfo, ApiError> {
         let core_info = self.command_dispatcher(|d| d.dispatcher_core_info())?;
-        Ok(CurrentDispatcherInfo::from(core_info))
+        unimplemented!()
     }
 
     // -----------------------
     // ヘルパー関数
     // -----------------------
-    fn command_dispatcher<F, T, E>(&mut self, command: F) -> Result<T, AppError>
+    fn command_dispatcher<F, T, E>(&mut self, command: F) -> Result<T, ApiError>
     where
         F: FnOnce(&mut TrainDispatcher) -> Result<T, E>,
         E: Into<AppError>,
     {
         if let Some(dispatcher) = self.dispatcher.as_mut() {
-            command(dispatcher).map_err(Into::into)
+            command(dispatcher).map_err(|e| e.into().into())
         } else {
-            Err(AppError::TrainDispatcherNotSet)
+            Err(AppError::TrainDispatcherNotSet.into())
         }
     }
 }

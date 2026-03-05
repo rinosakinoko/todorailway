@@ -1,9 +1,9 @@
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use todorailway_contracts::{
-    RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath, TaskStatus,
-    TimelineElementStatus, TrainType,
+    RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
 };
 
+use todorailway_types::{TaskStatus, TimelineElementStatus, TrainType};
 use uuid::Uuid;
 
 pub struct RawScheduleBuilder {
