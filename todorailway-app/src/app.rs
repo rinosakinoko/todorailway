@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{ApiError, OperationInfo};
+use todorailway_contracts::{ActionCommand, ApiError, OperationInfo};
 use todorailway_core::models::dispatcher::TrainDispatcher;
 use uuid::Uuid;
 
@@ -32,10 +32,35 @@ impl TodorailwayApp {
         }
     }
 
+    pub fn command(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
+        match cmd {
+            ActionCommand::InitFromJson { json } => self.init_from_raw_json(&json),
+            ActionCommand::InitFromNow { now } => self.init_from_now(now),
+            ActionCommand::Kill => self.kill_dispatcher(),
+            ActionCommand::Start { now } => self.start_first_element(now),
+            ActionCommand::End { now } => self.finish_current_element(now).map(|_| ()), // ActionCommand::CompleteTask { task_id, now } => {
+            //     let _ = self.complete_task(task_id, now);
+            // }
+            // ActionCommand::Delay { delay_minutes, now } => {
+            //     let _ = self.delay(delay_minutes, now);
+            // }
+            // ActionCommand::RequestReplan { reason, now } => {
+            //     let _ = self.request_replan(reason, now);
+            // }
+            // ActionCommand::ApplyReplan { now } => {
+            //     let _ = self.apply_replan(now);
+            // }
+            // ActionCommand::DeclineReplan { reason, now } => {
+            //     let _ = self.decline_replan(reason, now);
+            // }
+            _ => unimplemented!(),
+        }?;
+        self.get_current_operation_info()
+    }
     // -----------------------
     // API - 運行管理系
     // -----------------------
-    pub fn init_from_raw_json(&mut self, json_str: &str) -> Result<(), ApiError> {
+    fn init_from_raw_json(&mut self, json_str: &str) -> Result<(), ApiError> {
         if self.dispatcher.is_some() {
             return Err(AppError::TrainDispatcherAlreadySet.into());
         }
@@ -45,7 +70,7 @@ impl TodorailwayApp {
     }
 
     /// データベース実装前なのでモックデータを投げています。
-    pub fn init_from_now(&mut self, _now: DateTime<Utc>) -> Result<(), ApiError> {
+    fn init_from_now(&mut self, _now: DateTime<Utc>) -> Result<(), ApiError> {
         if self.dispatcher.is_some() {
             return Err(AppError::TrainDispatcherAlreadySet.into());
         }
@@ -54,32 +79,32 @@ impl TodorailwayApp {
         Ok(())
     }
 
-    pub fn kill_dispatcher(&mut self) -> Result<(), ApiError> {
+    fn kill_dispatcher(&mut self) -> Result<(), ApiError> {
         self.dispatcher = None;
         Ok(())
     }
 
-    pub fn activate_first_path(&mut self) -> Result<(), ApiError> {
+    fn activate_first_path(&mut self) -> Result<(), ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.activate_first_train_path())
     }
 
-    pub fn start_first_element(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
+    fn start_first_element(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.activate_first_timeline_element(now))
     }
 
-    pub fn finish_current_element(&mut self, now: DateTime<Utc>) -> Result<(Uuid, Uuid), ApiError> {
+    fn finish_current_element(&mut self, now: DateTime<Utc>) -> Result<(Uuid, Uuid), ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_timeline_element(now))
     }
 
-    pub fn proceed_to_next_element(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
+    fn proceed_to_next_element(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.proceed_next_timeline_element(now))
     }
 
-    pub fn finish_current_path(&mut self) -> Result<Uuid, ApiError> {
+    fn finish_current_path(&mut self) -> Result<Uuid, ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_train_path())
     }
 
-    pub fn proceed_to_next_path(&mut self) -> Result<(), ApiError> {
+    fn proceed_to_next_path(&mut self) -> Result<(), ApiError> {
         self.command_dispatcher(|dispatcher| dispatcher.proceed_next_train_path())
     }
 
@@ -87,7 +112,7 @@ impl TodorailwayApp {
     // API - データ取得系
     // -----------------------
 
-    pub fn get_current_operation_info(&mut self) -> Result<OperationInfo, ApiError> {
+    fn get_current_operation_info(&mut self) -> Result<OperationInfo, ApiError> {
         let core_info = self.command_dispatcher(|d| d.dispatcher_core_info())?;
         Ok(operation_info_from_core(core_info))
     }

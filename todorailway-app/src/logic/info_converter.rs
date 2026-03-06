@@ -1,5 +1,6 @@
 use todorailway_contracts::{
-    DispatcherInfo, OperationInfo, ScheduleInfo, TaskInfo, TimelineElementInfo, TrainPathInfo,
+    ActionCommandSpec, ActionKind, ActionParameterCandidate, DispatcherInfo, OperationInfo,
+    ScheduleInfo, TaskInfo, TimelineElementInfo, TrainPathInfo,
 };
 use todorailway_core::{
     dispatcher_info::{
@@ -7,8 +8,6 @@ use todorailway_core::{
     },
     models::dispatcher_info::CoreDispatcherInfo,
 };
-
-use crate::logic::action_handler::derive_available_actions;
 
 pub(crate) fn operation_info_from_core(core_info: CoreDispatcherInfo) -> OperationInfo {
     let d_info = core_dispathcer_info_into_contracts(core_info);
@@ -82,5 +81,70 @@ fn core_task_info_into_contracts(core_info: CoreTaskInfo) -> TaskInfo {
         title: core_info.title,
         note: core_info.note,
         segment_id: core_info.segment_id,
+    }
+}
+
+/// TODO: ここのだいぶ肥大化しているし、ネストも深いので、もう少し分割してもいいかも
+pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionCommandSpec> {
+    match dispatcher_info {
+        DispatcherInfo::Idle { .. } => vec![
+            ActionCommandSpec {
+                kind: ActionKind::InitFromJson,
+                parameter_candidate: ActionParameterCandidate::None,
+            },
+            ActionCommandSpec {
+                kind: ActionKind::InitFromNow,
+                parameter_candidate: ActionParameterCandidate::None,
+            },
+        ],
+        DispatcherInfo::Pending { .. } => vec![
+            ActionCommandSpec {
+                kind: ActionKind::Start,
+                parameter_candidate: ActionParameterCandidate::None,
+            },
+            ActionCommandSpec {
+                kind: ActionKind::Kill,
+                parameter_candidate: ActionParameterCandidate::None,
+            },
+        ],
+        DispatcherInfo::Running {
+            tasks,
+            timeline_element,
+            ..
+        } => vec![
+            ActionCommandSpec {
+                kind: ActionKind::End,
+                parameter_candidate: ActionParameterCandidate::None,
+            },
+            ActionCommandSpec {
+                kind: ActionKind::CompleteTask,
+                parameter_candidate: ActionParameterCandidate::CompleteTask {
+                    tasks: tasks
+                        .iter()
+                        .filter(|task| {
+                            task.segment_id
+                                .map(|id| id == timeline_element.id())
+                                .unwrap_or(true) // グローバルタスクも対象とするため、segment_idがNoneのタスクも含める
+                        })
+                        .map(|t| TaskInfo {
+                            id: t.id,
+                            title: t.title.clone(),
+                            note: t.note.clone(),
+                            segment_id: t.segment_id,
+                        })
+                        .collect(),
+                },
+            },
+            ActionCommandSpec {
+                kind: ActionKind::Delay,
+                parameter_candidate: ActionParameterCandidate::Delay {
+                    delay_minutes_presets: [1, 5, 10],
+                },
+            },
+            ActionCommandSpec {
+                kind: ActionKind::RequestReplan,
+                parameter_candidate: ActionParameterCandidate::None,
+            },
+        ],
     }
 }
