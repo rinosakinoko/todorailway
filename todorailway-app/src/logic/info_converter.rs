@@ -18,6 +18,15 @@ pub(crate) fn operation_info_from_core(core_info: CoreDispatcherInfo) -> Operati
     }
 }
 
+pub(crate) fn operation_info_with_not_initialized() -> OperationInfo {
+    let d_info = DispatcherInfo::NotInitialized;
+    let available_actions = derive_available_actions(&d_info);
+    OperationInfo {
+        info: d_info,
+        available_actions,
+    }
+}
+
 fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo) -> DispatcherInfo {
     match core_info {
         CoreDispatcherInfo::Idle { schedule } => DispatcherInfo::Idle {
@@ -43,6 +52,9 @@ fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo) -> Dispatc
                 .into_iter()
                 .map(core_task_info_into_contracts)
                 .collect(),
+        },
+        CoreDispatcherInfo::Finished { schedule } => DispatcherInfo::Finished {
+            schedule: core_schedule_info_into_contracts(schedule),
         },
     }
 }
@@ -87,13 +99,17 @@ fn core_task_info_into_contracts(core_info: CoreTaskInfo) -> TaskInfo {
 /// TODO: ここのだいぶ肥大化しているし、ネストも深いので、もう少し分割してもいいかも
 pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionCommandSpec> {
     match dispatcher_info {
-        DispatcherInfo::Idle { .. } => vec![ActionCommandSpec {
+        DispatcherInfo::NotInitialized => vec![ActionCommandSpec {
             kind: ActionKind::InitFromNow,
+            parameter_candidate: ActionParameterCandidate::None,
+        }],
+        DispatcherInfo::Idle { .. } => vec![ActionCommandSpec {
+            kind: ActionKind::Start,
             parameter_candidate: ActionParameterCandidate::None,
         }],
         DispatcherInfo::Pending { .. } => vec![
             ActionCommandSpec {
-                kind: ActionKind::Start,
+                kind: ActionKind::Next,
                 parameter_candidate: ActionParameterCandidate::None,
             },
             ActionCommandSpec {
@@ -140,5 +156,6 @@ pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionC
                 parameter_candidate: ActionParameterCandidate::None,
             },
         ],
+        DispatcherInfo::Finished { .. } => vec![],
     }
 }

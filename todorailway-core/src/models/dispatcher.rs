@@ -115,7 +115,7 @@ impl TrainDispatcher {
     }
 
     /// 現在運行中のPathも含める
-    pub fn count_unfinished_path(&self) -> usize {
+    pub fn count_unfinished_path(&self) -> Result<usize, CoreError> {
         let count = if let Some(prev_path_id) = self.previous_train_path_id {
             self.schedule
                 .train_paths()
@@ -126,12 +126,11 @@ impl TrainDispatcher {
             self.schedule.train_paths().count()
         };
 
-        count
+        Ok(count)
     }
 
-    /// true -> 現在のscheduleの中に完了済みのpathがない。
-    pub fn has_no_previous_train_path(&self) -> bool {
-        self.previous_train_path_id.is_none()
+    pub fn has_previous_train_path(&self) -> Result<bool, CoreError> {
+        Ok(self.previous_train_path_id.is_some())
     }
 
     // === Element系 ===
@@ -253,9 +252,8 @@ impl TrainDispatcher {
         Ok(count)
     }
 
-    /// true -> 現在のtrain_pathの中に完了済みのelementがない。
-    pub fn has_no_previous_timeline_element(&self) -> bool {
-        self.previous_timeline_element_id.is_none()
+    pub fn has_previous_timeline_element(&self) -> Result<bool, CoreError> {
+        Ok(self.previous_timeline_element_id.is_some())
     }
 
     // -----------------------
@@ -271,7 +269,14 @@ impl TrainDispatcher {
         };
 
         match self.active_train_status {
-            ActiveTrainStatus::Idle => Ok(CoreDispatcherInfo::Idle { schedule }),
+            ActiveTrainStatus::Idle => {
+                let unfinished_path_count = self.count_unfinished_path()?;
+                if unfinished_path_count == 0 {
+                    Ok(CoreDispatcherInfo::Finished { schedule })
+                } else {
+                    Ok(CoreDispatcherInfo::Idle { schedule })
+                }
+            }
 
             ActiveTrainStatus::Pending { train_path_id } => {
                 let validated_path = self.schedule().find_train_path_from_id(train_path_id)?;

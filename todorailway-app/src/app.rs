@@ -2,14 +2,14 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{ActionCommand, ApiError, OperationInfo};
-use todorailway_core::models::dispatcher::TrainDispatcher;
+use todorailway_core::{dispatcher_info::CoreDispatcherInfo, models::dispatcher::TrainDispatcher};
 use todorailway_io::TodorailwayStore;
 use uuid::Uuid;
 
 use crate::{
     error::AppError,
     logic::{
-        info_converter::operation_info_from_core,
+        info_converter::{operation_info_from_core, operation_info_with_not_initialized},
         validators::{validate_schedule_from_json, validate_schedule_from_raw},
     },
 };
@@ -34,26 +34,37 @@ impl TodorailwayApp {
         }
     }
 
-    pub async fn command(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
+    pub async fn action(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
         match cmd {
             ActionCommand::InitFromNow { now } => self.init_from_now(now).await,
             ActionCommand::Kill => self.kill_dispatcher(),
-            ActionCommand::Start { now } => self.start_first_element(now),
-            ActionCommand::End { now } => self.finish_current_element(now).map(|_| ()), // ActionCommand::CompleteTask { task_id, now } => {
-            //     let _ = self.complete_task(task_id, now);
-            // }
-            // ActionCommand::Delay { delay_minutes, now } => {
-            //     let _ = self.delay(delay_minutes, now);
-            // }
-            // ActionCommand::RequestReplan { reason, now } => {
-            //     let _ = self.request_replan(reason, now);
-            // }
-            // ActionCommand::ApplyReplan { now } => {
-            //     let _ = self.apply_replan(now);
-            // }
-            // ActionCommand::DeclineReplan { reason, now } => {
-            //     let _ = self.decline_replan(reason, now);
-            // }
+            ActionCommand::Start { now } => {
+                let has_prev_path = self.command_dispatcher(|d| d.has_previous_train_path())?;
+
+                if has_prev_path {
+                    self.activate_first_path()?;
+                } else {
+                    self.proceed_to_next_path()?;
+                }
+                self.start_first_element(now)?;
+                Ok(())
+            }
+            ActionCommand::Next { now } => {
+                self.proceed_to_next_element(now)?;
+                Ok(())
+            }
+            ActionCommand::End { now } => {
+                self.finish_current_element(now)?;
+
+                let unfinished_elem_count =
+                    self.command_dispatcher(|d| d.count_unfinished_timeline_element())?;
+
+                if unfinished_elem_count == 0 {
+                    self.finish_current_path()?;
+                }
+
+                Ok(())
+            }
             _ => unimplemented!(),
         }?;
         self.get_current_operation_info()
@@ -120,8 +131,15 @@ impl TodorailwayApp {
     // -----------------------
 
     fn get_current_operation_info(&mut self) -> Result<OperationInfo, ApiError> {
-        let core_info = self.command_dispatcher(|d| d.dispatcher_core_info())?;
-        Ok(operation_info_from_core(core_info))
+        if let Some(dispatcher) = self.dispatcher.as_mut() {
+            let info = dispatcher
+                .dispatcher_core_info()
+                .map(operation_info_from_core)
+                .map_err(Into::<AppError>::into)?;
+            Ok(info)
+        } else {
+            Ok(operation_info_with_not_initialized())
+        }
     }
 
     // -----------------------

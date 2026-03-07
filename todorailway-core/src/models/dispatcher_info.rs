@@ -17,6 +17,9 @@ pub enum CoreDispatcherInfo {
         timeline_element: CoreTimelineElementInfo,
         tasks: Vec<CoreTaskInfo>,
     },
+    Finished {
+        schedule: CoreSchedueleInfo,
+    },
 }
 
 #[derive(Debug, Clone)]

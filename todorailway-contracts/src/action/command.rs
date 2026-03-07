@@ -12,8 +12,11 @@ pub enum ActionCommand {
     },
     Kill,
 
-    // 運行中
+    // 運行系
     Start {
+        now: DateTime<Utc>,
+    },
+    Next {
         now: DateTime<Utc>,
     },
     End {

@@ -18,6 +18,7 @@ pub struct OperationInfo {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum DispatcherInfo {
+    NotInitialized,
     Idle {
         schedule: ScheduleInfo,
     },
@@ -30,6 +31,9 @@ pub enum DispatcherInfo {
         train_path: TrainPathInfo,
         timeline_element: TimelineElementInfo,
         tasks: Vec<TaskInfo>,
+    },
+    Finished {
+        schedule: ScheduleInfo,
     },
 }
 
