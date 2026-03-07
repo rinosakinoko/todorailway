@@ -93,6 +93,7 @@ impl TrainDispatcher {
         let path_id_to_finish = self.active_train_status.require_pending()?;
 
         self.previous_train_path_id = Some(path_id_to_finish);
+        self.previous_timeline_element_id = None; // pathが変わるタイミングでtimeline_elementのpreviousはリセットすることにしよう
         self.active_train_status = ActiveTrainStatus::Idle;
         Ok(path_id_to_finish)
     }
@@ -113,21 +114,19 @@ impl TrainDispatcher {
         Ok(())
     }
 
-    /// 現在運行中のPathは含めない
-    pub fn count_remaining_path(&self) -> Result<usize, CoreError> {
-        // todo:
-        // idleかつpreviousがないならば、全てのpathが残っているとみなす
-        // previousを基準にカウントする。
-        // 現在運行中のものを含めるように変更しよう。名前もremainingからunfinishedなどに返る
-        let current_path_id = self.active_train_status.require_not_idle()?;
-        let count = self
-            .schedule
-            .train_paths()
-            .skip_while(|path| *path.id() == current_path_id)
-            .skip(1)
-            .count();
+    /// 現在運行中のPathも含める
+    pub fn count_unfinished_path(&self) -> usize {
+        let count = if let Some(prev_path_id) = self.previous_train_path_id {
+            self.schedule
+                .train_paths()
+                .skip_while(|path| *path.id() == prev_path_id)
+                .skip(1) // previousの次のpathからカウントするためにskip(1)する
+                .count()
+        } else {
+            self.schedule.train_paths().count()
+        };
 
-        Ok(count)
+        count
     }
     // === Element系 ===
 
@@ -225,20 +224,23 @@ impl TrainDispatcher {
 
         Ok(())
     }
-    /// 現在運行中のElementは含めない
-    pub fn count_remaining_timeline_element(&self) -> Result<usize, CoreError> {
-        // todo:
-        // idleかつpreviousがないならば、全てのelementが残っているとみなす
-        // previousを基準にカウントする。
-        // 現在運行中のものを含めるように変更しよう。名前もremainingからunfinishedなどに返る
-        let (current_path_id, current_elem_id, ..) = self.active_train_status.require_running()?;
-        let count = self
-            .schedule
-            .find_train_path_from_id(current_path_id)?
-            .timeline_elements()
-            .skip_while(|elem| *elem.id() == current_elem_id)
-            .skip(1)
-            .count();
+    /// 現在運行中のElementも含める
+    pub fn count_unfinished_timeline_element(&self) -> Result<usize, CoreError> {
+        // 補足情報: self.previous_timeline_element_idは、finish_current_active_train_pathが呼ばれたときにNoneにリセットされます。
+        let current_path_id = self.active_train_status.require_not_idle()?;
+        let count = if let Some(perv_elem_id) = self.previous_timeline_element_id {
+            self.schedule
+                .find_train_path_from_id(current_path_id)?
+                .timeline_elements()
+                .skip_while(|elem| *elem.id() == perv_elem_id)
+                .skip(1) // previousの次のelementからカウントするためにskip(1)する
+                .count()
+        } else {
+            self.schedule
+                .find_train_path_from_id(current_path_id)?
+                .timeline_elements()
+                .count()
+        };
 
         Ok(count)
     }
