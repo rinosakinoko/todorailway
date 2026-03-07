@@ -3925,6 +3925,7 @@ dependencies = [
  "thiserror 2.0.18",
  "todorailway-contracts",
  "todorailway-core",
+ "todorailway-io",
  "todorailway-types",
  "ts-rs",
  "uuid",
@@ -3984,6 +3985,8 @@ dependencies = [
  "chrono",
  "serde",
  "thiserror 2.0.18",
+ "todorailway-contracts",
+ "uuid",
 ]
 
 [[package]]

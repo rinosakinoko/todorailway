@@ -1,6 +1,9 @@
+use std::sync::Arc;
+
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{ActionCommand, ApiError, OperationInfo};
 use todorailway_core::models::dispatcher::TrainDispatcher;
+use todorailway_io::TodorailwayStore;
 use uuid::Uuid;
 
 use crate::{
@@ -9,7 +12,6 @@ use crate::{
         info_converter::operation_info_from_core,
         validators::{validate_schedule_from_json, validate_schedule_from_raw},
     },
-    mocks::mock_2::mock_2,
 };
 
 // 学習メモ：OnceLockはstatic変数の初期化のみをunsafeなしで安全に行うことができる型。
@@ -21,21 +23,20 @@ use crate::{
 
 pub struct TodorailwayApp {
     dispatcher: Option<TrainDispatcher>,
-    store: (),
+    store: Arc<dyn TodorailwayStore>,
 }
 
 impl TodorailwayApp {
-    pub fn new() -> Self {
+    pub fn new(store: Arc<dyn TodorailwayStore>) -> Self {
         Self {
             dispatcher: None,
-            store: (),
+            store,
         }
     }
 
-    pub fn command(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
+    pub async fn command(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
         match cmd {
-            ActionCommand::InitFromJson { json } => self.init_from_raw_json(&json),
-            ActionCommand::InitFromNow { now } => self.init_from_now(now),
+            ActionCommand::InitFromNow { now } => self.init_from_now(now).await,
             ActionCommand::Kill => self.kill_dispatcher(),
             ActionCommand::Start { now } => self.start_first_element(now),
             ActionCommand::End { now } => self.finish_current_element(now).map(|_| ()), // ActionCommand::CompleteTask { task_id, now } => {
@@ -69,12 +70,18 @@ impl TodorailwayApp {
         Ok(())
     }
 
-    /// データベース実装前なのでモックデータを投げています。
-    fn init_from_now(&mut self, _now: DateTime<Utc>) -> Result<(), ApiError> {
+    async fn init_from_now(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
         if self.dispatcher.is_some() {
             return Err(AppError::TrainDispatcherAlreadySet.into());
         }
-        let validated = validate_schedule_from_raw(mock_2())?;
+
+        let raw = self
+            .store
+            .load_schedule_latest(now)
+            .await
+            .map_err(Into::<AppError>::into)?;
+
+        let validated = validate_schedule_from_raw(raw)?;
         self.dispatcher = Some(TrainDispatcher::from(&validated));
         Ok(())
     }
@@ -130,11 +137,5 @@ impl TodorailwayApp {
         } else {
             Err(AppError::TrainDispatcherNotSet.into())
         }
-    }
-}
-
-impl Default for TodorailwayApp {
-    fn default() -> Self {
-        Self::new()
     }
 }

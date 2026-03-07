@@ -8,6 +8,7 @@ edition = "2024"
 todorailway-contracts = { path = "../todorailway-contracts" }
 todorailway-core = { path = "../todorailway-core" }
 todorailway-types = { path = "../todorailway-types"}
+todorailway-io = { path = "../todorailway-io"}
 chrono = {workspace=true}
 serde = { workspace=true}
 thiserror = {workspace=true}

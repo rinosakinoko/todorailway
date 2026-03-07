@@ -87,16 +87,10 @@ fn core_task_info_into_contracts(core_info: CoreTaskInfo) -> TaskInfo {
 /// TODO: ここのだいぶ肥大化しているし、ネストも深いので、もう少し分割してもいいかも
 pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionCommandSpec> {
     match dispatcher_info {
-        DispatcherInfo::Idle { .. } => vec![
-            ActionCommandSpec {
-                kind: ActionKind::InitFromJson,
-                parameter_candidate: ActionParameterCandidate::None,
-            },
-            ActionCommandSpec {
-                kind: ActionKind::InitFromNow,
-                parameter_candidate: ActionParameterCandidate::None,
-            },
-        ],
+        DispatcherInfo::Idle { .. } => vec![ActionCommandSpec {
+            kind: ActionKind::InitFromNow,
+            parameter_candidate: ActionParameterCandidate::None,
+        }],
         DispatcherInfo::Pending { .. } => vec![
             ActionCommandSpec {
                 kind: ActionKind::Start,

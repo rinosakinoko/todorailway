@@ -16,7 +16,6 @@ pub struct ActionCommandSpec {
 #[serde(rename_all = "camelCase")]
 pub enum ActionKind {
     // Dispatcher
-    InitFromJson,
     InitFromNow,
     Kill,
 

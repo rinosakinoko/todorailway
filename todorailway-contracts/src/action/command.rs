@@ -7,9 +7,6 @@ use uuid::Uuid;
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ActionCommand {
     // Dispatcher
-    InitFromJson {
-        json: String,
-    },
     InitFromNow {
         now: DateTime<Utc>,
     },

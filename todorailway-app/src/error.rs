@@ -2,6 +2,7 @@ use serde::Serialize;
 use thiserror::Error;
 use todorailway_contracts::ApiError;
 use todorailway_core::error::CoreError;
+use todorailway_io::error::IoError;
 
 #[derive(Debug, Serialize, Error)]
 #[serde(
@@ -12,6 +13,9 @@ pub(crate) enum AppError {
     // TODO: ネストがキモいので後で修正
     #[error(transparent)]
     CoreError(#[from] CoreError),
+
+    #[error(transparent)]
+    IoError(#[from] IoError),
 
     #[error("train dispatcher is not set.")]
     TrainDispatcherNotSet,
@@ -31,6 +35,10 @@ impl From<AppError> for ApiError {
             AppError::TrainDispatcherAlreadySet => ApiError::InvalidState {
                 message: "ディスパッチャーは既に設定されています。".to_string(),
                 details: None,
+            },
+            AppError::IoError(e) => ApiError::Internal {
+                message: "I/Oエラーが発生しました。".to_string(),
+                details: Some(e.to_string()),
             },
         }
     }

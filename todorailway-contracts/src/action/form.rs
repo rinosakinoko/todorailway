@@ -9,9 +9,6 @@ use crate::command::ActionCommand;
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ActionForm {
     // Dispatcher
-    InitFromJson {
-        json: String,
-    },
     InitFromNow {
         now: DateTime<Utc>,
     },
@@ -49,7 +46,6 @@ pub enum ActionForm {
 impl ActionForm {
     pub fn into_command(self) -> ActionCommand {
         match self {
-            ActionForm::InitFromJson { json } => ActionCommand::InitFromJson { json },
             ActionForm::InitFromNow { now } => ActionCommand::InitFromNow { now },
             ActionForm::Kill => ActionCommand::Kill,
             ActionForm::Start { now } => ActionCommand::Start { now },

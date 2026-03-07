@@ -115,6 +115,10 @@ impl TrainDispatcher {
 
     /// 現在運行中のPathは含めない
     pub fn count_remaining_path(&self) -> Result<usize, CoreError> {
+        // todo:
+        // idleかつpreviousがないならば、全てのpathが残っているとみなす
+        // previousを基準にカウントする。
+        // 現在運行中のものを含めるように変更しよう。名前もremainingからunfinishedなどに返る
         let current_path_id = self.active_train_status.require_not_idle()?;
         let count = self
             .schedule
@@ -223,7 +227,10 @@ impl TrainDispatcher {
     }
     /// 現在運行中のElementは含めない
     pub fn count_remaining_timeline_element(&self) -> Result<usize, CoreError> {
-        // TODO: idでスキップするのではなく、TimelinelementStatusで判断するようにするべきでは？
+        // todo:
+        // idleかつpreviousがないならば、全てのelementが残っているとみなす
+        // previousを基準にカウントする。
+        // 現在運行中のものを含めるように変更しよう。名前もremainingからunfinishedなどに返る
         let (current_path_id, current_elem_id, ..) = self.active_train_status.require_running()?;
         let count = self
             .schedule
