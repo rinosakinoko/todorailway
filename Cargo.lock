@@ -3979,6 +3979,12 @@ dependencies = [
 [[package]]
 name = "todorailway-io"
 version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "serde",
+ "thiserror 2.0.18",
+]
 
 [[package]]
 name = "todorailway-types"
