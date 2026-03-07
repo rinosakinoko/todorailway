@@ -13,7 +13,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 todorailway-app = { path = "../todorailway-app" }
-
+todorailway-io = { path = "../todorailway-io" }
+todorailway-mock = { path = "../todorailway-mock" }
 
 
 
@@ -30,3 +31,4 @@ chrono = { workspace=true }
 serde = { workspace = true }
 uuid = { workspace=true}
 ts-rs = { workspace=true}
+async-trait  = { workspace=true }

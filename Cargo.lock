@@ -3963,6 +3963,7 @@ dependencies = [
 name = "todorailway-for-tauri"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "chrono",
  "rusqlite",
  "serde",
@@ -3973,6 +3974,8 @@ dependencies = [
  "thiserror 2.0.18",
  "todorailway-app",
  "todorailway-contracts",
+ "todorailway-io",
+ "todorailway-mock",
  "ts-rs",
  "uuid",
 ]
@@ -3986,6 +3989,17 @@ dependencies = [
  "serde",
  "thiserror 2.0.18",
  "todorailway-contracts",
+ "uuid",
+]
+
+[[package]]
+name = "todorailway-mock"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "todorailway-contracts",
+ "todorailway-types",
  "uuid",
 ]
 

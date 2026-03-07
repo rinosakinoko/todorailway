@@ -27,10 +27,10 @@ pub struct TodorailwayApp {
 }
 
 impl TodorailwayApp {
-    pub fn new(store: Arc<dyn TodorailwayStore>) -> Self {
+    pub fn new(store: impl TodorailwayStore + 'static) -> Self {
         Self {
             dispatcher: None,
-            store,
+            store: Arc::new(store),
         }
     }
 
@@ -86,11 +86,7 @@ impl TodorailwayApp {
             return Err(AppError::TrainDispatcherAlreadySet.into());
         }
 
-        let raw = self
-            .store
-            .load_schedule_latest(now)
-            .await
-            .map_err(Into::<AppError>::into)?;
+        let raw = self.store.load_schedule_latest(now).await?;
 
         let validated = validate_schedule_from_raw(raw)?;
         self.dispatcher = Some(TrainDispatcher::from(&validated));
@@ -130,7 +126,7 @@ impl TodorailwayApp {
     // API - データ取得系
     // -----------------------
 
-    fn get_current_operation_info(&mut self) -> Result<OperationInfo, ApiError> {
+    pub fn get_current_operation_info(&mut self) -> Result<OperationInfo, ApiError> {
         if let Some(dispatcher) = self.dispatcher.as_mut() {
             let info = dispatcher
                 .dispatcher_core_info()

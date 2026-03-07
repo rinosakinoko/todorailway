@@ -2,9 +2,12 @@
 use std::sync::Mutex;
 
 use tauri::Manager;
-use todorailway_app::TodorailwayApp; // これをインポートすることで app.path() が使えるようになる
+use todorailway_app::TodorailwayApp;
 
-pub mod commands;
+use crate::tauri_store::TauriStore; // これをインポートすることで app.path() が使えるようになる
+
+pub mod api;
+pub mod tauri_store;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
@@ -24,23 +27,13 @@ pub fn run() {
 
             // 2. TodorailwayAppの共有状態を登録
             // stateに関するドキュメント: https://tauri.app/develop/state-management/
-            app.manage(Mutex::new(TodorailwayApp::new()));
+            app.manage(Mutex::new(TodorailwayApp::new(TauriStore::new())));
 
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .invoke_handler(tauri::generate_handler![
-            commands::init_schedule_for_now,
-            commands::activate_first_path,
-            commands::start_first_element,
-            commands::finish_current_element,
-            commands::proceed_to_next_element,
-            commands::finish_current_path,
-            commands::proceed_to_next_path,
-            commands::get_operation_info,
-            commands::kill_dispatcher,
-        ])
+        .invoke_handler(tauri::generate_handler![])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

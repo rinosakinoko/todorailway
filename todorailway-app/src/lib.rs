@@ -6,4 +6,3 @@ pub mod app;
 pub use app::TodorailwayApp;
 pub mod error;
 pub mod logic;
-pub mod mocks;

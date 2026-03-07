@@ -30,6 +30,11 @@ pub enum ApiError {
         message: String,
         details: Option<String>,
     },
+
+    Io {
+        message: String,
+        details: Option<String>,
+    },
 }
 
 #[cfg(test)]

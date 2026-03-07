@@ -2,12 +2,12 @@ use chrono::{DateTime, TimeZone, Utc};
 use todorailway_contracts::RawSchedule;
 use todorailway_types::TrainType;
 
-use crate::mocks::builders::{
+use crate::builders::{
     RawBufferElementBuilder, RawScheduleBuilder, RawSegmentElementBuilder,
     RawTimelineElementVecGenerator, RawTrainPathBuilder,
 };
 
-pub fn mock_2() -> RawSchedule {
+pub fn mock_1() -> RawSchedule {
     let path_1 = RawTrainPathBuilder::new()
         .name("朝特急")
         .train_type(TrainType::LimitedExpress)

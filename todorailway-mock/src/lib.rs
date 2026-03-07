@@ -1,2 +1,2 @@
 pub mod builders;
-pub mod mock_2;
+pub mod mocks;
