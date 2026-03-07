@@ -128,6 +128,12 @@ impl TrainDispatcher {
 
         count
     }
+
+    /// true -> 現在のscheduleの中に完了済みのpathがない。
+    pub fn has_no_previous_train_path(&self) -> bool {
+        self.previous_train_path_id.is_none()
+    }
+
     // === Element系 ===
 
     pub fn activate_first_timeline_element(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
@@ -224,6 +230,8 @@ impl TrainDispatcher {
 
         Ok(())
     }
+
+    /// 現在のtrain_pathの中で、未完了のelementがいくつあるか数える関数
     /// 現在運行中のElementも含める
     pub fn count_unfinished_timeline_element(&self) -> Result<usize, CoreError> {
         // 補足情報: self.previous_timeline_element_idは、finish_current_active_train_pathが呼ばれたときにNoneにリセットされます。
@@ -243,6 +251,11 @@ impl TrainDispatcher {
         };
 
         Ok(count)
+    }
+
+    /// true -> 現在のtrain_pathの中に完了済みのelementがない。
+    pub fn has_no_previous_timeline_element(&self) -> bool {
+        self.previous_timeline_element_id.is_none()
     }
 
     // -----------------------
