@@ -1,11 +1,11 @@
 /// tauri::Appと、TodorailwayAppを区別するために、前者はapp,後者はtdrと略すことにする。
-use std::sync::Mutex;
-
 use tauri::Manager;
 use todorailway_app::TodorailwayApp;
+use tokio::sync::mpsc;
 
-use crate::tauri_store::TauriStore; // これをインポートすることで app.path() が使えるようになる
+use crate::{actor::AppActorHandle, tauri_store::TauriStore}; // これをインポートすることで app.path() が使えるようになる
 
+pub mod actor;
 pub mod api;
 pub mod tauri_store;
 
@@ -25,9 +25,16 @@ pub fn run() {
                 .app_data_dir()
                 .map_err(|err| format!("Could not get app data dir: {}", err))?;
 
-            // 2. TodorailwayAppの共有状態を登録
+            // 2. AppActorを起動する
             // stateに関するドキュメント: https://tauri.app/develop/state-management/
-            app.manage(Mutex::new(TodorailwayApp::new(TauriStore::new())));
+            let (tx, rs) = mpsc::channel(32);
+            let tdr = TodorailwayApp::new(TauriStore::new(app_dir));
+
+            tauri::async_runtime::spawn(async move {
+                actor::AppActor::new(tdr, rs).run().await;
+            });
+
+            app.manage(AppActorHandle { tx }); // リモコンを共有
 
             Ok(())
         })

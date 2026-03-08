@@ -1,26 +1,50 @@
-use tauri::{async_runtime, Manager};
-use todorailway_app::TodorailwayApp;
-use todorailway_contracts::{ActionForm, ApiError, OperationInfo};
+use std::time::Duration;
 
-pub fn get_operation_info(app: tauri::AppHandle) -> Result<OperationInfo, ApiError> {
-    // setupで登録したTodorailwayAppの共有状態をロックして取り出す
-    let tdr = app.state::<std::sync::Mutex<TodorailwayApp>>();
-    let mut locked = tdr.lock().map_err(|_| ApiError::Internal {
-        message: "TodorailwayAppのロックを取得できませんでした。".to_string(),
-        details: None,
-    })?;
-    locked.get_current_operation_info()
+use tauri::State;
+use todorailway_contracts::{ActionForm, ApiError, OperationInfo};
+use tokio::{sync::oneshot, time::timeout};
+
+use crate::actor::{AppActorHandle, AppMsg};
+
+#[tauri::command]
+pub async fn get_operation_info(
+    actor: State<'_, AppActorHandle>, /* 実行時にtauri側が勝手に注入してくれる */
+) -> Result<OperationInfo, ApiError> {
+    let (reply_tx, reply_rx) = oneshot::channel();
+
+    send_msg_to_actor(actor, AppMsg::GetOperationInfo { reply_tx }, reply_rx, 5).await
 }
 
+#[tauri::command]
 pub async fn action_from_command(
-    app: tauri::AppHandle,
+    actor: State<'_, AppActorHandle>,
     form: ActionForm,
 ) -> Result<OperationInfo, ApiError> {
-    let cmd = form.into_command();
+    let (reply_tx, reply_rx) = oneshot::channel();
 
-    // setupで登録したTodorailwayAppの共有状態をロックして取り出す
-    let tdr = app.state::<async_runtime::Mutex<TodorailwayApp>>();
+    send_msg_to_actor(actor, AppMsg::Action { form, reply_tx }, reply_rx, 10).await
+}
 
-    let mut locked = tdr.lock().await;
-    locked.action(cmd).await
+async fn send_msg_to_actor(
+    actor: State<'_, AppActorHandle>,
+    msg: AppMsg,
+
+    reply_rx: oneshot::Receiver<Result<OperationInfo, ApiError>>,
+    timeout_duration_secs: u64,
+) -> Result<OperationInfo, ApiError> {
+    actor.tx.send(msg).await.map_err(|_| {
+        internal_error("Actorへ送信できませんでした。Actorが停止している可能性があります。")
+    })?;
+
+    timeout(Duration::from_secs(timeout_duration_secs), reply_rx)
+        .await
+        .map_err(|_| internal_error("Actorからの応答が一定時間内に届きませんでした。"))?
+        .map_err(|_| internal_error("Actorからの応答チャンネルが切断されました。"))?
+}
+
+fn internal_error(msg: impl Into<String>) -> ApiError {
+    ApiError::Internal {
+        message: msg.into(),
+        details: None,
+    }
 }

@@ -65,6 +65,7 @@ impl TodorailwayApp {
 
                 Ok(())
             }
+
             _ => unimplemented!(),
         }?;
         self.get_current_operation_info()

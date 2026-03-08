@@ -1,14 +1,18 @@
+use std::path::PathBuf;
+
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{ApiError, RawSchedule};
 use todorailway_io::TodorailwayStore;
 use todorailway_mock::mocks::mock_1::mock_1;
 use uuid::Uuid;
 
-pub struct TauriStore {}
+pub struct TauriStore {
+    app_dir_path: PathBuf,
+}
 
 impl TauriStore {
-    pub fn new() -> Self {
-        Self {}
+    pub fn new(app_dir_path: PathBuf) -> Self {
+        Self { app_dir_path }
     }
 }
 #[async_trait::async_trait]
