@@ -26,15 +26,22 @@ pub fn run() {
                 .map_err(|err| format!("Could not get app data dir: {}", err))?;
 
             // 2. AppActorを起動する
-            // stateに関するドキュメント: https://tauri.app/develop/state-management/
-            let (tx, rs) = mpsc::channel(32);
+            // stateに関するドキュメント: https://tauri.app/develop/state-management
+
+            // 2.1. TodorailwayAppのインスタンスを作成
             let tdr = TodorailwayApp::new(TauriStore::new(app_dir));
 
+            // 2.2. AppActorと通信するためのチャネルを作成
+            let (tx1, rs) = mpsc::channel(32);
+            let tx2 = tx1.clone();
+
+            // 2.3. AppActorを非同期タスクとして起動する
             tauri::async_runtime::spawn(async move {
-                actor::AppActor::new(tdr, rs).run().await;
+                actor::AppActor::new(tdr, rs, tx2).run().await;
             });
 
-            app.manage(AppActorHandle { tx }); // リモコンを共有
+            // 2.4. AppActorHandleを作成して、tauri::Appの状態として管理する
+            app.manage(AppActorHandle { tx: tx1 }); // リモコンを共有
 
             Ok(())
         })
