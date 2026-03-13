@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{ActionCommand, ApiError, OperationInfo};
-use todorailway_core::{dispatcher_info::CoreDispatcherInfo, models::dispatcher::TrainDispatcher};
+use todorailway_core::models::dispatcher::TrainDispatcher;
 use todorailway_io::TodorailwayStore;
 use uuid::Uuid;
 
@@ -32,6 +32,11 @@ impl TodorailwayApp {
             dispatcher: None,
             store: Arc::new(store),
         }
+    }
+
+    // TodorailwayStoreは関数だけなので、不変。Arcで共有できるようにした関数です。
+    pub fn store(&self) -> Arc<dyn TodorailwayStore> {
+        self.store.clone()
     }
 
     pub async fn action(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {

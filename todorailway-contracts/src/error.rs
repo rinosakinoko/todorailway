@@ -35,6 +35,11 @@ pub enum ApiError {
         message: String,
         details: Option<String>,
     },
+
+    Busy {
+        message: String,
+        details: Option<String>,
+    },
 }
 
 #[cfg(test)]

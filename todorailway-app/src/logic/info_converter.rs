@@ -10,19 +10,19 @@ use todorailway_core::{
 };
 
 pub(crate) fn operation_info_from_core(core_info: CoreDispatcherInfo) -> OperationInfo {
-    let d_info = core_dispathcer_info_into_contracts(core_info);
-    let available_actions = derive_available_actions(&d_info);
+    let dispatcher_info = core_dispathcer_info_into_contracts(core_info);
+    let available_actions = derive_available_actions(&dispatcher_info);
     OperationInfo {
-        info: d_info,
+        dispatcher_info,
         available_actions,
     }
 }
 
 pub(crate) fn operation_info_with_not_initialized() -> OperationInfo {
-    let d_info = DispatcherInfo::NotInitialized;
-    let available_actions = derive_available_actions(&d_info);
+    let dispatcher_info = DispatcherInfo::NotInitialized;
+    let available_actions = derive_available_actions(&dispatcher_info);
     OperationInfo {
-        info: d_info,
+        dispatcher_info,
         available_actions,
     }
 }

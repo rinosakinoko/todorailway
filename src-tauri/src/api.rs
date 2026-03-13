@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use tauri::State;
-use todorailway_contracts::{ActionForm, ApiError, OperationInfo};
+use todorailway_contracts::{ActionExecutionStatus, ActionForm, ApiError, OperationInfo};
 use tokio::{sync::oneshot, time::timeout};
 
 use crate::actor::{AppActorHandle, AppMsg};
@@ -19,19 +19,19 @@ pub async fn get_operation_info(
 pub async fn action_from_command(
     actor: State<'_, AppActorHandle>,
     form: ActionForm,
-) -> Result<OperationInfo, ApiError> {
+) -> Result<ActionExecutionStatus, ApiError> {
     let (reply_tx, reply_rx) = oneshot::channel();
 
     send_msg_to_actor(actor, AppMsg::Action { form, reply_tx }, reply_rx, 10).await
 }
 
-async fn send_msg_to_actor(
+async fn send_msg_to_actor<T>(
     actor: State<'_, AppActorHandle>,
     msg: AppMsg,
 
-    reply_rx: oneshot::Receiver<Result<OperationInfo, ApiError>>,
+    reply_rx: oneshot::Receiver<Result<T, ApiError>>,
     timeout_duration_secs: u64,
-) -> Result<OperationInfo, ApiError> {
+) -> Result<T, ApiError> {
     actor.tx.send(msg).await.map_err(|_| {
         internal_error("Actorへ送信できませんでした。Actorが停止している可能性があります。")
     })?;

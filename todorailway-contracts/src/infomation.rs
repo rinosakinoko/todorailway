@@ -9,11 +9,26 @@ use crate::spec::ActionCommandSpec;
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
+pub enum ActionExecutionStatus {
+    Pending { job_id: Uuid },
+    Ready { operation_info: OperationInfo },
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
 pub struct OperationInfo {
-    pub info: DispatcherInfo,
+    pub dispatcher_info: DispatcherInfo,
     pub available_actions: Vec<ActionCommandSpec>,
 }
 
+impl OperationInfo {
+    pub fn into_ready(self) -> ActionExecutionStatus {
+        ActionExecutionStatus::Ready {
+            operation_info: self,
+        }
+    }
+}
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "status", rename_all = "camelCase")]
