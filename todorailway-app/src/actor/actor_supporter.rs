@@ -1,4 +1,6 @@
-use todorailway_contracts::{ActionExecutionStatus, ActionForm, ApiError, OperationInfo};
+use todorailway_contracts::{
+    ActionExecutionStatus, ActionForm, ApiError, OperationInfo, RawSchedule,
+};
 
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
@@ -34,20 +36,19 @@ pub enum AppMsg {
     // ---- ジョブ完了通知（外部タスク→Actorへ戻す） ----
     IoJobFinished {
         job_id: Uuid,
-        result: Result<IoJobResult, ApiError>,
+        io_result: Result<IoJobResult, ApiError>,
     },
 }
 
 #[derive(Debug, Clone)]
 pub enum IoJobResult {
-    InitFromJsonLoaded { json_str: String },
+    InitialScheduleLoaded { schedule: RawSchedule },
     ReplanFetched { replan_json: String },
     Saved,
     // 必要ならレスポンス内容を入れる
 }
 
-pub type IoJobFinishedPayload = Result<IoJobResult, ApiError>;
-
+#[derive(Debug, Clone)]
 pub enum ActorStatus {
     Normal,
     Busy { current_job: Uuid },

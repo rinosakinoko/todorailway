@@ -1,16 +1,17 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{ActionCommand, ApiError, OperationInfo};
+use todorailway_contracts::{ActionCommand, ApiError, OperationInfo, RawSchedule};
 use todorailway_core::models::dispatcher::TrainDispatcher;
 use todorailway_io::TodorailwayStore;
 use uuid::Uuid;
 
 use crate::{
+    actor::actor_supporter::IoJobResult,
     error::AppError,
     logic::{
         info_converter::{operation_info_from_core, operation_info_with_not_initialized},
-        validators::{validate_schedule_from_json, validate_schedule_from_raw},
+        validators::validate_schedule_from_raw,
     },
 };
 
@@ -39,9 +40,15 @@ impl TodorailwayApp {
         self.store.clone()
     }
 
-    pub(crate) async fn action(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
+    // TODO: 最終的に、fast_actionとaction_with_io_resultの使い分けが正しいかどうかはコンパイルエラーで弾きたい。
+    pub(crate) fn fast_action(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
         match cmd {
-            ActionCommand::InitFromNow { now } => self.init_from_now(now).await,
+            ActionCommand::InitFromNow { .. } => Err(ApiError::Internal {
+                message:
+                    "InitFromNowはfast_actionではなく、action_with_io_resultで動かしてください。"
+                        .to_string(),
+                details: None,
+            }),
             ActionCommand::Kill => self.kill_dispatcher(),
             ActionCommand::Start { now } => {
                 let has_prev_path = self.command_dispatcher(|d| d.has_previous_train_path())?;
@@ -75,25 +82,28 @@ impl TodorailwayApp {
         }?;
         self.get_current_operation_info()
     }
+
+    pub(crate) fn action_with_io_result(
+        &mut self,
+        io_result: IoJobResult,
+    ) -> Result<OperationInfo, ApiError> {
+        match io_result {
+            IoJobResult::InitialScheduleLoaded { schedule } => self.init_from_raw(schedule),
+            _ => Err(ApiError::Internal {
+                message: "サポートされていないIOジョブ結果です。".to_string(),
+                details: None,
+            }),
+        }?;
+        self.get_current_operation_info()
+    }
+
     // -----------------------
     // API - 運行管理系
     // -----------------------
-    fn init_from_raw_json(&mut self, json_str: &str) -> Result<(), ApiError> {
+    fn init_from_raw(&mut self, raw: RawSchedule) -> Result<(), ApiError> {
         if self.dispatcher.is_some() {
             return Err(AppError::TrainDispatcherAlreadySet.into());
         }
-        let validated = validate_schedule_from_json(json_str)?;
-        self.dispatcher = Some(TrainDispatcher::from(&validated));
-        Ok(())
-    }
-
-    async fn init_from_now(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
-        if self.dispatcher.is_some() {
-            return Err(AppError::TrainDispatcherAlreadySet.into());
-        }
-
-        let raw = self.store.load_schedule_latest(now).await?;
-
         let validated = validate_schedule_from_raw(raw)?;
         self.dispatcher = Some(TrainDispatcher::from(&validated));
         Ok(())
