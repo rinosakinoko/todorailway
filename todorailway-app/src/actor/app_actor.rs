@@ -37,6 +37,11 @@ impl AppActor {
         while let Some(msg) = self.rx.recv().await {
             match msg {
                 AppMsg::GetOperationInfo { reply_tx } => {
+                    // TODO: 現状Busyなら全て弾いているけど、以下のように改善しよう。
+                    /*
+                    GetOperationInfo は 常に許可（読み取りは安全）
+                    Action は キューに積む（最低でも 1件待ち）か、キャンセル/置換戦略を導入する
+                    */
                     if self.is_busy() {
                         reply_busy_error(reply_tx);
                         continue;
@@ -86,6 +91,7 @@ impl AppActor {
                         }
                         _ => {
                             // ここに来るのは、例えば「現在Idleなのにジョブ完了通知が来た」とか「別のジョブを処理中なのに、今処理しているジョブとは別のジョブの完了通知が来た」とか。これらは想定外のケースなので、ログを残すなどして注意喚起する。
+                            // 将来的に、ioを同時に実行するようにするならば、ここで完了したジョブIDを確認して、正しいジョブの完了通知かどうかを判断するロジックに変える必要がある。
                             eprintln!(
                                 "Warning: Received IoJobFinished for job_id {} while actor is in status {:?}. ロジックエラーが潜んでいる可能性があるので注意してください。",
                                 job_id, self.status
@@ -103,6 +109,9 @@ impl AppActor {
         let io_result_tx = self.io_result_tx.clone();
         let form = form.clone();
 
+        // TODO: tokio::spawnしているから表面上はうまく言っているけど、エラーと寿命管理を全部捨てている状態。
+        // spawn下タスクが失敗しても追跡できず、actorが停止した後もioタスクが走る可能性がある。
+        // したがって、tokio::spawnのJoinHandleを持って、必要なら監視する、sendの失敗時はtracing::error!でログを残すなどのカイゼンをすべき。
         tokio::spawn(async move {
             match form {
                 ActionForm::InitFromNow { now } => {
