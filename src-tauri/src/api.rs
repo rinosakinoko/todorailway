@@ -4,8 +4,6 @@ use tauri::State;
 use todorailway_contracts::{ActionExecutionStatus, ActionForm, ApiError, OperationInfo};
 use tokio::{sync::oneshot, time::timeout};
 
-use crate::actor::{AppActorHandle, AppMsg};
-
 #[tauri::command]
 pub async fn get_operation_info(
     actor: State<'_, AppActorHandle>, /* 実行時にtauri側が勝手に注入してくれる */

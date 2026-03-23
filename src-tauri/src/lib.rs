@@ -1,11 +1,10 @@
 /// tauri::Appと、TodorailwayAppを区別するために、前者はapp,後者はtdrと略すことにする。
 use tauri::Manager;
-use todorailway_app::TodorailwayApp;
+
 use tokio::sync::mpsc;
 
-use crate::{actor::AppActorHandle, tauri_store::TauriStore}; // これをインポートすることで app.path() が使えるようになる
+use crate::tauri_store::TauriStore; // これをインポートすることで app.path() が使えるようになる
 
-pub mod actor;
 pub mod api;
 pub mod tauri_store;
 
