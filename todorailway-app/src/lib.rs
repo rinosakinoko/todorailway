@@ -2,7 +2,8 @@
 //! srcからくるActionを元に、Coreを操作するための関数を提供する。
 //! また、ioのトレイトの実行を抽象的に実装する。
 //! ドメインであるCoreを活用して、ユースケースを構築する。
-pub mod app;
-pub use app::TodorailwayApp;
-pub mod error;
+pub(crate) mod actor;
+pub(crate) mod app;
+pub(crate) mod error;
 pub mod logic;
+pub mod models;

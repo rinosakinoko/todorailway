@@ -21,25 +21,25 @@ use crate::{
 // - 所有権ルールの崩壊
 // をコンパイラが防げないからであって、Mutexという型で無理やりそれを解決してしまえばよいのだ。
 
-pub struct TodorailwayApp {
+pub(crate) struct TodorailwayApp {
     dispatcher: Option<TrainDispatcher>,
     store: Arc<dyn TodorailwayStore>,
 }
 
 impl TodorailwayApp {
-    pub fn new(store: impl TodorailwayStore + 'static) -> Self {
+    pub(crate) fn new(store: impl TodorailwayStore + 'static) -> Self {
         Self {
             dispatcher: None,
             store: Arc::new(store),
         }
     }
 
-    // TodorailwayStoreは関数だけなので、不変。Arcで共有できるようにした関数です。
-    pub fn store(&self) -> Arc<dyn TodorailwayStore> {
+    /// TodorailwayStoreは関数だけなので、不変。Arcで共有できるようにした関数です。
+    pub(crate) fn store(&self) -> Arc<dyn TodorailwayStore> {
         self.store.clone()
     }
 
-    pub async fn action(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
+    pub(crate) async fn action(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
         match cmd {
             ActionCommand::InitFromNow { now } => self.init_from_now(now).await,
             ActionCommand::Kill => self.kill_dispatcher(),
@@ -132,7 +132,7 @@ impl TodorailwayApp {
     // API - データ取得系
     // -----------------------
 
-    pub fn get_current_operation_info(&mut self) -> Result<OperationInfo, ApiError> {
+    pub(crate) fn get_current_operation_info(&mut self) -> Result<OperationInfo, ApiError> {
         if let Some(dispatcher) = self.dispatcher.as_mut() {
             let info = dispatcher
                 .dispatcher_core_info()
