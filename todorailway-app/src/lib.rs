@@ -6,4 +6,3 @@ pub(crate) mod actor;
 pub(crate) mod app;
 pub(crate) mod error;
 pub mod logic;
-pub mod models;
