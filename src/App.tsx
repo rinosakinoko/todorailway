@@ -1,52 +1,34 @@
 import { JSX, useState } from "react";
 import "./App.css";
-import { Dispatcher } from "./services/api/staffService";
-import { Utc } from "./utc";
+import { HomeDisplay } from "./displays/HomeDisplay";
+import { RunDisplay } from "./displays/RunDisplay";
+
+type DisplayType = "home" | "run";
+type DisplayComponents = Record<DisplayType, JSX.Element>;
+const displayComponents: DisplayComponents = {
+  home: <HomeDisplay />,
+  run: <RunDisplay />,
+};
+
 function App() {
-  const [scheduleDisplay, setScheduleDisplay] = useState<JSX.Element>();
-
-  const fetchMock = async () => {
-    const fetchedResult = await Dispatcher.fetchScheduleForToday(
-      Utc.nowISOString(),
-    );
-
-    if (fetchedResult.status === "success") {
-      const display = (
-        <ul>
-          <li>schedule name: {fetchedResult.data.name}</li>
-          <li>
-            paths:
-            <ul>
-              {fetchedResult.data.trainPaths.map((path) => (
-                <li key={path.id}>{path.name}</li>
-              ))}
-            </ul>
-          </li>
-        </ul>
-      );
-      setScheduleDisplay(display);
-      return;
-    } else if (fetchedResult.status === "coreError") {
-      const display = (
-        <div>
-          <p>データの取得に失敗しました</p>
-          <p>{fetchedResult.error.todorailway_core_error_type}</p>
-          <p>{fetchedResult.error.code}</p>
-        </div>
-      );
-      setScheduleDisplay(display);
-      return;
-    }
-  };
-
+  const [currentDisplay, setCurrentDisplay] = useState<JSX.Element>(
+    displayComponents.home,
+  );
   return (
     <main className="container">
-      <div className="row">
-        <button type="button" onClick={fetchMock}>
-          Fetch mock
-        </button>
-      </div>
-      <div>{scheduleDisplay}</div>
+      <button
+        type="button"
+        onClick={() => setCurrentDisplay(displayComponents.home)}
+      >
+        home
+      </button>
+      <button
+        type="button"
+        onClick={() => setCurrentDisplay(displayComponents.run)}
+      >
+        run
+      </button>
+      <div>{currentDisplay}</div>
     </main>
   );
 }

@@ -1,11 +1,9 @@
 use serde::Serialize;
 use thiserror::Error;
-use ts_rs::TS;
 use uuid::Uuid;
 
-#[derive(Debug, Serialize, Error, TS)]
+#[derive(Debug, Serialize, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
-#[ts(export, export_to = "../../src/bindings/error.ts")]
 pub enum DispatcherError {
     // path系
     #[error(
@@ -13,6 +11,9 @@ pub enum DispatcherError {
         path_id
     )]
     PreviosTrainPathStillSet { path_id: Uuid },
+
+    #[error("No previous train_path found.")]
+    PreviousTrainPathNotFound,
 
     #[error("No train_path set now.")]
     NoTrainPathSet,
@@ -26,6 +27,9 @@ pub enum DispatcherError {
         element_id
     )]
     PreviosElementStillRunning { element_id: Uuid },
+
+    #[error("No previous element found.")]
+    PreviousElementNotFound,
 
     #[error("No elements running now.")]
     NoElementsRunning,

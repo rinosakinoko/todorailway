@@ -3364,6 +3364,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "src-server"
+version = "0.1.0"
+
+[[package]]
+name = "src-wasm"
+version = "0.1.0"
+
+[[package]]
 name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3907,6 +3915,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "todorailway-app"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "nonempty",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "todorailway-contracts",
+ "todorailway-core",
+ "todorailway-io",
+ "todorailway-types",
+ "tokio",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
+name = "todorailway-contracts"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "nonempty",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "todorailway-types",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
 name = "todorailway-core"
 version = "0.1.0"
 dependencies = [
@@ -3915,6 +3955,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.18",
+ "todorailway-types",
  "ts-rs",
  "uuid",
 ]
@@ -3923,6 +3964,7 @@ dependencies = [
 name = "todorailway-for-tauri"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "chrono",
  "rusqlite",
  "serde",
@@ -3931,15 +3973,51 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-window-state",
  "thiserror 2.0.18",
- "todorailway-core",
+ "todorailway-app",
+ "todorailway-contracts",
+ "todorailway-io",
+ "todorailway-mock",
+ "tokio",
+ "ts-rs",
  "uuid",
 ]
 
 [[package]]
+name = "todorailway-io"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "serde",
+ "thiserror 2.0.18",
+ "todorailway-contracts",
+ "uuid",
+]
+
+[[package]]
+name = "todorailway-mock"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "todorailway-contracts",
+ "todorailway-types",
+ "uuid",
+]
+
+[[package]]
+name = "todorailway-types"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "ts-rs",
+]
+
+[[package]]
 name = "tokio"
-version = "1.49.0"
+version = "1.50.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72a2903cd7736441aac9df9d7688bd0ce48edccaadf181c3b90be801e81d3d86"
+checksum = "27ad5e34374e03cfffefc301becb44e9dc3c17584f414349ebe29ed26661822d"
 dependencies = [
  "bytes",
  "libc",
@@ -4169,6 +4247,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "756050066659291d47a554a9f558125db17428b073c5ffce1daf5dcb0f7231d8"
 dependencies = [
  "chrono",
+ "serde_json",
  "thiserror 2.0.18",
  "ts-rs-macros",
  "uuid",
