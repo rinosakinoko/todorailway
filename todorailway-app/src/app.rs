@@ -41,6 +41,14 @@ impl TodorailwayApp {
     }
 
     // TODO: 最終的に、fast_actionとaction_with_io_resultの使い分けが正しいかどうかはコンパイルエラーで弾きたい。
+    /*
+    副作用の結果(最新状態)を返す現状の設計は、Great!
+    「APIは副作用だから戻り値は void がきれい」みたいな美学に寄ってませんか？
+    アンチテーゼ：現実の UI は「最新の真実」を必要とします。副作用の結果（新状態）を返すのは全然“汚く”ない。むしろ UI整合性のコストを下げる合理設計です。
+
+    失敗したときにErrorだけ返すのもGood。
+    エラーなのにstateが動くという不整合が起こり得るので、失敗したときはErrorだけ返すのが安全。フロント側はエラーならstateを無効化してrefetchしてもらえばいい。
+    */
     pub(crate) fn fast_action(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
         match cmd {
             ActionCommand::InitFromNow { .. } => Err(ApiError::Internal {
