@@ -5,13 +5,13 @@ export type ActionCommand = { "type": "initFromNow", now: string, } | { "type": 
 
 export type ActionCommandSpec = { kind: ActionKind, parameterCandidate: ActionParameterCandidate, };
 
-export type ActionExecutionStatus = { "pending": { job_id: string, } } | { "ready": { operation_info: OperationInfo, } };
+export type ActionExecutionStatus = { "status": "pending", job_id: string, } | { "status": "ready", operation_info: OperationInfo, };
 
 export type ActionForm = { "type": "initFromNow", now: string, } | { "type": "kill" } | { "type": "start", now: string, } | { "type": "next", now: string, } | { "type": "end", now: string, } | { "type": "completeTask", task_id: string, now: string, } | { "type": "delay", delay_minutes: number, now: string, } | { "type": "requestReplan", reason: string, now: string, } | { "type": "applyReplan", now: string, } | { "type": "declineReplan", reason: string, now: string, };
 
 export type ActionKind = "initFromNow" | "kill" | "start" | "next" | "end" | "completeTask" | "delay" | "requestReplan" | "applyReplan" | "declineReplan";
 
-export type ActionParameterCandidate = "none" | { "completeTask": { tasks: Array<TaskInfo>, } } | { "delay": { delay_minutes_presets: [number, number, number], } };
+export type ActionParameterCandidate = { "type": "none" } | { "type": "completeTask", tasks: Array<TaskInfo>, } | { "type": "delay", delay_minutes_presets: [number, number, number], };
 
 export type ApiError = { "tdr_api_error_type": "NOT_INITIALIZED", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_INPUT", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_STATE", message: string, details: string | null, } | { "tdr_api_error_type": "NOT_FOUND", message: string, details: string | null, } | { "tdr_api_error_type": "INTERNAL", message: string, details: string | null, } | { "tdr_api_error_type": "IO", message: string, details: string | null, } | { "tdr_api_error_type": "BUSY", message: string, details: string | null, };
 

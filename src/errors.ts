@@ -1,4 +1,4 @@
-import { ApiError } from "./bindings/api_error";
+import { ApiError } from "./bindings/contracts";
 
 export type Result<T> =
   | { status: "success"; data: T }

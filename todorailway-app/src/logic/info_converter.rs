@@ -108,6 +108,7 @@ pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionC
             parameter_candidate: ActionParameterCandidate::None,
         }],
         DispatcherInfo::Pending { .. } => vec![
+            // TODO: 次のTimelineElementがないなら、Nextは表示しないようにしたいね。
             ActionCommandSpec {
                 kind: ActionKind::Next,
                 parameter_candidate: ActionParameterCandidate::None,

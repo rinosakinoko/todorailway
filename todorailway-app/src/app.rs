@@ -54,9 +54,9 @@ impl TodorailwayApp {
                 let has_prev_path = self.command_dispatcher(|d| d.has_previous_train_path())?;
 
                 if has_prev_path {
-                    self.activate_first_path()?;
-                } else {
                     self.proceed_to_next_path()?;
+                } else {
+                    self.activate_first_path()?;
                 }
                 self.start_first_element(now)?;
                 Ok(())

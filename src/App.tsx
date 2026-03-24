@@ -1,35 +1,14 @@
-import { JSX, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "./App.css";
-import { HomeDisplay } from "./displays/HomeDisplay";
-import { RunDisplay } from "./displays/RunDisplay";
+import MainFrame from "./MainFrame";
 
-type DisplayType = "home" | "run";
-type DisplayComponents = Record<DisplayType, JSX.Element>;
-const displayComponents: DisplayComponents = {
-  home: <HomeDisplay />,
-  run: <RunDisplay />,
-};
+const queryClient = new QueryClient();
 
 function App() {
-  const [currentDisplay, setCurrentDisplay] = useState<JSX.Element>(
-    displayComponents.home,
-  );
   return (
-    <main className="container">
-      <button
-        type="button"
-        onClick={() => setCurrentDisplay(displayComponents.home)}
-      >
-        home
-      </button>
-      <button
-        type="button"
-        onClick={() => setCurrentDisplay(displayComponents.run)}
-      >
-        run
-      </button>
-      <div>{currentDisplay}</div>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <MainFrame />
+    </QueryClientProvider>
   );
 }
 

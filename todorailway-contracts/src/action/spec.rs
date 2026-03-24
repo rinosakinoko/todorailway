@@ -33,7 +33,7 @@ pub enum ActionKind {
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase")]
 pub enum ActionParameterCandidate {
     None,
     CompleteTask { tasks: Vec<TaskInfo> },

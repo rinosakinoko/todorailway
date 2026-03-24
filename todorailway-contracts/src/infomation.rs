@@ -8,7 +8,7 @@ use crate::spec::ActionCommandSpec;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "status", rename_all = "camelCase")]
 pub enum ActionExecutionStatus {
     Pending { job_id: Uuid },
     Ready { operation_info: OperationInfo },

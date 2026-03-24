@@ -15,7 +15,7 @@ pub async fn get_operation_info(
 }
 
 #[tauri::command]
-pub async fn action_from_command(
+pub async fn action_from_form(
     actor: State<'_, AppActorHandle>,
     form: ActionForm,
 ) -> Result<ActionExecutionStatus, ApiError> {
