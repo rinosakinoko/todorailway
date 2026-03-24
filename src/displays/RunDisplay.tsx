@@ -1,8 +1,8 @@
 import {
-  QueryClient,
   useMutation,
   UseMutationResult,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 import { TodorailwayHandler } from "../api/todorailwayBackend";
 import {
@@ -96,7 +96,10 @@ export function RunDisplay() {
     queryKey: ["operationInfo"],
     queryFn: fetchOperationInfo,
   });
-  const queryClient = new QueryClient();
+
+  // 学習メモ：Appで作ったqueryClientをここで使う。
+  const queryClient = useQueryClient();
+
   const actionMutation = useMutation({
     mutationFn: handleAction,
     onSuccess: (actionExecutionStatus) => {
@@ -107,7 +110,11 @@ export function RunDisplay() {
         );
         return;
       } else if (actionExecutionStatus.status === "pending") {
-        // todo: loadingとか流しといて
+        TodorailwayHandler.getInstance().backend.listen_pending_task_completed(
+          (info) => {
+            queryClient.setQueryData(["operationInfo"], info);
+          },
+        );
         return;
       }
     },
@@ -122,8 +129,8 @@ export function RunDisplay() {
       <h1>Run Display</h1>
       {isPending && <p>Loading...</p>}
       {isError && <p>Error: {error.message}</p>}
-      {data && <p>{JSON.stringify(data)}</p>}
       {data && availableActionsToButtons(actionMutation, data.availableActions)}
+      {data && <p>{JSON.stringify(data)}</p>}
     </div>
   );
 }

@@ -5,7 +5,7 @@ export type ActionCommand = { "type": "initFromNow", now: string, } | { "type": 
 
 export type ActionCommandSpec = { kind: ActionKind, parameterCandidate: ActionParameterCandidate, };
 
-export type ActionExecutionStatus = { "status": "pending", job_id: string, } | { "status": "ready", operation_info: OperationInfo, };
+export type ActionExecutionStatus = { "status": "pending", job_id: string, } | { "status": "ready", operation_info: OperationInfo, } | { "status": "failed", error: ApiError, };
 
 export type ActionForm = { "type": "initFromNow", now: string, } | { "type": "kill" } | { "type": "start", now: string, } | { "type": "next", now: string, } | { "type": "end", now: string, } | { "type": "completeTask", task_id: string, now: string, } | { "type": "delay", delay_minutes: number, now: string, } | { "type": "requestReplan", reason: string, now: string, } | { "type": "applyReplan", now: string, } | { "type": "declineReplan", reason: string, now: string, };
 

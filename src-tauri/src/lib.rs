@@ -57,10 +57,11 @@ fn create_comp_notif(
     app_handle: AppHandle,
 ) -> impl Fn(Result<ActionExecutionStatus, ApiError>) + Send + 'static {
     move |result: Result<_, _>| {
-        // ここでは、IOジョブの完了をUIに通知するための処理を書く。
-        // TODO:成功時、失敗時の処理を実装しよう！
-        if let Ok(info) = result {
-            let _ = app_handle.emit("io-job-completed", info);
-        }
+        // これが失敗するのはフロントが死んでいる時のみ。だからエラーは握りつぶして大丈夫。
+        let result = match result {
+            Ok(status) => status,
+            Err(err) => ActionExecutionStatus::Failed { error: err },
+        };
+        let _ = app_handle.emit("pending_task_completed", result);
     }
 }

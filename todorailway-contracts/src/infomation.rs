@@ -4,7 +4,7 @@ use todorailway_types::TrainType;
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::spec::ActionCommandSpec;
+use crate::{ApiError, spec::ActionCommandSpec};
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
@@ -12,6 +12,7 @@ use crate::spec::ActionCommandSpec;
 pub enum ActionExecutionStatus {
     Pending { job_id: Uuid },
     Ready { operation_info: OperationInfo },
+    Failed { error: ApiError },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
