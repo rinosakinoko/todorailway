@@ -3,7 +3,7 @@ use crate::{
     app::TodorailwayApp,
     logic::action_handler::{ActionClass, classfy_action},
 };
-use todorailway_contracts::{ActionExecutionStatus, ActionForm, ApiError, OperationInfo};
+use todorailway_contracts::{ActionExecutionStatus, ActionForm, ApiError};
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
@@ -12,7 +12,7 @@ pub struct AppActor {
     app: TodorailwayApp,
     io_result_tx: mpsc::Sender<AppMsg>, // 自分宛送信用（ジョブが完了したらここへ送る）。Self::run内で感知する
     rx: mpsc::Receiver<AppMsg>,
-    comp_notif: Box<dyn Fn(Result<OperationInfo, ApiError>) + Send>, // ioジョブ完了時の通知方法をプラットフォームごとに指定する。
+    comp_notif: Box<dyn Fn(Result<ActionExecutionStatus, ApiError>) + Send>, // ioジョブ完了時の通知方法をプラットフォームごとに指定する。
     status: ActorStatus,
 }
 
@@ -21,7 +21,9 @@ impl AppActor {
         app: TodorailwayApp,
         tx: mpsc::Sender<AppMsg>,
         rx: mpsc::Receiver<AppMsg>,
-        io_job_completion_notification: impl Fn(Result<OperationInfo, ApiError>) + Send + 'static,
+        io_job_completion_notification: impl Fn(Result<ActionExecutionStatus, ApiError>)
+        + Send
+        + 'static,
     ) -> Self {
         Self {
             app,
@@ -37,15 +39,7 @@ impl AppActor {
         while let Some(msg) = self.rx.recv().await {
             match msg {
                 AppMsg::GetOperationInfo { reply_tx } => {
-                    // TODO: 現状Busyなら全て弾いているけど、以下のように改善しよう。
-                    /*
-                    GetOperationInfo は 常に許可（読み取りは安全）
-                    Action は キューに積む（最低でも 1件待ち）か、キャンセル/置換戦略を導入する
-                    */
-                    if self.is_busy() {
-                        reply_busy_error(reply_tx);
-                        continue;
-                    }
+                    // busyでも、読み取りは常時許可
                     let result = self.app.get_current_operation_info();
                     // 学習メモ： `let _ = return_result()`は、戻り値を無視しますと明示的に示したもの。これにより、コンパイラが「この戻り値は使用されていません」という警告を出さなくなります。エラーなどを無理やり捻り潰すので、「無視しても実害が少ない(あるいは無視せざるを得ない)」ケースなどに使用を限るべき。今回のsendのようなケースは、失敗＝受信元が死んでいるので、どうしようもないので、エラーを捨てるのが妥当と判断している。
                     let _ = reply_tx.send(result);
@@ -79,7 +73,9 @@ impl AppActor {
                     match self.status {
                         ActorStatus::Busy { current_job } if current_job == job_id => {
                             let final_result = if let Ok(io_result) = io_result {
-                                self.app.action_with_io_result(io_result)
+                                self.app
+                                    .action_with_io_result(io_result)
+                                    .map(|r| r.into_ready())
                             } else {
                                 Err(ApiError::Internal {
                                     message: "IOジョブの処理に失敗しました。".to_string(),

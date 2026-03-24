@@ -2,7 +2,7 @@
 use tauri::{AppHandle, Emitter, Manager};
 
 use todorailway_app::logic::actor::setup_actor;
-use todorailway_contracts::{ApiError, OperationInfo};
+use todorailway_contracts::{ActionExecutionStatus, ApiError};
 
 use crate::tauri_store::TauriStore; // これをインポートすることで app.path() が使えるようになる
 
@@ -55,7 +55,7 @@ pub fn run() {
 
 fn create_comp_notif(
     app_handle: AppHandle,
-) -> impl Fn(Result<OperationInfo, ApiError>) + Send + 'static {
+) -> impl Fn(Result<ActionExecutionStatus, ApiError>) + Send + 'static {
     move |result: Result<_, _>| {
         // ここでは、IOジョブの完了をUIに通知するための処理を書く。
         // TODO:成功時、失敗時の処理を実装しよう！
