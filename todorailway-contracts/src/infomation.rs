@@ -12,7 +12,20 @@ use crate::{ApiError, spec::ActionCommandSpec};
 pub enum ActionExecutionStatus {
     Pending { job_id: Uuid },
     Ready { operation_info: OperationInfo },
-    Failed { error: ApiError },
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum PendingTaskCompletionStatus {
+    Ready {
+        job_id: Uuid,
+        operation_info: OperationInfo,
+    },
+    Failed {
+        job_id: Uuid,
+        error: ApiError,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]

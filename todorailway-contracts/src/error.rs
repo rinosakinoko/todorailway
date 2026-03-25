@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -42,6 +44,37 @@ pub enum ApiError {
     },
 }
 
+impl ApiError {
+    pub fn tdr_api_error_type(&self) -> &str {
+        match self {
+            ApiError::NotInitialized { .. } => "NOT_INITIALIZED",
+            ApiError::InvalidInput { .. } => "INVALID_INPUT",
+            ApiError::InvalidState { .. } => "INVALID_STATE",
+            ApiError::NotFound { .. } => "NOT_FOUND",
+            ApiError::Internal { .. } => "INTERNAL",
+            ApiError::Io { .. } => "IO",
+            ApiError::Busy { .. } => "BUSY",
+        }
+    }
+
+    pub fn message(&self) -> &str {
+        match self {
+            ApiError::NotInitialized { message, .. }
+            | ApiError::InvalidInput { message, .. }
+            | ApiError::InvalidState { message, .. }
+            | ApiError::NotFound { message, .. }
+            | ApiError::Internal { message, .. }
+            | ApiError::Io { message, .. }
+            | ApiError::Busy { message, .. } => message,
+        }
+    }
+}
+
+impl Display for ApiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.tdr_api_error_type(), self.message())
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

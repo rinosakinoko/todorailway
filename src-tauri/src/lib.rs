@@ -2,7 +2,7 @@
 use tauri::{AppHandle, Emitter, Manager};
 
 use todorailway_app::logic::actor::setup_actor;
-use todorailway_contracts::{ActionExecutionStatus, ApiError};
+use todorailway_contracts::PendingTaskCompletionStatus;
 
 use crate::tauri_store::TauriStore; // これをインポートすることで app.path() が使えるようになる
 
@@ -55,13 +55,9 @@ pub fn run() {
 
 fn create_comp_notif(
     app_handle: AppHandle,
-) -> impl Fn(Result<ActionExecutionStatus, ApiError>) + Send + 'static {
-    move |result: Result<_, _>| {
+) -> impl Fn(PendingTaskCompletionStatus) + Send + 'static {
+    move |status| {
         // これが失敗するのはフロントが死んでいる時のみ。だからエラーは握りつぶして大丈夫。
-        let result = match result {
-            Ok(status) => status,
-            Err(err) => ActionExecutionStatus::Failed { error: err },
-        };
-        let _ = app_handle.emit("pending_task_completed", result);
+        let _ = app_handle.emit("pending_task_completed", status);
     }
 }

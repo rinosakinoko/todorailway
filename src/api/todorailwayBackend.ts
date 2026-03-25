@@ -3,6 +3,7 @@ import {
   ActionExecutionStatus,
   ActionForm,
   OperationInfo,
+  PendingTaskCompletionStatus,
 } from "../bindings/contracts";
 import { listen } from "@tauri-apps/api/event";
 
@@ -62,7 +63,7 @@ class TauriBackend implements TodorailwayBackend {
   async listen_pending_task_completed(
     onCompleted: (info: OperationInfo) => void,
   ) {
-    const unlisten = await listen<ActionExecutionStatus>(
+    const unlisten = await listen<PendingTaskCompletionStatus>(
       "pending_task_completed",
       (event) => {
         const result = event.payload;

@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import "./App.css";
 import MainFrame from "./MainFrame";
-
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 /*
 学習メモ：
 QueryClient はアプリ起動時に1回だけ生成
@@ -14,6 +13,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <MainFrame />
+      <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
   );
 }

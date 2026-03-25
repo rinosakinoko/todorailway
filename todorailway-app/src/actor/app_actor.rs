@@ -3,7 +3,9 @@ use crate::{
     app::TodorailwayApp,
     logic::action_handler::{ActionClass, classfy_action},
 };
-use todorailway_contracts::{ActionExecutionStatus, ActionForm, ApiError};
+use todorailway_contracts::{
+    ActionExecutionStatus, ActionForm, ApiError, PendingTaskCompletionStatus,
+};
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
@@ -12,7 +14,7 @@ pub struct AppActor {
     app: TodorailwayApp,
     io_result_tx: mpsc::Sender<AppMsg>, // 自分宛送信用（ジョブが完了したらここへ送る）。Self::run内で感知する
     rx: mpsc::Receiver<AppMsg>,
-    comp_notif: Box<dyn Fn(Result<ActionExecutionStatus, ApiError>) + Send>, // ioジョブ完了時の通知方法をプラットフォームごとに指定する。
+    comp_notif: Box<dyn Fn(PendingTaskCompletionStatus) + Send>, // ioジョブ完了時の通知方法をプラットフォームごとに指定する。
     status: ActorStatus,
 }
 
@@ -21,9 +23,7 @@ impl AppActor {
         app: TodorailwayApp,
         tx: mpsc::Sender<AppMsg>,
         rx: mpsc::Receiver<AppMsg>,
-        io_job_completion_notification: impl Fn(Result<ActionExecutionStatus, ApiError>)
-        + Send
-        + 'static,
+        io_job_completion_notification: impl Fn(PendingTaskCompletionStatus) + Send + 'static,
     ) -> Self {
         Self {
             app,
@@ -72,15 +72,24 @@ impl AppActor {
                 AppMsg::IoJobFinished { job_id, io_result } => {
                     match self.status {
                         ActorStatus::Busy { current_job } if current_job == job_id => {
-                            let final_result = if let Ok(io_result) = io_result {
-                                self.app
-                                    .action_with_io_result(io_result)
-                                    .map(|r| r.into_ready())
-                            } else {
-                                Err(ApiError::Internal {
-                                    message: "IOジョブの処理に失敗しました。".to_string(),
-                                    details: None,
-                                })
+                            let final_result = match io_result {
+                                Ok(io_result) => match self.app.action_with_io_result(io_result) {
+                                    Ok(operation_info) => PendingTaskCompletionStatus::Ready {
+                                        job_id,
+                                        operation_info,
+                                    },
+                                    Err(error) => {
+                                        PendingTaskCompletionStatus::Failed { job_id, error }
+                                    }
+                                },
+                                Err(error) => PendingTaskCompletionStatus::Failed {
+                                    error: ApiError::Internal {
+                                        message: "IOジョブの処理中にエラーが発生しました。"
+                                            .to_string(),
+                                        details: Some(error.to_string()),
+                                    },
+                                    job_id,
+                                },
                             };
                             (self.comp_notif)(final_result);
                             self.status = ActorStatus::Normal;

@@ -140,3 +140,43 @@ export function RunDisplay() {
 5. **アンマウント時に自動クリーンアップ** → メモリリークを防止
 
 これにより、`initFromNow` が `pending` ステータスを返しても、画面が正常に再描画されるようになります。
+
+方針の妥当性を正確に判断するため、まず現在のイベント待機実装とUI更新フローを確認し、どこで責務を持たせるべきかを整理します。
+
+Read [](file:///c%3A/Users/rinos/RinosWinProjects/todorailway/src/api/todorailwayBackend.ts)
+
+Read [](file:///c%3A/Users/rinos/RinosWinProjects/todorailway/src/displays/RunDisplay.tsx)
+
+現状コードを確認したうえで結論としては、方針自体は有効ですが、責務の置き場所を少し変えると安定します。次で「どこまでをどの層で待つべきか」を具体的に整理します。結論から言うと、その方針は賛成です。  
+ただし「listen_pending_task_completed の中で完結させる」より、「バックエンドAPI層で アクション実行から ready 到達まで を1つのPromiseとして完結させる」設計の方が安全です。
+
+現状を見ると、RunDisplay.tsx では pending を受けた時点で onSuccess を抜けるため、UI側の処理フローはそこで一度終わります。つまり「処理はまだ終わっていないのに、mutationとしては完了扱い」になりやすいです。  
+また todorailwayBackend.ts では型定義が void なのに実装は unlisten を返していて、契約も曖昧です。
+
+是非を整理すると次の通りです。
+
+1. 方針の良い点
+1. 非同期の実処理完了までを一連のトランザクションとして扱える
+1. UIの loading 状態を「本当に完了するまで」維持できる
+1. 呼び出し側の分岐が減り、画面コードが単純になる
+
+1. 注意点
+1. listen 系関数に「実行開始」まで混ぜると責務が不明瞭になりやすい
+1. リスナー解除漏れで多重登録や重複更新が起きる
+1. タイムアウトやエラー時の終了条件を決めないと loading が無限化する
+1. 複数アクション並行時に、どのイベントがどのリクエストの完了か識別できないと誤更新する
+
+1. 推奨アーキテクチャ
+1. listen_pending_task_completed は「購読専用」に保つ
+1. 代わりに API層に「executeActionUntilReady」のような統合メソッドを追加する
+1. そのメソッド内で
+1. action_from_form 実行
+1. ready なら即 return
+1. pending ならイベントを await して ready 受信後 return
+1. finally で必ず unlisten
+1. timeout で reject
+1. UIはこの統合メソッドを mutationFn に置くだけにする
+1. loading表示は mutation.isPending をそのまま使う
+
+この形だと、あなたの狙いである「通知待ち中はUIをloadingにする」が最も自然に実現できます。  
+要するに、方針は良いが、実装場所は listen 関数単体ではなく、API層の統合メソッドに寄せるのが最適です。
