@@ -8,36 +8,43 @@ use ts_rs::TS;
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 pub enum ApiError {
     // あまり粒度を細かくしすぎないこと。細かすぎるとフロントエンドが死ぬ。
+    #[serde(rename_all = "camelCase")]
     NotInitialized {
         message: String,
         details: Option<String>,
     },
 
+    #[serde(rename_all = "camelCase")]
     InvalidInput {
         message: String,
         details: Option<String>,
     },
 
+    #[serde(rename_all = "camelCase")]
     InvalidState {
         message: String,
         details: Option<String>,
     },
 
+    #[serde(rename_all = "camelCase")]
     NotFound {
         message: String,
         details: Option<String>,
     },
 
+    #[serde(rename_all = "camelCase")]
     Internal {
         message: String,
         details: Option<String>,
     },
 
+    #[serde(rename_all = "camelCase")]
     Io {
         message: String,
         details: Option<String>,
     },
 
+    #[serde(rename_all = "camelCase")]
     Busy {
         message: String,
         details: Option<String>,

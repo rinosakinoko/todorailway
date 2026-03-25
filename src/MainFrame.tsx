@@ -1,5 +1,4 @@
 import { JSX, useState } from "react";
-import "./App.css";
 import { HomeDisplay } from "./displays/HomeDisplay";
 import { RunDisplay } from "./displays/RunDisplay";
 

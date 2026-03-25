@@ -118,37 +118,26 @@ impl AppActor {
         // spawn下タスクが失敗しても追跡できず、actorが停止した後もioタスクが走る可能性がある。
         // したがって、tokio::spawnのJoinHandleを持って、必要なら監視する、sendの失敗時はtracing::error!でログを残すなどのカイゼンをすべき。
         tokio::spawn(async move {
-            match form {
-                ActionForm::InitFromNow { now } => {
-                    let loaded = store.load_schedule_latest(now);
-                    if let Ok(loaded_schedule) = loaded.await {
-                        let io_result = Ok(IoJobResult::InitialScheduleLoaded {
-                            schedule: loaded_schedule,
-                        });
-                        let _ = io_result_tx
-                            .send(AppMsg::IoJobFinished { job_id, io_result })
-                            .await;
-                    } else {
-                        let io_result = Err(ApiError::Internal {
-                            message: "スケジュールの読み込みに失敗しました。".to_string(),
-                            details: None,
-                        });
-                        let _ = io_result_tx
-                            .send(AppMsg::IoJobFinished { job_id, io_result })
-                            .await;
-                    }
-                }
-                _ => {
-                    let io_result = Err(ApiError::Internal {
-                        message: "このアクションはIOジョブとして処理する方法が定義されていません。"
-                            .to_string(),
-                        details: None,
-                    });
-                    let _ = io_result_tx
-                        .send(AppMsg::IoJobFinished { job_id, io_result })
-                        .await;
-                }
+            let io_result = match form {
+                ActionForm::InitFromNow { now } => match store.load_schedule_latest(now).await {
+                    Ok(loaded_schedule) => Ok(IoJobResult::InitialScheduleLoaded {
+                        schedule: loaded_schedule,
+                    }),
+                    Err(err) => Err(ApiError::Internal {
+                        message: "スケジュールの読み込みに失敗しました。".to_string(),
+                        details: err.to_string().into(),
+                    }),
+                },
+                _ => Err(ApiError::Internal {
+                    message: "このアクションはIOジョブとして処理する方法が定義されていません。"
+                        .to_string(),
+                    details: None,
+                }),
             };
+
+            let _ = io_result_tx
+                .send(AppMsg::IoJobFinished { job_id, io_result })
+                .await;
         });
     }
 

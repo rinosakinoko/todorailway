@@ -34,7 +34,7 @@ export const handleAction = async (action: ActionKind) => {
     case "completeTask":
       return await action_from_form({
         type: "completeTask",
-        task_id: "example_task_id",
+        taskId: "example_task_id",
         now: new Date().toISOString(),
       });
     case "requestReplan":

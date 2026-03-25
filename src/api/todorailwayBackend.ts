@@ -7,6 +7,7 @@ import {
 } from "../bindings/contracts";
 import { listen } from "@tauri-apps/api/event";
 
+export type UnlistenFn = () => void;
 // シングルトンパターンを採用しています。
 export class TodorailwayHandler {
   private static instance: TodorailwayHandler;
@@ -35,8 +36,8 @@ type TodorailwayBackend = {
   action_from_form: (form: ActionForm) => Promise<ActionExecutionStatus>;
   get_operation_info: () => Promise<OperationInfo>;
   listen_pending_task_completed: (
-    onCompleted: (info: OperationInfo) => void,
-  ) => void; // TODO: これはまだ実装してない
+    onCompleted: (result: PendingTaskCompletionStatus) => void,
+  ) => Promise<UnlistenFn>; // TODO: これはまだ実装してない
 };
 
 // TODO: エラーハンドリングをちゃんとする。トースト通知とか検討して。
@@ -46,7 +47,6 @@ class TauriBackend implements TodorailwayBackend {
       const result = await invoke<ActionExecutionStatus>("action_from_form", {
         form,
       });
-      console.log("Action executed, result:", result);
       return result;
     } catch (error) {
       // TODO:エラー処理仮実装
@@ -61,18 +61,15 @@ class TauriBackend implements TodorailwayBackend {
   }
 
   async listen_pending_task_completed(
-    onCompleted: (info: OperationInfo) => void,
+    onCompleted: (result: PendingTaskCompletionStatus) => void,
   ) {
+    console.log("Setting up listener for pending_task_completed");
     const unlisten = await listen<PendingTaskCompletionStatus>(
       "pending_task_completed",
       (event) => {
-        const result = event.payload;
-        if (result.status === "ready") {
-          console.log(result);
-          onCompleted(result.operation_info);
-        } else {
-          console.log(result);
-        }
+        console.log("event received", event.payload);
+
+        onCompleted(event.payload);
       },
     );
     return unlisten; // これを呼び出すとリスナーが解除される
