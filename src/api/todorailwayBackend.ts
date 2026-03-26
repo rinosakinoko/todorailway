@@ -6,7 +6,7 @@ import {
   PendingTaskCompletionStatus,
 } from "../bindings/contracts";
 import { listen } from "@tauri-apps/api/event";
-import { debugPrinter } from "../devtools/debugLog";
+import { debugPrinter } from "../devtools/debugPrinter";
 
 export type UnlistenFn = () => void;
 // シングルトンパターンを採用しています。

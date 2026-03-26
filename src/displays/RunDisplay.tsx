@@ -14,7 +14,7 @@ import {
 } from "../bindings/contracts";
 import { handleAction } from "./RunDisplayParts/handleAction";
 import { useEffect, useRef, useState } from "react";
-import { debugPrinter } from "../devtools/debugLog";
+import { debugPrinter } from "../devtools/debugPrinter";
 
 const fetchOperationInfo = async () => {
   return await TodorailwayHandler.getInstance().backend.getOperationInfo();
