@@ -10,6 +10,7 @@ import {
   ActionExecutionStatus,
   ActionKind,
   ApiError,
+  PendingTaskCompletionStatus,
 } from "../bindings/contracts";
 import { handleAction } from "./RunDisplayParts/handleAction";
 import { useEffect, useRef, useState } from "react";
@@ -51,30 +52,84 @@ export function RunDisplay() {
   const [pendingJobId, setPendingJobId] = useState<string | null>(null);
   const [pendingError, setPendingError] = useState<ApiError | null>(null);
 
+  const appliedJobIdRef = useRef<string | null>(null);
+
+  const applyCompletion = (result: PendingTaskCompletionStatus) => {
+    const pendingJobId = pendingJobIdRef.current;
+    // 完了待ちJobがないなら無視。
+    if (!pendingJobId) {
+      console.log("実行待ちねぇじゃん");
+      return;
+    }
+    // 返ってきたidが完了待ちしているもののidでなければ無視。
+    if (result.jobId !== pendingJobId) {
+      console.warn(
+        `Unknown Id. Expected "${pendingJobId}", but recieved "${result.jobId}"`,
+      );
+      return;
+    }
+    // 二重適用防止(イベント＋ポーリングが同時に当たるケース)
+    if (appliedJobIdRef.current === pendingJobId) {
+      console.log("二重適用検知");
+      return;
+    }
+    appliedJobIdRef.current = pendingJobId;
+
+    if (result.status === "ready") {
+      queryClient.setQueryData(["operationInfo"], result.operationInfo);
+      setPendingError(null);
+      console.log("polled data applied!");
+    } else if (result.status === "failed") {
+      setPendingError(result.error);
+    }
+    setPendingJobId(null);
+    pendingJobIdRef.current = null;
+  };
+
   const pendingJobIdRef = useRef<string | null>(null);
   useEffect(() => {
-    pendingJobIdRef.current = pendingJobId;
-
     if (!pendingJobId) return;
 
     // ポーリング用
-    let timerLoop = 0;
-    let timerId = setInterval(async () => {
-      timerLoop++;
+    let timerLoops = 0;
+    let notFoundCount = 0;
+    let timer = setInterval(async () => {
+      timerLoops++;
       try {
         const result =
           await TodorailwayHandler.getInstance().backend.checkJobCompletion(
             pendingJobId,
           );
+
+        if (result.status === "pending") return;
+        if (result.status === "notFound") {
+          notFoundCount++;
+          if (notFoundCount <= 5) return; // 最初の5回は、準備が整っていない可能性を考慮して猶予。
+          setPendingError({ message: "Job not found", details: null } as any);
+          setPendingJobId(null);
+          pendingJobIdRef.current = null;
+          clearInterval(timer);
+          return;
+        }
+        applyCompletion(result);
+        clearInterval(timer);
+
         console.log("polling result", result);
       } catch (e) {
         console.error("Error checking job completion:", e);
+        clearInterval(timer);
       } finally {
-        if (timerId && timerLoop >= 120) {
-          clearInterval(timerId);
+        if (timerLoops >= 120) {
+          clearInterval(timer);
+          setPendingError({
+            message: "Polling timeouted",
+            details: null,
+          } as any);
+          setPendingJobId(null);
+          pendingJobIdRef.current = null;
         }
       }
-    }, 50);
+    }, 200);
   }, [pendingJobId]);
 
   useEffect(() => {
@@ -86,22 +141,7 @@ export function RunDisplay() {
       unlisten =
         await TodorailwayHandler.getInstance().backend.listenPendingTaskCompleted(
           (result) => {
-            const currentJobId = pendingJobIdRef.current;
-            console.log("current pending", currentJobId);
-
-            if (!pendingJobId) return; //pendingじゃないなら無視
-            if (result.jobId !== currentJobId) return; // 安全対策
-
-            if (result.status === "ready") {
-              queryClient.setQueryData(["operationInfo"], result.operationInfo);
-              setPendingJobId(null);
-              setPendingError(null);
-              return;
-            } else if (result.status === "failed") {
-              setPendingJobId(null);
-              setPendingError(result.error);
-              return;
-            }
+            applyCompletion(result);
           },
         );
     })();
@@ -109,11 +149,11 @@ export function RunDisplay() {
     return () => {
       unlisten?.();
     };
-  }, [queryClient]);
+  }, []);
   // 学習メモ：useEffectが関数を返すようにすると、コンポーネントの破棄時やdeps変化に伴うeffect再実行直前に実行される。今まで使用していたリソースを解放することに使ったりする。俗にクリーンアップ関数と呼ばれている。
-  // クリーンアップ関数。コンポーネントがアンマウントされたり、pendingJobIdが変わったりしたときに、イベントリスナーを解除するために使う。
+  // クリーンアップ関数。コンポーネントがアンマウントされたりしたときに、イベントリスナーを解除するために使う。
 
-  // 学習メモ：useEffectのdepsにqueryClientを入れているのは、lint/規約的に「参照してるものは入れよう」という事になってるから。実際にはAppで作ったqueryClientは変わらないはずだけど、React Queryのドキュメントでは、queryClientを使うときはdepsに入れることが推奨されている。
+  // 学習メモ：useEffectのdepsを[]にすると、コンポーネントがマウントされた初回のみ二実行される。再描画時は実行されない。
   // 一般にuseEffectの内部で使用している変数や関数などは、depsに入れておくと安心。万が一変化したときにも最新状態を追いかけることができるからね。
 
   const actionMutation = useMutation({
@@ -134,6 +174,7 @@ export function RunDisplay() {
       // PendingJobIdをセットすることで、上記useEffectが発動するようにしている
       if (actionExecutionStatus.status === "pending") {
         setPendingJobId(actionExecutionStatus.jobId);
+        pendingJobIdRef.current = actionExecutionStatus.jobId;
         setPendingError(null);
         return;
       }

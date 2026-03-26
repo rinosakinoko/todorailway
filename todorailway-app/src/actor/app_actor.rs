@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, time::Duration};
 
 use crate::{
     actor::actor_supporter::{ActorStatus, AppMsg, IoJobResult},
@@ -9,7 +9,10 @@ use chrono::{DateTime, Utc};
 use todorailway_contracts::{
     ActionExecutionStatus, ActionForm, ApiError, PendingTaskCompletionStatus,
 };
-use tokio::sync::{mpsc, oneshot};
+use tokio::{
+    sync::{mpsc, oneshot},
+    time::{Sleep, sleep},
+};
 use uuid::Uuid;
 
 // I/Oジョブの完了は、イベント通知とフロントからのポーリングの二段構え！！
@@ -171,6 +174,8 @@ impl AppActor {
                     details: None,
                 }),
             };
+
+            // sleep(Duration::from_secs(1)).await;
 
             let _ = io_result_tx
                 .send(AppMsg::IoJobFinished { job_id, io_result })

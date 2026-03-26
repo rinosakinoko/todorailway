@@ -46,8 +46,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
+            // コマンドの登録漏れが多いので気をつけよう。
             api::get_operation_info,
-            api::action_from_form
+            api::action_from_form,
+            api::check_job_completion,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

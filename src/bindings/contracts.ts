@@ -19,7 +19,7 @@ export type DispatcherInfo = { "status": "notInitialized" } | { "status": "idle"
 
 export type OperationInfo = { dispatcherInfo: DispatcherInfo, availableActions: Array<ActionCommandSpec>, };
 
-export type PendingTaskCompletionStatus = { "status": "ready", jobId: string, operationInfo: OperationInfo, } | { "status": "failed", jobId: string, error: ApiError, };
+export type PendingTaskCompletionStatus = { "status": "notFound", jobId: string, } | { "status": "pending", jobId: string, } | { "status": "ready", jobId: string, operationInfo: OperationInfo, } | { "status": "failed", jobId: string, error: ApiError, };
 
 export type RawBuffer = { id: string, name: string | null, timelineElementStatus: TimelineElementStatus, plannedStartTime: string, plannedEndTime: string, };
 
