@@ -13,6 +13,7 @@ use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
 // I/Oジョブの完了は、イベント通知とフロントからのポーリングの二段構え！！
+// 真実(job乗っ状態)はバックが保存し、フロントはいつでも確認できる
 
 /// todorailway_appに処理を依頼する役割を持つアクター
 pub struct AppActor {
@@ -77,7 +78,8 @@ impl AppActor {
                 }
 
                 AppMsg::CheckJobCompletion { job_id, reply_tx } => {
-                    let job_status = match self.finished_job.get(&job_id) {
+                    // 完了していた場合、removeなので、完了ジョブのHashMapからは削除される。
+                    let job_status = match self.finished_job.remove(&job_id) {
                         // 👇️完了している場合
                         Some((status, _)) => status.clone(),
 
@@ -86,7 +88,7 @@ impl AppActor {
                             // 👇️未完了かつ現在遂行中の場合
                             .filter(|id| *id == job_id)
                             .map(|id| PendingTaskCompletionStatus::Pending { job_id: id })
-                            // 👇️未完了かつ見つからない場合
+                            // 👇️未完了かつ見つからない場合。完了後、まだHashMapへ未登録である場合か、TTL切れか、バグかのいずれか。
                             .unwrap_or(PendingTaskCompletionStatus::NotFound { job_id }),
                     };
 
