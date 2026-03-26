@@ -1,13 +1,18 @@
+use std::collections::HashMap;
+
 use crate::{
     actor::actor_supporter::{ActorStatus, AppMsg, IoJobResult},
     app::TodorailwayApp,
     logic::action_handler::{ActionClass, classfy_action},
 };
+use chrono::{DateTime, Utc};
 use todorailway_contracts::{
     ActionExecutionStatus, ActionForm, ApiError, PendingTaskCompletionStatus,
 };
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
+
+// I/Oジョブの完了は、イベント通知とフロントからのポーリングの二段構え！！
 
 /// todorailway_appに処理を依頼する役割を持つアクター
 pub struct AppActor {
@@ -16,6 +21,7 @@ pub struct AppActor {
     rx: mpsc::Receiver<AppMsg>,
     comp_notif: Box<dyn Fn(PendingTaskCompletionStatus) + Send>, // ioジョブ完了時の通知方法をプラットフォームごとに指定する。
     status: ActorStatus,
+    finished_job: HashMap<Uuid, (PendingTaskCompletionStatus, DateTime<Utc>)>,
 }
 
 impl AppActor {
@@ -31,6 +37,7 @@ impl AppActor {
             io_result_tx: tx,
             comp_notif: Box::new(io_job_completion_notification),
             status: ActorStatus::Normal,
+            finished_job: HashMap::new(),
         }
     }
 
@@ -69,6 +76,28 @@ impl AppActor {
                     }
                 }
 
+                AppMsg::CheckJobCompletion { job_id, reply_tx } => {
+                    let job_status = match self.finished_job.get(&job_id) {
+                        // 👇️完了している場合
+                        Some((status, _)) => status.clone(),
+
+                        None => self
+                            .job_id_of_currently_processing()
+                            // 👇️未完了かつ現在遂行中の場合
+                            .filter(|id| *id == job_id)
+                            .map(|id| PendingTaskCompletionStatus::Pending { job_id: id })
+                            // 👇️未完了かつ見つからない場合
+                            .unwrap_or(PendingTaskCompletionStatus::NotFound { job_id }),
+                    };
+
+                    let _ = reply_tx.send(Ok(job_status));
+
+                    self.finished_job.retain(|_, (_, timestamp)| {
+                        // ジョブ完了記録は、1分経過したら削除する。これによって、finished_jobが無限に大きくなるのを防ぐ。
+                        Utc::now().signed_duration_since(*timestamp).num_minutes() < 1
+                    });
+                }
+
                 AppMsg::IoJobFinished { job_id, io_result } => {
                     match self.status {
                         ActorStatus::Busy { current_job } if current_job == job_id => {
@@ -91,6 +120,12 @@ impl AppActor {
                                     job_id,
                                 },
                             };
+
+                            // ジョブ完了記録を残す
+                            self.finished_job
+                                .insert(final_result.job_id(), (final_result.clone(), Utc::now()));
+
+                            // フロントに通知す
                             (self.comp_notif)(final_result);
                             self.status = ActorStatus::Normal;
                         }
@@ -143,6 +178,13 @@ impl AppActor {
 
     fn is_busy(&self) -> bool {
         matches!(self.status, ActorStatus::Busy { .. })
+    }
+
+    fn job_id_of_currently_processing(&self) -> Option<Uuid> {
+        match self.status {
+            ActorStatus::Busy { current_job } => Some(current_job),
+            ActorStatus::Normal => None,
+        }
     }
 }
 

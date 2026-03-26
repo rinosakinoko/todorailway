@@ -21,12 +21,27 @@ pub enum ActionExecutionStatus {
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum PendingTaskCompletionStatus {
     #[serde(rename_all = "camelCase")]
+    NotFound { job_id: Uuid },
+    #[serde(rename_all = "camelCase")]
+    Pending { job_id: Uuid },
+    #[serde(rename_all = "camelCase")]
     Ready {
         job_id: Uuid,
         operation_info: OperationInfo,
     },
     #[serde(rename_all = "camelCase")]
     Failed { job_id: Uuid, error: ApiError },
+}
+
+impl PendingTaskCompletionStatus {
+    pub fn job_id(&self) -> Uuid {
+        match self {
+            PendingTaskCompletionStatus::NotFound { job_id } => *job_id,
+            PendingTaskCompletionStatus::Pending { job_id, .. } => *job_id,
+            PendingTaskCompletionStatus::Ready { job_id, .. } => *job_id,
+            PendingTaskCompletionStatus::Failed { job_id, .. } => *job_id,
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]

@@ -15,7 +15,7 @@ import { handleAction } from "./RunDisplayParts/handleAction";
 import { useEffect, useRef, useState } from "react";
 
 const fetchOperationInfo = async () => {
-  return await TodorailwayHandler.getInstance().backend.get_operation_info();
+  return await TodorailwayHandler.getInstance().backend.getOperationInfo();
 };
 
 const availableActionsToButtons = (
@@ -54,6 +54,27 @@ export function RunDisplay() {
   const pendingJobIdRef = useRef<string | null>(null);
   useEffect(() => {
     pendingJobIdRef.current = pendingJobId;
+
+    if (!pendingJobId) return;
+
+    // ポーリング用
+    let timerLoop = 0;
+    let timerId = setInterval(async () => {
+      timerLoop++;
+      try {
+        const result =
+          await TodorailwayHandler.getInstance().backend.checkJobCompletion(
+            pendingJobId,
+          );
+        console.log("polling result", result);
+      } catch (e) {
+        console.error("Error checking job completion:", e);
+      } finally {
+        if (timerId && timerLoop >= 120) {
+          clearInterval(timerId);
+        }
+      }
+    }, 50);
   }, [pendingJobId]);
 
   useEffect(() => {
@@ -63,7 +84,7 @@ export function RunDisplay() {
     // useEffect(async () => { ... }) とすると、返り値が Promise になって cleanup関数を返せなくなるので避ける、というのが定石
     (async () => {
       unlisten =
-        await TodorailwayHandler.getInstance().backend.listen_pending_task_completed(
+        await TodorailwayHandler.getInstance().backend.listenPendingTaskCompleted(
           (result) => {
             const currentJobId = pendingJobIdRef.current;
             console.log("current pending", currentJobId);
@@ -85,12 +106,13 @@ export function RunDisplay() {
         );
     })();
 
-    // 学習メモ：useEffectが関数を返すようにすると、コンポーネントの破棄時やdeps変化に伴うeffect再実行直前に実行される。今まで使用していたリソースを解放することに使ったりする。俗にクリーンアップ関数と呼ばれている。
-    // クリーンアップ関数。コンポーネントがアンマウントされたり、pendingJobIdが変わったりしたときに、イベントリスナーを解除するために使う。
     return () => {
       unlisten?.();
     };
   }, [queryClient]);
+  // 学習メモ：useEffectが関数を返すようにすると、コンポーネントの破棄時やdeps変化に伴うeffect再実行直前に実行される。今まで使用していたリソースを解放することに使ったりする。俗にクリーンアップ関数と呼ばれている。
+  // クリーンアップ関数。コンポーネントがアンマウントされたり、pendingJobIdが変わったりしたときに、イベントリスナーを解除するために使う。
+
   // 学習メモ：useEffectのdepsにqueryClientを入れているのは、lint/規約的に「参照してるものは入れよう」という事になってるから。実際にはAppで作ったqueryClientは変わらないはずだけど、React Queryのドキュメントでは、queryClientを使うときはdepsに入れることが推奨されている。
   // 一般にuseEffectの内部で使用している変数や関数などは、depsに入れておくと安心。万が一変化したときにも最新状態を追いかけることができるからね。
 

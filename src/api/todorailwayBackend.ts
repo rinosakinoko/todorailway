@@ -33,16 +33,17 @@ export class TodorailwayHandler {
 
 // ActionKindごとに、対応する処理を定義するインターフェース
 type TodorailwayBackend = {
-  action_from_form: (form: ActionForm) => Promise<ActionExecutionStatus>;
-  get_operation_info: () => Promise<OperationInfo>;
-  listen_pending_task_completed: (
+  actionFromForm: (form: ActionForm) => Promise<ActionExecutionStatus>;
+  getOperationInfo: () => Promise<OperationInfo>;
+  checkJobCompletion: (jobId: string) => Promise<PendingTaskCompletionStatus>;
+  listenPendingTaskCompleted: (
     onCompleted: (result: PendingTaskCompletionStatus) => void,
   ) => Promise<UnlistenFn>; // TODO: これはまだ実装してない
 };
 
 // TODO: エラーハンドリングをちゃんとする。トースト通知とか検討して。
 class TauriBackend implements TodorailwayBackend {
-  async action_from_form(form: ActionForm): Promise<ActionExecutionStatus> {
+  async actionFromForm(form: ActionForm): Promise<ActionExecutionStatus> {
     try {
       const result = await invoke<ActionExecutionStatus>("action_from_form", {
         form,
@@ -56,11 +57,19 @@ class TauriBackend implements TodorailwayBackend {
     }
   }
 
-  async get_operation_info(): Promise<OperationInfo> {
+  async getOperationInfo(): Promise<OperationInfo> {
     return await invoke<OperationInfo>("get_operation_info");
   }
 
-  async listen_pending_task_completed(
+  async checkJobCompletion(
+    jobId: string,
+  ): Promise<PendingTaskCompletionStatus> {
+    return await invoke<PendingTaskCompletionStatus>("check_job_completion", {
+      jobId,
+    });
+  }
+
+  async listenPendingTaskCompleted(
     onCompleted: (result: PendingTaskCompletionStatus) => void,
   ) {
     console.log("Setting up listener for pending_task_completed");

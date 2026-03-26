@@ -2,56 +2,55 @@ import { TodorailwayHandler } from "../../api/todorailwayBackend";
 import { ActionKind } from "../../bindings/contracts";
 
 export const handleAction = async (action: ActionKind) => {
-  let action_from_form =
-    TodorailwayHandler.getInstance().backend.action_from_form;
+  let actionFromForm = TodorailwayHandler.getInstance().backend.actionFromForm;
 
   switch (action) {
     case "initFromNow":
-      return await action_from_form({
+      return await actionFromForm({
         type: "initFromNow",
         now: new Date().toISOString(),
       });
 
     case "kill":
-      return await action_from_form({ type: "kill" });
+      return await actionFromForm({ type: "kill" });
     case "start":
-      return await action_from_form({
+      return await actionFromForm({
         type: "start",
         now: new Date().toISOString(),
       });
 
     case "next":
-      return await action_from_form({
+      return await actionFromForm({
         type: "next",
         now: new Date().toISOString(),
       });
 
     case "end":
-      return await action_from_form({
+      return await actionFromForm({
         type: "end",
         now: new Date().toISOString(),
       });
     case "completeTask":
-      return await action_from_form({
+      return await actionFromForm({
         type: "completeTask",
         taskId: "example_task_id",
         now: new Date().toISOString(),
       });
     case "requestReplan":
-      return await action_from_form({
+      return await actionFromForm({
         type: "requestReplan",
         reason: "ユーザーのリクエスト",
         now: new Date().toISOString(),
       });
 
     case "applyReplan":
-      return await action_from_form({
+      return await actionFromForm({
         type: "applyReplan",
         now: new Date().toISOString(),
       });
 
     case "declineReplan":
-      return await action_from_form({
+      return await actionFromForm({
         type: "declineReplan",
         reason: "ユーザーのリクエストを拒否",
         now: new Date().toISOString(),

@@ -1,5 +1,6 @@
 use todorailway_contracts::{
-    ActionExecutionStatus, ActionForm, ApiError, OperationInfo, RawSchedule,
+    ActionExecutionStatus, ActionForm, ApiError, OperationInfo, PendingTaskCompletionStatus,
+    RawSchedule,
 };
 
 use tokio::sync::{mpsc, oneshot};
@@ -31,6 +32,12 @@ pub enum AppMsg {
     Action {
         form: ActionForm,
         reply_tx: oneshot::Sender<Result<ActionExecutionStatus, ApiError>>,
+    },
+
+    // 完了jobのポーリング用
+    CheckJobCompletion {
+        job_id: Uuid,
+        reply_tx: oneshot::Sender<Result<PendingTaskCompletionStatus, ApiError>>,
     },
 
     // ---- ジョブ完了通知（外部タスク→Actorへ戻す） ----
