@@ -6,6 +6,7 @@ import {
   PendingTaskCompletionStatus,
 } from "../bindings/contracts";
 import { listen } from "@tauri-apps/api/event";
+import { debugPrinter } from "../devtools/debugLog";
 
 export type UnlistenFn = () => void;
 // シングルトンパターンを採用しています。
@@ -52,7 +53,7 @@ class TauriBackend implements TodorailwayBackend {
     } catch (error) {
       // TODO:エラー処理仮実装
       // ここでエラーを適切に処理する。例えば、ApiErrorの内容に応じてユーザーに通知するなど。
-      console.error("Error invoking action_from_form:", error);
+      debugPrinter?.error("Error invoking action_from_form:", error);
       throw error; // 必要に応じて、呼び出し元にエラーを伝える
     }
   }
@@ -72,11 +73,11 @@ class TauriBackend implements TodorailwayBackend {
   async listenPendingTaskCompleted(
     onCompleted: (result: PendingTaskCompletionStatus) => void,
   ) {
-    console.log("Setting up listener for pending_task_completed");
+    debugPrinter?.log("Setting up listener for pending_task_completed");
     const unlisten = await listen<PendingTaskCompletionStatus>(
       "pending_task_completed",
       (event) => {
-        console.log("event received", event.payload);
+        debugPrinter?.log("event received", event.payload);
 
         onCompleted(event.payload);
       },

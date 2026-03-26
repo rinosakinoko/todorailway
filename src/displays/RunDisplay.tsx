@@ -14,6 +14,7 @@ import {
 } from "../bindings/contracts";
 import { handleAction } from "./RunDisplayParts/handleAction";
 import { useEffect, useRef, useState } from "react";
+import { debugPrinter } from "../devtools/debugLog";
 
 const fetchOperationInfo = async () => {
   return await TodorailwayHandler.getInstance().backend.getOperationInfo();
@@ -58,19 +59,19 @@ export function RunDisplay() {
     const pendingJobId = pendingJobIdRef.current;
     // 完了待ちJobがないなら無視。
     if (!pendingJobId) {
-      console.log("実行待ちねぇじゃん");
+      debugPrinter?.log("実行待ちねぇじゃん");
       return;
     }
     // 返ってきたidが完了待ちしているもののidでなければ無視。
     if (result.jobId !== pendingJobId) {
-      console.warn(
+      debugPrinter?.warn(
         `Unknown Id. Expected "${pendingJobId}", but recieved "${result.jobId}"`,
       );
       return;
     }
     // 二重適用防止(イベント＋ポーリングが同時に当たるケース)
     if (appliedJobIdRef.current === pendingJobId) {
-      console.log("二重適用検知");
+      debugPrinter?.log("二重適用検知");
       return;
     }
     appliedJobIdRef.current = pendingJobId;
@@ -78,7 +79,7 @@ export function RunDisplay() {
     if (result.status === "ready") {
       queryClient.setQueryData(["operationInfo"], result.operationInfo);
       setPendingError(null);
-      console.log("polled data applied!");
+      debugPrinter?.log("polled data applied!");
     } else if (result.status === "failed") {
       setPendingError(result.error);
     }
@@ -114,9 +115,9 @@ export function RunDisplay() {
         applyCompletion(result);
         clearInterval(timer);
 
-        console.log("polling result", result);
+        debugPrinter?.log("polling result", result);
       } catch (e) {
-        console.error("Error checking job completion:", e);
+        debugPrinter?.error("Error checking job completion:", e);
         clearInterval(timer);
       } finally {
         if (timerLoops >= 120) {
@@ -159,7 +160,7 @@ export function RunDisplay() {
   const actionMutation = useMutation({
     mutationFn: handleAction,
     onSuccess: (actionExecutionStatus) => {
-      console.log("mutation result", actionExecutionStatus);
+      debugPrinter?.log("mutation result", actionExecutionStatus);
       // 即時対応できるもの
       if (actionExecutionStatus.status === "ready") {
         queryClient.setQueryData(
