@@ -4,12 +4,6 @@
 // を用いて、Node.jsの型定義をインストールしておかないと、processは使用できない点に注意！
 const isDev = process.env.NODE_ENV === "development";
 
-// export const debugPrinter = (...args: any[]) => {
-//   if (isDev) {
-//     console.log("[DEBUG]", ...args);
-//   }
-// };
-
 class DebugPrinter {
   constructor() {}
 

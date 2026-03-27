@@ -1,6 +1,6 @@
 import { JSX, useState } from "react";
 import { HomeDisplay } from "./displays/HomeDisplay";
-import { RunDisplay } from "./displays/RunDisplay";
+import { RunDisplay } from "./displays/Run/RunDisplay";
 
 type DisplayType = "home" | "run";
 type DisplayComponents = Record<DisplayType, JSX.Element>;

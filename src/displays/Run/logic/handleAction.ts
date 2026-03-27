@@ -1,5 +1,5 @@
-import { TodorailwayHandler } from "../../api/todorailwayBackend";
-import { ActionKind } from "../../bindings/contracts";
+import { TodorailwayHandler } from "../../../api/todorailwayBackend";
+import { ActionKind } from "../../../bindings/contracts";
 
 export const handleAction = async (action: ActionKind) => {
   let actionFromForm = TodorailwayHandler.getInstance().backend.actionFromForm;
