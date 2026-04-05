@@ -1,4 +1,4 @@
-use std::{collections::HashMap, time::Duration};
+use std::collections::HashMap;
 
 use crate::{
     actor::actor_supporter::{ActorStatus, AppMsg, IoJobResult},
@@ -9,10 +9,7 @@ use chrono::{DateTime, Utc};
 use todorailway_contracts::{
     ActionExecutionStatus, ActionForm, ApiError, PendingTaskCompletionStatus,
 };
-use tokio::{
-    sync::{mpsc, oneshot},
-    time::{Sleep, sleep},
-};
+use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
 // I/Oジョブの完了は、イベント通知とフロントからのポーリングの二段構え！！

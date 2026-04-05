@@ -49,6 +49,12 @@ pub enum ApiError {
         message: String,
         details: Option<String>,
     },
+
+    #[serde(rename_all = "camelCase")]
+    Client {
+        message: String,
+        details: Option<String>,
+    },
 }
 
 impl ApiError {
@@ -61,6 +67,7 @@ impl ApiError {
             ApiError::Internal { .. } => "INTERNAL",
             ApiError::Io { .. } => "IO",
             ApiError::Busy { .. } => "BUSY",
+            ApiError::Client { .. } => "CLIENT",
         }
     }
 
@@ -72,7 +79,8 @@ impl ApiError {
             | ApiError::NotFound { message, .. }
             | ApiError::Internal { message, .. }
             | ApiError::Io { message, .. }
-            | ApiError::Busy { message, .. } => message,
+            | ApiError::Busy { message, .. }
+            | ApiError::Client { message, .. } => message,
         }
     }
 }
