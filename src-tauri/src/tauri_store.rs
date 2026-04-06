@@ -1,9 +1,10 @@
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
 
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{ApiError, RawSchedule};
 use todorailway_io::TodorailwayStore;
 use todorailway_mock::mocks::mock_1::mock_1;
+use tokio::time::{sleep, Sleep};
 use uuid::Uuid;
 
 pub struct TauriStore {
@@ -39,6 +40,7 @@ impl TodorailwayStore for TauriStore {
 
     async fn load_schedule_latest(&self, now: DateTime<Utc>) -> Result<RawSchedule, ApiError> {
         let _ = now;
+        let _ = sleep(Duration::from_millis(300)).await;
         Ok(mock_1())
     }
 }
