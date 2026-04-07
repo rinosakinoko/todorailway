@@ -39,6 +39,7 @@ export default function useOperationInfoController(): UseOperationInfoController
   // refs（内部用）
   // イベントリスナーやintervalのコールバックは古いstateを掴みやすいので、pendingJobIdの最新値を控えておき、コールバックはrefを参照するようにする。
   // しかし、あくまでも真実はstateのpendingJobIdである。refはあくまでも鏡。
+  // 学習メモ：useRefは最レンダーしても同一オブジェクトが維持される。
   const pendingJobIdRef = useRef<string | null>(null);
   useEffect(() => {
     pendingJobIdRef.current = pendingJobId;
@@ -106,8 +107,20 @@ export default function useOperationInfoController(): UseOperationInfoController
 
     let notFound = 0;
     let loops = 0;
+    const maxLoop = 50;
+    debugPrinter?.log(`ポーリングを開始しました。(job_id = ${pendingJobId})`);
+
     const timer = setInterval(async () => {
       loops++;
+      debugPrinter?.log(`ポーリング ${loops}/${maxLoop}回目`);
+      if (loops >= maxLoop) {
+        debugPrinter?.error(
+          `ポーリングがタイム・アウトしました。(job_id = ${pendingJobId})`,
+        );
+        setPendingError(apiClientError("Polling timeouted"));
+        finishPending();
+        clearInterval(timer);
+      }
 
       const res = await backend.checkJobCompletion(pendingJobId);
 
@@ -121,19 +134,18 @@ export default function useOperationInfoController(): UseOperationInfoController
         return;
       }
 
-      debugPrinter?.log("ポーリングに成功しました");
+      debugPrinter?.log(
+        `ポーリングに成功しました。(ポーリング ${loops}/${maxLoop}回目)`,
+      );
+
       applyCompletion(res);
       clearInterval(timer);
-
-      if (loops >= 50) {
-        clearInterval(timer);
-        debugPrinter?.error("ポーリングがタイムアウトしました。");
-        setPendingError(apiClientError("Polling timeouted"));
-        finishPending();
-      }
     }, 200);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      debugPrinter?.log(`ポーリングを終了しました。(job_id = ${pendingJobId})`);
+    };
   }, [backend, pendingJobId, applyCompletion, finishPending]);
 
   // Mutation
@@ -147,7 +159,7 @@ export default function useOperationInfoController(): UseOperationInfoController
       }
       if (r.status === "pending") {
         appliedRef.current = false;
-        setPendingJobId(r.jobId);
+        setPendingJobId(r.jobId); // pendingJobIdRefの管理をするuseEffectが作動する。
       }
     },
   });

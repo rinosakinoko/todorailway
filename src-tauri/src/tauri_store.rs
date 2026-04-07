@@ -40,7 +40,7 @@ impl TodorailwayStore for TauriStore {
 
     async fn load_schedule_latest(&self, now: DateTime<Utc>) -> Result<RawSchedule, ApiError> {
         let _ = now;
-        let _ = sleep(Duration::from_millis(300)).await;
+        let _ = sleep(Duration::from_millis(10)).await;
         Ok(mock_1())
     }
 }
