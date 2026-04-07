@@ -83,11 +83,29 @@ impl ApiError {
             | ApiError::Client { message, .. } => message,
         }
     }
+    pub fn details(&self) -> Option<&str> {
+        match self {
+            ApiError::NotInitialized { details, .. }
+            | ApiError::InvalidInput { details, .. }
+            | ApiError::InvalidState { details, .. }
+            | ApiError::NotFound { details, .. }
+            | ApiError::Internal { details, .. }
+            | ApiError::Io { details, .. }
+            | ApiError::Busy { details, .. }
+            | ApiError::Client { details, .. } => details.as_deref(),
+        }
+    }
 }
 
 impl Display for ApiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.tdr_api_error_type(), self.message())
+        write!(
+            f,
+            "{}: {} (詳細: {})",
+            self.tdr_api_error_type(),
+            self.message(),
+            self.details().unwrap_or("詳細情報なし")
+        )
     }
 }
 #[cfg(test)]

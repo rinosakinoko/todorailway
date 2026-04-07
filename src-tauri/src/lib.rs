@@ -28,7 +28,7 @@ pub fn run() {
             // 2. AppActorを起動する
 
             // 2.1. AppActorのセットアップ
-            let store = TauriStore::new(app_dir);
+            let store = TauriStore::new(app_dir).map_err(|e| e.to_string())?;
             let comp_notif = create_comp_notif(app.handle().clone());
             let (actor, handle) = setup_actor(store, comp_notif);
 
