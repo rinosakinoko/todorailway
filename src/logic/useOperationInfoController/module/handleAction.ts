@@ -1,9 +1,11 @@
-import { TodorailwayHandler } from "../../../api/todorailwayBackend";
-import { ActionKind } from "../../../bindings/contracts";
+import { TodorailwayBackend } from "../../../api/todorailwayBackend";
+import { ActionForm, ActionKind } from "../../../bindings/contracts";
 
-export const handleAction = async (action: ActionKind) => {
-  let actionFromForm = TodorailwayHandler.getInstance().backend.actionFromForm;
-
+export const handleAction = async (
+  backend: TodorailwayBackend,
+  action: ActionKind,
+) => {
+  const actionFromForm = (f: ActionForm) => backend.actionFromForm(f);
   switch (action) {
     case "initFromNow":
       return await actionFromForm({

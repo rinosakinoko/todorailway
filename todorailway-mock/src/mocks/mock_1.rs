@@ -1,6 +1,9 @@
+use std::str::FromStr;
+
 use chrono::{DateTime, TimeZone, Utc};
 use todorailway_contracts::RawSchedule;
 use todorailway_types::TrainType;
+use uuid::Uuid;
 
 use crate::builders::{
     RawBufferElementBuilder, RawScheduleBuilder, RawSegmentElementBuilder,
@@ -45,6 +48,7 @@ pub fn mock_1() -> RawSchedule {
         );
     RawScheduleBuilder::new()
         .name("テスト１スケジュール")
+        .id(Uuid::from_str("e466230f-428e-4305-b370-9f5314af95fb").unwrap())
         .push_train_path_from_builder(path_1)
         .push_train_path_from_builder(path_2)
         .build()

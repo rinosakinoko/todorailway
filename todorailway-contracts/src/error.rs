@@ -49,6 +49,12 @@ pub enum ApiError {
         message: String,
         details: Option<String>,
     },
+
+    #[serde(rename_all = "camelCase")]
+    Client {
+        message: String,
+        details: Option<String>,
+    },
 }
 
 impl ApiError {
@@ -61,6 +67,7 @@ impl ApiError {
             ApiError::Internal { .. } => "INTERNAL",
             ApiError::Io { .. } => "IO",
             ApiError::Busy { .. } => "BUSY",
+            ApiError::Client { .. } => "CLIENT",
         }
     }
 
@@ -72,14 +79,33 @@ impl ApiError {
             | ApiError::NotFound { message, .. }
             | ApiError::Internal { message, .. }
             | ApiError::Io { message, .. }
-            | ApiError::Busy { message, .. } => message,
+            | ApiError::Busy { message, .. }
+            | ApiError::Client { message, .. } => message,
+        }
+    }
+    pub fn details(&self) -> Option<&str> {
+        match self {
+            ApiError::NotInitialized { details, .. }
+            | ApiError::InvalidInput { details, .. }
+            | ApiError::InvalidState { details, .. }
+            | ApiError::NotFound { details, .. }
+            | ApiError::Internal { details, .. }
+            | ApiError::Io { details, .. }
+            | ApiError::Busy { details, .. }
+            | ApiError::Client { details, .. } => details.as_deref(),
         }
     }
 }
 
 impl Display for ApiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.tdr_api_error_type(), self.message())
+        write!(
+            f,
+            "{}: {} (詳細: {})",
+            self.tdr_api_error_type(),
+            self.message(),
+            self.details().unwrap_or("詳細情報なし")
+        )
     }
 }
 #[cfg(test)]
