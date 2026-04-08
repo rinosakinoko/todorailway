@@ -13,7 +13,7 @@ import apiClientError from "../../utils/apiClientError";
 import { debugPrinter } from "../../devtools/debugPrinter";
 
 export type UseOperationInfoControllerResult = {
-  operationInfo: OperationInfo | undefined;
+  operationInfo: OperationInfo | null;
   isLoading: boolean;
   error: Error | null;
   runAction: (kind: ActionKind) => void;
@@ -23,21 +23,6 @@ export type UseOperationInfoControllerResult = {
 };
 
 export default function useOperationInfoController(): UseOperationInfoControllerResult {
-  /*
-     フック内部に閉じ込める：
-
-listen 登録
-ポーリング開始/停止
-pendingJobIdRef、二重適用ガード
-applyCompletion（出口を統一） 
-
-!実装のポイント
-真実は pendingJobId だけ（refは同期用の読み取り鏡）
-完了の出口は1つ（emit/polling/timeout/notFound すべてここを通す）
-ポーリングは必ず cleanup
-二重適用は boolean で十分（jobIdを保存する必要すらない場合が多い）
-queryClient.setQueryData(["operationInfo"], ...) はフックの内部に閉じる
-     */
   const backend = useBackend();
   const queryClient = useQueryClient();
 
@@ -54,6 +39,7 @@ queryClient.setQueryData(["operationInfo"], ...) はフックの内部に閉じ�
   // refs（内部用）
   // イベントリスナーやintervalのコールバックは古いstateを掴みやすいので、pendingJobIdの最新値を控えておき、コールバックはrefを参照するようにする。
   // しかし、あくまでも真実はstateのpendingJobIdである。refはあくまでも鏡。
+  // 学習メモ：useRefは最レンダーしても同一オブジェクトが維持される。
   const pendingJobIdRef = useRef<string | null>(null);
   useEffect(() => {
     pendingJobIdRef.current = pendingJobId;
@@ -62,6 +48,14 @@ queryClient.setQueryData(["operationInfo"], ...) はフックの内部に閉じ�
   // イベントとポーリングの両方が成功しても二重適用にならないように予防。
   const appliedRef = useRef(false);
 
+  // 学習メモ： `useCallback()`のつかいどころ
+  // アロー関数を変数に代入するタイプの関数は最レンダーされるたびに別物として生成される。
+  // そのため、useEffectなどの依存に関数が入ると無限ループになるなど地獄が起こりやすい。
+  // その解決策としてuseCallbackを使うことで、依存配列が変わらない限り関数の参照が同一になるのだ。
+  // 下記のいずれかに該当するときに使おう
+  // 1. その関数を useEffect / useMemo の依存配列に入れる
+  // 2. その関数を React.memo された子にpropsで渡す
+  // 3. その関数を「購読」「登録」「イベントハンドラ」として外部に渡す（listen/addEventListener等）
   const finishPending = useCallback(() => {
     setPendingJobId(null);
   }, []);
@@ -113,8 +107,20 @@ queryClient.setQueryData(["operationInfo"], ...) はフックの内部に閉じ�
 
     let notFound = 0;
     let loops = 0;
+    const maxLoop = 50;
+    debugPrinter?.log(`ポーリングを開始しました。(job_id = ${pendingJobId})`);
+
     const timer = setInterval(async () => {
       loops++;
+      debugPrinter?.log(`ポーリング ${loops}/${maxLoop}回目`);
+      if (loops >= maxLoop) {
+        debugPrinter?.error(
+          `ポーリングがタイム・アウトしました。(job_id = ${pendingJobId})`,
+        );
+        setPendingError(apiClientError("Polling timeouted"));
+        finishPending();
+        clearInterval(timer);
+      }
 
       const res = await backend.checkJobCompletion(pendingJobId);
 
@@ -128,19 +134,18 @@ queryClient.setQueryData(["operationInfo"], ...) はフックの内部に閉じ�
         return;
       }
 
-      debugPrinter?.log("ポーリングに成功しました");
+      debugPrinter?.log(
+        `ポーリングに成功しました。(ポーリング ${loops}/${maxLoop}回目)`,
+      );
+
       applyCompletion(res);
       clearInterval(timer);
-
-      if (loops >= 50) {
-        clearInterval(timer);
-        debugPrinter?.error("ポーリングがタイムアウトしました。");
-        setPendingError(apiClientError("Polling timeouted"));
-        finishPending();
-      }
     }, 200);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      debugPrinter?.log(`ポーリングを終了しました。(job_id = ${pendingJobId})`);
+    };
   }, [backend, pendingJobId, applyCompletion, finishPending]);
 
   // Mutation
@@ -154,13 +159,13 @@ queryClient.setQueryData(["operationInfo"], ...) はフックの内部に閉じ�
       }
       if (r.status === "pending") {
         appliedRef.current = false;
-        setPendingJobId(r.jobId);
+        setPendingJobId(r.jobId); // pendingJobIdRefの管理をするuseEffectが作動する。
       }
     },
   });
 
   return {
-    operationInfo: opQuery.data,
+    operationInfo: opQuery.data ?? null,
     isLoading: opQuery.isPending,
     error: opQuery.error ?? null,
 

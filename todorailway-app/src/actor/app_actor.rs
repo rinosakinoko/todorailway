@@ -156,15 +156,17 @@ impl AppActor {
         // したがって、tokio::spawnのJoinHandleを持って、必要なら監視する、sendの失敗時はtracing::error!でログを残すなどのカイゼンをすべき。
         tokio::spawn(async move {
             let io_result = match form {
-                ActionForm::InitFromNow { now } => match store.load_schedule_latest(now).await {
-                    Ok(loaded_schedule) => Ok(IoJobResult::InitialScheduleLoaded {
-                        schedule: loaded_schedule,
-                    }),
-                    Err(err) => Err(ApiError::Internal {
-                        message: "スケジュールの読み込みに失敗しました。".to_string(),
-                        details: err.to_string().into(),
-                    }),
-                },
+                ActionForm::InitFromNow { now } => {
+                    match store.load_instance_schedule_latest(now).await {
+                        Ok(loaded_schedule) => Ok(IoJobResult::InitialScheduleLoaded {
+                            schedule: loaded_schedule,
+                        }),
+                        Err(err) => Err(ApiError::Internal {
+                            message: "スケジュールの読み込みに失敗しました。".to_string(),
+                            details: err.to_string().into(),
+                        }),
+                    }
+                }
                 _ => Err(ApiError::Internal {
                     message: "このアクションはIOジョブとして処理する方法が定義されていません。"
                         .to_string(),
