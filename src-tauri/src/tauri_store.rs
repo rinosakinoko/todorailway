@@ -1,8 +1,4 @@
-use std::{
-    path::{Path, PathBuf},
-    str::FromStr,
-    time::Duration,
-};
+use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection};
@@ -87,6 +83,8 @@ impl TodorailwayStore for TauriStore {
 
         let id = schedule.id.to_string();
         let raw_str = serde_json::to_string(&schedule).unwrap();
+
+        // id重複なら上書きするように変更。
         conn.execute(
             "INSERT INTO instance_schedule (id, schedule) VALUES (?1, ?2)",
             params![id, raw_str],
