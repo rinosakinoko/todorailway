@@ -1,8 +1,12 @@
 use std::time::Duration;
 
 use tauri::State;
-use todorailway_contracts::{ActionExecutionStatus, ActionForm, ApiError, OperationInfo};
+use todorailway_app::{AppActorHandle, AppMsg};
+use todorailway_contracts::{
+    ActionExecutionStatus, ActionForm, ApiError, OperationInfo, PendingTaskCompletionStatus,
+};
 use tokio::{sync::oneshot, time::timeout};
+use uuid::Uuid;
 
 #[tauri::command]
 pub async fn get_operation_info(
@@ -14,13 +18,34 @@ pub async fn get_operation_info(
 }
 
 #[tauri::command]
-pub async fn action_from_command(
+pub async fn action_from_form(
     actor: State<'_, AppActorHandle>,
     form: ActionForm,
 ) -> Result<ActionExecutionStatus, ApiError> {
     let (reply_tx, reply_rx) = oneshot::channel();
 
     send_msg_to_actor(actor, AppMsg::Action { form, reply_tx }, reply_rx, 10).await
+}
+
+#[tauri::command]
+pub async fn check_job_completion(
+    actor: State<'_, AppActorHandle>,
+    job_id: String,
+) -> Result<PendingTaskCompletionStatus, ApiError> {
+    let job_id = Uuid::parse_str(&job_id).map_err(|_| ApiError::Internal {
+        message: "無効なジョブIDです。".to_string(),
+        details: None,
+    })?;
+
+    let (reply_tx, reply_rx) = oneshot::channel();
+
+    send_msg_to_actor(
+        actor,
+        AppMsg::CheckJobCompletion { job_id, reply_tx },
+        reply_rx,
+        5,
+    )
+    .await
 }
 
 async fn send_msg_to_actor<T>(
@@ -30,7 +55,7 @@ async fn send_msg_to_actor<T>(
     reply_rx: oneshot::Receiver<Result<T, ApiError>>,
     timeout_duration_secs: u64,
 ) -> Result<T, ApiError> {
-    actor.tx.send(msg).await.map_err(|_| {
+    actor.send(msg).await.map_err(|_| {
         internal_error("Actorへ送信できませんでした。Actorが停止している可能性があります。")
     })?;
 

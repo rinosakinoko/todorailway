@@ -1,7 +1,8 @@
 /// tauri::Appと、TodorailwayAppを区別するために、前者はapp,後者はtdrと略すことにする。
-use tauri::Manager;
+use tauri::{AppHandle, Emitter, Manager};
 
-use tokio::sync::mpsc;
+use todorailway_app::logic::actor::setup_actor;
+use todorailway_contracts::PendingTaskCompletionStatus;
 
 use crate::tauri_store::TauriStore; // これをインポートすることで app.path() が使えるようになる
 
@@ -25,31 +26,40 @@ pub fn run() {
                 .map_err(|err| format!("Could not get app data dir: {}", err))?;
 
             // 2. AppActorを起動する
-            // stateに関するドキュメント: https://tauri.app/develop/state-management
 
-            // 2.1. TodorailwayAppのインスタンスを作成
-            let tdr = TodorailwayApp::new(TauriStore::new(app_dir));
+            // 2.1. AppActorのセットアップ
+            let store = TauriStore::new(app_dir).map_err(|e| e.to_string())?;
+            let comp_notif = create_comp_notif(app.handle().clone());
+            let (actor, handle) = setup_actor(store, comp_notif);
 
-            // 2.2. AppActorと通信するためのチャネルを作成
-            let (tx1, rs) = mpsc::channel(32);
-            let tx2 = tx1.clone();
-
-            // 2.3. AppActorを非同期タスクとして起動する
+            // 2.2. AppActorを非同期タスクとして起動する
             tauri::async_runtime::spawn(async move {
-                actor::AppActor::new(tdr, rs, tx2).run().await;
+                actor.run().await;
             });
 
-            // 2.4. AppActorHandleを作成して、tauri::Appの状態として管理する
-            app.manage(AppActorHandle { tx: tx1 }); // リモコンを共有
+            // 2.3. AppActorHandleをtauri::Appの状態として管理する
+            // stateに関するドキュメント: https://tauri.app/develop/state-management
+            app.manage(handle); // リモコンを共有
 
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
+            // コマンドの登録漏れが多いので気をつけよう。
             api::get_operation_info,
-            api::action_from_command
+            api::action_from_form,
+            api::check_job_completion,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+fn create_comp_notif(
+    app_handle: AppHandle,
+) -> impl Fn(PendingTaskCompletionStatus) + Send + 'static {
+    move |status| {
+        // これが失敗するのはフロントが死んでいる時のみ。だからエラーは握りつぶして大丈夫。
+        let _ = app_handle.emit("pending_task_completed", status);
+    }
 }

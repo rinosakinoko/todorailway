@@ -1,35 +1,23 @@
-import { JSX, useState } from "react";
-import "./App.css";
-import { HomeDisplay } from "./displays/HomeDisplay";
-import { RunDisplay } from "./displays/RunDisplay";
-
-type DisplayType = "home" | "run";
-type DisplayComponents = Record<DisplayType, JSX.Element>;
-const displayComponents: DisplayComponents = {
-  home: <HomeDisplay />,
-  run: <RunDisplay />,
-};
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import MainFrame from "./MainFrame";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { TodorailwayBackendProvider } from "./logic/BackendContext";
+/*
+学習メモ：
+QueryClient はアプリ起動時に1回だけ生成
+その 同じインスタンスを QueryClientProvider に渡す
+子孫コンポーネントは useQueryClient() で取得
+*/
+const queryClient = new QueryClient();
 
 function App() {
-  const [currentDisplay, setCurrentDisplay] = useState<JSX.Element>(
-    displayComponents.home,
-  );
   return (
-    <main className="container">
-      <button
-        type="button"
-        onClick={() => setCurrentDisplay(displayComponents.home)}
-      >
-        home
-      </button>
-      <button
-        type="button"
-        onClick={() => setCurrentDisplay(displayComponents.run)}
-      >
-        run
-      </button>
-      <div>{currentDisplay}</div>
-    </main>
+    <TodorailwayBackendProvider>
+      <QueryClientProvider client={queryClient}>
+        <MainFrame />
+        <ReactQueryDevtools initialIsOpen={false} />
+      </QueryClientProvider>
+    </TodorailwayBackendProvider>
   );
 }
 

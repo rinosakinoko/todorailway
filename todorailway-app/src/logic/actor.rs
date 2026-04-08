@@ -1,4 +1,4 @@
-use todorailway_contracts::{ApiError, OperationInfo};
+use todorailway_contracts::PendingTaskCompletionStatus;
 use todorailway_io::TodorailwayStore;
 use tokio::sync::mpsc;
 
@@ -11,7 +11,7 @@ use crate::{
 pub fn setup_actor<T, U>(store: T, io_job_completion_notification: U) -> (AppActor, AppActorHandle)
 where
     T: TodorailwayStore + 'static,
-    U: Fn(Result<OperationInfo, ApiError>) + Send + 'static,
+    U: Fn(PendingTaskCompletionStatus) + Send + 'static,
 {
     let (tx, rx) = mpsc::channel(32);
 

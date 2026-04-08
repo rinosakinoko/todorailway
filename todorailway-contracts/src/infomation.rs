@@ -4,14 +4,44 @@ use todorailway_types::TrainType;
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::spec::ActionCommandSpec;
+use crate::{ApiError, spec::ActionCommandSpec};
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "status", rename_all = "camelCase")]
 pub enum ActionExecutionStatus {
+    #[serde(rename_all = "camelCase")]
     Pending { job_id: Uuid },
+    #[serde(rename_all = "camelCase")]
     Ready { operation_info: OperationInfo },
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum PendingTaskCompletionStatus {
+    #[serde(rename_all = "camelCase")]
+    NotFound { job_id: Uuid },
+    #[serde(rename_all = "camelCase")]
+    Pending { job_id: Uuid },
+    #[serde(rename_all = "camelCase")]
+    Ready {
+        job_id: Uuid,
+        operation_info: OperationInfo,
+    },
+    #[serde(rename_all = "camelCase")]
+    Failed { job_id: Uuid, error: ApiError },
+}
+
+impl PendingTaskCompletionStatus {
+    pub fn job_id(&self) -> Uuid {
+        match self {
+            PendingTaskCompletionStatus::NotFound { job_id } => *job_id,
+            PendingTaskCompletionStatus::Pending { job_id, .. } => *job_id,
+            PendingTaskCompletionStatus::Ready { job_id, .. } => *job_id,
+            PendingTaskCompletionStatus::Failed { job_id, .. } => *job_id,
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
@@ -34,19 +64,23 @@ impl OperationInfo {
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum DispatcherInfo {
     NotInitialized,
+    #[serde(rename_all = "camelCase")]
     Idle {
         schedule: ScheduleInfo,
     },
+    #[serde(rename_all = "camelCase")]
     Pending {
         schedule: ScheduleInfo,
         train_path: TrainPathInfo,
     },
+    #[serde(rename_all = "camelCase")]
     Running {
         schedule: ScheduleInfo,
         train_path: TrainPathInfo,
         timeline_element: TimelineElementInfo,
         tasks: Vec<TaskInfo>,
     },
+    #[serde(rename_all = "camelCase")]
     Finished {
         schedule: ScheduleInfo,
     },
@@ -73,11 +107,13 @@ pub struct TrainPathInfo {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum TimelineElementInfo {
+    #[serde(rename_all = "camelCase")]
     Segment {
         id: Uuid,
         name: String,
         start: DateTime<Utc>,
     },
+    #[serde(rename_all = "camelCase")]
     Buffer {
         id: Uuid,
         name: Option<String>,

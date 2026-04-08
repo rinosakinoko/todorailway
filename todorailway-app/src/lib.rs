@@ -6,3 +6,9 @@ pub(crate) mod actor;
 pub(crate) mod app;
 pub(crate) mod error;
 pub mod logic;
+
+// ---------------
+// 必要な構造体のエクスポート
+// ---------------
+
+pub use actor::actor_supporter::{AppActorHandle, AppMsg};

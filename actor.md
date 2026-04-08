@@ -858,3 +858,79 @@ export async function listenOperationInfo(onUpdate: (info: any) => void) {
 
 いまのTauri側の `setup` と `#[tauri::command]`（Actorへsendしている部分）のコードは用意済みですか？  
 もし貼ってくれれば、あなたの現状に合わせて「最小差分パッチ」で、**実際に動く形に統合したコード**をこちらで組み立てます。
+
+# Actor改善案 3/23
+
+```rust
+
+// アンチパターン例も含むサンプル（無制限キュー）
+// NOTE: 実運用では上限や置換/キャンセル戦略が必要
+
+use std::collections::VecDeque;
+
+impl AppActor {
+    pub async fn run(mut self) {
+        let mut pending_actions: VecDeque<(ActionForm, oneshot::Sender<Result<ActionExecutionStatus, ApiError>>)> = VecDeque::new();
+
+        while let Some(msg) = self.rx.recv().await {
+            match msg {
+                AppMsg::GetOperationInfo { reply_tx } => {
+                    // Busyでも返す（読み取りは許可）
+                    let _ = reply_tx.send(self.app.get_current_operation_info());
+                }
+                AppMsg::Action { form, reply_tx } => {
+                    // Busyならキューに積む
+                    if self.is_busy() {
+                        pending_actions.push_back((form, reply_tx)); // ←アンチパターン：無制限
+                        continue;
+                    }
+                    self.start_action(form, reply_tx);
+                }
+                AppMsg::IoJobFinished { job_id, io_result } => {
+                    self.finish_io(job_id, io_result);
+
+                    // 次のアクションを1つだけ開始
+                    if !self.is_busy() {
+                        if let Some((form, reply_tx)) = pending_actions.pop_front() {
+                            self.start_action(form, reply_tx);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fn start_action(
+        &mut self,
+        form: ActionForm,
+        reply_tx: oneshot::Sender<Result<ActionExecutionStatus, ApiError>>,
+    ) {
+        match classfy_action(&form) {
+            ActionClass::NeedsIo => {
+                let job_id = Uuid::new_v4();
+                self.status = ActorStatus::Busy { current_job: job_id };
+                let _ = reply_tx.send(Ok(ActionExecutionStatus::Pending { job_id }));
+                self.process_io_job(job_id, &form);
+            }
+            ActionClass::Fast => {
+                let result = self.app.fast_action(form.into_command()).map(|r| r.into_ready());
+                let _ = reply_tx.send(result);
+            }
+        }
+    }
+
+    fn finish_io(&mut self, job_id: Uuid, io_result: Result<IoJobResult, ApiError>) {
+        match self.status {
+            ActorStatus::Busy { current_job } if current_job == job_id => {
+                let final_result = io_result.and_then(|r| self.app.action_with_io_result(r));
+                (self.comp_notif)(final_result);
+                self.status = ActorStatus::Normal;
+            }
+            _ => {
+                // ここは本当は設計を見直すべき警報
+                eprintln!("Warning: unexpected IoJobFinished: {}", job_id);
+            }
+        }
+    }
+}
+```
