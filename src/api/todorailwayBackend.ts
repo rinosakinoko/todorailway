@@ -1,6 +1,7 @@
 import {
   ActionExecutionStatus,
   ActionForm,
+  ApiError,
   OperationInfo,
   PendingTaskCompletionStatus,
 } from "../bindings/contracts";
@@ -14,5 +15,9 @@ export type TodorailwayBackend = {
   checkJobCompletion: (jobId: string) => Promise<PendingTaskCompletionStatus>;
   listenPendingTaskCompleted: (
     onCompleted: (result: PendingTaskCompletionStatus) => void,
-  ) => Promise<UnlistenFn>; // TODO: これはまだ実装してない
+  ) => Promise<UnlistenFn>;
+  listenDatabaseInitialization: (
+    onReady: () => void,
+    onError: (error: ApiError) => void,
+  ) => Promise<[UnlistenFn, UnlistenFn]>;
 };

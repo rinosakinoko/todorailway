@@ -1,6 +1,7 @@
 import { Dispatch, JSX, SetStateAction, useState } from "react";
 import { HomeDisplay } from "./displays/Home/Display";
 import { RunDisplay } from "./displays/Run/Display";
+import useDatabaseInitInfo from "./logic/useDatabaseInitInfo/useDatabaseInitInfo";
 
 type DisplayType = "home" | "run";
 type DisplayComponents = Record<DisplayType, JSX.Element>;
@@ -13,6 +14,23 @@ export default function MainFrame() {
   const [currentDisplay, setCurrentDisplay] = useState<JSX.Element>(
     displayComponents.home,
   );
+
+  const [dbReady, dbError] = useDatabaseInitInfo();
+  if (dbError)
+    return (
+      <main>
+        <p>Error initializing database</p>
+        <pre>{dbError}</pre>
+      </main>
+    );
+
+  if (!dbReady)
+    return (
+      <main>
+        <p>Initializing database...</p>
+      </main>
+    );
+
   return (
     <main className="container">
       <DisplayToggleButtons

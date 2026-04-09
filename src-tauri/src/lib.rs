@@ -4,10 +4,11 @@ use tauri::{AppHandle, Emitter, Manager};
 use todorailway_app::logic::actor::setup_actor;
 use todorailway_contracts::PendingTaskCompletionStatus;
 
-use crate::tauri_store::TauriStore; // これをインポートすることで app.path() が使えるようになる
+mod api;
+mod database;
+use database::TauriStore;
 
-pub mod api;
-pub mod tauri_store;
+use crate::database::init_database;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
@@ -28,16 +29,31 @@ pub fn run() {
             // 2. AppActorを起動する
 
             // 2.1. AppActorのセットアップ
-            let store = TauriStore::new(app_dir).map_err(|e| e.to_string())?;
+            let store = TauriStore::new(app_dir.clone()).map_err(|e| e.to_string())?;
             let comp_notif = create_comp_notif(app.handle().clone());
             let (actor, handle) = setup_actor(store, comp_notif);
 
-            // 2.2. AppActorを非同期タスクとして起動する
+            // 2.2. データベースの初期化
+            let app_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let db_init_result = init_database(&app_dir).await;
+
+                match db_init_result {
+                    Ok(()) => {
+                        let _ = app_handle.emit("db:ready", ());
+                    }
+                    Err(e) => {
+                        let _ = app_handle.emit("db:error", e.clone());
+                        eprintln!("Failed to initialize database: {:?}", e);
+                    }
+                }
+            });
+            // 2.3. AppActorを非同期タスクとして起動する
             tauri::async_runtime::spawn(async move {
                 actor.run().await;
             });
 
-            // 2.3. AppActorHandleをtauri::Appの状態として管理する
+            // 2.4. AppActorHandleをtauri::Appの状態として管理する
             // stateに関するドキュメント: https://tauri.app/develop/state-management
             app.manage(handle); // リモコンを共有
 
