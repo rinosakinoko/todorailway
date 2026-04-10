@@ -77,8 +77,5 @@ fn internal_error(msg: impl Into<String>) -> ApiError {
 
 #[tauri::command]
 pub fn get_database_init_status(db_init_status: State<'_, DbInitState>) -> DatabaseInitStatus {
-    match db_init_status.status.read() {
-        Ok(guard) => guard.deref().clone(),
-        Err(poisoned) => poisoned.into_inner().clone(),
-    }
+    db_init_status.rx.borrow().clone()
 }

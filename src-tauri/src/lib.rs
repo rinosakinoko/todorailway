@@ -9,6 +9,7 @@ use todorailway_contracts::{ApiError, DatabaseInitStatus, PendingTaskCompletionS
 mod api;
 mod database;
 use database::TauriStore;
+use tokio::sync::watch;
 
 use crate::database::init_database;
 
@@ -36,46 +37,33 @@ pub fn run() {
             let (actor, handle) = setup_actor(store, comp_notif);
 
             // 2.2. データベースの初期化
-            app.manage(DbInitState {
-                status: Arc::new(RwLock::new(DatabaseInitStatus::Initializing)),
-            });
+            app.manage(DbInitState::new());
             let app_handle = app.handle().clone();
-            let state = app.state::<DbInitState>().status.clone();
+            let db_init_tx = app.state::<DbInitState>().tx.clone();
             tauri::async_runtime::spawn(async move {
                 let db_init_result = init_database(&app_dir).await;
-                match state.write() {
-                    Ok(mut guard) => match db_init_result {
-                        Ok(()) => {
-                            // emitは書き換えてから呼び出す。
-                            *guard = DatabaseInitStatus::Ready;
-                            let _ = app_handle.emit("db:ready", ());
-                        }
-                        Err(e) => {
-                            *guard = DatabaseInitStatus::Failed { error: e.clone() };
-                            eprintln!("Failed to initialize database: {:?}", e);
-                            let _ = app_handle.emit("db:error", e.clone());
-                        }
-                    },
-                    Err(poisoned) => {
-                        let mut guard = poisoned.into_inner();
-                        let error = ApiError::Internal {
-                            message:
-                                "データベースの初期化中にエラーが発生しました。再起動してください。"
-                                    .to_string(),
-                            details: None,
-                        };
-                        *guard = DatabaseInitStatus::Failed {
-                            error: error.clone(),
-                        };
-                        eprintln!("RwLockのロックに失敗しました。再起動してください。");
-                        let _ = app_handle.emit("db:error", error);
+                match db_init_result {
+                    Ok(()) => {
+                        // emitは書き換えてから呼び出す。
+                        db_init_tx.send_replace(DatabaseInitStatus::Ready);
+                        let _ = app_handle.emit("db:ready", ());
                     }
-                }
+                    Err(e) => {
+                        db_init_tx.send_replace(DatabaseInitStatus::Failed { error: e.clone() });
+                        eprintln!("Failed to initialize database: {:?}", e);
+                        let _ = app_handle.emit("db:error", e.clone());
+                    }
+                };
             });
             // 2.3. AppActorを非同期タスクとして起動する
+            let db_init_rx = app.state::<DbInitState>().rx.clone();
             tauri::async_runtime::spawn(async move {
-                //  app.state::<DbInitState>().status.read()
-                actor.run().await;
+                match wait_for_db_ready(db_init_rx).await {
+                    Ok(()) => actor.run().await,
+                    Err(e) => {
+                        eprintln!("Actor start aborted: {:?}", e);
+                    }
+                }
             });
 
             // 2.4. AppActorHandleをtauri::Appの状態として管理する
@@ -105,7 +93,34 @@ fn create_comp_notif(
         let _ = app_handle.emit("pending_task_completed", status);
     }
 }
+async fn wait_for_db_ready(
+    mut rx: tokio::sync::watch::Receiver<DatabaseInitStatus>,
+) -> Result<(), ApiError> {
+    loop {
+        let status = rx.borrow().clone();
+        match status {
+            DatabaseInitStatus::Ready => return Ok(()),
+            DatabaseInitStatus::Failed { error } => return Err(error),
+            DatabaseInitStatus::Initializing => {
+                // データベースの初期化が完了するまで待機
+                if rx.changed().await.is_err() {
+                    return Err(ApiError::Internal {
+                        message: "データベースの初期化状態の監視に失敗しました。".to_string(),
+                        details: None,
+                    });
+                }
+            }
+        }
+    }
+}
 
 pub(crate) struct DbInitState {
-    status: Arc<RwLock<DatabaseInitStatus>>,
+    tx: watch::Sender<DatabaseInitStatus>,
+    rx: watch::Receiver<DatabaseInitStatus>,
+}
+impl DbInitState {
+    pub fn new() -> Self {
+        let (tx, rx) = watch::channel(DatabaseInitStatus::Initializing);
+        Self { tx, rx }
+    }
 }
