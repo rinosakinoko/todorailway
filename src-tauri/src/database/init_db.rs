@@ -10,7 +10,7 @@ fn get_user_version(conn: &Connection) -> rusqlite::Result<i32> {
 }
 
 fn set_user_version(conn: &Connection, version: i32) -> rusqlite::Result<()> {
-    conn.execute("PRAGMA user_version = ?1;", [version])?;
+    conn.execute("PRAGMA user_version = ?1;", params![version])?;
     Ok(())
 }
 

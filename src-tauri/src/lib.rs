@@ -1,8 +1,10 @@
+use std::sync::{Arc, RwLock};
+
 /// tauri::Appと、TodorailwayAppを区別するために、前者はapp,後者はtdrと略すことにする。
 use tauri::{AppHandle, Emitter, Manager};
 
 use todorailway_app::logic::actor::setup_actor;
-use todorailway_contracts::PendingTaskCompletionStatus;
+use todorailway_contracts::{ApiError, DatabaseInitStatus, PendingTaskCompletionStatus};
 
 mod api;
 mod database;
@@ -34,22 +36,45 @@ pub fn run() {
             let (actor, handle) = setup_actor(store, comp_notif);
 
             // 2.2. データベースの初期化
+            app.manage(DbInitState {
+                status: Arc::new(RwLock::new(DatabaseInitStatus::Initializing)),
+            });
             let app_handle = app.handle().clone();
+            let state = app.state::<DbInitState>().status.clone();
             tauri::async_runtime::spawn(async move {
                 let db_init_result = init_database(&app_dir).await;
-
-                match db_init_result {
-                    Ok(()) => {
-                        let _ = app_handle.emit("db:ready", ());
-                    }
-                    Err(e) => {
-                        let _ = app_handle.emit("db:error", e.clone());
-                        eprintln!("Failed to initialize database: {:?}", e);
+                match state.write() {
+                    Ok(mut guard) => match db_init_result {
+                        Ok(()) => {
+                            // emitは書き換えてから呼び出す。
+                            *guard = DatabaseInitStatus::Ready;
+                            let _ = app_handle.emit("db:ready", ());
+                        }
+                        Err(e) => {
+                            *guard = DatabaseInitStatus::Failed { error: e.clone() };
+                            eprintln!("Failed to initialize database: {:?}", e);
+                            let _ = app_handle.emit("db:error", e.clone());
+                        }
+                    },
+                    Err(poisoned) => {
+                        let mut guard = poisoned.into_inner();
+                        let error = ApiError::Internal {
+                            message:
+                                "データベースの初期化中にエラーが発生しました。再起動してください。"
+                                    .to_string(),
+                            details: None,
+                        };
+                        *guard = DatabaseInitStatus::Failed {
+                            error: error.clone(),
+                        };
+                        eprintln!("RwLockのロックに失敗しました。再起動してください。");
+                        let _ = app_handle.emit("db:error", error);
                     }
                 }
             });
             // 2.3. AppActorを非同期タスクとして起動する
             tauri::async_runtime::spawn(async move {
+                //  app.state::<DbInitState>().status.read()
                 actor.run().await;
             });
 
@@ -66,6 +91,7 @@ pub fn run() {
             api::get_operation_info,
             api::action_from_form,
             api::check_job_completion,
+            api::get_database_init_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -78,4 +104,8 @@ fn create_comp_notif(
         // これが失敗するのはフロントが死んでいる時のみ。だからエラーは握りつぶして大丈夫。
         let _ = app_handle.emit("pending_task_completed", status);
     }
+}
+
+pub(crate) struct DbInitState {
+    status: Arc<RwLock<DatabaseInitStatus>>,
 }

@@ -15,6 +15,8 @@ export type ActionParameterCandidate = { "type": "none" } | { "type": "completeT
 
 export type ApiError = { "tdr_api_error_type": "NOT_INITIALIZED", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_INPUT", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_STATE", message: string, details: string | null, } | { "tdr_api_error_type": "NOT_FOUND", message: string, details: string | null, } | { "tdr_api_error_type": "INTERNAL", message: string, details: string | null, } | { "tdr_api_error_type": "IO", message: string, details: string | null, } | { "tdr_api_error_type": "BUSY", message: string, details: string | null, } | { "tdr_api_error_type": "CLIENT", message: string, details: string | null, };
 
+export type DatabaseInitStatus = { "status": "initializing" } | { "status": "ready" } | { "status": "failed", error: ApiError, };
+
 export type DispatcherInfo = { "status": "notInitialized" } | { "status": "idle", schedule: ScheduleInfo, } | { "status": "pending", schedule: ScheduleInfo, trainPath: TrainPathInfo, } | { "status": "running", schedule: ScheduleInfo, trainPath: TrainPathInfo, timelineElement: TimelineElementInfo, tasks: Array<TaskInfo>, } | { "status": "finished", schedule: ScheduleInfo, };
 
 export type OperationInfo = { dispatcherInfo: DispatcherInfo, availableActions: Array<ActionCommandSpec>, };

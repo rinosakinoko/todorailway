@@ -1,12 +1,15 @@
-use std::time::Duration;
+use std::{ops::Deref, time::Duration};
 
 use tauri::State;
 use todorailway_app::{AppActorHandle, AppMsg};
 use todorailway_contracts::{
-    ActionExecutionStatus, ActionForm, ApiError, OperationInfo, PendingTaskCompletionStatus,
+    ActionExecutionStatus, ActionForm, ApiError, DatabaseInitStatus, OperationInfo,
+    PendingTaskCompletionStatus,
 };
 use tokio::{sync::oneshot, time::timeout};
 use uuid::Uuid;
+
+use crate::DbInitState;
 
 #[tauri::command]
 pub async fn get_operation_info(
@@ -69,5 +72,13 @@ fn internal_error(msg: impl Into<String>) -> ApiError {
     ApiError::Internal {
         message: msg.into(),
         details: None,
+    }
+}
+
+#[tauri::command]
+pub fn get_database_init_status(db_init_status: State<'_, DbInitState>) -> DatabaseInitStatus {
+    match db_init_status.status.read() {
+        Ok(guard) => guard.deref().clone(),
+        Err(poisoned) => poisoned.into_inner().clone(),
     }
 }

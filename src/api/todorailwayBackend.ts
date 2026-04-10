@@ -2,6 +2,7 @@ import {
   ActionExecutionStatus,
   ActionForm,
   ApiError,
+  DatabaseInitStatus,
   OperationInfo,
   PendingTaskCompletionStatus,
 } from "../bindings/contracts";
@@ -20,4 +21,5 @@ export type TodorailwayBackend = {
     onReady: () => void,
     onError: (error: ApiError) => void,
   ) => Promise<[UnlistenFn, UnlistenFn]>;
+  getDatabaseInitStatus: () => Promise<DatabaseInitStatus>;
 };

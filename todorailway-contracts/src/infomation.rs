@@ -140,6 +140,15 @@ pub struct TaskInfo {
     pub segment_id: Option<Uuid>,
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum DatabaseInitStatus {
+    Initializing,
+    Ready,
+    Failed { error: ApiError },
+}
+
 #[test]
 fn export_bindings() {
     let conf = ts_rs::Config::new();

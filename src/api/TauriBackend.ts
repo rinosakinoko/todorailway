@@ -3,6 +3,7 @@ import {
   ActionExecutionStatus,
   ActionForm,
   ApiError,
+  DatabaseInitStatus,
   OperationInfo,
   PendingTaskCompletionStatus,
 } from "../bindings/contracts";
@@ -62,12 +63,25 @@ export class TauriBackend implements TodorailwayBackend {
     onReady: () => void,
     onError: (error: ApiError) => void,
   ) {
-    const readyUnlisten = await listen("db:ready", onReady);
-    const errorUnlisten = await listen<ApiError>("db:error", (e) =>
-      onError(e.payload),
-    );
-    const unlistens: [UnlistenFn, UnlistenFn] = [readyUnlisten, errorUnlisten];
+    let unlistenReady: UnlistenFn | null = null;
+    let unlistenError: UnlistenFn | null = null;
+    unlistenReady = await listen("db:ready", () => {
+      debugPrinter?.log("database initialization successful!");
+      onReady();
+    });
+    unlistenError = await listen<ApiError>("db:error", (e) => {
+      debugPrinter?.error("database iinitialization failed...");
+      onError(e.payload);
+    });
+    const unlistens: [UnlistenFn, UnlistenFn] = [unlistenReady, unlistenError];
     return unlistens;
+  }
+
+  async getDatabaseInitStatus(): Promise<DatabaseInitStatus> {
+    const initStatus = await invoke<DatabaseInitStatus>(
+      "get_database_init_status",
+    );
+    return initStatus;
   }
 }
 // class WebBackend implements TodorailwayBackend {}
