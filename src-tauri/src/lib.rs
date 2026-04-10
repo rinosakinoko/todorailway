@@ -1,5 +1,3 @@
-use std::sync::{Arc, RwLock};
-
 /// tauri::Appと、TodorailwayAppを区別するために、前者はapp,後者はtdrと略すことにする。
 use tauri::{AppHandle, Emitter, Manager};
 
