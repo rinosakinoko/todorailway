@@ -2,14 +2,13 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   ActionExecutionStatus,
   ActionForm,
-  ApiError,
   DatabaseInitStatus,
   OperationInfo,
   PendingTaskCompletionStatus,
 } from "../bindings/contracts";
 import { TodorailwayBackend } from "./todorailwayBackend";
 import { debugPrinter } from "../devtools/debugPrinter";
-import { listen, UnlistenFn } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 
 // TODO: エラーハンドリングをちゃんとする。トースト通知とか検討して。
 export class TauriBackend implements TodorailwayBackend {
@@ -57,24 +56,6 @@ export class TauriBackend implements TodorailwayBackend {
       },
     );
     return unlisten; // これを呼び出すとリスナーが解除される
-  }
-
-  async listenDatabaseInitialization(
-    onReady: () => void,
-    onError: (error: ApiError) => void,
-  ) {
-    let unlistenReady: UnlistenFn | null = null;
-    let unlistenError: UnlistenFn | null = null;
-    unlistenReady = await listen("db:ready", () => {
-      debugPrinter?.log("database initialization successful!");
-      onReady();
-    });
-    unlistenError = await listen<ApiError>("db:error", (e) => {
-      debugPrinter?.error("database iinitialization failed...");
-      onError(e.payload);
-    });
-    const unlistens: [UnlistenFn, UnlistenFn] = [unlistenReady, unlistenError];
-    return unlistens;
   }
 
   async getDatabaseInitStatus(): Promise<DatabaseInitStatus> {

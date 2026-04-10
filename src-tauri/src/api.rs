@@ -1,4 +1,4 @@
-use std::{ops::Deref, time::Duration};
+use std::time::Duration;
 
 use tauri::State;
 use todorailway_app::{AppActorHandle, AppMsg};

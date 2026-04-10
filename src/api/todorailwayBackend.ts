@@ -1,7 +1,6 @@
 import {
   ActionExecutionStatus,
   ActionForm,
-  ApiError,
   DatabaseInitStatus,
   OperationInfo,
   PendingTaskCompletionStatus,
@@ -17,9 +16,5 @@ export type TodorailwayBackend = {
   listenPendingTaskCompleted: (
     onCompleted: (result: PendingTaskCompletionStatus) => void,
   ) => Promise<UnlistenFn>;
-  listenDatabaseInitialization: (
-    onReady: () => void,
-    onError: (error: ApiError) => void,
-  ) => Promise<[UnlistenFn, UnlistenFn]>;
   getDatabaseInitStatus: () => Promise<DatabaseInitStatus>;
 };

@@ -15,19 +15,20 @@ export default function MainFrame() {
     displayComponents.home,
   );
 
-  const [dbReady, dbError] = useDatabaseInitInfo();
-  if (dbError)
+  const { isReady, isFailed, errorMessage, isLoading } = useDatabaseInitInfo();
+  if (isFailed) {
     return (
       <main>
         <p>Error initializing database</p>
-        <pre>{dbError}</pre>
+        <p>{errorMessage}</p>
       </main>
     );
+  }
 
-  if (!dbReady)
+  if (!isReady)
     return (
       <main>
-        <p>Initializing database...</p>
+        <p>{isLoading ? "Initializing database..." : "Database not ready"}</p>
       </main>
     );
 

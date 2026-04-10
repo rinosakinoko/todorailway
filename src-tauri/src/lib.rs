@@ -36,20 +36,16 @@ pub fn run() {
 
             // 2.2. データベースの初期化
             app.manage(DbInitState::new());
-            let app_handle = app.handle().clone();
             let db_init_tx = app.state::<DbInitState>().tx.clone();
             tauri::async_runtime::spawn(async move {
                 let db_init_result = init_database(&app_dir).await;
                 match db_init_result {
                     Ok(()) => {
-                        // emitは書き換えてから呼び出す。
                         db_init_tx.send_replace(DatabaseInitStatus::Ready);
-                        let _ = app_handle.emit("db:ready", ());
                     }
                     Err(e) => {
                         db_init_tx.send_replace(DatabaseInitStatus::Failed { error: e.clone() });
                         eprintln!("Failed to initialize database: {:?}", e);
-                        let _ = app_handle.emit("db:error", e.clone());
                     }
                 };
             });
