@@ -1,4 +1,4 @@
-use std::fmt::Display;
+use std::{error::Error, fmt::Display};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -108,6 +108,63 @@ impl Display for ApiError {
         )
     }
 }
+
+pub fn to_api_err_not_initialized(err: impl Error, message: impl Into<String>) -> ApiError {
+    ApiError::NotInitialized {
+        message: message.into(),
+        details: Some(err.to_string()),
+    }
+}
+
+pub fn to_api_err_invalid_input(err: impl Error, message: impl Into<String>) -> ApiError {
+    ApiError::InvalidInput {
+        message: message.into(),
+        details: Some(err.to_string()),
+    }
+}
+
+pub fn to_api_err_invalid_state(err: impl Error, message: impl Into<String>) -> ApiError {
+    ApiError::InvalidState {
+        message: message.into(),
+        details: Some(err.to_string()),
+    }
+}
+
+pub fn to_api_err_not_found(err: impl Error, message: impl Into<String>) -> ApiError {
+    ApiError::NotFound {
+        message: message.into(),
+        details: Some(err.to_string()),
+    }
+}
+
+pub fn to_api_err_internal(err: impl Error, message: impl Into<String>) -> ApiError {
+    ApiError::Internal {
+        message: message.into(),
+        details: Some(err.to_string()),
+    }
+}
+
+pub fn to_api_err_io(err: impl Error, message: impl Into<String>) -> ApiError {
+    ApiError::Io {
+        message: message.into(),
+        details: Some(err.to_string()),
+    }
+}
+
+pub fn to_api_err_busy(err: impl Error, message: impl Into<String>) -> ApiError {
+    ApiError::Busy {
+        message: message.into(),
+        details: Some(err.to_string()),
+    }
+}
+
+pub fn to_api_err_client(err: impl Error, message: impl Into<String>) -> ApiError {
+    ApiError::Client {
+        message: message.into(),
+        details: Some(err.to_string()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

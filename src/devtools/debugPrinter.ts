@@ -11,16 +11,16 @@ class DebugPrinter {
     console.debug("[DEBUG]", ...data);
   }
   info(...data: any[]) {
-    console.info("[DEBUG]", ...data);
+    console.info("[INFO]", ...data);
   }
   log(...data: any[]) {
-    console.log("[DEBUG]", ...data);
+    console.log("[LOG]", ...data);
   }
   warn(...data: any[]) {
-    console.warn("[DEBUG]", ...data);
+    console.warn("[WARN]", ...data);
   }
   error(...data: any[]) {
-    console.error("[DEBUG]", ...data);
+    console.error("[ERROR]", ...data);
   }
   dir(data: any) {
     console.dir(data);

@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   ActionExecutionStatus,
   ActionForm,
+  DatabaseInitStatus,
   OperationInfo,
   PendingTaskCompletionStatus,
 } from "../bindings/contracts";
@@ -55,6 +56,13 @@ export class TauriBackend implements TodorailwayBackend {
       },
     );
     return unlisten; // これを呼び出すとリスナーが解除される
+  }
+
+  async getDatabaseInitStatus(): Promise<DatabaseInitStatus> {
+    const initStatus = await invoke<DatabaseInitStatus>(
+      "get_database_init_status",
+    );
+    return initStatus;
   }
 }
 // class WebBackend implements TodorailwayBackend {}
