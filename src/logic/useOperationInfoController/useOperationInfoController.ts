@@ -11,6 +11,7 @@ import { UnlistenFn } from "../../api/todorailwayBackend";
 import { handleAction } from "./module/handleAction";
 import apiClientError from "../../utils/apiClientError";
 import { debugPrinter } from "../../devtools/debugPrinter";
+import useJobCompletionPolling from "./module/useOperationInfoPolling";
 
 export type UseOperationInfoControllerResult = {
   operationInfo: OperationInfo | null;
@@ -97,56 +98,24 @@ export default function useOperationInfoController(): UseOperationInfoController
     return () => unlisten?.();
   }, [backend, applyCompletion]);
 
-  // Polling（pending中のみ）
-  useEffect(() => {
-    if (!pendingJobId) return;
-
-    appliedRef.current = false;
-
-    setPendingError(null);
-
-    let notFound = 0;
-    let loops = 0;
-    const maxLoop = 50;
-    debugPrinter?.log(`ポーリングを開始しました。(job_id = ${pendingJobId})`);
-
-    const timer = setInterval(async () => {
-      loops++;
-      debugPrinter?.log(`ポーリング ${loops}/${maxLoop}回目`);
-      if (loops >= maxLoop) {
-        debugPrinter?.error(
-          `ポーリングがタイム・アウトしました。(job_id = ${pendingJobId})`,
-        );
-        setPendingError(apiClientError("Polling timeouted"));
-        finishPending();
-        clearInterval(timer);
-      }
-
-      const res = await backend.checkJobCompletion(pendingJobId);
-
-      if (res.status === "pending") return;
-      if (res.status === "notFound") {
-        notFound++;
-        if (notFound <= 3) return;
-        setPendingError(apiClientError("Job Not Found"));
-        finishPending();
-        clearInterval(timer);
-        return;
-      }
-
-      debugPrinter?.log(
-        `ポーリングに成功しました。(ポーリング ${loops}/${maxLoop}回目)`,
-      );
-
-      applyCompletion(res);
-      clearInterval(timer);
-    }, 200);
-
-    return () => {
-      clearInterval(timer);
-      debugPrinter?.log(`ポーリングを終了しました。(job_id = ${pendingJobId})`);
-    };
-  }, [backend, pendingJobId, applyCompletion, finishPending]);
+  // polling(pneding中のみ)
+  const onTimeouted = useCallback(() => {
+    debugPrinter?.error(
+      `ポーリングがタイム・アウトしました。(job_id = ${pendingJobId})`,
+    );
+    setPendingError(apiClientError("Polling timeouted"));
+    finishPending();
+  }, [setPendingError, finishPending]);
+  const onNotFound = useCallback(() => {
+    setPendingError(apiClientError("Job Not Found"));
+    finishPending();
+  }, [setPendingError, finishPending]);
+  useJobCompletionPolling(
+    pendingJobId,
+    applyCompletion,
+    onTimeouted,
+    onNotFound,
+  );
 
   // Mutation
   const actionMutation = useMutation({
