@@ -110,12 +110,13 @@ export default function useOperationInfoController(): UseOperationInfoController
     setPendingError(apiClientError("Job Not Found"));
     finishPending();
   }, [setPendingError, finishPending]);
-  useJobCompletionPolling(
+
+  useJobCompletionPolling({
     pendingJobId,
-    applyCompletion,
+    onJobCompleted: applyCompletion,
     onTimeouted,
     onNotFound,
-  );
+  });
 
   // Mutation
   const actionMutation = useMutation({
