@@ -9,7 +9,7 @@ export default defineConfig(async ({ mode }) => ({
     react(),
     {
       name: "html-transform",
-      transformIndexHtml(html) {
+      transformIndexHtml(html: string) {
         // 開発モード（development）かつ、特定の条件の時だけスクリプトを挿入
         if (mode === "development") {
           return html.replace(
