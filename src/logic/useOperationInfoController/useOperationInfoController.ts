@@ -2,13 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBackend } from "../BackendContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActionKind,
   ApiError,
   OperationInfo,
   PendingTaskCompletionStatus,
 } from "../../bindings/contracts";
 import { UnlistenFn } from "../../api/todorailwayBackend";
-import { handleAction } from "./module/handleAction";
+import handleAction, { ActionRequest } from "./module/handleAction";
 import apiClientError from "../../utils/apiClientError";
 import { debugPrinter } from "../../devtools/debugPrinter";
 import useJobCompletionPolling from "./module/useOperationInfoPolling";
@@ -17,7 +16,7 @@ export type UseOperationInfoControllerResult = {
   operationInfo: OperationInfo | null;
   isLoading: boolean;
   error: Error | null;
-  runAction: (kind: ActionKind) => void;
+  runAction: (req: ActionRequest) => void;
   isBusy: boolean;
   pendingJobId: string | null;
   pendingError: ApiError | null;
@@ -119,8 +118,10 @@ export default function useOperationInfoController(): UseOperationInfoController
   });
 
   // Mutation
+
   const actionMutation = useMutation({
-    mutationFn: (kind: ActionKind) => handleAction(backend, kind),
+    mutationFn: ({ kind, params }: ActionRequest) =>
+      handleAction(backend, kind, params),
     onSuccess: (r) => {
       if (r.status === "ready") {
         queryClient.setQueryData(["operationInfo"], r.operationInfo);
@@ -139,7 +140,7 @@ export default function useOperationInfoController(): UseOperationInfoController
     isLoading: opQuery.isPending,
     error: opQuery.error ?? null,
 
-    runAction: (kind: ActionKind) => actionMutation.mutate(kind),
+    runAction: (req: ActionRequest) => actionMutation.mutate(req),
     isBusy: actionMutation.isPending || !!pendingJobId,
 
     pendingJobId,

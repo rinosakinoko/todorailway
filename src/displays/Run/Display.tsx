@@ -1,27 +1,66 @@
+import { ActionRequest } from "../../logic/useOperationInfoController/module/handleAction";
 import useOperationInfoController from "../../logic/useOperationInfoController/useOperationInfoController";
-import AvailableActionButtons from "./components/AvailableActionButtons";
+import AfterDepiature, {
+  isRunningOrStopping,
+} from "./components/AfterDepature";
 
+export type ButtonSpec = {
+  disabled: boolean;
+  onClick: () => void;
+  className?: string;
+};
 export function RunDisplay() {
-  const op = useOperationInfoController();
+  const opInfoCtrl = useOperationInfoController();
+
+  const buttonSpecGenerator = (req: ActionRequest): ButtonSpec => {
+    const availableActions = opInfoCtrl.operationInfo?.availableActions;
+    if (!availableActions) return { disabled: true, onClick: () => {} };
+    const actionHandler = opInfoCtrl.runAction;
+    const isBusy = opInfoCtrl.isBusy;
+
+    return { disabled: isBusy, onClick: () => actionHandler(req) };
+  };
   return (
     <div>
-      <h1>Run Display</h1>
-      {op.isLoading && <p>Loading...</p>}
-      {op.error && <p>Error: {op.error.message}</p>}
-      {op.operationInfo && (
-        <AvailableActionButtons
-          actionHandler={op.runAction}
-          availableActions={op.operationInfo.availableActions}
-          isBusy={op.isBusy}
-        />
+      {opInfoCtrl.isLoading && <p>Loading...</p>}
+      {opInfoCtrl.error && <p>Error: {opInfoCtrl.error.message}</p>}
+
+      {opInfoCtrl.pendingJobId && (
+        <p>Processing... job_id={opInfoCtrl.pendingJobId}</p>
+      )}
+      {opInfoCtrl.error && (
+        <p style={{ color: "red" }}>Failed: {opInfoCtrl.error.message}</p>
       )}
 
-      {op.pendingJobId && <p>Processing... job_id={op.pendingJobId}</p>}
-      {op.error && <p style={{ color: "red" }}>Failed: {op.error.message}</p>}
+      {opInfoCtrl.operationInfo?.availableActions.map((action) => {
+        if (
+          action.kind === "delay" ||
+          action.kind === "declineReplan" ||
+          action.kind === "completeTask" ||
+          action.kind === "requestReplan"
+        )
+          return null;
+        return (
+          <button
+            key={action.kind}
+            {...buttonSpecGenerator({ kind: action.kind, params: {} })}
+          >
+            {action.kind}
+          </button>
+        );
+      })}
 
-      {op.operationInfo && (
-        <pre>{JSON.stringify(op.operationInfo, null, 2)}</pre>
-      )}
+      {(() => {
+        if (!opInfoCtrl.operationInfo) return;
+        if (isRunningOrStopping(opInfoCtrl.operationInfo)) {
+          return (
+            <AfterDepiature
+              op={opInfoCtrl.operationInfo}
+              buttonSpecGenerator={buttonSpecGenerator}
+            />
+          );
+        }
+      })()}
     </div>
   );
 }

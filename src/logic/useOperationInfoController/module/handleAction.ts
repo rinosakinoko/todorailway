@@ -1,63 +1,82 @@
 import { TodorailwayBackend } from "../../../api/todorailwayBackend";
-import { ActionForm, ActionKind } from "../../../bindings/contracts";
+import {
+  ActionExecutionStatus,
+  ActionForm,
+  ActionKind,
+} from "../../../bindings/contracts";
 
-export const handleAction = async (
-  backend: TodorailwayBackend,
-  action: ActionKind,
-) => {
-  const actionFromForm = (f: ActionForm) => backend.actionFromForm(f);
-  switch (action) {
-    case "initFromNow":
-      return await actionFromForm({
-        type: "initFromNow",
-        now: new Date().toISOString(),
-      });
+type ParamsFor<K extends ActionKind> = Omit<
+  Extract<ActionForm, { type: K }>,
+  "type" | "now"
+>;
 
-    case "kill":
-      return await actionFromForm({ type: "kill" });
-    case "start":
-      return await actionFromForm({
-        type: "start",
-        now: new Date().toISOString(),
-      });
-
-    case "next":
-      return await actionFromForm({
-        type: "next",
-        now: new Date().toISOString(),
-      });
-
-    case "end":
-      return await actionFromForm({
-        type: "end",
-        now: new Date().toISOString(),
-      });
-    case "completeTask":
-      return await actionFromForm({
-        type: "completeTask",
-        taskId: "example_task_id",
-        now: new Date().toISOString(),
-      });
-    case "requestReplan":
-      return await actionFromForm({
-        type: "requestReplan",
-        reason: "ユーザーのリクエスト",
-        now: new Date().toISOString(),
-      });
-
-    case "applyReplan":
-      return await actionFromForm({
-        type: "applyReplan",
-        now: new Date().toISOString(),
-      });
-
-    case "declineReplan":
-      return await actionFromForm({
-        type: "declineReplan",
-        reason: "ユーザーのリクエストを拒否",
-        now: new Date().toISOString(),
-      });
-    default:
-      throw new Error(`Unsupported action: ${action}`);
-  }
+type ActionParamsMap = {
+  [K in ActionKind]: ParamsFor<K>;
 };
+
+export type ActionRequest = {
+  [K in ActionKind]: {
+    kind: K;
+    params: ActionParamsMap[K];
+  };
+}[ActionKind];
+
+const handlers: {
+  [K in ActionKind]: (
+    backend: TodorailwayBackend,
+    params: ActionParamsMap[K],
+  ) => Promise<ActionExecutionStatus>;
+} = {
+  initFromNow: (backend) =>
+    backend.actionFromForm({
+      type: "initFromNow",
+      now: new Date().toISOString(),
+    }),
+  start: (backend) =>
+    backend.actionFromForm({ type: "start", now: new Date().toISOString() }),
+  end: (backend) =>
+    backend.actionFromForm({ type: "end", now: new Date().toISOString() }),
+  next: (backend) =>
+    backend.actionFromForm({ type: "next", now: new Date().toISOString() }),
+  delay: (backend, params) =>
+    backend.actionFromForm({
+      type: "delay",
+      now: new Date().toISOString(),
+      delayMinutes: params.delayMinutes,
+    }),
+
+  kill: (backend) => backend.actionFromForm({ type: "kill" }),
+
+  completeTask: (backend, params) =>
+    backend.actionFromForm({
+      type: "completeTask",
+      taskId: params.taskId,
+      now: new Date().toISOString(),
+    }),
+
+  requestReplan: (backend, params) =>
+    backend.actionFromForm({
+      type: "requestReplan",
+      reason: params.reason,
+      now: new Date().toISOString(),
+    }),
+  applyReplan: (backend) =>
+    backend.actionFromForm({
+      type: "applyReplan",
+      now: new Date().toISOString(),
+    }),
+  declineReplan: (backend, params) =>
+    backend.actionFromForm({
+      type: "declineReplan",
+      reason: params.reason,
+      now: new Date().toISOString(),
+    }),
+};
+
+export default async function handleAction<K extends ActionKind>(
+  backend: TodorailwayBackend,
+  action: K,
+  params: ActionParamsMap[K],
+) {
+  return await handlers[action](backend, params);
+}
