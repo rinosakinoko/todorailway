@@ -157,6 +157,9 @@ pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionC
                 parameter_candidate: ActionParameterCandidate::None,
             },
         ],
-        DispatcherInfo::Finished { .. } => vec![],
+        DispatcherInfo::Finished { .. } => vec![ActionCommandSpec {
+            kind: ActionKind::Kill,
+            parameter_candidate: ActionParameterCandidate::None,
+        }],
     }
 }
