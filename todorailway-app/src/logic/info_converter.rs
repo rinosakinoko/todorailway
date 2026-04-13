@@ -29,13 +29,13 @@ pub(crate) fn operation_info_with_not_initialized() -> OperationInfo {
 
 fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo) -> DispatcherInfo {
     match core_info {
-        CoreDispatcherInfo::Idle { schedule } => DispatcherInfo::Idle {
+        CoreDispatcherInfo::BeforeDepature { schedule } => DispatcherInfo::BeforeDepature {
             schedule: core_schedule_info_into_contracts(schedule),
         },
-        CoreDispatcherInfo::Pending {
+        CoreDispatcherInfo::Stopping {
             schedule,
             train_path,
-        } => DispatcherInfo::Pending {
+        } => DispatcherInfo::Stopping {
             schedule: core_schedule_info_into_contracts(schedule),
             train_path: core_train_path_info_into_contracts(train_path),
         },
@@ -103,11 +103,11 @@ pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionC
             kind: ActionKind::InitFromNow,
             parameter_candidate: ActionParameterCandidate::None,
         }],
-        DispatcherInfo::Idle { .. } => vec![ActionCommandSpec {
+        DispatcherInfo::BeforeDepature { .. } => vec![ActionCommandSpec {
             kind: ActionKind::Start,
             parameter_candidate: ActionParameterCandidate::None,
         }],
-        DispatcherInfo::Pending { .. } => vec![
+        DispatcherInfo::Stopping { .. } => vec![
             // TODO: 次のTimelineElementがないなら、Nextは表示しないようにしたいね。
             ActionCommandSpec {
                 kind: ActionKind::Next,

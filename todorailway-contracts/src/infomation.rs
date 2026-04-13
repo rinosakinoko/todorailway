@@ -65,11 +65,11 @@ impl OperationInfo {
 pub enum DispatcherInfo {
     NotInitialized,
     #[serde(rename_all = "camelCase")]
-    Idle {
+    BeforeDepature {
         schedule: ScheduleInfo,
     },
     #[serde(rename_all = "camelCase")]
-    Pending {
+    Stopping {
         schedule: ScheduleInfo,
         train_path: TrainPathInfo,
     },

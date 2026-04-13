@@ -4,10 +4,10 @@ use uuid::Uuid;
 
 #[derive(Debug, Clone)]
 pub enum CoreDispatcherInfo {
-    Idle {
+    BeforeDepature {
         schedule: CoreSchedueleInfo,
     },
-    Pending {
+    Stopping {
         schedule: CoreSchedueleInfo,
         train_path: CoreTrainPathInfo,
     },

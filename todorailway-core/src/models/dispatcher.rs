@@ -274,7 +274,7 @@ impl TrainDispatcher {
                 if unfinished_path_count == 0 {
                     Ok(CoreDispatcherInfo::Finished { schedule })
                 } else {
-                    Ok(CoreDispatcherInfo::Idle { schedule })
+                    Ok(CoreDispatcherInfo::BeforeDepature { schedule })
                 }
             }
 
@@ -285,7 +285,7 @@ impl TrainDispatcher {
                     name: validated_path.name().into(),
                     train_type: validated_path.train_type().clone(),
                 };
-                Ok(CoreDispatcherInfo::Pending {
+                Ok(CoreDispatcherInfo::Stopping {
                     schedule,
                     train_path,
                 })
