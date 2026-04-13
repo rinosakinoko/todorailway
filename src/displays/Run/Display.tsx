@@ -49,6 +49,7 @@ export function RunDisplay() {
           </button>
         );
       })}
+      {}
 
       {(() => {
         if (!opInfoCtrl.operationInfo) return;
@@ -61,6 +62,9 @@ export function RunDisplay() {
           );
         }
       })()}
+      {opInfoCtrl.operationInfo && (
+        <pre>{JSON.stringify(opInfoCtrl.operationInfo, null, 2)}</pre>
+      )}
     </div>
   );
 }
