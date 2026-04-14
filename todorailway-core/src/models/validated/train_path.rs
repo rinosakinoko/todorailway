@@ -21,6 +21,11 @@ impl ValidatedTrainPath {
     // ----------------------
     // コンストラクター
     // ----------------------
+    ///
+    /// ## Errors
+    /// - `timeline_elements`の隣接する要素のうち、前の要素の終了時間と次の要素の開始時間が同一でないものが存在する場合は、`ValidationError::NotConsistentTrainPath`エラーを返す。隣接するtimeline_element要素同士は連続していなければならない。
+    /// - `timeline_elements`が空の場合は、`ValidationError::EmptyTrainPath`エラーを返す。
+    /// - `timeline_elements`の最初の要素の開始時間と最後の要素の終了時間をもとに生成される`planned_time_range`が不正な場合は、`ValidationError::InvalidTimeRange`エラーを返す。が、このエラーは発生しないと考えていい。format_timeline_element()の段階で弾くことができるので。
     pub fn try_new(
         id: Uuid,
         name: String,
@@ -110,30 +115,42 @@ impl ValidatedTrainPath {
     }
 
     /// idの次のtimeline_elementがほしければnth=0としよう。
+    ///
+    /// ## Todo
+    /// - 現状O(n)+O(n)の実装なので余力があれば改善しよう
+    ///
+    /// ## Errors
+    /// - `id`に対応するtimeline_elementが存在しない場合は、ScheduleError::TimelineElementNotFoundエラーを返す。
+    /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_nth_timeline_element_based_on_id(
         &self,
         id: Uuid,
         nth: usize,
-    ) -> Result<Option<&ValidatedTimelineElement>, CoreError> {
+    ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
         let current_index = self
             .timeline_elements()
-            .position(|path| *path.id() == id)
-            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
-
+            .position(|elem| *elem.id() == id)
+            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
         // 1 は、idの次からカウントするため
         Ok(self.timeline_elements().nth(current_index + 1 + nth))
     }
     /// idの次のtimeline_elementがほしければnth=0としよう。
+    ///
+    /// ## Todo
+    /// - 現状O(n)+O(n)の実装なので余力があれば改善しよう
+    ///
+    /// ## Errors
+    /// - `id`に対応するtimeline_elementが存在しない場合は、ScheduleError::TimelineElementNotFoundエラーを返す。
+    /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_nth_timeline_element_mut_based_on_id(
         &mut self,
         id: Uuid,
         nth: usize,
-    ) -> Result<Option<&mut ValidatedTimelineElement>, CoreError> {
+    ) -> Result<Option<&mut ValidatedTimelineElement>, ScheduleError> {
         let current_index = self
             .timeline_elements()
-            .position(|path| *path.id() == id)
-            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
-
+            .position(|elem| *elem.id() == id)
+            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
         // 1 は、idの次からカウントするため
         Ok(self.timeline_elements_mut().nth(current_index + 1 + nth))
     }
@@ -153,6 +170,9 @@ impl ValidatedTrainPath {
     // ----------------------
     // プライベートメソッド
     // ----------------------
+    ///
+    /// ## Errors
+    /// - `timeline_elements`の要素のうち、隣接する要素のうち、前の要素の終了時間と次の要素の開始時間が同一でないものが存在する場合は、`ValidationError::NotConsistentTrainPath`エラーを返す。隣接するtimeline_element要素同士は連続していなければならない。
     fn format_timeline_elements(
         timeline_elements: &mut [ValidatedTimelineElement],
     ) -> Result<(), CoreError> {

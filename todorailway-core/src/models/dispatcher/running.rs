@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::{
-    dispatcher::{stopping, TrainDispatcher},
+    dispatcher::TrainDispatcher,
     error::ScheduleError,
     validated::{ValidatedTimeRange, ValidatedTimelineElement},
     CoreError,
@@ -10,12 +10,19 @@ use crate::{
 
 pub(crate) struct RunningOps<'a> {
     pub(crate) d: &'a mut TrainDispatcher,
-    pub(crate) train_path_id: Uuid,
-    pub(crate) timeline_element_id: Uuid,
-    pub(crate) element_start: DateTime<Utc>,
+    pub(crate) current_train_path_id: Uuid,
+    pub(crate) current_timeline_element_id: Uuid,
+    pub(crate) current_element_start: DateTime<Utc>,
+    pub(crate) prev_train_path_id: Option<Uuid>,
+    pub(crate) prev_timeline_element_id: Option<Uuid>,
 }
 impl<'a> RunningOps<'a> {
     /// -> stopping
+    ///
+    /// ## Errors
+    /// - 普通なら成功します。エラーが返ってきたら何かしらのバグだと思ってもろて。
+    /// - 実績時間の整合性、開始時刻と終了時刻の前後関係などは、ValidatedTimeRangeのコンストラクタで検査することにする。よって終了時刻が開始時刻と同じかそれよりも過去の日時であれば、ValidationError::InvalidTimeRangeエラーを返す。まあほぼ無いと思うけど。あったらバグだと思うので修正しよう。
+    /// - StoppingまたはRunning状態の際、運行中として保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
     pub(crate) fn finish_current_active_timeline_element(
         &mut self,
         now: DateTime<Utc>,
@@ -25,19 +32,22 @@ impl<'a> RunningOps<'a> {
 
         // 2. 実績の整合性をTimeRange型のコンストラクタ経由で確認
 
-        let actual_time_range = ValidatedTimeRange::new(self.element_start, now)?;
+        let actual_time_range = ValidatedTimeRange::new(self.current_element_start, now)?;
 
         // 3. 運行中のelementやそれを内包するpathがscheduleに存在するか確認
         let train_path = self
             .d
             .schedule
-            .find_train_path_mut_from_id(self.train_path_id)?;
+            .find_train_path_mut_from_id(self.current_train_path_id)
+            .ok_or(ScheduleError::TrainPathNotFound {
+                path_id: self.current_train_path_id,
+            })?;
 
         let timeline_element = train_path
             .timeline_elements_mut()
-            .find(|elem| *elem.id() == self.timeline_element_id)
+            .find(|elem| *elem.id() == self.current_timeline_element_id)
             .ok_or(ScheduleError::TimelineElementNotFound {
-                element_id: self.timeline_element_id,
+                element_id: self.current_timeline_element_id,
             })?;
 
         // 4. timeline_elementがsegmentならば実績を保存
@@ -46,8 +56,12 @@ impl<'a> RunningOps<'a> {
         };
 
         // 5. リセット
-        self.d.previous_timeline_element_id = Some(self.timeline_element_id);
-        self.d.transition_to_stopping(self.train_path_id);
+        self.prev_timeline_element_id = Some(self.current_timeline_element_id);
+        self.d.transition_to_stopping(
+            self.current_train_path_id,
+            self.prev_train_path_id,
+            self.prev_timeline_element_id,
+        );
 
         Ok(())
     }
