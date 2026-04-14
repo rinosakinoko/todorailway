@@ -15,6 +15,7 @@ pub enum CoreDispatcherInfo {
         schedule: CoreSchedueleInfo,
         train_path: CoreTrainPathInfo,
         timeline_element: CoreTimelineElementInfo,
+        next_timeline_element: Option<CoreNextTimelineElementInfo>,
         tasks: Vec<CoreTaskInfo>,
     },
     Finished {
@@ -46,6 +47,11 @@ pub enum CoreTimelineElementInfo {
         name: Option<String>,
         start: DateTime<Utc>,
     },
+}
+#[derive(Debug, Clone)]
+pub enum CoreNextTimelineElementInfo {
+    Segment { id: Uuid, name: String },
+    Buffer { id: Uuid, name: Option<String> },
 }
 
 #[derive(Debug, Clone)]

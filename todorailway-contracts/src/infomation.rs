@@ -13,7 +13,8 @@ pub enum ActionExecutionStatus {
     #[serde(rename_all = "camelCase")]
     Pending { job_id: Uuid },
     #[serde(rename_all = "camelCase")]
-    Ready { operation_info: OperationInfo },
+    // Boxはenumのバリアント同士のサイズ差を吸収するため
+    Ready { operation_info: Box<OperationInfo> },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
@@ -55,7 +56,7 @@ pub struct OperationInfo {
 impl OperationInfo {
     pub fn into_ready(self) -> ActionExecutionStatus {
         ActionExecutionStatus::Ready {
-            operation_info: self,
+            operation_info: Box::new(self),
         }
     }
 }
@@ -78,6 +79,7 @@ pub enum DispatcherInfo {
         schedule: ScheduleInfo,
         train_path: TrainPathInfo,
         timeline_element: TimelineElementInfo,
+        next_timeline_element: Option<NextTimelineElementInfo>,
         tasks: Vec<TaskInfo>,
     },
     #[serde(rename_all = "camelCase")]
@@ -126,6 +128,25 @@ impl TimelineElementInfo {
         match self {
             TimelineElementInfo::Segment { id, .. } => *id,
             TimelineElementInfo::Buffer { id, .. } => *id,
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum NextTimelineElementInfo {
+    #[serde(rename_all = "camelCase")]
+    Segment { id: Uuid, name: String },
+    #[serde(rename_all = "camelCase")]
+    Buffer { id: Uuid, name: Option<String> },
+}
+
+impl NextTimelineElementInfo {
+    pub fn id(&self) -> Uuid {
+        match self {
+            NextTimelineElementInfo::Segment { id, .. } => *id,
+            NextTimelineElementInfo::Buffer { id, .. } => *id,
         }
     }
 }

@@ -6,18 +6,23 @@ export default function Running({
   runAction,
 }: OpInfoAndHandler<"running">) {
   const isSegment = dispInfo.timelineElement.type === "segment";
+  const isLastElement = dispInfo.nextTimelineElement === null;
   return (
     <>
       <div className="current-element">
         <h2>
           <span>{isSegment ? "ただいま" : "つぎは"}</span>
-          <span>{dispInfo.timelineElement.name}</span>
+          <span>
+            {isSegment
+              ? dispInfo.timelineElement.name
+              : dispInfo.nextTimelineElement?.name}
+          </span>
         </h2>
       </div>
       <div className="timer">
         {availableActions.has("next") && (
           <button onClick={() => runAction({ kind: "next", params: {} })}>
-            次へ
+            {isLastElement ? "完了" : "次へ"}
           </button>
         )}
         {availableActions.has("delay") && (

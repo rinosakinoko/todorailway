@@ -3,6 +3,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::{
+    dispatcher_info::CoreNextTimelineElementInfo,
     error::{CoreError, DispatcherError, ScheduleError},
     models::{
         dispatcher_info::{
@@ -220,6 +221,22 @@ impl TrainDispatcher {
                         start: current_element_start,
                     },
                 };
+                let next_timeline_element = validated_path
+                    .find_nth_timeline_element_based_on_id(current_timeline_element_id, 0)?
+                    .map(|elem| match elem {
+                        ValidatedTimelineElement::Segment(s) => {
+                            CoreNextTimelineElementInfo::Segment {
+                                id: *s.id(),
+                                name: s.name().into(),
+                            }
+                        }
+                        ValidatedTimelineElement::Buffer(b) => {
+                            CoreNextTimelineElementInfo::Buffer {
+                                id: *b.id(),
+                                name: b.name().map(Into::into),
+                            }
+                        }
+                    });
 
                 let mut tasks = Vec::<CoreTaskInfo>::new();
                 self.schedule()
@@ -240,6 +257,7 @@ impl TrainDispatcher {
                     schedule,
                     train_path,
                     timeline_element,
+                    next_timeline_element,
                     tasks,
                 })
             }
