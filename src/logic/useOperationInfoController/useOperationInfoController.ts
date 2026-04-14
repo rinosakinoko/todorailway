@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBackend } from "../BackendContext";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActionKind,
+  ActionParameterCandidate,
   ApiError,
-  OperationInfo,
+  DispatcherInfo,
   PendingTaskCompletionStatus,
 } from "../../bindings/contracts";
 import { UnlistenFn } from "../../api/todorailwayBackend";
@@ -13,13 +15,17 @@ import { debugPrinter } from "../../devtools/debugPrinter";
 import useJobCompletionPolling from "./module/useOperationInfoPolling";
 
 export type UseOperationInfoControllerResult = {
-  operationInfo: OperationInfo | null;
-  isLoading: boolean;
-  error: Error | null;
+  dispInfo: DispatcherInfo | null;
+  availableActions: Map<ActionKind, ActionParameterCandidate>;
   runAction: (req: ActionRequest) => void;
-  isBusy: boolean;
-  pendingJobId: string | null;
-  pendingError: ApiError | null;
+
+  infoFetchState: {
+    isLoading: boolean;
+    error: Error | null;
+    isBusy: boolean;
+    pendingJobId: string | null;
+    pendingError: ApiError | null;
+  };
 };
 
 export default function useOperationInfoController(): UseOperationInfoControllerResult {
@@ -135,15 +141,31 @@ export default function useOperationInfoController(): UseOperationInfoController
     },
   });
 
+  const [dispInfo, availableActions] = [
+    opQuery.data?.dispatcherInfo,
+    useMemo(
+      () =>
+        new Map(
+          opQuery.data?.availableActions.map((a) => [
+            a.kind,
+            a.parameterCandidate,
+          ]),
+        ),
+      [opQuery],
+    ),
+  ];
+
   return {
-    operationInfo: opQuery.data ?? null,
-    isLoading: opQuery.isPending,
-    error: opQuery.error ?? null,
-
+    dispInfo: dispInfo ?? null,
+    availableActions,
     runAction: (req: ActionRequest) => actionMutation.mutate(req),
-    isBusy: actionMutation.isPending || !!pendingJobId,
 
-    pendingJobId,
-    pendingError,
+    infoFetchState: {
+      isLoading: opQuery.isPending,
+      error: opQuery.error ?? null,
+      isBusy: actionMutation.isPending || !!pendingJobId,
+      pendingError,
+      pendingJobId,
+    },
   };
 }

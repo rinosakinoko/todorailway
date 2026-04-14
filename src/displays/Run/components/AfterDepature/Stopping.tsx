@@ -1,14 +1,9 @@
-import {
-  ActionCommandSpec,
-  DispatcherInfo,
-} from "../../../../bindings/contracts";
+import { OpInfoAndHandler } from "../../Display";
 
 export default function Stopping({
   dispInfo,
   availableActions,
-}: {
-  dispInfo: DispatcherInfo & { status: "stopping" };
-  availableActions: ActionCommandSpec[];
-}) {
+  runAction,
+}: OpInfoAndHandler<"stopping">) {
   return <p>Stopping...</p>;
 }
