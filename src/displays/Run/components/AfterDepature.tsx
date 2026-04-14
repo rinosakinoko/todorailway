@@ -1,61 +1,36 @@
-import { OperationInfo } from "../../../bindings/contracts";
-import { ActionRequest } from "../../../logic/useOperationInfoController/module/handleAction";
+import { OpInfoAndHandler } from "../Display";
 import Running from "./AfterDepature/Running";
 import Stopping from "./AfterDepature/Stopping";
 import TrainTypeAndName from "./AfterDepature/TrainTypeAndName";
-import { ButtonSpec } from "../Display";
 
-type RunningOrStopping = {
-  dispatcherInfo: { status: "running" | "stopping" };
-};
 export default function AfterDepiature({
-  op,
-  buttonSpecGenerator,
-}: {
-  op: OperationInfo & RunningOrStopping;
-  buttonSpecGenerator: (req: ActionRequest) => ButtonSpec;
-}) {
-  const trainPath = op.dispatcherInfo.trainPath;
-  const dispInfo = op.dispatcherInfo;
-  const availableActions = op.availableActions;
+  dispInfo,
+  availableActions,
+  runAction,
+}: OpInfoAndHandler<"running" | "stopping">) {
+  const trainPath = dispInfo.trainPath;
 
   return (
-    <div>
-      <header>
-        {TrainTypeAndName(trainPath.trainType, trainPath.name)}
-        <button {...buttonSpecGenerator({ kind: "kill", params: {} })}>
+    <section className="after-departure-section">
+      <header className="run-display-header">
+        <h1>{TrainTypeAndName(trainPath.trainType, trainPath.name)}</h1>
+        <button
+          disabled={!availableActions.has("kill")}
+          onClick={() => runAction({ kind: "kill", params: {} })}
+        >
           Kill
         </button>
       </header>
-      <section>
+      <div className="run-display-main-section">
         {(() => {
           if (dispInfo.status === "running") {
-            return (
-              <Running
-                dispInfo={dispInfo}
-                availableActions={availableActions}
-              />
-            );
+            return <Running {...{ dispInfo, availableActions, runAction }} />;
           }
           if (dispInfo.status === "stopping") {
-            return (
-              <Stopping
-                dispInfo={dispInfo}
-                availableActions={availableActions}
-              />
-            );
+            return <Stopping {...{ dispInfo, availableActions, runAction }} />;
           }
         })()}
-      </section>
-    </div>
-  );
-}
-
-export function isRunningOrStopping(
-  opInfo: OperationInfo,
-): opInfo is OperationInfo & RunningOrStopping {
-  return (
-    opInfo.dispatcherInfo.status === "running" ||
-    opInfo.dispatcherInfo.status === "stopping"
+      </div>
+    </section>
   );
 }

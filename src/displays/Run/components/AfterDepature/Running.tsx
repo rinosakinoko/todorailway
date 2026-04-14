@@ -1,21 +1,38 @@
-import {
-  ActionCommandSpec,
-  DispatcherInfo,
-} from "../../../../bindings/contracts";
+import { OpInfoAndHandler } from "../../Display";
 
 export default function Running({
   dispInfo,
   availableActions,
-}: {
-  dispInfo: DispatcherInfo & { status: "running" };
-  availableActions: ActionCommandSpec[];
-}) {
+  runAction,
+}: OpInfoAndHandler<"running">) {
+  const isSegment = dispInfo.timelineElement.type === "segment";
   return (
     <>
-      <div>
-        <p>{dispInfo.timelineElement.name}</p>
+      <div className="current-element">
+        <h2>
+          <span>{isSegment ? "ただいま" : "つぎは"}</span>
+          <span>{dispInfo.timelineElement.name}</span>
+        </h2>
       </div>
-      <div>
+      <div className="timer">
+        {availableActions.has("end") && (
+          <button onClick={() => runAction({ kind: "end", params: {} })}>
+            完了
+          </button>
+        )}
+        {availableActions.has("delay") && (
+          <button
+            onClick={() =>
+              alert(
+                "遅延させる処理をここに実装。モーダルを開いて遅延分数を選択するタイプか、一律一分にして連打タイプ化は要検討",
+              )
+            }
+          >
+            遅延
+          </button>
+        )}
+      </div>
+      <div className="task-list">
         <ul>
           {dispInfo.tasks.map((task) => (
             <li key={task.id}>{task.title}</li>
@@ -25,3 +42,6 @@ export default function Running({
     </>
   );
 }
+
+function Segment() {}
+function Buffer() {}

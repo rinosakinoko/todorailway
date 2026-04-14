@@ -2,9 +2,9 @@ import { TrainType } from "../../../../bindings/type";
 
 export default function TrainTypeAndName(trainType: TrainType, name: string) {
   return (
-    <h1>
+    <>
       {generateTrainTypeSpan(trainType)} {name}
-    </h1>
+    </>
   );
 }
 
