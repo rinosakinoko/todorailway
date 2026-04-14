@@ -124,7 +124,7 @@ pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionC
             ..
         } => vec![
             ActionCommandSpec {
-                kind: ActionKind::End,
+                kind: ActionKind::Next,
                 parameter_candidate: ActionParameterCandidate::None,
             },
             ActionCommandSpec {

@@ -22,7 +22,6 @@ pub enum ActionKind {
     // 運行中
     Start,
     Next,
-    End,
     CompleteTask,
     Delay,
 

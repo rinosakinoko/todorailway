@@ -59,7 +59,6 @@ impl TodorailwayApp {
             ActionCommand::Kill => self.kill_dispatcher(),
             ActionCommand::Start { now } => self.start(now),
             ActionCommand::Next { now } => self.next(now),
-            ActionCommand::End { now } => self.next(now),
 
             _ => unimplemented!(),
         }?;

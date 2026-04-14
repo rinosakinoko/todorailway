@@ -15,9 +15,9 @@ export default function Running({
         </h2>
       </div>
       <div className="timer">
-        {availableActions.has("end") && (
-          <button onClick={() => runAction({ kind: "end", params: {} })}>
-            完了
+        {availableActions.has("next") && (
+          <button onClick={() => runAction({ kind: "next", params: {} })}>
+            次へ
           </button>
         )}
         {availableActions.has("delay") && (
