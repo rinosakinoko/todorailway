@@ -57,6 +57,7 @@ impl TrainDispatcher {
     }
     // ----------------------
     // 運行管理系関数
+    // !! Stopping状態で関数を終了しないこと。
     // ----------------------
     /// Before => Runningへ遷移
     ///
@@ -84,20 +85,20 @@ impl TrainDispatcher {
     /// - また、内部に保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
     pub fn next(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
         self.as_running()?
-            .finish_current_active_timeline_element(now)?;
+            .finish_current_active_timeline_element(now)?; // -> Stopping
 
         if self.count_unfinished_timeline_element_in_current_path()? > 0 {
-            self.as_stopping()?.proceed_next_timeline_element(now)?;
+            self.as_stopping()?.proceed_next_timeline_element(now)?; // -> Running/Before
             return Ok(());
         }
         //　最後のelementが終了したら、pathも終了させる
-        self.as_stopping()?.finish_current_active_train_path();
+        self.as_stopping()?.finish_current_active_train_path(); // -> Before
 
         if self.count_unfinished_path() > 0 {
             return Ok(());
         }
         // 最後のpathが終了したら、finishedへ遷移させる
-        self.transition_to_finished();
+        self.transition_to_finished(); // -> Finished
         Ok(())
     }
 
@@ -172,7 +173,7 @@ impl TrainDispatcher {
                     name: p.name().into(),
                     train_type: p.train_type().clone(),
                 })
-                .ok_or(DispatcherError::NextTrainPathNotFound)?;
+                .ok_or(DispatcherError::DirtyRead{details: "next_train_pathが無い状態にもかかわらず、適切にFinishに状態遷移できていません。".into()})?;
 
                 Ok(CoreDispatcherInfo::BeforeDepature {
                     schedule,
@@ -180,26 +181,11 @@ impl TrainDispatcher {
                 })
             }
 
-            ActiveTrainStatus::Stopping {
-                current_train_path_id,
-                ..
-            } => {
-                let validated_path = self
-                    .schedule()
-                    .find_train_path_from_id(current_train_path_id)
-                    .ok_or(ScheduleError::TrainPathNotFound {
-                        path_id: current_train_path_id,
-                    })?;
-                let train_path = CoreTrainPathInfo {
-                    id: *validated_path.id(),
-                    name: validated_path.name().into(),
-                    train_type: validated_path.train_type().clone(),
-                };
-                Ok(CoreDispatcherInfo::Stopping {
-                    schedule,
-                    train_path,
-                })
+            ActiveTrainStatus::Stopping { .. } => Err(DispatcherError::DirtyRead {
+                details: "Stopping状態が外部に露出しています。".into(),
             }
+            .into()),
+
             ActiveTrainStatus::Running {
                 current_train_path_id,
                 current_timeline_element_id,

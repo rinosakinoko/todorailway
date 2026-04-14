@@ -5,10 +5,10 @@ import {
 } from "../../bindings/contracts";
 import { ActionRequest } from "../../logic/useOperationInfoController/module/handleAction";
 import useOperationInfoController from "../../logic/useOperationInfoController/useOperationInfoController";
-import AfterDepiature from "./components/AfterDepature";
 import BeforeDepiature from "./components/BeforeDepature";
 import Finished from "./components/Finished";
 import NotInitialized from "./components/NotInitialized";
+import Running from "./components/Running";
 
 export type OpInfoAndHandler<State extends DispatcherInfo["status"]> = {
   dispInfo: DispatcherInfo & { status: State };
@@ -40,8 +40,8 @@ export function RunDisplay() {
         if (hasStatus(opInfoAndHandler, ["beforeDepature"] as const)) {
           return <BeforeDepiature {...opInfoAndHandler} />;
         }
-        if (hasStatus(opInfoAndHandler, ["running", "stopping"] as const)) {
-          return <AfterDepiature {...opInfoAndHandler} />;
+        if (hasStatus(opInfoAndHandler, ["running"] as const)) {
+          return <Running {...opInfoAndHandler} />;
         }
         if (hasStatus(opInfoAndHandler, ["finished"] as const)) {
           return <Finished {...opInfoAndHandler} />;

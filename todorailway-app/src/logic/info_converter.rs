@@ -38,13 +38,6 @@ fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo) -> Dispatc
             schedule: core_schedule_info_into_contracts(schedule),
             next_train_path: core_train_path_info_into_contracts(next_train_path),
         },
-        CoreDispatcherInfo::Stopping {
-            schedule,
-            train_path,
-        } => DispatcherInfo::Stopping {
-            schedule: core_schedule_info_into_contracts(schedule),
-            train_path: core_train_path_info_into_contracts(train_path),
-        },
         CoreDispatcherInfo::Running {
             schedule,
             train_path,
@@ -128,17 +121,6 @@ pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionC
             kind: ActionKind::Start,
             parameter_candidate: ActionParameterCandidate::None,
         }],
-        DispatcherInfo::Stopping { .. } => vec![
-            // TODO: 次のTimelineElementがないなら、Nextは表示しないようにしたいね。
-            ActionCommandSpec {
-                kind: ActionKind::Next,
-                parameter_candidate: ActionParameterCandidate::None,
-            },
-            ActionCommandSpec {
-                kind: ActionKind::Kill,
-                parameter_candidate: ActionParameterCandidate::None,
-            },
-        ],
         DispatcherInfo::Running {
             tasks,
             timeline_element,

@@ -71,11 +71,6 @@ pub enum DispatcherInfo {
         next_train_path: TrainPathInfo,
     },
     #[serde(rename_all = "camelCase")]
-    Stopping {
-        schedule: ScheduleInfo,
-        train_path: TrainPathInfo,
-    },
-    #[serde(rename_all = "camelCase")]
     Running {
         schedule: ScheduleInfo,
         train_path: TrainPathInfo,

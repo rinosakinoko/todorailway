@@ -1,16 +1,27 @@
-import { OpInfoAndHandler } from "../../Display";
+import { OpInfoAndHandler } from "../Display";
+import TrainTypeAndName from "./Running/TrainTypeAndName";
 
 export default function Running({
   dispInfo,
   availableActions,
   runAction,
 }: OpInfoAndHandler<"running">) {
+  const trainPath = dispInfo.trainPath;
+
   const isSegment = dispInfo.timelineElement.type === "segment";
   const isLastElement = dispInfo.nextTimelineElement === null;
-
   return (
-    <>
-      <div className="current-element">
+    <section className="after-departure-section">
+      <header className="run-display-header">
+        <h1>{TrainTypeAndName(trainPath.trainType, trainPath.name)}</h1>
+        <button
+          disabled={!availableActions.has("kill")}
+          onClick={() => runAction({ kind: "kill", params: {} })}
+        >
+          Kill
+        </button>
+      </header>
+      <div className="run-display-main-section">
         <h2>
           <span>{isLastElement || (isSegment ? "ただいま" : "つぎは")}</span>
           <span>
@@ -45,9 +56,6 @@ export default function Running({
           ))}
         </ul>
       </div>
-    </>
+    </section>
   );
 }
-
-function Segment() {}
-function Buffer() {}

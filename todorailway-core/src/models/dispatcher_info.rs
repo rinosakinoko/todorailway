@@ -8,10 +8,6 @@ pub enum CoreDispatcherInfo {
         schedule: CoreSchedueleInfo,
         next_train_path: CoreTrainPathInfo,
     },
-    Stopping {
-        schedule: CoreSchedueleInfo,
-        train_path: CoreTrainPathInfo,
-    },
     Running {
         schedule: CoreSchedueleInfo,
         train_path: CoreTrainPathInfo,

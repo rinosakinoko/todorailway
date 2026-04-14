@@ -17,7 +17,7 @@ export type ApiError = { "tdr_api_error_type": "NOT_INITIALIZED", message: strin
 
 export type DatabaseInitStatus = { "status": "initializing" } | { "status": "ready" } | { "status": "failed", error: ApiError, };
 
-export type DispatcherInfo = { "status": "notInitialized" } | { "status": "beforeDepature", schedule: ScheduleInfo, nextTrainPath: TrainPathInfo, } | { "status": "stopping", schedule: ScheduleInfo, trainPath: TrainPathInfo, } | { "status": "running", schedule: ScheduleInfo, trainPath: TrainPathInfo, timelineElement: TimelineElementInfo, nextTimelineElement: NextTimelineElementInfo | null, tasks: Array<TaskInfo>, } | { "status": "finished", schedule: ScheduleInfo, };
+export type DispatcherInfo = { "status": "notInitialized" } | { "status": "beforeDepature", schedule: ScheduleInfo, nextTrainPath: TrainPathInfo, } | { "status": "running", schedule: ScheduleInfo, trainPath: TrainPathInfo, timelineElement: TimelineElementInfo, nextTimelineElement: NextTimelineElementInfo | null, tasks: Array<TaskInfo>, } | { "status": "finished", schedule: ScheduleInfo, };
 
 export type NextTimelineElementInfo = { "type": "segment", id: string, name: string, } | { "type": "buffer", id: string, name: string | null, };
 
