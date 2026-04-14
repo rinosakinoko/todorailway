@@ -73,7 +73,8 @@ impl TrainDispatcher {
         self.as_stopping()?.activate_first_timeline_element(now)
     }
     /// Running => Stoppingへ遷移
-    /// ただし、最後のpathが終了すればfinishedへ遷移
+    /// ただし、次のelemがなければBeforeDepatureへ遷移
+    /// さらに、最後のpathが終了すればfinishedへ遷移
     /// ## Errors
     /// - Running状態以外で呼び出すとエラーが発生。
     ///   - BeforeDepature状態であれば、DispatcherError::NoTrainPathSetエラーを返す。
