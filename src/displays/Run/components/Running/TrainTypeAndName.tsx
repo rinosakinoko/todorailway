@@ -10,6 +10,7 @@ export default function TrainTypeAndName(trainType: TrainType, name: string) {
 
 function generateTrainTypeSpan(trainType: TrainType) {
   // 将来的にはi18nなどに対応させたい。
+  // あとUserPreferencesで種別名や表示色をカスタマイズできるようにするのも面白そう。
   let displayTrainType: string;
   let letterSpacing: string = "tracking-[1rem]";
   let bgColor: string;

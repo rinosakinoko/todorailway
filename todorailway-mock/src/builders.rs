@@ -83,6 +83,16 @@ impl RawScheduleBuilder {
         self
     }
 
+    pub fn tasks_from_builder(mut self, builder: Vec<RawTaskBuilder>) -> Self {
+        self.tasks.extend(builder.into_iter().map(|b| b.build()));
+        self
+    }
+
+    pub fn tasks(mut self, task: Vec<RawTask>) -> Self {
+        self.tasks.extend(task);
+        self
+    }
+
     pub fn build(self) -> RawSchedule {
         RawSchedule {
             id: self.id,

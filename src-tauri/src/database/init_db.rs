@@ -62,11 +62,18 @@ pub async fn init_database(app_dir_path: &Path) -> Result<(), ApiError> {
 
         let mock = mock_1();
         let mock = serde_json::to_string(&mock).unwrap();
-        conn.execute(
+        let insert_result = conn.execute(
             "INSERT OR IGNORE INTO instance_schedule (id, schedule) VALUES (?1, ?2)",
             params!["e466230f-428e-4305-b370-9f5314af95fb", mock],
-        )
-        .map_err(|err| to_api_err_io(err, "モックデータの初期化に失敗しました。"))?;
+        );
+
+        if insert_result == Ok(0) {
+            conn.execute(
+                "UPDATE instance_schedule SET schedule = ?2 WHERE id = ?1",
+                params!["e466230f-428e-4305-b370-9f5314af95fb", mock],
+            )
+            .map_err(|err| to_api_err_io(err, "モックデータの初期化に失敗しました。"))?;
+        }
         Ok(())
     })
     .await
