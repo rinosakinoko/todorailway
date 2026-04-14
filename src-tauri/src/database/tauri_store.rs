@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use todorailway_contracts::{ApiError, RawSchedule, RawTrainPath};
 use todorailway_io::TodorailwayStore;
 
