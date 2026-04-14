@@ -36,4 +36,7 @@ pub enum DispatcherError {
 
     #[error("No timeline_element left now.")]
     AllTheTimelineElementIsGone,
+
+    #[error("状態遷移中の状態でデータの読み取りが行われました。しばらくしてやり直してください。{details}")]
+    DirtyRead { details: String },
 }

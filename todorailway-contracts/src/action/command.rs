@@ -23,10 +23,6 @@ pub enum ActionCommand {
         now: DateTime<Utc>,
     },
     #[serde(rename_all = "camelCase")]
-    End {
-        now: DateTime<Utc>,
-    },
-    #[serde(rename_all = "camelCase")]
     CompleteTask {
         task_id: Uuid,
         now: DateTime<Utc>,

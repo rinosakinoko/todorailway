@@ -34,8 +34,6 @@ const handlers: {
     }),
   start: (backend) =>
     backend.actionFromForm({ type: "start", now: new Date().toISOString() }),
-  end: (backend) =>
-    backend.actionFromForm({ type: "end", now: new Date().toISOString() }),
   next: (backend) =>
     backend.actionFromForm({ type: "next", now: new Date().toISOString() }),
   delay: (backend, params) =>

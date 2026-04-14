@@ -3,6 +3,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::{
+    dispatcher_info::CoreNextTimelineElementInfo,
     error::{CoreError, DispatcherError, ScheduleError},
     models::{
         dispatcher_info::{
@@ -56,6 +57,7 @@ impl TrainDispatcher {
     }
     // ----------------------
     // 運行管理系関数
+    // !! Stopping状態で関数を終了しないこと。
     // ----------------------
     /// Before => Runningへ遷移
     ///
@@ -83,20 +85,20 @@ impl TrainDispatcher {
     /// - また、内部に保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
     pub fn next(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
         self.as_running()?
-            .finish_current_active_timeline_element(now)?;
+            .finish_current_active_timeline_element(now)?; // -> Stopping
 
         if self.count_unfinished_timeline_element_in_current_path()? > 0 {
-            self.as_stopping()?.proceed_next_timeline_element(now)?;
+            self.as_stopping()?.proceed_next_timeline_element(now)?; // -> Running/Before
             return Ok(());
         }
         //　最後のelementが終了したら、pathも終了させる
-        self.as_stopping()?.finish_current_active_train_path();
+        self.as_stopping()?.finish_current_active_train_path(); // -> Before
 
         if self.count_unfinished_path() > 0 {
             return Ok(());
         }
         // 最後のpathが終了したら、finishedへ遷移させる
-        self.transition_to_finished();
+        self.transition_to_finished(); // -> Finished
         Ok(())
     }
 
@@ -160,30 +162,30 @@ impl TrainDispatcher {
         };
 
         match self.active_train_status {
-            ActiveTrainStatus::BeforeDepature { .. } => {
-                Ok(CoreDispatcherInfo::BeforeDepature { schedule })
-            }
+            ActiveTrainStatus::BeforeDepature { prev_train_path_id } => {
+                let next_train_path = if let Some(id) = prev_train_path_id {
+                    self.schedule().find_nth_train_path_based_on_id(id, 0)?
+                } else {
+                    Some(self.schedule().find_first_train_path())
+                }
+                .map(|p| CoreTrainPathInfo {
+                    id: *p.id(),
+                    name: p.name().into(),
+                    train_type: p.train_type().clone(),
+                })
+                .ok_or(DispatcherError::DirtyRead{details: "next_train_pathが無い状態にもかかわらず、適切にFinishに状態遷移できていません。".into()})?;
 
-            ActiveTrainStatus::Stopping {
-                current_train_path_id,
-                ..
-            } => {
-                let validated_path = self
-                    .schedule()
-                    .find_train_path_from_id(current_train_path_id)
-                    .ok_or(ScheduleError::TrainPathNotFound {
-                        path_id: current_train_path_id,
-                    })?;
-                let train_path = CoreTrainPathInfo {
-                    id: *validated_path.id(),
-                    name: validated_path.name().into(),
-                    train_type: validated_path.train_type().clone(),
-                };
-                Ok(CoreDispatcherInfo::Stopping {
+                Ok(CoreDispatcherInfo::BeforeDepature {
                     schedule,
-                    train_path,
+                    next_train_path,
                 })
             }
+
+            ActiveTrainStatus::Stopping { .. } => Err(DispatcherError::DirtyRead {
+                details: "Stopping状態が外部に露出しています。".into(),
+            }
+            .into()),
+
             ActiveTrainStatus::Running {
                 current_train_path_id,
                 current_timeline_element_id,
@@ -220,6 +222,22 @@ impl TrainDispatcher {
                         start: current_element_start,
                     },
                 };
+                let next_timeline_element = validated_path
+                    .find_nth_timeline_element_based_on_id(current_timeline_element_id, 0)?
+                    .map(|elem| match elem {
+                        ValidatedTimelineElement::Segment(s) => {
+                            CoreNextTimelineElementInfo::Segment {
+                                id: *s.id(),
+                                name: s.name().into(),
+                            }
+                        }
+                        ValidatedTimelineElement::Buffer(b) => {
+                            CoreNextTimelineElementInfo::Buffer {
+                                id: *b.id(),
+                                name: b.name().map(Into::into),
+                            }
+                        }
+                    });
 
                 let mut tasks = Vec::<CoreTaskInfo>::new();
                 self.schedule()
@@ -240,6 +258,7 @@ impl TrainDispatcher {
                     schedule,
                     train_path,
                     timeline_element,
+                    next_timeline_element,
                     tasks,
                 })
             }

@@ -1,10 +1,12 @@
 use todorailway_contracts::{
-    ActionCommandSpec, ActionKind, ActionParameterCandidate, DispatcherInfo, OperationInfo,
-    ScheduleInfo, TaskInfo, TimelineElementInfo, TrainPathInfo,
+    ActionCommandSpec, ActionKind, ActionParameterCandidate, DispatcherInfo,
+    NextTimelineElementInfo, OperationInfo, ScheduleInfo, TaskInfo, TimelineElementInfo,
+    TrainPathInfo,
 };
 use todorailway_core::{
     dispatcher_info::{
-        CoreSchedueleInfo, CoreTaskInfo, CoreTimelineElementInfo, CoreTrainPathInfo,
+        CoreNextTimelineElementInfo, CoreSchedueleInfo, CoreTaskInfo, CoreTimelineElementInfo,
+        CoreTrainPathInfo,
     },
     models::dispatcher_info::CoreDispatcherInfo,
 };
@@ -29,20 +31,18 @@ pub(crate) fn operation_info_with_not_initialized() -> OperationInfo {
 
 fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo) -> DispatcherInfo {
     match core_info {
-        CoreDispatcherInfo::BeforeDepature { schedule } => DispatcherInfo::BeforeDepature {
-            schedule: core_schedule_info_into_contracts(schedule),
-        },
-        CoreDispatcherInfo::Stopping {
+        CoreDispatcherInfo::BeforeDepature {
             schedule,
-            train_path,
-        } => DispatcherInfo::Stopping {
+            next_train_path,
+        } => DispatcherInfo::BeforeDepature {
             schedule: core_schedule_info_into_contracts(schedule),
-            train_path: core_train_path_info_into_contracts(train_path),
+            next_train_path: core_train_path_info_into_contracts(next_train_path),
         },
         CoreDispatcherInfo::Running {
             schedule,
             train_path,
             timeline_element,
+            next_timeline_element,
             tasks,
         } => DispatcherInfo::Running {
             schedule: core_schedule_info_into_contracts(schedule),
@@ -52,6 +52,8 @@ fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo) -> Dispatc
                 .into_iter()
                 .map(core_task_info_into_contracts)
                 .collect(),
+            next_timeline_element: next_timeline_element
+                .map(core_next_timeline_element_info_into_contracts),
         },
         CoreDispatcherInfo::Finished { schedule } => DispatcherInfo::Finished {
             schedule: core_schedule_info_into_contracts(schedule),
@@ -87,6 +89,18 @@ fn core_timeline_element_info_into_contracts(
     }
 }
 
+fn core_next_timeline_element_info_into_contracts(
+    core_info: CoreNextTimelineElementInfo,
+) -> NextTimelineElementInfo {
+    match core_info {
+        CoreNextTimelineElementInfo::Segment { id, name } => {
+            NextTimelineElementInfo::Segment { id, name }
+        }
+        CoreNextTimelineElementInfo::Buffer { id, name } => {
+            NextTimelineElementInfo::Buffer { id, name }
+        }
+    }
+}
 fn core_task_info_into_contracts(core_info: CoreTaskInfo) -> TaskInfo {
     TaskInfo {
         id: core_info.id,
@@ -107,24 +121,17 @@ pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionC
             kind: ActionKind::Start,
             parameter_candidate: ActionParameterCandidate::None,
         }],
-        DispatcherInfo::Stopping { .. } => vec![
-            // TODO: 次のTimelineElementがないなら、Nextは表示しないようにしたいね。
-            ActionCommandSpec {
-                kind: ActionKind::Next,
-                parameter_candidate: ActionParameterCandidate::None,
-            },
-            ActionCommandSpec {
-                kind: ActionKind::Kill,
-                parameter_candidate: ActionParameterCandidate::None,
-            },
-        ],
         DispatcherInfo::Running {
             tasks,
             timeline_element,
             ..
         } => vec![
             ActionCommandSpec {
-                kind: ActionKind::End,
+                kind: ActionKind::Kill,
+                parameter_candidate: ActionParameterCandidate::None,
+            },
+            ActionCommandSpec {
+                kind: ActionKind::Next,
                 parameter_candidate: ActionParameterCandidate::None,
             },
             ActionCommandSpec {
