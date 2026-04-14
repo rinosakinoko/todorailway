@@ -59,7 +59,7 @@ impl TodorailwayApp {
             ActionCommand::Kill => self.kill_dispatcher(),
             ActionCommand::Start { now } => self.start(now),
             ActionCommand::Next { now } => self.next(now),
-            ActionCommand::End { now } => self.end(now),
+            ActionCommand::End { now } => self.next(now),
 
             _ => unimplemented!(),
         }?;
@@ -99,9 +99,6 @@ impl TodorailwayApp {
 
     fn start(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
         self.command_dispatcher(|d| d.start(now))
-    }
-    fn end(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
-        self.command_dispatcher(|d| d.end(now))
     }
     fn next(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
         self.command_dispatcher(|d| d.next(now))

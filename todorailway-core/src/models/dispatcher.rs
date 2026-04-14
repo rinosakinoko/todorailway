@@ -72,7 +72,7 @@ impl TrainDispatcher {
         };
         self.as_stopping()?.activate_first_timeline_element(now)
     }
-    /// Running => Stoppingへ遷移
+    /// Running => Runningへ遷移
     /// ただし、次のelemがなければBeforeDepatureへ遷移
     /// さらに、最後のpathが終了すればfinishedへ遷移
     /// ## Errors
@@ -81,11 +81,12 @@ impl TrainDispatcher {
     ///   - Stopping状態であれば、DispatcherError::NoElementsRunningエラーを返す。
     ///   - Finished状態であれば、DispatcherError::AllTheTrainPathIsGoneエラーを返す。
     /// - また、内部に保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
-    pub fn end(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+    pub fn next(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
         self.as_running()?
             .finish_current_active_timeline_element(now)?;
 
         if self.count_unfinished_timeline_element_in_current_path()? > 0 {
+            self.as_stopping()?.proceed_next_timeline_element(now)?;
             return Ok(());
         }
         //　最後のelementが終了したら、pathも終了させる
@@ -99,17 +100,6 @@ impl TrainDispatcher {
         Ok(())
     }
 
-    /// Stopping => Runningへ遷移
-    ///
-    /// ## Errors
-    /// - Stopping状態以外で呼び出すとエラーが発生。
-    ///   - BeforeDepature状態であれば、DispatcherError::NoTrainPathSetエラーを返す。
-    ///   - Finished状態であれば、DispatcherError::AllTheTrainPathIsGoneエラーを返す。
-    ///   - Running状態であれば、DispatcherError::PreviousElementStillRunningエラーを返す。
-    /// - また、内部に保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
-    pub fn next(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
-        self.as_stopping()?.proceed_next_timeline_element(now)
-    }
     /// 現在運行中のPathも含める
     fn count_unfinished_path(&self) -> usize {
         let count = if let Some(prev_path_id) = self.active_train_status.prev_train_path_id() {
