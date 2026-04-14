@@ -4,7 +4,6 @@ use chrono::{DateTime, Utc};
 use todorailway_contracts::{ActionCommand, ApiError, OperationInfo, RawSchedule};
 use todorailway_core::models::dispatcher::TrainDispatcher;
 use todorailway_io::TodorailwayStore;
-use uuid::Uuid;
 
 use crate::{
     actor::actor_supporter::IoJobResult,
@@ -58,33 +57,9 @@ impl TodorailwayApp {
                 details: None,
             }),
             ActionCommand::Kill => self.kill_dispatcher(),
-            ActionCommand::Start { now } => {
-                let has_prev_path = self.command_dispatcher(|d| d.has_previous_train_path())?;
-
-                if has_prev_path {
-                    self.proceed_to_next_path()?;
-                } else {
-                    self.activate_first_path()?;
-                }
-                self.start_first_element(now)?;
-                Ok(())
-            }
-            ActionCommand::Next { now } => {
-                self.proceed_to_next_element(now)?;
-                Ok(())
-            }
-            ActionCommand::End { now } => {
-                self.finish_current_element(now)?;
-
-                let unfinished_elem_count =
-                    self.command_dispatcher(|d| d.count_unfinished_timeline_element())?;
-
-                if unfinished_elem_count == 0 {
-                    self.finish_current_path()?;
-                }
-
-                Ok(())
-            }
+            ActionCommand::Start { now } => self.start(now),
+            ActionCommand::Next { now } => self.next(now),
+            ActionCommand::End { now } => self.end(now),
 
             _ => unimplemented!(),
         }?;
@@ -122,28 +97,14 @@ impl TodorailwayApp {
         Ok(())
     }
 
-    fn activate_first_path(&mut self) -> Result<(), ApiError> {
-        self.command_dispatcher(|dispatcher| dispatcher.activate_first_train_path())
+    fn start(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
+        self.command_dispatcher(|d| d.start(now))
     }
-
-    fn start_first_element(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
-        self.command_dispatcher(|dispatcher| dispatcher.activate_first_timeline_element(now))
+    fn end(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
+        self.command_dispatcher(|d| d.end(now))
     }
-
-    fn finish_current_element(&mut self, now: DateTime<Utc>) -> Result<(Uuid, Uuid), ApiError> {
-        self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_timeline_element(now))
-    }
-
-    fn proceed_to_next_element(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
-        self.command_dispatcher(|dispatcher| dispatcher.proceed_next_timeline_element(now))
-    }
-
-    fn finish_current_path(&mut self) -> Result<Uuid, ApiError> {
-        self.command_dispatcher(|dispatcher| dispatcher.finish_current_active_train_path())
-    }
-
-    fn proceed_to_next_path(&mut self) -> Result<(), ApiError> {
-        self.command_dispatcher(|dispatcher| dispatcher.proceed_next_train_path())
+    fn next(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
+        self.command_dispatcher(|d| d.next(now))
     }
 
     // -----------------------

@@ -21,6 +21,12 @@ impl ValidatedSchedule {
     // ----------------------
     // コンストラクター
     // ----------------------
+    ///
+    /// ## Errors
+    /// - `train_paths`の隣接する要素のうち、前の要素の終了時間と次の要素の開始時間が同一でないものが存在する場合は、`ValidationError::NotConsistentSchedule`エラーを返す。隣接するtrain_path同士の空白時間は許容する。ここはtimeline_element同士の整合性チェックと異なる部分。
+    /// - `train_paths`が空の場合は、`ValidationError::EmptySchedule`エラーを返す。
+    /// - schedule全体の開始時間と終了時間の差が24時間を超える場合は、`ValidationError::TooLongSchedule`エラーを返す。あまりに長いスケジュールは扱いづらいので、ここで弾くことにする。
+    /// - `tasks`の要素のうち、segment_idを持っているものが存在する場合に、そのIDを持つSegmentがtrain_pathsの中に存在しない場合は、`ValidationError::TaskHasInvalidSegmentId`エラーを返す。
     pub fn try_new(
         id: Uuid,
         name: String,
@@ -121,18 +127,16 @@ impl ValidatedSchedule {
 
     // 学習メモ：密結合になりすぎないように気をつけよう。検索系メソッドは自身の子フィールド内に限るのが吉。孫フィールドが気になるなら、一回子フィールドを経由してから検索しよう。デメテルの法則（最小知識の原則）
     // 学習メモ：「不変参照用と可変参照用の2つのメソッドを定義すること」はRustの標準的なお作法
-    pub fn find_train_path_from_id(&self, id: Uuid) -> Result<&ValidatedTrainPath, CoreError> {
-        self.train_paths()
-            .find(|&path| *path.id() == id)
-            .ok_or(ScheduleError::TrainPathNotFound { path_id: id }.into())
+    ///
+    ///
+    /// - `id`に対応するtrain_pathが存在しない場合は、None
+    pub fn find_train_path_from_id(&self, id: Uuid) -> Option<&ValidatedTrainPath> {
+        self.train_paths().find(|&path| *path.id() == id)
     }
-    pub fn find_train_path_mut_from_id(
-        &mut self,
-        id: Uuid,
-    ) -> Result<&mut ValidatedTrainPath, CoreError> {
-        self.train_paths_mut()
-            .find(|path| *path.id() == id)
-            .ok_or(ScheduleError::TrainPathNotFound { path_id: id }.into())
+    ///
+    /// - `id`に対応するtrain_pathが存在しない場合は、None
+    pub fn find_train_path_mut_from_id(&mut self, id: Uuid) -> Option<&mut ValidatedTrainPath> {
+        self.train_paths_mut().find(|path| *path.id() == id)
     }
 
     pub fn find_train_path_from_now(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
@@ -148,30 +152,42 @@ impl ValidatedSchedule {
     }
 
     /// idの次のtrain_pathがほしければnth=0としよう。
+    ///
+    /// ## Todo
+    ///  - 現状O(n)+O(n)の実装なので余力があれば改善しよう
+    ///
+    /// ## Errors
+    ///  - `id`に対応するtrain_pathが存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。
+    /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_nth_train_path_based_on_id(
         &self,
         id: Uuid,
         nth: usize,
-    ) -> Result<Option<&ValidatedTrainPath>, CoreError> {
+    ) -> Result<Option<&ValidatedTrainPath>, ScheduleError> {
         let current_index = self
             .train_paths()
             .position(|path| *path.id() == id)
             .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
-
         // 1 は、idの次からカウントするため
         Ok(self.train_paths().nth(current_index + 1 + nth))
     }
     /// idの次のtrain_pathがほしければnth=0としよう。
+    ///
+    /// ## Todo
+    ///  - 現状O(n)+O(n)の実装なので余力があれば改善しよう
+    ///
+    /// ## Errors
+    ///  - `id`に対応するtrain_pathが存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。
+    /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_nth_train_path_mut_based_on_id(
         &mut self,
         id: Uuid,
         nth: usize,
-    ) -> Result<Option<&mut ValidatedTrainPath>, CoreError> {
+    ) -> Result<Option<&mut ValidatedTrainPath>, ScheduleError> {
         let current_index = self
             .train_paths()
             .position(|path| *path.id() == id)
             .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
-
         // 1 は、idの次からカウントするため
         Ok(self.train_paths_mut().nth(current_index + 1 + nth))
     }
@@ -187,6 +203,9 @@ impl ValidatedSchedule {
     // ----------------------
     // プライベートメソッド
     // ----------------------
+    /// 与えられたTrainPathのリストを適切にフォーマットする。
+    /// ## Errors
+    /// - 隣接するtrain_path同士のうち、前のtrain_pathの終了時間が次のtrain_pathの開始時間よりも未来の日時であれば、`ValidationError::NotConsistentSchedule`エラーを返す。隣接するtrain_path同士の空白時間は許容する。ここはtimeline_element同士の整合性チェックと異なる部分。
     fn format_train_paths(train_paths: &mut [ValidatedTrainPath]) -> Result<(), CoreError> {
         train_paths.sort_by_key(|s| s.planned_time_range().start_and_end().0);
 

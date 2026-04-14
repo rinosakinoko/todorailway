@@ -28,7 +28,13 @@ export class TauriBackend implements TodorailwayBackend {
   }
 
   async getOperationInfo(): Promise<OperationInfo> {
-    return await invoke<OperationInfo>("get_operation_info");
+    try {
+      const result = await invoke<OperationInfo>("get_operation_info");
+      return result;
+    } catch (error) {
+      debugPrinter?.error("operationInfo取得失敗", error);
+      throw error;
+    }
   }
 
   async checkJobCompletion(

@@ -18,6 +18,10 @@ impl ValidatedTimeRange {
     // ----------------------
     // コンストラクター
     // ----------------------
+    /**
+    ## Errors
+    - `start`が`end`と同じかそれよりも未来の日時であれば、`ValidationError::InvalidTimeRange`エラーを返す。
+        */
     pub fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, CoreError> {
         if start >= end {
             return Err(ValidationError::InvalidTimeRange { start, end }.into());
@@ -41,6 +45,9 @@ impl ValidatedTimeRange {
     // ----------------------
     // セッター
     // ----------------------
+    ///
+    /// ## Errors
+    /// - `start`が現在の`end`と同じかそれよりも未来の日時であれば、`ValidationError::InvalidTimeRange`エラーを返す。
     pub fn set_start(&mut self, start: DateTime<Utc>) -> Result<(), CoreError> {
         let end = self.end;
 
@@ -52,6 +59,9 @@ impl ValidatedTimeRange {
         Ok(())
     }
 
+    ///
+    /// ## Errors
+    /// - `end`が現在の`start`と同じかそれよりも過去の日時であれば、`ValidationError::InvalidTimeRange`エラーを返す。
     pub fn set_end(&mut self, end: DateTime<Utc>) -> Result<(), CoreError> {
         let start = self.start;
 
