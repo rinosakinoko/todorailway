@@ -31,8 +31,12 @@ pub(crate) fn operation_info_with_not_initialized() -> OperationInfo {
 
 fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo) -> DispatcherInfo {
     match core_info {
-        CoreDispatcherInfo::BeforeDepature { schedule } => DispatcherInfo::BeforeDepature {
+        CoreDispatcherInfo::BeforeDepature {
+            schedule,
+            next_train_path,
+        } => DispatcherInfo::BeforeDepature {
             schedule: core_schedule_info_into_contracts(schedule),
+            next_train_path: core_train_path_info_into_contracts(next_train_path),
         },
         CoreDispatcherInfo::Stopping {
             schedule,
@@ -140,6 +144,10 @@ pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionC
             timeline_element,
             ..
         } => vec![
+            ActionCommandSpec {
+                kind: ActionKind::Kill,
+                parameter_candidate: ActionParameterCandidate::None,
+            },
             ActionCommandSpec {
                 kind: ActionKind::Next,
                 parameter_candidate: ActionParameterCandidate::None,

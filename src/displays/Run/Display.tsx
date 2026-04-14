@@ -6,6 +6,9 @@ import {
 import { ActionRequest } from "../../logic/useOperationInfoController/module/handleAction";
 import useOperationInfoController from "../../logic/useOperationInfoController/useOperationInfoController";
 import AfterDepiature from "./components/AfterDepature";
+import BeforeDepiature from "./components/BeforeDepature";
+import Finished from "./components/Finished";
+import NotInitialized from "./components/NotInitialized";
 
 export type OpInfoAndHandler<State extends DispatcherInfo["status"]> = {
   dispInfo: DispatcherInfo & { status: State };
@@ -34,28 +37,21 @@ export function RunDisplay() {
     <div>
       {(() => {
         if (!opInfoAndHandler.dispInfo) return;
+        if (hasStatus(opInfoAndHandler, ["beforeDepature"] as const)) {
+          return <BeforeDepiature {...opInfoAndHandler} />;
+        }
         if (hasStatus(opInfoAndHandler, ["running", "stopping"] as const)) {
           return <AfterDepiature {...opInfoAndHandler} />;
         }
+        if (hasStatus(opInfoAndHandler, ["finished"] as const)) {
+          return <Finished {...opInfoAndHandler} />;
+        }
+        if (hasStatus(opInfoAndHandler, ["notInitialized"] as const)) {
+          return <NotInitialized {...opInfoAndHandler} />;
+        }
       })()}
       <p>-------------------</p>
-      {[...opInfoAndHandler.availableActions.keys()].map((kind) => {
-        if (
-          kind === "delay" ||
-          kind === "declineReplan" ||
-          kind === "completeTask" ||
-          kind === "requestReplan"
-        )
-          return null;
-        return (
-          <button
-            key={kind}
-            onClick={() => opInfoAndHandler.runAction({ kind, params: {} })}
-          >
-            {kind}
-          </button>
-        );
-      })}
+
       {opInfoAndHandler.dispInfo && (
         <pre>{JSON.stringify(opInfoAndHandler.dispInfo, null, 2)}</pre>
       )}

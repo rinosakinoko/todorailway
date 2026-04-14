@@ -68,6 +68,7 @@ pub enum DispatcherInfo {
     #[serde(rename_all = "camelCase")]
     BeforeDepature {
         schedule: ScheduleInfo,
+        next_train_path: TrainPathInfo,
     },
     #[serde(rename_all = "camelCase")]
     Stopping {

@@ -36,4 +36,7 @@ pub enum DispatcherError {
 
     #[error("No timeline_element left now.")]
     AllTheTimelineElementIsGone,
+
+    #[error("Cannot find the next train_path to start.状態遷移中の可能性もあります。しばらくしてやり直してください。")]
+    NextTrainPathNotFound,
 }

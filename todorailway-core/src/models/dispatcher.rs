@@ -161,8 +161,23 @@ impl TrainDispatcher {
         };
 
         match self.active_train_status {
-            ActiveTrainStatus::BeforeDepature { .. } => {
-                Ok(CoreDispatcherInfo::BeforeDepature { schedule })
+            ActiveTrainStatus::BeforeDepature { prev_train_path_id } => {
+                let next_train_path = if let Some(id) = prev_train_path_id {
+                    self.schedule().find_nth_train_path_based_on_id(id, 0)?
+                } else {
+                    Some(self.schedule().find_first_train_path())
+                }
+                .map(|p| CoreTrainPathInfo {
+                    id: *p.id(),
+                    name: p.name().into(),
+                    train_type: p.train_type().clone(),
+                })
+                .ok_or(DispatcherError::NextTrainPathNotFound)?;
+
+                Ok(CoreDispatcherInfo::BeforeDepature {
+                    schedule,
+                    next_train_path,
+                })
             }
 
             ActiveTrainStatus::Stopping {

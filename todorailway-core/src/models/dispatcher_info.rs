@@ -6,6 +6,7 @@ use uuid::Uuid;
 pub enum CoreDispatcherInfo {
     BeforeDepature {
         schedule: CoreSchedueleInfo,
+        next_train_path: CoreTrainPathInfo,
     },
     Stopping {
         schedule: CoreSchedueleInfo,

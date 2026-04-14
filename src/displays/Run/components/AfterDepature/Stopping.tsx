@@ -7,3 +7,4 @@ export default function Stopping({
 }: OpInfoAndHandler<"stopping">) {
   return <p>Stopping...</p>;
 }
+// stoppingはフロントへ露出しないように修正しよう
