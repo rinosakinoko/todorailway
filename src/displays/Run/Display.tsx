@@ -5,16 +5,18 @@ import {
 } from "../../bindings/contracts";
 import { ActionRequest } from "../../logic/useOperationInfoController/module/handleAction";
 import useOperationInfoController from "../../logic/useOperationInfoController/useOperationInfoController";
+import { DeepReadonly } from "../../utils/customUtilityTypes";
 import BeforeDepiature from "./components/BeforeDepature";
 import Finished from "./components/Finished";
 import NotInitialized from "./components/NotInitialized";
 import Running from "./components/Running";
 
-export type OpInfoAndHandler<State extends DispatcherInfo["status"]> = {
-  dispInfo: DispatcherInfo & { status: State };
-  availableActions: Map<ActionKind, ActionParameterCandidate>;
-  runAction: (req: ActionRequest) => void;
-};
+export type OpInfoAndHandler<State extends DispatcherInfo["status"]> =
+  DeepReadonly<{
+    dispInfo: DispatcherInfo & { status: State };
+    availableActions: Map<ActionKind, ActionParameterCandidate>;
+    runAction: (req: ActionRequest) => void;
+  }>;
 
 export function RunDisplay() {
   const { infoFetchState, ...opInfoAndHandler } = useOperationInfoController();
@@ -59,11 +61,13 @@ export function RunDisplay() {
   );
 }
 
-function dispInfoExists<T extends DispatcherInfo["status"]>(x: {
-  dispInfo: DispatcherInfo | null;
-  availableActions: Map<ActionKind, ActionParameterCandidate>;
-  runAction: (req: ActionRequest) => void;
-}): x is OpInfoAndHandler<T> {
+function dispInfoExists<T extends DispatcherInfo["status"]>(
+  x: DeepReadonly<{
+    dispInfo: DispatcherInfo | null;
+    availableActions: Map<ActionKind, ActionParameterCandidate>;
+    runAction: (req: ActionRequest) => void;
+  }>,
+): x is OpInfoAndHandler<T> {
   return x.dispInfo !== null;
 }
 

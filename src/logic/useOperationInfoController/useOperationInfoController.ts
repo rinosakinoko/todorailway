@@ -13,8 +13,9 @@ import handleAction, { ActionRequest } from "./module/handleAction";
 import apiClientError from "../../utils/apiClientError";
 import { debugPrinter } from "../../devtools/debugPrinter";
 import useJobCompletionPolling from "./module/useOperationInfoPolling";
+import { DeepReadonly } from "../../utils/customUtilityTypes";
 
-export type UseOperationInfoControllerResult = {
+export type UseOperationInfoControllerResult = DeepReadonly<{
   dispInfo: DispatcherInfo | null;
   availableActions: Map<ActionKind, ActionParameterCandidate>;
   runAction: (req: ActionRequest) => void;
@@ -26,7 +27,7 @@ export type UseOperationInfoControllerResult = {
     pendingJobId: string | null;
     pendingError: ApiError | null;
   };
-};
+}>;
 
 export default function useOperationInfoController(): UseOperationInfoControllerResult {
   const backend = useBackend();

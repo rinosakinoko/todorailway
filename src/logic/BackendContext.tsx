@@ -1,9 +1,12 @@
 import React, { createContext, useContext, useMemo } from "react";
 import { TodorailwayBackend } from "../api/todorailwayBackend";
 import { TauriBackend } from "../api/TauriBackend";
+import { DeepReadonly } from "../utils/customUtilityTypes";
 // import { WebBackend } from "../api/WebBackend";
 
-const BackendContext = createContext<TodorailwayBackend | null>(null);
+const BackendContext = createContext<DeepReadonly<TodorailwayBackend> | null>(
+  null,
+);
 
 export function TodorailwayBackendProvider({
   children,
@@ -26,7 +29,7 @@ export function TodorailwayBackendProvider({
   );
 }
 
-export function useBackend(): TodorailwayBackend {
+export function useBackend(): DeepReadonly<TodorailwayBackend> {
   const backend = useContext(BackendContext);
   if (!backend)
     throw new Error(

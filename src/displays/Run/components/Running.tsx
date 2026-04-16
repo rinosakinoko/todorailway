@@ -9,6 +9,7 @@ export default function Running({
   const trainPath = dispInfo.trainPath;
 
   const isSegment = dispInfo.timelineElement.type === "segment";
+
   const isLastElement = dispInfo.nextTimelineElement === null;
   return (
     <section className="after-departure-section">

@@ -1,12 +1,13 @@
 import useDatabaseInitStatusPolling from "./module/usePolling";
 import { DatabaseInitStatus } from "../../bindings/contracts";
-export default function useDatabaseInitInfo(): {
+import { DeepReadonly } from "../../utils/customUtilityTypes";
+export default function useDatabaseInitInfo(): DeepReadonly<{
   initInfo: DatabaseInitStatus;
   isReady: boolean;
   isFailed: boolean;
   isLoading: boolean;
   errorMessage: string | null;
-} {
+}> {
   const { data, isLoading } = useDatabaseInitStatusPolling();
 
   const errorMessage =
