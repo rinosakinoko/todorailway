@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection};
 use std::path::PathBuf;
-use todorailway_contracts::{ApiError, RawSchedule, RawTrainPath};
+use todorailway_contracts::{ApiError, DispatcherInfo, RawSchedule, RawTrainPath};
 use todorailway_io::TodorailwayStore;
 
 use uuid::Uuid;
@@ -30,12 +30,12 @@ impl TodorailwayStore for TauriStore {
     async fn save_snapshot_latest(
         &self,
         now: DateTime<Utc>,
-        snapshot_json: String,
+        snapshot: DispatcherInfo,
     ) -> Result<(), ApiError> {
         todo!()
     }
 
-    async fn load_snapshot_latest(&self) -> Result<RawSchedule, ApiError> {
+    async fn load_snapshot_latest(&self) -> Result<DispatcherInfo, ApiError> {
         todo!()
     }
 
@@ -101,7 +101,7 @@ impl TodorailwayStore for TauriStore {
     async fn save_master_train_path(&self, train_path: RawTrainPath) -> Result<(), ApiError> {
         todo!()
     }
-    async fn load_mastertrain_path(&self, id: Uuid) -> Result<RawTrainPath, ApiError> {
+    async fn load_master_train_path(&self, id: Uuid) -> Result<RawTrainPath, ApiError> {
         todo!()
     }
 }
