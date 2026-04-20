@@ -1,5 +1,4 @@
 use chrono::{DateTime, Utc};
-
 use uuid::Uuid;
 
 use crate::{
@@ -47,6 +46,46 @@ impl TrainDispatcher {
                 prev_train_path_id: None,
             },
         }
+    }
+
+    /// 復元
+    /// 復元できるのはRunning状態のみ。BeforeDepatureやFinished状態は復元できない。
+    pub fn recover(
+        schedule: &ValidatedSchedule,
+        info: &CoreDispatcherInfo,
+    ) -> Result<Self, CoreError> {
+        // 学習メモ：let-else文。パターンにマッチしない場合に早期リターンしたい時などに便利！
+        let CoreDispatcherInfo::Running {
+            schedule: schedule_info,
+            timeline_element,
+            train_path,
+            ..
+        } = info
+        else {
+            return Err(DispatcherError::CannotRecoverThisState {
+                details: "BeforeDepatureまたはFinished状態は復元できません。".into(),
+            }
+            .into());
+        };
+
+        if schedule.id() != &schedule_info.id {
+            return Err(DispatcherError::CannotRecoverThisState {
+                details: "schedule ID does not match".into(),
+            }
+            .into());
+        }
+
+        Ok(Self {
+            schedule: schedule.clone(),
+            active_train_status: ActiveTrainStatus::Running {
+                current_train_path_id: train_path.id,
+                current_timeline_element_id: timeline_element.id(),
+                current_element_start: timeline_element.start(),
+                // 復元の際は、前のpathやelementの情報はわからないので、Noneにする。Running状態でNoneな分には問題ない。
+                prev_train_path_id: None,
+                prev_timeline_element_id: None,
+            },
+        })
     }
 
     // ----------------------
@@ -429,6 +468,17 @@ impl ActiveTrainStatus {
                 ..
             } => Ok(*current_train_path_id),
             Self::Finished { .. } => Err(DispatcherError::AllTheTrainPathIsGone),
+        }
+    }
+    fn current_timeline_element_id(&self) -> Option<Uuid> {
+        if let Self::Running {
+            current_timeline_element_id,
+            ..
+        } = self
+        {
+            Some(*current_timeline_element_id)
+        } else {
+            None
         }
     }
     fn prev_train_path_id(&self) -> Option<Uuid> {

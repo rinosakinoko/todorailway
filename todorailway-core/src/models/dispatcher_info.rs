@@ -45,6 +45,21 @@ pub enum CoreTimelineElementInfo {
         start: DateTime<Utc>,
     },
 }
+impl CoreTimelineElementInfo {
+    pub(crate) fn id(&self) -> Uuid {
+        match self {
+            CoreTimelineElementInfo::Segment { id, .. } => *id,
+            CoreTimelineElementInfo::Buffer { id, .. } => *id,
+        }
+    }
+
+    pub(crate) fn start(&self) -> DateTime<Utc> {
+        match self {
+            CoreTimelineElementInfo::Segment { start, .. } => *start,
+            CoreTimelineElementInfo::Buffer { start, .. } => *start,
+        }
+    }
+}
 #[derive(Debug, Clone)]
 pub enum CoreNextTimelineElementInfo {
     Segment { id: Uuid, name: String },
