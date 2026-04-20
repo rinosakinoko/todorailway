@@ -104,7 +104,7 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         actual_start_time,
         actual_end_time,
         delay_reason,
-        timeline_element_status,
+
         updated_at,
     } = raw_segment;
 
@@ -124,7 +124,6 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         name,
         note,
         time_manager,
-        timeline_element_status,
         updated_at,
     ))
 }
@@ -132,7 +131,6 @@ fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, Ap
     let RawBuffer {
         id,
         name,
-        timeline_element_status,
         planned_start_time,
         planned_end_time,
     } = raw_buffer;
@@ -140,12 +138,7 @@ fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, Ap
     let time_range =
         ValidatedTimeRange::new(planned_start_time, planned_end_time).map_err(core_to_api)?;
 
-    Ok(ValidatedBuffer::new(
-        id,
-        name,
-        time_range,
-        timeline_element_status,
-    ))
+    Ok(ValidatedBuffer::new(id, name, time_range))
 }
 fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ApiError> {
     let RawTask {
@@ -173,7 +166,7 @@ fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ApiError> 
 mod test {
     use super::*;
     use chrono::{DateTime, Duration, TimeZone, Utc};
-    use todorailway_types::{TimelineElementStatus, TrainType};
+    use todorailway_types::TrainType;
     use uuid::Uuid;
 
     // --- ヘルパー関数群：テストのノイズを減らす ---
@@ -191,7 +184,6 @@ mod test {
             actual_start_time: None,
             actual_end_time: None,
             delay_reason: None,
-            timeline_element_status: TimelineElementStatus::Idle,
             updated_at: Some(Utc::now()),
         }
     }

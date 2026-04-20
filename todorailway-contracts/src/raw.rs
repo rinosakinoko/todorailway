@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use todorailway_types::{TaskStatus, TimelineElementStatus, TrainType};
+use todorailway_types::{TaskStatus, TrainType};
 use ts_rs::TS;
 use uuid::Uuid;
 // ⚠️変換ロジックなどをcontractsに置いて、エラーがApiErrorになると、backendがApiErrorを抱えることになり、依存関係が逆転してしまう。そのため、Raw::from_jsonなどは、coreに置いています
@@ -66,7 +66,6 @@ pub struct RawSegment {
     pub actual_start_time: Option<DateTime<Utc>>,
     pub actual_end_time: Option<DateTime<Utc>>,
     pub delay_reason: Option<String>,
-    pub timeline_element_status: TimelineElementStatus,
     pub updated_at: Option<DateTime<Utc>>,
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
@@ -75,7 +74,6 @@ pub struct RawSegment {
 pub struct RawBuffer {
     pub id: Uuid,
     pub name: Option<String>,
-    pub timeline_element_status: TimelineElementStatus,
     pub planned_start_time: DateTime<Utc>,
     pub planned_end_time: DateTime<Utc>,
 }
