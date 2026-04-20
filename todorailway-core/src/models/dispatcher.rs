@@ -388,7 +388,7 @@ impl TrainDispatcher {
 // ----------------------
 
 #[derive(Debug, Clone)]
-pub enum ActiveTrainStatus {
+enum ActiveTrainStatus {
     BeforeDepature {
         prev_train_path_id: Option<Uuid>,
     },
@@ -409,34 +409,6 @@ pub enum ActiveTrainStatus {
 
 impl ActiveTrainStatus {
     // ----------------------
-    // ゲッター
-    // ----------------------
-    pub fn current_train_path_id(&self) -> Option<Uuid> {
-        match self {
-            Self::BeforeDepature { .. } => None,
-            Self::Stopping {
-                current_train_path_id,
-                ..
-            } => Some(*current_train_path_id),
-            Self::Running {
-                current_train_path_id,
-                ..
-            } => Some(*current_train_path_id),
-            Self::Finished { .. } => None,
-        }
-    }
-    pub fn current_timeline_element_id(&self) -> Option<Uuid> {
-        match self {
-            Self::Running {
-                current_timeline_element_id,
-                ..
-            } => Some(*current_timeline_element_id),
-            Self::Finished { .. } => None,
-            _ => None,
-        }
-    }
-
-    // ----------------------
     // matchヘルパー
     // ----------------------
 
@@ -445,7 +417,7 @@ impl ActiveTrainStatus {
     /// ## Errors
     /// - BeforeDepature状態であれば、`DispatcherError::NoTrainPathSet`エラーを返す。
     /// - Finished状態であれば、`DispatcherError::AllTheTrainPathIsGone`エラーを返す。
-    pub fn require_after_depature(&self) -> Result<Uuid, DispatcherError> {
+    fn require_after_depature(&self) -> Result<Uuid, DispatcherError> {
         match self {
             Self::BeforeDepature { .. } => Err(DispatcherError::NoTrainPathSet),
             Self::Stopping {
