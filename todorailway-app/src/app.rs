@@ -4,6 +4,7 @@ use chrono::{DateTime, Utc};
 use todorailway_contracts::{ActionCommand, ApiError, OperationInfo, RawSchedule};
 use todorailway_core::models::dispatcher::TrainDispatcher;
 use todorailway_io::TodorailwayStore;
+use uuid::Uuid;
 
 use crate::{
     actor::actor_supporter::IoJobResult,
@@ -59,6 +60,7 @@ impl TodorailwayApp {
             ActionCommand::Kill => self.kill_dispatcher(),
             ActionCommand::Start { now } => self.start(now),
             ActionCommand::Next { now } => self.next(now),
+            ActionCommand::CompleteTask { task_id, now } => self.complete_task(task_id, now),
 
             _ => unimplemented!(),
         }?;
@@ -101,6 +103,10 @@ impl TodorailwayApp {
     }
     fn next(&mut self, now: DateTime<Utc>) -> Result<(), ApiError> {
         self.command_dispatcher(|d| d.next(now))
+    }
+
+    fn complete_task(&mut self, task_id: Uuid, now: DateTime<Utc>) -> Result<(), ApiError> {
+        self.command_dispatcher(|d| d.complete_task(task_id, now))
     }
 
     // -----------------------

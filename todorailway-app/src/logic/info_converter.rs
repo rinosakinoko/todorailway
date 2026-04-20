@@ -107,6 +107,7 @@ fn core_task_info_into_contracts(core_info: CoreTaskInfo) -> TaskInfo {
         title: core_info.title,
         note: core_info.note,
         segment_id: core_info.segment_id,
+        status: core_info.status,
     }
 }
 
@@ -149,6 +150,7 @@ pub fn derive_available_actions(dispatcher_info: &DispatcherInfo) -> Vec<ActionC
                             title: t.title.clone(),
                             note: t.note.clone(),
                             segment_id: t.segment_id,
+                            status: t.status.clone(),
                         })
                         .collect(),
                 },

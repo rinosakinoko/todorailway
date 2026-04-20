@@ -1,3 +1,5 @@
+use std::fs;
+
 /// tauri::Appと、TodorailwayAppを区別するために、前者はapp,後者はtdrと略すことにする。
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -26,6 +28,11 @@ pub fn run() {
                 .path()
                 .app_data_dir()
                 .map_err(|err| format!("Could not get app data dir: {}", err))?;
+
+            // データディレクトリが存在しない場合は作成する
+            if !app_dir.exists() {
+                fs::create_dir_all(&app_dir)?;
+            }
 
             // 2. AppActorを起動する
 

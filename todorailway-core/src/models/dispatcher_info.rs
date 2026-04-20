@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use todorailway_types::TrainType;
+use todorailway_types::{TaskStatus, TrainType};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
@@ -72,4 +72,5 @@ pub struct CoreTaskInfo {
     pub title: String,
     pub note: Option<String>,
     pub segment_id: Option<Uuid>,
+    pub status: TaskStatus,
 }

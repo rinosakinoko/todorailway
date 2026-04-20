@@ -16,7 +16,7 @@ impl TauriStore {
     }
 
     fn get_connection(&self) -> Result<Connection, ApiError> {
-        let db_path = self.app_dir_path.join("todorailway.db");
+        let db_path = self.app_dir_path.join("todorailway.db3");
         let conn = Connection::open(db_path).map_err(|e| ApiError::Io {
             message: "SQL connection fialed".to_string(),
             details: Some(e.to_string()),
@@ -80,12 +80,12 @@ impl TodorailwayStore for TauriStore {
                 },
             )
             .map_err(|e| ApiError::Io {
-                message: e.to_string(),
+                message: "スケジュールの取得に失敗しました。".to_string(),
                 details: Some(e.to_string()),
             })?;
         let raw_schedule: RawSchedule =
             serde_json::from_str(&row.schedule).map_err(|e| ApiError::Io {
-                message: e.to_string(),
+                message: "スケジュールのデシリアライズ(JSON👉️Raw)に失敗しました。".to_string(),
                 details: Some(e.to_string()),
             })?;
 

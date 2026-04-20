@@ -52,7 +52,29 @@ export default function Running({
       <div className="task-list">
         <ul>
           {dispInfo.tasks.map((task) => (
-            <li key={task.id}>{task.title}</li>
+            <li key={task.id}>
+              <p>
+                {task.title}
+                {task.status.status === "completed" ? "✅️" : ""}
+              </p>
+              <button
+                onClick={() =>
+                  runAction({
+                    kind: "completeTask",
+                    params: { taskId: task.id },
+                  })
+                }
+                disabled={(() => {
+                  const action = availableActions.get("completeTask");
+                  if (action?.type === "completeTask") {
+                    return !action.tasks.map((t) => t.id).includes(task.id);
+                  }
+                  return true;
+                })()}
+              >
+                完了
+              </button>
+            </li>
           ))}
         </ul>
       </div>

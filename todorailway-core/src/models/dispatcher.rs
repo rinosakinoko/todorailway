@@ -89,12 +89,6 @@ impl TrainDispatcher {
     }
 
     // ----------------------
-    // ゲッター
-    // ----------------------
-    pub fn schedule(&self) -> &ValidatedSchedule {
-        &self.schedule
-    }
-    // ----------------------
     // 運行管理系関数
     // !! Stopping状態で関数を終了しないこと。
     // ----------------------
@@ -138,6 +132,16 @@ impl TrainDispatcher {
         }
         // 最後のpathが終了したら、finishedへ遷移させる
         self.transition_to_finished(); // -> Finished
+        Ok(())
+    }
+
+    pub fn complete_task(&mut self, task_id: Uuid, now: DateTime<Utc>) -> Result<(), CoreError> {
+        let task = self
+            .schedule
+            .find_task_mut_from_id(task_id)
+            .ok_or(DispatcherError::TaskNotFound { task_id })?;
+
+        task.set_status_completed(now);
         Ok(())
     }
 
@@ -193,7 +197,7 @@ impl TrainDispatcher {
     /// - StoppingまたはRunning状態の際、運行中として保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
     pub fn dispatcher_core_info(&mut self) -> Result<CoreDispatcherInfo, CoreError> {
         let schedule = {
-            let s = self.schedule();
+            let s = &self.schedule;
             CoreSchedueleInfo {
                 id: *s.id(),
                 name: s.name().into(),
@@ -203,9 +207,9 @@ impl TrainDispatcher {
         match self.active_train_status {
             ActiveTrainStatus::BeforeDepature { prev_train_path_id } => {
                 let next_train_path = if let Some(id) = prev_train_path_id {
-                    self.schedule().find_nth_train_path_based_on_id(id, 0)?
+                    self.schedule.find_nth_train_path_based_on_id(id, 0)?
                 } else {
-                    Some(self.schedule().find_first_train_path())
+                    Some(self.schedule.find_first_train_path())
                 }
                 .map(|p| CoreTrainPathInfo {
                     id: *p.id(),
@@ -232,7 +236,7 @@ impl TrainDispatcher {
                 ..
             } => {
                 let validated_path = self
-                    .schedule()
+                    .schedule
                     .find_train_path_from_id(current_train_path_id)
                     .ok_or(ScheduleError::TrainPathNotFound {
                         path_id: current_train_path_id,
@@ -279,7 +283,7 @@ impl TrainDispatcher {
                     });
 
                 let mut tasks = Vec::<CoreTaskInfo>::new();
-                self.schedule()
+                self.schedule
                     .tasks()
                     .filter(|t| {
                         t.segment_id()
@@ -291,6 +295,7 @@ impl TrainDispatcher {
                         title: t.title().into(),
                         note: t.note().map(Into::into),
                         segment_id: t.segment_id().copied(),
+                        status: t.task_status().clone(),
                     })
                     .for_each(|t| tasks.push(t));
                 Ok(CoreDispatcherInfo::Running {

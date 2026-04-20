@@ -83,6 +83,16 @@ impl RawScheduleBuilder {
         self
     }
 
+    pub fn tasks_from_builder(mut self, builder: Vec<RawTaskBuilder>) -> Self {
+        self.tasks.extend(builder.into_iter().map(|b| b.build()));
+        self
+    }
+
+    pub fn tasks(mut self, task: Vec<RawTask>) -> Self {
+        self.tasks.extend(task);
+        self
+    }
+
     pub fn build(self) -> RawSchedule {
         RawSchedule {
             id: self.id,
@@ -267,7 +277,6 @@ pub struct RawSegmentElementBuilder {
     actual_start_time: Option<DateTime<Utc>>,
     actual_end_time: Option<DateTime<Utc>>,
     delay_reason: Option<String>,
-
     updated_at: Option<DateTime<Utc>>,
 }
 
@@ -282,6 +291,7 @@ impl RawSegmentElementBuilder {
             actual_start_time: None,
             actual_end_time: None,
             delay_reason: None,
+
             updated_at: None,
         }
     }
@@ -413,7 +423,7 @@ impl RawTaskBuilder {
             id: Uuid::new_v4(),
             title: String::from("Untitled Task"),
             note: None,
-            task_status: TaskStatus::Idle,
+            task_status: TaskStatus::Pending,
             category_tag: None,
             updated_at: None,
             segment_id: None,

@@ -39,7 +39,7 @@ export type RawTrainPath = { id: string, name: string, trainType: TrainType, upd
 
 export type ScheduleInfo = { id: string, name: string, };
 
-export type TaskInfo = { id: string, title: string, note: string | null, segmentId: string | null, };
+export type TaskInfo = { id: string, title: string, note: string | null, segmentId: string | null, status: TaskStatus, };
 
 export type TimelineElementInfo = { "type": "segment", id: string, name: string, start: string, } | { "type": "buffer", id: string, name: string | null, start: string, };
 

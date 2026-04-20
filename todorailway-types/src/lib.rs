@@ -1,5 +1,6 @@
 //! 境界DTOを持たない純粋型だけのクレート。coreやcontracts,app,フロントの複数階層が依存する。
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -17,11 +18,11 @@ pub enum TrainType {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/type.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "status", rename_all = "camelCase")]
 pub enum TaskStatus {
-    Idle,
-    Completed,
-    Canceled,
+    Pending,
+    Completed { completed_at: DateTime<Utc> },
+    Canceled { canceled_at: DateTime<Utc> },
 }
 
 #[test]

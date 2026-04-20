@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use todorailway_types::TrainType;
+use todorailway_types::{TaskStatus, TrainType};
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -155,6 +155,7 @@ pub struct TaskInfo {
     pub title: String,
     pub note: Option<String>,
     pub segment_id: Option<Uuid>,
+    pub status: TaskStatus,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]

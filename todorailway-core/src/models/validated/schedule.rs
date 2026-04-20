@@ -200,6 +200,16 @@ impl ValidatedSchedule {
         self.train_paths.first_mut()
     }
 
+    /// `id`に対応するtaskが存在しない場合は、None
+    pub fn find_task_from_id(&self, id: Uuid) -> Option<&ValidatedTask> {
+        self.tasks().find(|&task| *task.id() == id)
+    }
+
+    /// `id`に対応するtaskが存在しない場合は、None
+    pub fn find_task_mut_from_id(&mut self, id: Uuid) -> Option<&mut ValidatedTask> {
+        self.tasks_mut().find(|task| *task.id() == id)
+    }
+
     // ----------------------
     // プライベートメソッド
     // ----------------------
