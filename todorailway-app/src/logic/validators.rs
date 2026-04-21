@@ -52,7 +52,7 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
 
     Ok(validated_schedule)
 }
-fn validate_train_path_from_raw(
+pub fn validate_train_path_from_raw(
     raw_train_path: RawTrainPath,
 ) -> Result<ValidatedTrainPath, ApiError> {
     let RawTrainPath {
@@ -78,7 +78,7 @@ fn validate_train_path_from_raw(
     .map_err(core_to_api)
 }
 
-fn validate_timeline_element_from_raw(
+pub fn validate_timeline_element_from_raw(
     raw_element: RawTimelineElement,
 ) -> Result<ValidatedTimelineElement, ApiError> {
     let validated = match raw_element {
@@ -94,7 +94,7 @@ fn validate_timeline_element_from_raw(
     Ok(validated)
 }
 
-fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment, ApiError> {
+pub fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment, ApiError> {
     let RawSegment {
         id,
         name,
@@ -127,7 +127,7 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         updated_at,
     ))
 }
-fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, ApiError> {
+pub fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, ApiError> {
     let RawBuffer {
         id,
         name,
@@ -140,7 +140,7 @@ fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, Ap
 
     Ok(ValidatedBuffer::new(id, name, time_range))
 }
-fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ApiError> {
+pub fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ApiError> {
     let RawTask {
         id,
         title,

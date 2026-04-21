@@ -1,7 +1,7 @@
 use serde::Serialize;
 use thiserror::Error;
 use todorailway_contracts::ApiError;
-use todorailway_core::error::CoreError;
+use todorailway_core::CoreError;
 
 #[derive(Debug, Serialize, Error)]
 #[serde(

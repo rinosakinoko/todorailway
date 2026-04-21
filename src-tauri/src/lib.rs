@@ -3,7 +3,7 @@ use std::fs;
 /// tauri::Appと、TodorailwayAppを区別するために、前者はapp,後者はtdrと略すことにする。
 use tauri::{AppHandle, Emitter, Manager};
 
-use todorailway_app::logic::actor::setup_actor;
+use todorailway_app::setup_actor;
 use todorailway_contracts::{ApiError, DatabaseInitStatus, PendingTaskCompletionStatus};
 
 mod api;

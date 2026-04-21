@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
+use todorailway_types::TaskStatus;
 use uuid::Uuid;
 
 use crate::{
@@ -117,6 +118,19 @@ impl ValidatedSchedule {
     pub fn tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
         self.tasks.iter_mut()
     }
+
+    pub fn pending_tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
+        self.tasks
+            .iter()
+            .filter(|task| matches!(task.task_status(), TaskStatus::Pending))
+    }
+
+    pub fn pending_tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
+        self.tasks
+            .iter_mut()
+            .filter(|task| matches!(task.task_status(), TaskStatus::Pending))
+    }
+
     pub fn planned_time_range(&self) -> &ValidatedTimeRange {
         &self.planned_time_range
     }

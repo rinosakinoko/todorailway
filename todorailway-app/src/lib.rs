@@ -2,13 +2,17 @@
 //! srcからくるActionを元に、Coreを操作するための関数を提供する。
 //! また、ioのトレイトの実行を抽象的に実装する。
 //! ドメインであるCoreを活用して、ユースケースを構築する。
-pub(crate) mod actor;
-pub(crate) mod app;
+
+pub(crate) mod app_actor;
 pub(crate) mod error;
-pub mod logic;
+pub(crate) mod logic;
 
 // ---------------
-// 必要な構造体のエクスポート
+// 必要な構造体/関数のエクスポート
 // ---------------
 
-pub use actor::actor_supporter::{AppActorHandle, AppMsg};
+pub use app_actor::{
+    setup::setup_actor,
+    supporter::{AppActorHandle, AppMsg},
+};
+pub use logic::*;

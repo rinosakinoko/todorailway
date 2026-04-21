@@ -11,6 +11,7 @@ use crate::{
         },
         validated::{ValidatedSchedule, ValidatedTimelineElement},
     },
+    validated::ValidatedTask,
 };
 
 mod before_depature;
@@ -308,6 +309,20 @@ impl TrainDispatcher {
             }
             ActiveTrainStatus::Finished => Ok(CoreDispatcherInfo::Finished { schedule }),
         }
+    }
+
+    pub fn pending_tasks<'a>(&'a self) -> impl Iterator<Item = CoreTaskInfo> + 'a {
+        // 学習メモ：所有権ごと返しているのに、ライフタイムパラメーターが必要な理由。
+        // self.schedule.pending_tasks()は、impl Iterator<Item = &ValidatedTask>を返す。これをmapでCoreTaskInfoに変換しているが、mapのクロージャーは、&ValidatedTaskを受け取ってCoreTaskInfoを返す形になっている。つまり、mapのクロージャーは、&ValidatedTaskのライフタイムに依存している。
+        // このため、pending_tasks関数自体も、&selfのライフタイムに依存する形で、impl Iterator<Item = CoreTaskInfo> + 'aという返り値の型を指定する必要がある。
+        // この関数(pending_tasks)呼び出しは、selfが生きている間でなければならないぞってことね。
+        self.schedule.pending_tasks().map(|t| CoreTaskInfo {
+            id: *t.id(),
+            title: t.title().into(),
+            note: t.note().map(Into::into),
+            segment_id: t.segment_id().copied(),
+            status: t.task_status().clone(),
+        })
     }
 
     ///

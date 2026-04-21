@@ -3,12 +3,9 @@ use todorailway_contracts::{
     NextTimelineElementInfo, OperationInfo, ScheduleInfo, TaskInfo, TimelineElementInfo,
     TrainPathInfo,
 };
-use todorailway_core::{
-    dispatcher_info::{
-        CoreNextTimelineElementInfo, CoreSchedueleInfo, CoreTaskInfo, CoreTimelineElementInfo,
-        CoreTrainPathInfo,
-    },
-    models::dispatcher_info::CoreDispatcherInfo,
+use todorailway_core::dispatcher_info::{
+    CoreDispatcherInfo, CoreNextTimelineElementInfo, CoreSchedueleInfo, CoreTaskInfo,
+    CoreTimelineElementInfo, CoreTrainPathInfo,
 };
 
 pub(crate) fn operation_info_from_core(core_info: CoreDispatcherInfo) -> OperationInfo {
