@@ -196,7 +196,7 @@ impl TrainDispatcher {
     // -----------------------
     /// ## Errors
     /// - StoppingまたはRunning状態の際、運行中として保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
-    pub fn dispatcher_core_info(&mut self) -> Result<CoreDispatcherInfo, CoreError> {
+    pub fn dispatcher_core_info(&self) -> Result<CoreDispatcherInfo, CoreError> {
         let schedule = {
             let s = &self.schedule;
             CoreSchedueleInfo {

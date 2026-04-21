@@ -1,13 +1,14 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{ActionCommand, ApiError, OperationInfo, RawSchedule};
+use todorailway_contracts::{ActionCommand, ApiError, OperationInfo, RawSchedule, TaskInfo};
 use todorailway_core::dispatcher::TrainDispatcher;
 use todorailway_io::TodorailwayStore;
 use uuid::Uuid;
 
 use crate::{
     app_actor::supporter::IoJobResult,
+    core_task_info_into_contracts,
     error::AppError,
     logic::{
         operation_info_from_core, operation_info_with_not_initialized, validate_schedule_from_raw,
@@ -112,8 +113,8 @@ impl TodorailwayApp {
     // API - データ取得系
     // -----------------------
 
-    pub(crate) fn get_current_operation_info(&mut self) -> Result<OperationInfo, ApiError> {
-        if let Some(dispatcher) = self.dispatcher.as_mut() {
+    pub(crate) fn get_current_operation_info(&self) -> Result<OperationInfo, ApiError> {
+        if let Some(dispatcher) = self.dispatcher.as_ref() {
             let info = dispatcher
                 .dispatcher_core_info()
                 .map(operation_info_from_core)
@@ -124,6 +125,16 @@ impl TodorailwayApp {
         }
     }
 
+    pub(crate) fn get_pending_tasks_info(&self) -> Result<Vec<TaskInfo>, ApiError> {
+        let Some(dispatcher) = self.dispatcher.as_ref() else {
+            return Err(AppError::TrainDispatcherNotSet.into());
+        };
+
+        Ok(dispatcher
+            .pending_tasks()
+            .map(core_task_info_into_contracts)
+            .collect())
+    }
     // -----------------------
     // ヘルパー関数
     // -----------------------

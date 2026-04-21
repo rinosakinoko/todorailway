@@ -78,6 +78,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             // コマンドの登録漏れが多いので気をつけよう。
             api::get_operation_info,
+            api::get_pending_tasks_info,
             api::action_from_form,
             api::check_job_completion,
             api::get_database_init_status,

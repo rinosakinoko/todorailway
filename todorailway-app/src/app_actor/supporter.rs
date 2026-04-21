@@ -1,6 +1,6 @@
 use todorailway_contracts::{
     ActionExecutionStatus, ActionForm, ApiError, OperationInfo, PendingTaskCompletionStatus,
-    RawSchedule,
+    RawSchedule, TaskInfo,
 };
 
 use tokio::sync::{mpsc, oneshot};
@@ -28,6 +28,9 @@ impl AppActorHandle {
 pub enum AppMsg {
     GetOperationInfo {
         reply_tx: oneshot::Sender<Result<OperationInfo, ApiError>>,
+    },
+    GetPendingTasksInfo {
+        reply_tx: oneshot::Sender<Result<Vec<TaskInfo>, ApiError>>,
     },
     Action {
         form: ActionForm,

@@ -26,7 +26,7 @@ pub(crate) fn operation_info_with_not_initialized() -> OperationInfo {
     }
 }
 
-fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo) -> DispatcherInfo {
+pub(crate) fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo) -> DispatcherInfo {
     match core_info {
         CoreDispatcherInfo::BeforeDepature {
             schedule,
@@ -58,14 +58,14 @@ fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo) -> Dispatc
     }
 }
 
-fn core_schedule_info_into_contracts(core_info: CoreSchedueleInfo) -> ScheduleInfo {
+pub(crate) fn core_schedule_info_into_contracts(core_info: CoreSchedueleInfo) -> ScheduleInfo {
     ScheduleInfo {
         id: core_info.id,
         name: core_info.name,
     }
 }
 
-fn core_train_path_info_into_contracts(core_info: CoreTrainPathInfo) -> TrainPathInfo {
+pub(crate) fn core_train_path_info_into_contracts(core_info: CoreTrainPathInfo) -> TrainPathInfo {
     TrainPathInfo {
         id: core_info.id,
         name: core_info.name,
@@ -73,7 +73,7 @@ fn core_train_path_info_into_contracts(core_info: CoreTrainPathInfo) -> TrainPat
     }
 }
 
-fn core_timeline_element_info_into_contracts(
+pub(crate) fn core_timeline_element_info_into_contracts(
     core_info: CoreTimelineElementInfo,
 ) -> TimelineElementInfo {
     match core_info {
@@ -86,7 +86,7 @@ fn core_timeline_element_info_into_contracts(
     }
 }
 
-fn core_next_timeline_element_info_into_contracts(
+pub(crate) fn core_next_timeline_element_info_into_contracts(
     core_info: CoreNextTimelineElementInfo,
 ) -> NextTimelineElementInfo {
     match core_info {
@@ -98,7 +98,7 @@ fn core_next_timeline_element_info_into_contracts(
         }
     }
 }
-fn core_task_info_into_contracts(core_info: CoreTaskInfo) -> TaskInfo {
+pub(crate) fn core_task_info_into_contracts(core_info: CoreTaskInfo) -> TaskInfo {
     TaskInfo {
         id: core_info.id,
         title: core_info.title,
