@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useBackend } from "../../BackendContext";
+import { useBackend } from "../../../api/BackendContext";
 import { useRef } from "react";
 import { DatabaseInitStatus } from "../../../bindings/contracts";
 import apiClientError from "../../../utils/apiClientError";

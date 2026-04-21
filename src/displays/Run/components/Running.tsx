@@ -66,7 +66,10 @@ export default function Running({
                 }
                 disabled={(() => {
                   const action = availableActions.get("completeTask");
-                  if (action?.type === "completeTask") {
+                  if (task.status.status === "completed") {
+                    return true;
+                  }
+                  if (action?.type == "completeTask") {
                     return !action.tasks.map((t) => t.id).includes(task.id);
                   }
                   return true;

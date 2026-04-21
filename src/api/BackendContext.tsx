@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo } from "react";
-import { TodorailwayBackend } from "../api/todorailwayBackend";
-import { TauriBackend } from "../api/TauriBackend";
+import { TodorailwayBackend } from "./todorailwayBackend";
+import { TauriBackend } from "./TauriBackend";
 // import { WebBackend } from "../api/WebBackend";
 
 const BackendContext = createContext<TodorailwayBackend | null>(null);
