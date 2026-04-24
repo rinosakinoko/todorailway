@@ -24,6 +24,8 @@ impl ValidatedTrainPath {
     ///
     /// ## Errors
     /// - `timeline_elements`の隣接する要素のうち、前の要素の終了時間と次の要素の開始時間が同一でないものが存在する場合は、`ValidationError::NotConsistentTrainPath`エラーを返す。隣接するtimeline_element要素同士は連続していなければならない。
+    /// - 隣り合う`timeline_element`は、両方ともSegmentであってはならない。Segment同士が隣接している場合は、両者の間にBufferが必要であるため、`ValidationError::BufferNeededBetweenSegments`エラーを返す。
+    ///   - なお、Buffer同士が隣接していることは問題ない。
     /// - `timeline_elements`が空の場合は、`ValidationError::EmptyTrainPath`エラーを返す。
     /// - `timeline_elements`の最初の要素の開始時間と最後の要素の終了時間をもとに生成される`planned_time_range`が不正な場合は、`ValidationError::InvalidTimeRange`エラーを返す。が、このエラーは発生しないと考えていい。format_timeline_element()の段階で弾くことができるので。
     pub fn try_new(
@@ -173,6 +175,8 @@ impl ValidatedTrainPath {
     ///
     /// ## Errors
     /// - `timeline_elements`の要素のうち、隣接する要素のうち、前の要素の終了時間と次の要素の開始時間が同一でないものが存在する場合は、`ValidationError::NotConsistentTrainPath`エラーを返す。隣接するtimeline_element要素同士は連続していなければならない。
+    /// - 隣り合う`timeline_element`は、両方ともSegmentであってはならない。Segment同士が隣接している場合は、両者の間にBufferが必要であるため、`ValidationError::BufferNeededBetweenSegments`エラーを返す。
+    ///   - なお、Buffer同士が隣接していることは問題ない。
     fn format_timeline_elements(
         timeline_elements: &mut [ValidatedTimelineElement],
     ) -> Result<(), CoreError> {
@@ -187,21 +191,194 @@ impl ValidatedTrainPath {
             // 学習メモ: イテレータのwindowsは、引数のusize分だけ要素を借用する。SQLのwindowsにも似てる？
             let (prev, next) = (&w[0], &w[1]);
 
+            if let (ValidatedTimelineElement::Segment(_), ValidatedTimelineElement::Segment(_)) =
+                (prev, next)
+            {
+                return Err(ValidationError::BufferNeededBetweenSegments {
+                    prev_id: *prev.id(),
+                    next_id: *next.id(),
+                }
+                .into());
+            };
+
             let (prev_end, next_start) = (
-                prev.planned_time_range().start_and_end().1,
-                next.planned_time_range().start_and_end().0,
+                prev.planned_time_range().end(),
+                next.planned_time_range().start(),
             );
 
-            if prev_end == next_start {
-                continue;
+            if prev_end != next_start {
+                return Err(ValidationError::NotConsistentTrainPath {
+                    prev_end,
+                    next_start,
+                }
+                .into());
             }
-
-            return Err(ValidationError::NotConsistentTrainPath {
-                prev_end,
-                next_start,
-            }
-            .into());
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::validated::{ValidatedBuffer, ValidatedSegment, ValidatedTimeManager};
+    use chrono::{Datelike, TimeZone};
+
+    use super::*;
+
+    #[test]
+    fn train_path_ok_seg_first() {
+        let result = try_new_path(vec![
+            seg_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
+            buf_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
+            seg_on_today(utc_today(10, 20, 0), utc_today(10, 50, 0)),
+            buf_on_today(utc_today(10, 50, 0), utc_today(11, 30, 0)),
+        ]);
+        assert!(result.is_ok());
+    }
+    #[test]
+    fn train_path_ok_buf_first() {
+        let result = try_new_path(vec![
+            buf_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
+            seg_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
+            buf_on_today(utc_today(10, 20, 0), utc_today(10, 50, 0)),
+            seg_on_today(utc_today(10, 50, 0), utc_today(11, 30, 0)),
+        ]);
+        assert!(result.is_ok());
+    }
+    #[test]
+    fn train_path_ok_buffer_adjacent() {
+        let result = try_new_path(vec![
+            seg_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
+            buf_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
+            buf_on_today(utc_today(10, 20, 0), utc_today(10, 50, 0)),
+            seg_on_today(utc_today(10, 50, 0), utc_today(11, 30, 0)),
+        ]);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn train_path_ok_reverse_order() {
+        // 順番がぐちゃぐちゃでも、format_timeline_elements()の中でソートされるから大丈夫なはず。
+        let result_reversed = try_new_path(vec![
+            buf_on_today(utc_today(10, 20, 0), utc_today(10, 50, 0)),
+            buf_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
+            seg_on_today(utc_today(10, 50, 0), utc_today(11, 30, 0)),
+            seg_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
+        ]);
+        assert!(&result_reversed.is_ok());
+
+        let result_sorted = try_new_path(vec![
+            buf_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
+            seg_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
+            buf_on_today(utc_today(10, 20, 0), utc_today(10, 50, 0)),
+            seg_on_today(utc_today(10, 50, 0), utc_today(11, 30, 0)),
+        ]);
+
+        result_reversed
+            .unwrap()
+            .timeline_elements()
+            .zip(result_sorted.unwrap().timeline_elements())
+            .for_each(|(elem_reversed, elem_sorted)| {
+                assert_eq!(
+                    elem_reversed.planned_time_range().start_and_end(),
+                    elem_sorted.planned_time_range().start_and_end()
+                );
+            });
+    }
+
+    #[test]
+    fn train_path_ng_not_consistent() {
+        let result_space_between_elem = try_new_path(vec![
+            seg_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
+            buf_on_today(utc_today(10, 0, 0), utc_today(10, 30, 0)),
+        ]);
+        assert!(matches!(
+            result_space_between_elem,
+            Err(CoreError::ValidationError(
+                ValidationError::NotConsistentTrainPath { .. }
+            ))
+        ));
+
+        let result_next_starts_before_prev_ends = try_new_path(vec![
+            seg_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
+            buf_on_today(utc_today(9, 40, 0), utc_today(10, 30, 0)),
+        ]);
+        assert!(matches!(
+            result_next_starts_before_prev_ends,
+            Err(CoreError::ValidationError(
+                ValidationError::NotConsistentTrainPath { .. }
+            ))
+        ));
+    }
+
+    #[test]
+    fn train_path_ng_empty() {
+        let result = try_new_path(vec![]);
+        assert!(matches!(
+            result,
+            Err(CoreError::ValidationError(
+                ValidationError::EmptyTrainPath { .. }
+            ))
+        ));
+    }
+
+    #[test]
+    fn train_path_ng_buffer_needed() {
+        let result = try_new_path(vec![
+            seg_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
+            seg_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
+        ]);
+        assert!(matches!(
+            result,
+            Err(CoreError::ValidationError(
+                ValidationError::BufferNeededBetweenSegments { .. }
+            ))
+        ));
+    }
+
+    // ================
+    // 以下ヘルパー関数
+    // ================
+
+    fn mock_except_elem() -> (Uuid, String, TrainType, Option<DateTime<Utc>>) {
+        let id = Uuid::new_v4();
+        let name = "test_train_path".to_string();
+        let train_type = TrainType::Local;
+        let updated_at = None;
+
+        (id, name, train_type, updated_at)
+    }
+
+    fn utc_today(hh: u32, mm: u32, ss: u32) -> DateTime<Utc> {
+        let today = Utc::now();
+        let (y, m, d) = (today.year(), today.month(), today.day());
+        Utc.with_ymd_and_hms(y, m, d, hh, mm, ss).unwrap()
+    }
+
+    fn seg_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineElement {
+        let time_manager =
+            ValidatedTimeManager::new(ValidatedTimeRange::new(start, end).unwrap(), None, None);
+        ValidatedTimelineElement::Segment(ValidatedSegment::new(
+            Uuid::new_v4(),
+            "s1".to_string(),
+            None,
+            time_manager,
+            None,
+        ))
+    }
+
+    fn buf_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineElement {
+        ValidatedTimelineElement::Buffer(ValidatedBuffer::new(
+            Uuid::new_v4(),
+            None,
+            ValidatedTimeRange::new(start, end).unwrap(),
+        ))
+    }
+
+    fn try_new_path(
+        timeline_elements: Vec<ValidatedTimelineElement>,
+    ) -> Result<ValidatedTrainPath, CoreError> {
+        let (id, name, train_type, updated_at) = mock_except_elem();
+        ValidatedTrainPath::try_new(id, name, train_type, updated_at, timeline_elements)
     }
 }
