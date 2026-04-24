@@ -16,7 +16,8 @@
     "@tauri-apps/api": "2.10.x",
     "@tauri-apps/plugin-opener": "^2",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "react-modal": "^3.16.3"
   },
   "devDependencies": {
     "@eslint/css": "^1.1.0",
@@ -27,6 +28,7 @@
     "@types/node": "^25.5.0",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
+    "@types/react-modal": "^3.16.3",
     "@vitejs/plugin-react": "^4.6.0",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^10.1.8",
