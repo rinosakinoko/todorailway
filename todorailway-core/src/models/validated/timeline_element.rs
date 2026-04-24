@@ -1,5 +1,4 @@
 use chrono::{DateTime, Utc};
-use todorailway_types::TimelineElementStatus;
 use uuid::Uuid;
 
 use crate::validated::{ValidatedTimeManager, ValidatedTimeRange};
@@ -32,18 +31,6 @@ impl ValidatedTimelineElement {
             ValidatedTimelineElement::Buffer(b) => b.name(),
         }
     }
-    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
-        match self {
-            ValidatedTimelineElement::Segment(s) => s.timeline_element_status(),
-            ValidatedTimelineElement::Buffer(b) => b.timeline_element_status(),
-        }
-    }
-    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
-        match self {
-            ValidatedTimelineElement::Segment(s) => s.timeline_element_status_mut(),
-            ValidatedTimelineElement::Buffer(b) => b.timeline_element_status_mut(),
-        }
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -52,7 +39,6 @@ pub struct ValidatedSegment {
     name: String,
     note: Option<String>,
     time_manager: ValidatedTimeManager,
-    timeline_element_status: TimelineElementStatus,
     updated_at: Option<DateTime<Utc>>,
 }
 impl ValidatedSegment {
@@ -64,7 +50,6 @@ impl ValidatedSegment {
         name: String,
         note: Option<String>,
         time_manager: ValidatedTimeManager,
-        timeline_element_status: TimelineElementStatus,
         updated_at: Option<DateTime<Utc>>,
     ) -> Self {
         Self {
@@ -72,7 +57,6 @@ impl ValidatedSegment {
             name,
             note,
             time_manager,
-            timeline_element_status,
             updated_at,
         }
     }
@@ -95,12 +79,7 @@ impl ValidatedSegment {
     pub fn time_manager_mut(&mut self) -> &mut ValidatedTimeManager {
         &mut self.time_manager
     }
-    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
-        &self.timeline_element_status
-    }
-    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
-        &mut self.timeline_element_status
-    }
+
     pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
     }
@@ -111,23 +90,16 @@ pub struct ValidatedBuffer {
     id: Uuid,
     name: Option<String>,
     planned_time_range: ValidatedTimeRange,
-    timeline_element_status: TimelineElementStatus,
 }
 impl ValidatedBuffer {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(
-        id: Uuid,
-        name: Option<String>,
-        planned_time_range: ValidatedTimeRange,
-        timeline_element_status: TimelineElementStatus,
-    ) -> Self {
+    pub fn new(id: Uuid, name: Option<String>, planned_time_range: ValidatedTimeRange) -> Self {
         Self {
             id,
             name,
             planned_time_range,
-            timeline_element_status,
         }
     }
 
@@ -143,11 +115,5 @@ impl ValidatedBuffer {
 
     pub fn name(&self) -> Option<&str> {
         self.name.as_deref()
-    }
-    pub fn timeline_element_status(&self) -> &TimelineElementStatus {
-        &self.timeline_element_status
-    }
-    pub fn timeline_element_status_mut(&mut self) -> &mut TimelineElementStatus {
-        &mut self.timeline_element_status
     }
 }

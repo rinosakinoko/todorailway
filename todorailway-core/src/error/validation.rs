@@ -41,6 +41,9 @@ pub enum ValidationError {
         next_start: DateTime<Utc>,
     },
 
+    #[error("Buffer is needed between segments({} and {}).", prev_id, next_id)]
+    BufferNeededBetweenSegments { prev_id: Uuid, next_id: Uuid },
+
     #[error(
         "schedule must be in 24 hours, but it starts at {} and ends at {}",
         start,

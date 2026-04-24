@@ -6,11 +6,11 @@ use todorailway_mock::mocks::mock_1::mock_1;
 const LATEST_SCHEMA_VERSION: i32 = 1;
 
 fn get_user_version(conn: &Connection) -> rusqlite::Result<i32> {
-    conn.query_row("PRAGMA user_version;", [], |row| row.get(0))
+    conn.query_row("PRAGMA user_version", [], |row| row.get(0))
 }
 
 fn set_user_version(conn: &Connection, version: i32) -> rusqlite::Result<()> {
-    conn.execute("PRAGMA user_version = ?1;", params![version])?;
+    conn.execute(&format!("PRAGMA user_version = {version}"), [])?;
     Ok(())
 }
 

@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { TodorailwayBackendProvider } from "./logic/BackendContext";
 import { Dispatch, JSX, SetStateAction, useState } from "react";
 import { HomeDisplay } from "./displays/Home/Display";
 import { RunDisplay } from "./displays/Run/Display";
 import useDatabaseInitInfo from "./logic/useDatabaseInitInfo/useDatabaseInitInfo";
+import { TodorailwayBackendProvider } from "./api/BackendContext";
+
 /*
 学習メモ：
 QueryClient はアプリ起動時に1回だけ生成

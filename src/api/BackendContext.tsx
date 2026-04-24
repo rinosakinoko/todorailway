@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useMemo } from "react";
-import { TodorailwayBackend } from "../api/todorailwayBackend";
-import { TauriBackend } from "../api/TauriBackend";
 import { DeepReadonly } from "../utils/customUtilityTypes";
+import { TauriBackend } from "./TauriBackend";
+import { TodorailwayBackend } from "./todorailwayBackend";
+
 // import { WebBackend } from "../api/WebBackend";
 
 const BackendContext = createContext<DeepReadonly<TodorailwayBackend> | null>(

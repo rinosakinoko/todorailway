@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useBackend } from "../../BackendContext";
+import { useBackend } from "../../../api/BackendContext";
 import { ApiError, OperationInfo } from "../../../bindings/contracts";
 
 type Ready = { status: "ready"; jobId: string; operationInfo: OperationInfo };

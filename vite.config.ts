@@ -45,4 +45,14 @@ export default defineConfig(async ({ mode }) => ({
       ignored: ["**/src-tauri/**"],
     },
   },
+  base: "./",
+  build: {
+    outDir: "./dist", // tauri.conf.jsonのfrontendDistと一致させること。
+  },
 }));
+
+/* 学習メモ *
+- `./`と`../`のタイプミスに注意。
+- 本番buildは、`cargo build --release`ではなく、`cargo tauri build`を使うこと！
+  - そうでないと、npm run buildが実行されずに、フロントエンドがbuildされないから。
+*/

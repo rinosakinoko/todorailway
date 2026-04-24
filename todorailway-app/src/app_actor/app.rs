@@ -1,16 +1,17 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{ActionCommand, ApiError, OperationInfo, RawSchedule};
-use todorailway_core::models::dispatcher::TrainDispatcher;
+use todorailway_contracts::{ActionCommand, ApiError, OperationInfo, RawSchedule, TaskInfo};
+use todorailway_core::dispatcher::TrainDispatcher;
 use todorailway_io::TodorailwayStore;
+use uuid::Uuid;
 
 use crate::{
-    actor::actor_supporter::IoJobResult,
+    app_actor::supporter::IoJobResult,
+    core_task_info_into_contracts,
     error::AppError,
     logic::{
-        info_converter::{operation_info_from_core, operation_info_with_not_initialized},
-        validators::validate_schedule_from_raw,
+        operation_info_from_core, operation_info_with_not_initialized, validate_schedule_from_raw,
     },
 };
 
@@ -59,6 +60,7 @@ impl TodorailwayApp {
             ActionCommand::Kill => self.kill_dispatcher(),
             ActionCommand::Start { now } => self.start(now),
             ActionCommand::Next { now } => self.next(now),
+            ActionCommand::CompleteTask { task_id, now } => self.complete_task(task_id, now),
 
             _ => unimplemented!(),
         }?;
@@ -103,12 +105,16 @@ impl TodorailwayApp {
         self.command_dispatcher(|d| d.next(now))
     }
 
+    fn complete_task(&mut self, task_id: Uuid, now: DateTime<Utc>) -> Result<(), ApiError> {
+        self.command_dispatcher(|d| d.complete_task(task_id, now))
+    }
+
     // -----------------------
     // API - データ取得系
     // -----------------------
 
-    pub(crate) fn get_current_operation_info(&mut self) -> Result<OperationInfo, ApiError> {
-        if let Some(dispatcher) = self.dispatcher.as_mut() {
+    pub(crate) fn get_current_operation_info(&self) -> Result<OperationInfo, ApiError> {
+        if let Some(dispatcher) = self.dispatcher.as_ref() {
             let info = dispatcher
                 .dispatcher_core_info()
                 .map(operation_info_from_core)
@@ -119,6 +125,16 @@ impl TodorailwayApp {
         }
     }
 
+    pub(crate) fn get_pending_tasks_info(&self) -> Result<Vec<TaskInfo>, ApiError> {
+        let Some(dispatcher) = self.dispatcher.as_ref() else {
+            return Err(AppError::TrainDispatcherNotSet.into());
+        };
+
+        Ok(dispatcher
+            .pending_tasks()
+            .map(core_task_info_into_contracts)
+            .collect())
+    }
     // -----------------------
     // ヘルパー関数
     // -----------------------

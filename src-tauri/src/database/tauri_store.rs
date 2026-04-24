@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection};
 use std::path::PathBuf;
-use todorailway_contracts::{ApiError, RawSchedule, RawTrainPath};
+use todorailway_contracts::{ApiError, DispatcherInfo, RawSchedule, RawTrainPath};
 use todorailway_io::TodorailwayStore;
 
 use uuid::Uuid;
@@ -16,7 +16,7 @@ impl TauriStore {
     }
 
     fn get_connection(&self) -> Result<Connection, ApiError> {
-        let db_path = self.app_dir_path.join("todorailway.db");
+        let db_path = self.app_dir_path.join("todorailway.db3");
         let conn = Connection::open(db_path).map_err(|e| ApiError::Io {
             message: "SQL connection fialed".to_string(),
             details: Some(e.to_string()),
@@ -30,12 +30,12 @@ impl TodorailwayStore for TauriStore {
     async fn save_snapshot_latest(
         &self,
         now: DateTime<Utc>,
-        snapshot_json: String,
+        snapshot: DispatcherInfo,
     ) -> Result<(), ApiError> {
         todo!()
     }
 
-    async fn load_snapshot_latest(&self) -> Result<RawSchedule, ApiError> {
+    async fn load_snapshot_latest(&self) -> Result<DispatcherInfo, ApiError> {
         todo!()
     }
 
@@ -80,12 +80,12 @@ impl TodorailwayStore for TauriStore {
                 },
             )
             .map_err(|e| ApiError::Io {
-                message: e.to_string(),
+                message: "スケジュールの取得に失敗しました。".to_string(),
                 details: Some(e.to_string()),
             })?;
         let raw_schedule: RawSchedule =
             serde_json::from_str(&row.schedule).map_err(|e| ApiError::Io {
-                message: e.to_string(),
+                message: "スケジュールのデシリアライズ(JSON👉️Raw)に失敗しました。".to_string(),
                 details: Some(e.to_string()),
             })?;
 
@@ -101,7 +101,7 @@ impl TodorailwayStore for TauriStore {
     async fn save_master_train_path(&self, train_path: RawTrainPath) -> Result<(), ApiError> {
         todo!()
     }
-    async fn load_mastertrain_path(&self, id: Uuid) -> Result<RawTrainPath, ApiError> {
+    async fn load_master_train_path(&self, id: Uuid) -> Result<RawTrainPath, ApiError> {
         todo!()
     }
 }

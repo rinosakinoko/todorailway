@@ -10,7 +10,7 @@
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{ApiError, RawSchedule, RawTrainPath};
+use todorailway_contracts::{ApiError, DispatcherInfo, RawSchedule, RawTrainPath};
 use uuid::Uuid;
 
 /// トレイトだけ定義しておく
@@ -19,9 +19,9 @@ pub trait TodorailwayStore: Send + Sync {
     async fn save_snapshot_latest(
         &self,
         now: DateTime<Utc>,
-        snapshot_json: String,
+        snapshot: DispatcherInfo,
     ) -> Result<(), ApiError>;
-    async fn load_snapshot_latest(&self) -> Result<RawSchedule, ApiError>;
+    async fn load_snapshot_latest(&self) -> Result<DispatcherInfo, ApiError>;
 
     async fn save_instance_schedule(&self, schedule: RawSchedule) -> Result<(), ApiError>;
     async fn load_instance_schedule(&self, id: Uuid) -> Result<RawSchedule, ApiError>;
@@ -34,5 +34,5 @@ pub trait TodorailwayStore: Send + Sync {
     async fn save_master_schedule(&self, schedule: RawSchedule) -> Result<(), ApiError>;
     async fn load_master_schedule(&self, id: Uuid) -> Result<RawSchedule, ApiError>;
     async fn save_master_train_path(&self, train_path: RawTrainPath) -> Result<(), ApiError>;
-    async fn load_mastertrain_path(&self, id: Uuid) -> Result<RawTrainPath, ApiError>;
+    async fn load_master_train_path(&self, id: Uuid) -> Result<RawTrainPath, ApiError>;
 }

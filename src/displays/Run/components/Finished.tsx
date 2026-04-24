@@ -1,7 +1,6 @@
 import { OpInfoAndHandler } from "../Display";
 
 export default function Finished({
-  dispInfo,
   availableActions,
   runAction,
 }: OpInfoAndHandler<"finished">) {
