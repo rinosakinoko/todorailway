@@ -188,15 +188,24 @@ mod test {
         }
     }
 
+    fn mock_raw_buffer(name: &str, start: DateTime<Utc>, end: DateTime<Utc>) -> RawBuffer {
+        RawBuffer {
+            id: Uuid::new_v4(),
+            name: Some(name.to_string()),
+            planned_start_time: start,
+            planned_end_time: end,
+        }
+    }
+
     // --- テストケース ---
 
     #[test]
     fn test_successful_schedule_validation() {
         let t1 = base_time();
         let t2 = t1 + Duration::minutes(30);
-        let t3 = t2 + Duration::minutes(30);
+        let t3 = t2 + Duration::minutes(10);
+        let t4 = t3 + Duration::minutes(30);
 
-        // 正常系：2つのセグメントが連続している
         let raw_train_path = RawTrainPath {
             id: Uuid::new_v4(),
             name: "りのさき".to_string(),
@@ -204,7 +213,8 @@ mod test {
             updated_at: Some(Utc::now()),
             timeline_elements: vec![
                 RawTimelineElement::Segment(mock_raw_segment("運番1", t1, t2)),
-                RawTimelineElement::Segment(mock_raw_segment("運番2", t2, t3)),
+                RawTimelineElement::Buffer(mock_raw_buffer("運番2", t2, t3)),
+                RawTimelineElement::Segment(mock_raw_segment("運番3", t3, t4)),
             ],
         };
 
