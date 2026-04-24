@@ -4,7 +4,7 @@ use tauri::State;
 use todorailway_app::{AppActorHandle, AppMsg};
 use todorailway_contracts::{
     ActionExecutionStatus, ActionForm, ApiError, DatabaseInitStatus, OperationInfo,
-    PendingTaskCompletionStatus,
+    PendingTaskCompletionStatus, TaskInfo,
 };
 use tokio::{sync::oneshot, time::timeout};
 use uuid::Uuid;
@@ -18,6 +18,15 @@ pub async fn get_operation_info(
     let (reply_tx, reply_rx) = oneshot::channel();
 
     send_msg_to_actor(actor, AppMsg::GetOperationInfo { reply_tx }, reply_rx, 5).await
+}
+
+#[tauri::command]
+pub async fn get_pending_tasks_info(
+    actor: State<'_, AppActorHandle>,
+) -> Result<Vec<TaskInfo>, ApiError> {
+    let (reply_tx, reply_rx) = oneshot::channel();
+
+    send_msg_to_actor(actor, AppMsg::GetPendingTasksInfo { reply_tx }, reply_rx, 5).await
 }
 
 #[tauri::command]

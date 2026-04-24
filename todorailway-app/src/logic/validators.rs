@@ -52,7 +52,7 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
 
     Ok(validated_schedule)
 }
-fn validate_train_path_from_raw(
+pub fn validate_train_path_from_raw(
     raw_train_path: RawTrainPath,
 ) -> Result<ValidatedTrainPath, ApiError> {
     let RawTrainPath {
@@ -78,7 +78,7 @@ fn validate_train_path_from_raw(
     .map_err(core_to_api)
 }
 
-fn validate_timeline_element_from_raw(
+pub fn validate_timeline_element_from_raw(
     raw_element: RawTimelineElement,
 ) -> Result<ValidatedTimelineElement, ApiError> {
     let validated = match raw_element {
@@ -94,7 +94,7 @@ fn validate_timeline_element_from_raw(
     Ok(validated)
 }
 
-fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment, ApiError> {
+pub fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment, ApiError> {
     let RawSegment {
         id,
         name,
@@ -104,7 +104,7 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         actual_start_time,
         actual_end_time,
         delay_reason,
-        timeline_element_status,
+
         updated_at,
     } = raw_segment;
 
@@ -124,15 +124,13 @@ fn validate_segment_from_raw(raw_segment: RawSegment) -> Result<ValidatedSegment
         name,
         note,
         time_manager,
-        timeline_element_status,
         updated_at,
     ))
 }
-fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, ApiError> {
+pub fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, ApiError> {
     let RawBuffer {
         id,
         name,
-        timeline_element_status,
         planned_start_time,
         planned_end_time,
     } = raw_buffer;
@@ -140,14 +138,9 @@ fn validate_buffer_from_raw(raw_buffer: RawBuffer) -> Result<ValidatedBuffer, Ap
     let time_range =
         ValidatedTimeRange::new(planned_start_time, planned_end_time).map_err(core_to_api)?;
 
-    Ok(ValidatedBuffer::new(
-        id,
-        name,
-        time_range,
-        timeline_element_status,
-    ))
+    Ok(ValidatedBuffer::new(id, name, time_range))
 }
-fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ApiError> {
+pub fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ApiError> {
     let RawTask {
         id,
         title,
@@ -173,7 +166,7 @@ fn validate_task_from_raw(raw_task: RawTask) -> Result<ValidatedTask, ApiError> 
 mod test {
     use super::*;
     use chrono::{DateTime, Duration, TimeZone, Utc};
-    use todorailway_types::{TimelineElementStatus, TrainType};
+    use todorailway_types::TrainType;
     use uuid::Uuid;
 
     // --- ヘルパー関数群：テストのノイズを減らす ---
@@ -191,7 +184,6 @@ mod test {
             actual_start_time: None,
             actual_end_time: None,
             delay_reason: None,
-            timeline_element_status: TimelineElementStatus::Idle,
             updated_at: Some(Utc::now()),
         }
     }

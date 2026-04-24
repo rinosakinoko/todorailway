@@ -54,13 +54,23 @@ impl ValidatedTask {
     pub fn task_status(&self) -> &TaskStatus {
         &self.task_status
     }
-    pub fn task_status_mut(&mut self) -> &mut TaskStatus {
-        &mut self.task_status
-    }
     pub fn category_tag(&self) -> Option<&i32> {
         self.category_tag.as_ref()
     }
     pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.updated_at.as_ref()
+    }
+
+    // ----------------------
+    // セッター
+    // ----------------------
+    pub fn set_status_pending(&mut self) {
+        self.task_status = TaskStatus::Pending;
+    }
+    pub fn set_status_completed(&mut self, now: DateTime<Utc>) {
+        self.task_status = TaskStatus::Completed { completed_at: now };
+    }
+    pub fn set_status_canceled(&mut self, now: DateTime<Utc>) {
+        self.task_status = TaskStatus::Canceled { canceled_at: now };
     }
 }

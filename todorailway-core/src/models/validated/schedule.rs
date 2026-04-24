@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
+use todorailway_types::TaskStatus;
 use uuid::Uuid;
 
 use crate::{
@@ -117,6 +118,19 @@ impl ValidatedSchedule {
     pub fn tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
         self.tasks.iter_mut()
     }
+
+    pub fn pending_tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
+        self.tasks
+            .iter()
+            .filter(|task| matches!(task.task_status(), TaskStatus::Pending))
+    }
+
+    pub fn pending_tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
+        self.tasks
+            .iter_mut()
+            .filter(|task| matches!(task.task_status(), TaskStatus::Pending))
+    }
+
     pub fn planned_time_range(&self) -> &ValidatedTimeRange {
         &self.planned_time_range
     }
@@ -198,6 +212,16 @@ impl ValidatedSchedule {
     /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
     pub fn find_first_train_path_mut(&mut self) -> &mut ValidatedTrainPath {
         self.train_paths.first_mut()
+    }
+
+    /// `id`に対応するtaskが存在しない場合は、None
+    pub fn find_task_from_id(&self, id: Uuid) -> Option<&ValidatedTask> {
+        self.tasks().find(|&task| *task.id() == id)
+    }
+
+    /// `id`に対応するtaskが存在しない場合は、None
+    pub fn find_task_mut_from_id(&mut self, id: Uuid) -> Option<&mut ValidatedTask> {
+        self.tasks_mut().find(|task| *task.id() == id)
     }
 
     // ----------------------

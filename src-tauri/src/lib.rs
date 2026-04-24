@@ -1,7 +1,9 @@
+use std::fs;
+
 /// tauri::Appと、TodorailwayAppを区別するために、前者はapp,後者はtdrと略すことにする。
 use tauri::{AppHandle, Emitter, Manager};
 
-use todorailway_app::logic::actor::setup_actor;
+use todorailway_app::setup_actor;
 use todorailway_contracts::{ApiError, DatabaseInitStatus, PendingTaskCompletionStatus};
 
 mod api;
@@ -26,6 +28,11 @@ pub fn run() {
                 .path()
                 .app_data_dir()
                 .map_err(|err| format!("Could not get app data dir: {}", err))?;
+
+            // データディレクトリが存在しない場合は作成する
+            if !app_dir.exists() {
+                fs::create_dir_all(&app_dir)?;
+            }
 
             // 2. AppActorを起動する
 
@@ -71,6 +78,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             // コマンドの登録漏れが多いので気をつけよう。
             api::get_operation_info,
+            api::get_pending_tasks_info,
             api::action_from_form,
             api::check_job_completion,
             api::get_database_init_status,

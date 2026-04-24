@@ -1,8 +1,8 @@
 CREATE TABLE
     IF NOT EXISTS instance_schedule (
         id TEXT PRIMARY KEY,
-        created_at TEXT NOT NULL DEFAULT (strftime ('%Y-%m-%dT%H:%M:%fZ', 'now')),
-        schedule TEXT NOT NULL
+        schedule TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (strftime ('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );
 
 CREATE TABLE
@@ -14,7 +14,7 @@ CREATE TABLE
 CREATE TABLE
     IF NOT EXISTS schedule_snapshot (
         id TEXT NOT NULL,
-        saved_at TEXT NOT NULL DEFAULT (strftime ('%Y-%m-%dT%H:%M:%fZ', 'now')),
         schedule TEXT NOT NULL,
+        saved_at TEXT NOT NULL DEFAULT (strftime ('%Y-%m-%dT%H:%M:%fZ', 'now')),
         PRIMARY KEY (id, saved_at)
     );

@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use todorailway_types::TrainType;
+use todorailway_types::{TaskStatus, TrainType};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
@@ -45,6 +45,21 @@ pub enum CoreTimelineElementInfo {
         start: DateTime<Utc>,
     },
 }
+impl CoreTimelineElementInfo {
+    pub(crate) fn id(&self) -> Uuid {
+        match self {
+            CoreTimelineElementInfo::Segment { id, .. } => *id,
+            CoreTimelineElementInfo::Buffer { id, .. } => *id,
+        }
+    }
+
+    pub(crate) fn start(&self) -> DateTime<Utc> {
+        match self {
+            CoreTimelineElementInfo::Segment { start, .. } => *start,
+            CoreTimelineElementInfo::Buffer { start, .. } => *start,
+        }
+    }
+}
 #[derive(Debug, Clone)]
 pub enum CoreNextTimelineElementInfo {
     Segment { id: Uuid, name: String },
@@ -57,4 +72,5 @@ pub struct CoreTaskInfo {
     pub title: String,
     pub note: Option<String>,
     pub segment_id: Option<Uuid>,
+    pub status: TaskStatus,
 }

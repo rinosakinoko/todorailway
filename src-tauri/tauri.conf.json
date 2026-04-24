@@ -13,8 +13,8 @@
     "windows": [
       {
         "title": "ToDoRailway",
-        "width": 1600,
-        "height": 1200,
+        "width": 800,
+        "height": 600,
         "resizable": true
       }
     ],

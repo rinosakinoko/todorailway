@@ -39,4 +39,10 @@ pub enum DispatcherError {
 
     #[error("状態遷移中の状態でデータの読み取りが行われました。しばらくしてやり直してください。{details}")]
     DirtyRead { details: String },
+
+    #[error("Cannot recover the state. {details}")]
+    CannotRecoverThisState { details: String },
+
+    #[error("Cannot complete the task because task `{}` is not found", task_id)]
+    TaskNotFound { task_id: Uuid },
 }

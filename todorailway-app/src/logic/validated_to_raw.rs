@@ -60,7 +60,6 @@ pub fn validated_timeline_element_to_raw(
                 actual_start_time: actual_start,
                 actual_end_time: actual_end,
                 delay_reason,
-                timeline_element_status: s.timeline_element_status().clone(),
                 updated_at: s.updated_at().copied(),
             })
         }
@@ -69,7 +68,6 @@ pub fn validated_timeline_element_to_raw(
             RawTimelineElement::Buffer(RawBuffer {
                 id: *b.id(),
                 name: b.name().map(|name| name.to_string()),
-                timeline_element_status: b.timeline_element_status().clone(),
                 planned_start_time: p_start,
                 planned_end_time: p_end,
             })

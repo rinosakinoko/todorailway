@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import MainFrame from "./MainFrame";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { TodorailwayBackendProvider } from "./logic/BackendContext";
+import { TodorailwayBackendProvider } from "./api/BackendContext";
 /*
 学習メモ：
 QueryClient はアプリ起動時に1回だけ生成

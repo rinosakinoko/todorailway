@@ -3,7 +3,7 @@ use todorailway_contracts::{
     RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
 };
 
-use todorailway_types::{TaskStatus, TimelineElementStatus, TrainType};
+use todorailway_types::{TaskStatus, TrainType};
 use uuid::Uuid;
 
 pub struct RawScheduleBuilder {
@@ -80,6 +80,16 @@ impl RawScheduleBuilder {
 
     pub fn push_task_from_builder(mut self, builder: RawTaskBuilder) -> Self {
         self.tasks.push(builder.build());
+        self
+    }
+
+    pub fn tasks_from_builder(mut self, builder: Vec<RawTaskBuilder>) -> Self {
+        self.tasks.extend(builder.into_iter().map(|b| b.build()));
+        self
+    }
+
+    pub fn tasks(mut self, task: Vec<RawTask>) -> Self {
+        self.tasks.extend(task);
         self
     }
 
@@ -267,7 +277,6 @@ pub struct RawSegmentElementBuilder {
     actual_start_time: Option<DateTime<Utc>>,
     actual_end_time: Option<DateTime<Utc>>,
     delay_reason: Option<String>,
-    timeline_element_status: TimelineElementStatus,
     updated_at: Option<DateTime<Utc>>,
 }
 
@@ -282,7 +291,7 @@ impl RawSegmentElementBuilder {
             actual_start_time: None,
             actual_end_time: None,
             delay_reason: None,
-            timeline_element_status: TimelineElementStatus::Idle,
+
             updated_at: None,
         }
     }
@@ -324,13 +333,7 @@ impl RawSegmentElementBuilder {
         self.delay_reason = Some(delay_reason.into());
         self
     }
-    pub fn timeline_element_status(
-        mut self,
-        timeline_element_status: TimelineElementStatus,
-    ) -> Self {
-        self.timeline_element_status = timeline_element_status;
-        self
-    }
+
     pub fn updated_at(mut self, updated_at: DateTime<Utc>) -> Self {
         self.updated_at = Some(updated_at);
         self
@@ -345,7 +348,6 @@ impl RawSegmentElementBuilder {
             actual_start_time: self.actual_start_time,
             actual_end_time: self.actual_end_time,
             delay_reason: self.delay_reason,
-            timeline_element_status: self.timeline_element_status,
             updated_at: self.updated_at,
         })
     }
@@ -358,7 +360,6 @@ impl Default for RawSegmentElementBuilder {
 pub struct RawBufferElementBuilder {
     id: Uuid,
     name: Option<String>,
-    timeline_element_status: TimelineElementStatus,
     planned_start_time: DateTime<Utc>,
     planned_end_time: DateTime<Utc>,
 }
@@ -367,7 +368,6 @@ impl RawBufferElementBuilder {
         Self {
             id: Uuid::new_v4(),
             name: None,
-            timeline_element_status: TimelineElementStatus::Idle,
             planned_start_time: Utc.with_ymd_and_hms(2026, 1, 1, 8, 00, 00).unwrap(),
             planned_end_time: Utc.with_ymd_and_hms(2026, 1, 1, 9, 00, 00).unwrap(),
         }
@@ -397,7 +397,6 @@ impl RawBufferElementBuilder {
         RawTimelineElement::Buffer(RawBuffer {
             id: self.id,
             name: self.name,
-            timeline_element_status: self.timeline_element_status,
             planned_start_time: self.planned_start_time,
             planned_end_time: self.planned_end_time,
         })
@@ -424,7 +423,7 @@ impl RawTaskBuilder {
             id: Uuid::new_v4(),
             title: String::from("Untitled Task"),
             note: None,
-            task_status: TaskStatus::Idle,
+            task_status: TaskStatus::Pending,
             category_tag: None,
             updated_at: None,
             segment_id: None,

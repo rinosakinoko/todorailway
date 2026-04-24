@@ -11,8 +11,8 @@
 //!
 //!
 
-pub mod error;
-pub mod models;
+mod error;
+mod models;
 
 pub use error::CoreError;
 pub use models::*;

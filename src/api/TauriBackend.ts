@@ -5,6 +5,7 @@ import {
   DatabaseInitStatus,
   OperationInfo,
   PendingTaskCompletionStatus,
+  TaskInfo,
 } from "../bindings/contracts";
 import { TodorailwayBackend } from "./todorailwayBackend";
 import { debugPrinter } from "../devtools/debugPrinter";
@@ -29,14 +30,20 @@ export class TauriBackend implements TodorailwayBackend {
 
   async getOperationInfo(): Promise<OperationInfo> {
     try {
-      const result = await invoke<OperationInfo>("get_operation_info");
-      return result;
+      return await invoke<OperationInfo>("get_operation_info");
     } catch (error) {
       debugPrinter?.error("operationInfo取得失敗", error);
       throw error;
     }
   }
-
+  async getPendingTasksInfo(): Promise<TaskInfo[]> {
+    try {
+      return await invoke<TaskInfo[]>("get_pending_tasks_info");
+    } catch (error) {
+      debugPrinter?.error("pendingTasksInfo取得失敗", error);
+      throw error;
+    }
+  }
   async checkJobCompletion(
     jobId: string,
   ): Promise<PendingTaskCompletionStatus> {

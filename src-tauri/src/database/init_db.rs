@@ -5,12 +5,40 @@ use todorailway_mock::mocks::mock_1::mock_1;
 
 const LATEST_SCHEMA_VERSION: i32 = 1;
 
+pub async fn init_database(app_dir_path: &Path) -> Result<(), ApiError> {
+    let db_path = app_dir_path.join("todorailway.db3");
+
+    tokio::task::spawn_blocking(move || -> Result<(), ApiError> {
+        let mut conn = Connection::open(db_path)
+            .map_err(|err| to_api_err_io(err, "データベースへの接続に失敗しました。"))?;
+
+        migrate_if_needed(&mut conn)?;
+
+        let mock = mock_1();
+        let mock = serde_json::to_string(&mock).unwrap();
+        conn.execute(
+            "INSERT OR IGNORE INTO instance_schedule (id, schedule) VALUES (?1, ?2)",
+            params!["e466230f-428e-4305-b370-9f5314af95fb", mock],
+        )
+        .map_err(|err| to_api_err_io(err, "モックデータの初期化に失敗しました。"))?;
+
+        Ok(())
+    })
+    .await
+    .map_err(|join_err| {
+        to_api_err_internal(
+            join_err,
+            "データベースの初期化中にSpawnBlockingが不正終了しました。",
+        )
+    })?
+}
+
 fn get_user_version(conn: &Connection) -> rusqlite::Result<i32> {
-    conn.query_row("PRAGMA user_version;", [], |row| row.get(0))
+    conn.query_row("PRAGMA user_version", [], |row| row.get(0))
 }
 
 fn set_user_version(conn: &Connection, version: i32) -> rusqlite::Result<()> {
-    conn.execute("PRAGMA user_version = ?1;", params![version])?;
+    conn.execute(&format!("PRAGMA user_version = {version}"), [])?;
     Ok(())
 }
 
@@ -49,31 +77,4 @@ pub(crate) fn migrate_if_needed(conn: &mut Connection) -> Result<(), ApiError> {
 
 fn migration_failed(err: impl std::error::Error) -> ApiError {
     to_api_err_io(err, "マイグレーション処理に失敗しました。")
-}
-
-pub async fn init_database(app_dir_path: &Path) -> Result<(), ApiError> {
-    let db_path = app_dir_path.join("todorailway.db");
-
-    tokio::task::spawn_blocking(move || -> Result<(), ApiError> {
-        let mut conn = Connection::open(db_path)
-            .map_err(|err| to_api_err_io(err, "データベースへの接続に失敗しました。"))?;
-
-        migrate_if_needed(&mut conn)?;
-
-        let mock = mock_1();
-        let mock = serde_json::to_string(&mock).unwrap();
-        conn.execute(
-            "INSERT OR IGNORE INTO instance_schedule (id, schedule) VALUES (?1, ?2)",
-            params!["e466230f-428e-4305-b370-9f5314af95fb", mock],
-        )
-        .map_err(|err| to_api_err_io(err, "モックデータの初期化に失敗しました。"))?;
-        Ok(())
-    })
-    .await
-    .map_err(|join_err| {
-        to_api_err_internal(
-            join_err,
-            "データベースの初期化中にSpawnBlockingが不正終了しました。",
-        )
-    })?
 }
