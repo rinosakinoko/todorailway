@@ -1,7 +1,6 @@
 import { OpInfoAndHandler } from "../Display";
 
 export default function NotInitialized({
-  dispInfo,
   availableActions,
   runAction,
 }: OpInfoAndHandler<"notInitialized">) {
