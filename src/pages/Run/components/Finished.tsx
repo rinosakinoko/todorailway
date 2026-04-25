@@ -1,10 +1,9 @@
-import { OpInfoAndHandler } from "../Display";
+import { OpInfoAndHandler } from "..";
 
-export default function BeforeDepiature({
-  dispInfo,
+export default function Finished({
   availableActions,
   runAction,
-}: OpInfoAndHandler<"beforeDepature">) {
+}: OpInfoAndHandler<"finished">) {
   return (
     <section className="after-departure-section">
       <header className="run-display-header">
@@ -14,16 +13,13 @@ export default function BeforeDepiature({
         ></button>
       </header>
       <div className="run-display-main-section">
-        <h2>出発前</h2>
-        <p>
-          先発: [{dispInfo.nextTrainPath.trainType}]{" "}
-          {dispInfo.nextTrainPath.name}
-        </p>
+        <h2>ふぃにっしゅ</h2>
+        <p>おつかれさん</p>
         <button
-          disabled={!availableActions.has("start")}
-          onClick={() => runAction({ kind: "start", params: {} })}
+          disabled={!availableActions.has("kill")}
+          onClick={() => runAction({ kind: "kill", params: {} })}
         >
-          Start
+          終了する
         </button>
       </div>
     </section>

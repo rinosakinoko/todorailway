@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 import { TodorailwayBackendProvider } from "./api/BackendContext";
-import Display from "./displays/Display";
+import { Route, Routes } from "react-router";
+import Home from "./pages/Home";
+import Run from "./pages/Run";
 
 /*
 学習メモ：
@@ -16,7 +18,12 @@ export default function App() {
   return (
     <TodorailwayBackendProvider>
       <QueryClientProvider client={queryClient}>
-        <Display />
+        <Routes>
+          <Route index element={<Home />} />
+          <Route path="run" element={<Run />} />
+          <Route path="edit" element={<p>Not implemented</p>} />
+          <Route path="settings" element={<p>Not implemented</p>} />
+        </Routes>
         <ReactQueryDevtools initialIsOpen={false} />
       </QueryClientProvider>
     </TodorailwayBackendProvider>

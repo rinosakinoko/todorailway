@@ -1,4 +1,4 @@
-import { OpInfoAndHandler } from "../Display";
+import { OpInfoAndHandler } from "..";
 import TrainTypeAndName from "./Running/TrainTypeAndName";
 
 export default function Running({

@@ -18,7 +18,7 @@ export type OpInfoAndHandler<State extends DispatcherInfo["status"]> =
     runAction: (req: ActionRequest) => void;
   }>;
 
-export function RunDisplay() {
+export default function Run() {
   const { infoFetchState, ...opInfoAndHandler } = useOperationInfoController();
 
   if (infoFetchState.isLoading) return <p>Loading...</p>;
