@@ -15,7 +15,9 @@
         "title": "TodoRailway",
         "width": 1200,
         "height": 900,
-        "resizable": true
+        "resizable": true,
+        "minWidth": 800,
+        "minHeight": 600
       }
     ],
     "security": {

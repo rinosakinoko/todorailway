@@ -25,7 +25,7 @@ export default function BeforeDepiature({
           disabled={!availableActions.has("start")}
           onClick={() => runAction({ kind: "start", params: {} })}
         >
-          Start
+          出発！
         </button>
       </div>
     </section>

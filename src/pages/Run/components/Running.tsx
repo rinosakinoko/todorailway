@@ -16,16 +16,17 @@ export default function Running({
 
   return (
     <section className="run-section min-h-full flex flex-col gap-20">
-      <header className="run-header glass glass-top-edge  flex flex-row gap-4 justify-between items-center px-8 py-2">
+      <header className="run-header glass glass-top-edge  flex flex-row gap-4 justify-between items-center px-4 pt-2 pb-4">
         <div className="train-type-and-name">
           <h1>{TrainTypeAndName(trainPath.trainType, trainPath.name)}</h1>
         </div>
+        <div className="md:bg-white lg:bg-amber-400 xl:bg-fuchsia-700 2xl:bg-red-600 h-10 w-10"></div>
         <div className="kill-button">
           <button
             disabled={!availableActions.has("kill")}
             onClick={() => setKillModalIsOpen(true)}
           >
-            Kill
+            ✕
           </button>
           <Modal
             isOpen={killModalIsOpen}
@@ -39,7 +40,7 @@ export default function Running({
             }
           >
             <div className="flex flex-col items-center">
-              <p>終了しますか？</p>
+              <p>運転を打ち切りますか？</p>
               <p>(データは保存されません)</p>
             </div>
             <div className="flex flex-row justify-around gap-8">
@@ -57,22 +58,25 @@ export default function Running({
         </div>
       </header>
       <div className="run-main mx-4 ">
-        <div className="run-main-inner glass  flex flex-col gap-20 p-8">
+        <div className="run-main-inner glass  flex flex-col gap-20 p-10">
           <div className="your-are-here-section">
-            <h2>
-              <span>
+            <h2 className="flex flex-row gap-5 justify-around items-center-safe">
+              <span className="inline-block basis-1/5 text-center text-xl font-medium">
                 {isLastElement || (isSegment ? "ただいま" : "つぎは")}
               </span>
-              <span>
+              <span className="inline-block basis-3/5 text-center text-5xl font-bold bg-white/80 rounded-xl py-4">
                 {isSegment
                   ? dispInfo.timelineElement.name
                   : dispInfo.nextTimelineElement?.name}
+              </span>
+              <span className="inline-block basis-1/5 text-center text-xl font-medium">
+                {isLastElement || (isSegment ? "です" : "")}
               </span>
             </h2>
           </div>
 
           <div className="timer-and-task-list flex flex-row gap-4">
-            <div className="timer glass  basis-2/3">
+            <div className="timer bg-white/80 rounded-xl basis-2/3 p-5">
               {availableActions.has("next") && (
                 <button onClick={() => runAction({ kind: "next", params: {} })}>
                   {isLastElement ? "Finish!" : isSegment ? "完了！" : "出発！"}
@@ -91,15 +95,12 @@ export default function Running({
               )}
             </div>
 
-            <div className="task-list glass basis-1/3">
+            <div className="task-list bg-white/80 rounded-xl basis-1/3 p-5">
               <ul>
                 {dispInfo.tasks.map((task) => (
                   <li key={task.id}>
-                    <p>
-                      {task.title}
-                      {task.status.status === "completed" ? "✅️" : ""}
-                    </p>
                     <button
+                      className="text-xl"
                       onClick={() =>
                         runAction({
                           kind: "completeTask",
@@ -119,7 +120,8 @@ export default function Running({
                         return true;
                       })()}
                     >
-                      完了
+                      {task.title}
+                      {task.status.status === "completed" ? "✅️" : ""}
                     </button>
                   </li>
                 ))}
