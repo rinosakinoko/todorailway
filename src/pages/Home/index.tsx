@@ -24,7 +24,6 @@ export default function Home() {
   return (
     <main className="container">
       <nav>
-        <NavLink to="/">Home</NavLink>
         <NavLink to="/run">Run</NavLink>
         <NavLink to="/edit">Edit</NavLink>
         <NavLink to="/settings">Settings</NavLink>

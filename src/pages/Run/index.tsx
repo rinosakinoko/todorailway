@@ -36,28 +36,21 @@ export default function Run() {
   if (!dispInfoExists(opInfoAndHandler)) return <p>No data</p>;
 
   return (
-    <div>
+    <>
       {(() => {
-        if (!opInfoAndHandler.dispInfo) return;
         if (hasStatus(opInfoAndHandler, ["beforeDepature"] as const)) {
           return <BeforeDepiature {...opInfoAndHandler} />;
-        }
-        if (hasStatus(opInfoAndHandler, ["running"] as const)) {
+        } else if (hasStatus(opInfoAndHandler, ["running"] as const)) {
           return <Running {...opInfoAndHandler} />;
-        }
-        if (hasStatus(opInfoAndHandler, ["finished"] as const)) {
+        } else if (hasStatus(opInfoAndHandler, ["finished"] as const)) {
           return <Finished {...opInfoAndHandler} />;
-        }
-        if (hasStatus(opInfoAndHandler, ["notInitialized"] as const)) {
+        } else if (hasStatus(opInfoAndHandler, ["notInitialized"] as const)) {
           return <NotInitialized {...opInfoAndHandler} />;
+        } else {
+          return <p>Unknown status</p>;
         }
       })()}
-      <p>-------------------</p>
-
-      {opInfoAndHandler.dispInfo && (
-        <pre>{JSON.stringify(opInfoAndHandler.dispInfo, null, 2)}</pre>
-      )}
-    </div>
+    </>
   );
 }
 

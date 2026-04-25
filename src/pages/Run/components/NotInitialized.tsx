@@ -1,3 +1,4 @@
+import { NavLink } from "react-router";
 import { OpInfoAndHandler } from "..";
 
 export default function NotInitialized({
@@ -16,6 +17,7 @@ export default function NotInitialized({
         >
           Initialize
         </button>
+        <NavLink to="/">Homeへもどる</NavLink>
       </div>
     </section>
   );

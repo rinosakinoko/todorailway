@@ -1,4 +1,5 @@
 @import "tailwindcss";
+/* tailwindcssの中にリセットCSSも内包されています。便利だね★ */
 
 /*一旦仮に見やすくしているだけ*/
 button {
@@ -9,4 +10,81 @@ button:disabled {
 }
 button:not(:disabled):hover {
   @apply bg-blue-600;
+}
+
+html {
+  font-size: 16px;
+}
+
+/* 画面全体の高さを100%にして、デザインを組みやすくする必須設定 */
+html,
+body,
+#root {
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-image: url("assets/background.svg");
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  @apply text-gray-800;
+}
+
+.glass {
+  position: relative;
+  border-radius: 20px; /* ★本体の角丸！ */
+  /* Glassmorphismの基本スタイル */
+  backdrop-filter: blur(8px);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.3),
+    rgba(255, 255, 255, 0.5)
+  );
+  box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+/* ★グラデーションの境界線を作る擬似要素 */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0; /* 親要素いっぱいに広げる */
+  border-radius: 20px; /* ★ここで角丸を指定！ */
+  padding: 1.5px; /* 枠線の太さ (stroke-width="2") */
+
+  /* 枠線のグラデーション (linearGradient id="paint1_linear_37_90" を再現) */
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.7),
+    /* 強い白 */ rgba(255, 255, 255, 0.5) /* 弱い白 */
+  );
+
+  -webkit-mask: 
+    /* 内側の要素を切り抜いて境界線を作る */
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  -webkit-mask-composite: xor;
+  mask-composite: exclude; /* 切り抜き */
+
+  z-index: -1; /* カード本体の背面に配置 */
+}
+
+.glass-top-edge {
+  border-radius: 0 0 20px 20px; /* ★ここで下部のみ角丸を指定！ */
+}
+
+/* ★グラデーションの境界線を作る擬似要素 */
+.glass-top-edge::before {
+  border-radius: 0 0 20px 20px; /* ★ここで下部のみ角丸を指定！ */
+}
+
+.glass-non-shadow {
+  box-shadow: none;
 }

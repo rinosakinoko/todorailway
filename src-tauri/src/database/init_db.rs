@@ -52,7 +52,7 @@ fn migration_failed(err: impl std::error::Error) -> ApiError {
 }
 
 pub async fn init_database(app_dir_path: &Path) -> Result<(), ApiError> {
-    let db_path = app_dir_path.join("todorailway.db");
+    let db_path = app_dir_path.join("todorailway.db3");
 
     tokio::task::spawn_blocking(move || -> Result<(), ApiError> {
         let mut conn = Connection::open(db_path)

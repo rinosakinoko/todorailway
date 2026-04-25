@@ -11,7 +11,9 @@ export default function BeforeDepiature({
         <button
           disabled={!availableActions.has("kill")}
           onClick={() => runAction({ kind: "kill", params: {} })}
-        ></button>
+        >
+          kill
+        </button>
       </header>
       <div className="run-display-main-section">
         <h2>出発前</h2>
