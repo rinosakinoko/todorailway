@@ -5,6 +5,13 @@ export default function BeforeDepiature({
   availableActions,
   runAction,
 }: OpInfoAndHandler<"beforeDepature">) {
+  const calcDelay = (plannedStartISOString: string) => {
+    const now = new Date();
+    const plannedStart = new Date(plannedStartISOString);
+    const delay = Math.floor((now.getTime() - plannedStart.getTime()) / 60000);
+    return delay > 0 ? `+${delay}分` : "";
+  };
+
   return (
     <section className="after-departure-section min-h-full flex flex-col gap-20 p-10 items-center justify-center">
       <div className="before-main glass p-8">
@@ -14,8 +21,8 @@ export default function BeforeDepiature({
               <th></th>
               <th>種別</th>
               <th>列車名</th>
-              <th>開始</th>
-              <th>終了</th>
+              <th>開始時刻</th>
+              <th>遅延</th>
             </tr>
           </thead>
           <tbody>
@@ -24,7 +31,9 @@ export default function BeforeDepiature({
               <td>{dispInfo.nextTrainPath.trainType}</td>
               <td>{dispInfo.nextTrainPath.name}</td>
               <td>{dispInfo.nextTrainPath.plannedStart}</td>
-              <td>{dispInfo.nextTrainPath.plannedEnd}</td>
+              <td className="text-red-500">
+                {calcDelay(dispInfo.nextTrainPath.plannedStart)}
+              </td>
             </tr>
             {dispInfo.followingTrainPaths.map((trainPath, index) => (
               <tr key={index}>
@@ -34,7 +43,9 @@ export default function BeforeDepiature({
                 <td>{trainPath.trainType}</td>
                 <td>{trainPath.name}</td>
                 <td>{trainPath.plannedStart}</td>
-                <td>{trainPath.plannedEnd}</td>
+                <td className="text-red-500">
+                  {calcDelay(trainPath.plannedStart)}
+                </td>
               </tr>
             ))}
           </tbody>
