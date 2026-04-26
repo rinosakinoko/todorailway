@@ -163,7 +163,7 @@ impl AppActor {
             Ok(io_result) => match self.app.action_with_io_result(io_result) {
                 Ok(operation_info) => PendingTaskCompletionStatus::Ready {
                     job_id,
-                    operation_info,
+                    operation_info: Box::new(operation_info),
                 },
                 Err(error) => PendingTaskCompletionStatus::Failed { job_id, error },
             },

@@ -11,7 +11,7 @@ export default function Running({
   Modal.setAppElement("#root");
   const trainPath = dispInfo.trainPath;
   const isSegment = dispInfo.timelineElement.type === "segment";
-  const isLastElement = dispInfo.nextTimelineElement === null;
+  const isLastElement = dispInfo.followingTimelineElements.length === 0;
   const [killModalIsOpen, setKillModalIsOpen] = useState(false);
 
   return (
@@ -64,10 +64,10 @@ export default function Running({
               <span className="inline-block basis-1/5 text-center text-xl font-medium">
                 {isLastElement || (isSegment ? "ただいま" : "つぎは")}
               </span>
-              <span className="inline-block basis-3/5 text-center text-5xl font-bold bg-white/80 rounded-xl py-4">
+              <span className="inline-block basis-3/5 text-center text-4xl font-bold bg-white/80 rounded-xl py-4">
                 {isSegment
                   ? dispInfo.timelineElement.name
-                  : dispInfo.nextTimelineElement?.name}
+                  : dispInfo.followingTimelineElements[0]?.name}
               </span>
               <span className="inline-block basis-1/5 text-center text-xl font-medium">
                 {isLastElement || (isSegment ? "です" : "")}

@@ -23,16 +23,23 @@ export default function BeforeDepiature({
               <td>先発</td>
               <td>{dispInfo.nextTrainPath.trainType}</td>
               <td>{dispInfo.nextTrainPath.name}</td>
-              <td>{dispInfo.nextTrainPath.startTime}</td>
-              <td>{dispInfo.nextTrainPath.endTime}</td>
+              <td>{dispInfo.nextTrainPath.plannedStart}</td>
+              <td>{dispInfo.nextTrainPath.plannedEnd}</td>
             </tr>
+            {dispInfo.followingTrainPaths.map((trainPath, index) => (
+              <tr key={index}>
+                <td>
+                  {index < 2 ? `次${"々".repeat(index)}発` : `${index}th`}
+                </td>
+                <td>{trainPath.trainType}</td>
+                <td>{trainPath.name}</td>
+                <td>{trainPath.plannedStart}</td>
+                <td>{trainPath.plannedEnd}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
-        <h2>出発前</h2>
-        <p>
-          先発: [{dispInfo.nextTrainPath.trainType}]{" "}
-          {dispInfo.nextTrainPath.name}
-        </p>
+
         <button
           disabled={!availableActions.has("start")}
           onClick={() => runAction({ kind: "start", params: {} })}

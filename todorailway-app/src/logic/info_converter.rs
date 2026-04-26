@@ -1,10 +1,9 @@
 use todorailway_contracts::{
-    ActionCommandSpec, ActionKind, ActionParameterCandidate, DispatcherInfo,
-    NextTimelineElementInfo, OperationInfo, ScheduleInfo, TaskInfo, TimelineElementInfo,
-    TrainPathInfo,
+    ActionCommandSpec, ActionKind, ActionParameterCandidate, ActivatedTimelineElementInfo,
+    DispatcherInfo, OperationInfo, ScheduleInfo, TaskInfo, TimelineElementInfo, TrainPathInfo,
 };
-use todorailway_core::dispatcher_info::{
-    CoreDispatcherInfo, CoreNextTimelineElementInfo, CoreSchedueleInfo, CoreTaskInfo,
+use todorailway_core::info::{
+    CoreActivatedTimelineElementInfo, CoreDispatcherInfo, CoreSchedueleInfo, CoreTaskInfo,
     CoreTimelineElementInfo, CoreTrainPathInfo,
 };
 
@@ -31,26 +30,38 @@ pub(crate) fn core_dispathcer_info_into_contracts(core_info: CoreDispatcherInfo)
         CoreDispatcherInfo::BeforeDepature {
             schedule,
             next_train_path,
+            following_train_paths,
         } => DispatcherInfo::BeforeDepature {
             schedule: core_schedule_info_into_contracts(schedule),
             next_train_path: core_train_path_info_into_contracts(next_train_path),
+            following_train_paths: following_train_paths
+                .into_iter()
+                .map(core_train_path_info_into_contracts)
+                .collect(),
         },
         CoreDispatcherInfo::Running {
             schedule,
             train_path,
+            following_train_paths,
             timeline_element,
-            next_timeline_element,
+            following_timeline_elements,
             tasks,
         } => DispatcherInfo::Running {
             schedule: core_schedule_info_into_contracts(schedule),
             train_path: core_train_path_info_into_contracts(train_path),
-            timeline_element: core_timeline_element_info_into_contracts(timeline_element),
+            following_train_paths: following_train_paths
+                .into_iter()
+                .map(core_train_path_info_into_contracts)
+                .collect(),
+            timeline_element: core_activated_timeline_element_info_into_contracts(timeline_element),
+            following_timeline_elements: following_timeline_elements
+                .into_iter()
+                .map(core_timeline_element_info_into_contracts)
+                .collect(),
             tasks: tasks
                 .into_iter()
                 .map(core_task_info_into_contracts)
                 .collect(),
-            next_timeline_element: next_timeline_element
-                .map(core_next_timeline_element_info_into_contracts),
         },
         CoreDispatcherInfo::Finished { schedule } => DispatcherInfo::Finished {
             schedule: core_schedule_info_into_contracts(schedule),
@@ -70,6 +81,41 @@ pub(crate) fn core_train_path_info_into_contracts(core_info: CoreTrainPathInfo) 
         id: core_info.id,
         name: core_info.name,
         train_type: core_info.train_type,
+        planned_start: core_info.planned_start,
+        planned_end: core_info.planned_end,
+    }
+}
+
+pub(crate) fn core_activated_timeline_element_info_into_contracts(
+    core_info: CoreActivatedTimelineElementInfo,
+) -> ActivatedTimelineElementInfo {
+    match core_info {
+        CoreActivatedTimelineElementInfo::Segment {
+            id,
+            name,
+            started,
+            planned_start,
+            planned_end,
+        } => ActivatedTimelineElementInfo::Segment {
+            id,
+            name,
+            started,
+            planned_start,
+            planned_end,
+        },
+        CoreActivatedTimelineElementInfo::Buffer {
+            id,
+            name,
+            started,
+            planned_start,
+            planned_end,
+        } => ActivatedTimelineElementInfo::Buffer {
+            id,
+            name,
+            started,
+            planned_start,
+            planned_end,
+        },
     }
 }
 
@@ -77,25 +123,28 @@ pub(crate) fn core_timeline_element_info_into_contracts(
     core_info: CoreTimelineElementInfo,
 ) -> TimelineElementInfo {
     match core_info {
-        CoreTimelineElementInfo::Segment { id, name, start } => {
-            TimelineElementInfo::Segment { id, name, start }
-        }
-        CoreTimelineElementInfo::Buffer { id, name, start } => {
-            TimelineElementInfo::Buffer { id, name, start }
-        }
-    }
-}
-
-pub(crate) fn core_next_timeline_element_info_into_contracts(
-    core_info: CoreNextTimelineElementInfo,
-) -> NextTimelineElementInfo {
-    match core_info {
-        CoreNextTimelineElementInfo::Segment { id, name } => {
-            NextTimelineElementInfo::Segment { id, name }
-        }
-        CoreNextTimelineElementInfo::Buffer { id, name } => {
-            NextTimelineElementInfo::Buffer { id, name }
-        }
+        CoreTimelineElementInfo::Segment {
+            id,
+            name,
+            planned_start,
+            planned_end,
+        } => TimelineElementInfo::Segment {
+            id,
+            name,
+            planned_start,
+            planned_end,
+        },
+        CoreTimelineElementInfo::Buffer {
+            id,
+            name,
+            planned_start,
+            planned_end,
+        } => TimelineElementInfo::Buffer {
+            id,
+            name,
+            planned_start,
+            planned_end,
+        },
     }
 }
 pub(crate) fn core_task_info_into_contracts(core_info: CoreTaskInfo) -> TaskInfo {

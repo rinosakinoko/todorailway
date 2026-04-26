@@ -13,13 +13,13 @@ export type ActionKind = "initFromNow" | "kill" | "start" | "next" | "completeTa
 
 export type ActionParameterCandidate = { "type": "none" } | { "type": "completeTask", tasks: Array<TaskInfo>, } | { "type": "delay", delayMinutesPresets: [number, number, number], };
 
+export type ActivatedTimelineElementInfo = { "type": "segment", id: string, name: string, started: string, plannedStart: string, plannedEnd: string, } | { "type": "buffer", id: string, name: string | null, started: string, plannedStart: string, plannedEnd: string, };
+
 export type ApiError = { "tdr_api_error_type": "NOT_INITIALIZED", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_INPUT", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_STATE", message: string, details: string | null, } | { "tdr_api_error_type": "NOT_FOUND", message: string, details: string | null, } | { "tdr_api_error_type": "INTERNAL", message: string, details: string | null, } | { "tdr_api_error_type": "IO", message: string, details: string | null, } | { "tdr_api_error_type": "BUSY", message: string, details: string | null, } | { "tdr_api_error_type": "CLIENT", message: string, details: string | null, };
 
 export type DatabaseInitStatus = { "status": "initializing" } | { "status": "ready" } | { "status": "failed", error: ApiError, };
 
-export type DispatcherInfo = { "status": "notInitialized" } | { "status": "beforeDepature", schedule: ScheduleInfo, nextTrainPath: TrainPathInfo, } | { "status": "running", schedule: ScheduleInfo, trainPath: TrainPathInfo, timelineElement: TimelineElementInfo, nextTimelineElement: NextTimelineElementInfo | null, tasks: Array<TaskInfo>, } | { "status": "finished", schedule: ScheduleInfo, };
-
-export type NextTimelineElementInfo = { "type": "segment", id: string, name: string, } | { "type": "buffer", id: string, name: string | null, };
+export type DispatcherInfo = { "status": "notInitialized" } | { "status": "beforeDepature", schedule: ScheduleInfo, nextTrainPath: TrainPathInfo, followingTrainPaths: Array<TrainPathInfo>, } | { "status": "running", schedule: ScheduleInfo, trainPath: TrainPathInfo, followingTrainPaths: Array<TrainPathInfo>, timelineElement: ActivatedTimelineElementInfo, followingTimelineElements: Array<TimelineElementInfo>, tasks: Array<TaskInfo>, } | { "status": "finished", schedule: ScheduleInfo, };
 
 export type OperationInfo = { dispatcherInfo: DispatcherInfo, availableActions: Array<ActionCommandSpec>, };
 
@@ -41,6 +41,6 @@ export type ScheduleInfo = { id: string, name: string, };
 
 export type TaskInfo = { id: string, title: string, note: string | null, segmentId: string | null, status: TaskStatus, };
 
-export type TimelineElementInfo = { "type": "segment", id: string, name: string, start: string, } | { "type": "buffer", id: string, name: string | null, start: string, };
+export type TimelineElementInfo = { "type": "segment", id: string, name: string, plannedStart: string, plannedEnd: string, } | { "type": "buffer", id: string, name: string | null, plannedStart: string, plannedEnd: string, };
 
-export type TrainPathInfo = { id: string, name: string, trainType: TrainType, };
+export type TrainPathInfo = { id: string, name: string, trainType: TrainType, plannedStart: string, plannedEnd: string, };

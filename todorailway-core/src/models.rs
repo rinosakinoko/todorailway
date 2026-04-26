@@ -1,3 +1,3 @@
 pub mod dispatcher;
-pub mod dispatcher_info;
+pub mod info;
 pub mod validated;
