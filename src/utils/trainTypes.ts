@@ -4,25 +4,25 @@ export function deriveTrainTypeColor(trainType: TrainType) {
   let className: string;
   switch (trainType) {
     case "local":
-      className = "bg-linear-to-br from-[#8a8a8a] to-[#000000]";
+      className = "bg-linear-to-br from-gray-500 to-black";
       return className;
     case "semiExpress":
-      className = "bg-linear-to-br from-[#90ffad] to-[#45BA64]";
+      className = "bg-linear-to-br from-green-400 to-green-700";
       return className;
     case "express":
-      className = "bg-linear-to-br from-[#ffd0a7] to-[#ff8921]";
+      className = "bg-linear-to-br from-orange-300 to-orange-600";
       return className;
     case "rapidExpress":
-      className = "bg-linear-to-br from-[#74d5ff] to-[#0178ff] ";
+      className = "bg-linear-to-br from-cyan-300 to-blue-600";
       return className;
     case "limitedExpress":
-      className = "bg-linear-to-br from-[#ff93a2] to-[#ff0000]";
+      className = "bg-linear-to-br from-red-300 to-red-600";
       return className;
     case "extra":
-      className = "bg-linear-to-br from-[#8a8a8a] to-[#000000]";
+      className = "bg-linear-to-br from-gray-500 to-black";
       return className;
     default:
-      className = "bg-linear-to-br from-[#8a8a8a] to-[#000000]";
+      className = "bg-linear-to-br from-gray-500 to-black";
       return className;
   }
 }

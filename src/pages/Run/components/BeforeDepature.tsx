@@ -42,7 +42,7 @@ export default function BeforeDepiature({
                 (trainPath, index) => (
                   <tr
                     key={trainPath.id}
-                    className="even:bg-white/60 odd:bg-white/40  border-collapse [&>td]:p-2"
+                    className="even:bg-white/60 odd:bg-white/40  border-collapse [&>td]:p-2 first:[&>td:first-child]:font-bold"
                   >
                     {/* border-collaspeは隣接するセルの境界線を1本の線に結合して、見た目を整える */}
                     <td>
