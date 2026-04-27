@@ -24,11 +24,11 @@ export default function BeforeDepiature({
   
   */
   return (
-    <section className="after-departure-section min-h-full flex flex-col gap-20 p-10 items-center justify-center">
+    <section className="after-departure-section flex min-h-full flex-col items-center justify-center gap-20 p-10">
       <div className="before-main glass flex flex-col gap-4 p-8">
-        <div className="table-round-frame rounded-xl overflow-hidden ">
+        <div className="table-round-frame overflow-hidden rounded-xl">
           <table className="">
-            <thead className="text-center ">
+            <thead className="text-center">
               <tr className="bg-white/50 [&>th]:p-0.5">
                 <th className=""></th>
                 <th>種別</th>
@@ -37,12 +37,12 @@ export default function BeforeDepiature({
                 <th className="">遅延</th>
               </tr>
             </thead>
-            <tbody className="text-center ">
+            <tbody className="text-center">
               {[dispInfo.nextTrainPath, ...dispInfo.followingTrainPaths].map(
                 (trainPath, index) => (
                   <tr
                     key={trainPath.id}
-                    className="even:bg-white/60 odd:bg-white/40  border-collapse [&>td]:p-2 first:[&>td:first-child]:font-bold"
+                    className="border-collapse odd:bg-white/40 even:bg-white/60 [&>td]:p-2 first:[&>td:first-child]:font-bold"
                   >
                     {/* border-collaspeは隣接するセルの境界線を1本の線に結合して、見た目を整える */}
                     <td>
@@ -72,7 +72,7 @@ export default function BeforeDepiature({
           </table>
         </div>
 
-        <div className="buttons flex flex-row gap-4 justify-center">
+        <div className="buttons flex flex-row justify-center gap-4">
           <button
             disabled={!availableActions.has("start")}
             onClick={() => runAction({ kind: "start", params: {} })}
@@ -96,8 +96,7 @@ function TrainTypeDisplay({ trainType }: { trainType: TrainType }) {
   const colorClass = deriveTrainTypeColor(trainType);
   return (
     <span
-      className={`inline-block flex-none  align-middle text-xl font-bold rounded-sm text-white  text-justify  [text-align-last:justify] w-28 px-4
-         pb-1 pt-0.5 ${colorClass}`}
+      className={`inline-block w-28 flex-none rounded-sm px-4 pt-0.5 pb-1 text-justify align-middle text-xl font-bold text-white [text-align-last:justify] ${colorClass}`}
     >
       {trainTypeForDisplay}
     </span>
