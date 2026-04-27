@@ -5,18 +5,20 @@ import {
 } from "../../bindings/contracts";
 import { ActionRequest } from "../../logic/useOperationInfoController/module/handleAction";
 import useOperationInfoController from "../../logic/useOperationInfoController/useOperationInfoController";
+import { DeepReadonly } from "../../utils/customUtilityTypes";
 import BeforeDepiature from "./components/BeforeDepature";
 import Finished from "./components/Finished";
 import NotInitialized from "./components/NotInitialized";
 import Running from "./components/Running";
 
-export type OpInfoAndHandler<State extends DispatcherInfo["status"]> = {
-  dispInfo: DispatcherInfo & { status: State };
-  availableActions: Map<ActionKind, ActionParameterCandidate>;
-  runAction: (req: ActionRequest) => void;
-};
+export type OpInfoAndHandler<State extends DispatcherInfo["status"]> =
+  DeepReadonly<{
+    dispInfo: DispatcherInfo & { status: State };
+    availableActions: Map<ActionKind, ActionParameterCandidate>;
+    runAction: (req: ActionRequest) => void;
+  }>;
 
-export function RunDisplay() {
+export default function Run() {
   const { infoFetchState, ...opInfoAndHandler } = useOperationInfoController();
 
   if (infoFetchState.isLoading) return <p>Loading...</p>;
@@ -34,36 +36,31 @@ export function RunDisplay() {
   if (!dispInfoExists(opInfoAndHandler)) return <p>No data</p>;
 
   return (
-    <div>
+    <>
       {(() => {
-        if (!opInfoAndHandler.dispInfo) return;
         if (hasStatus(opInfoAndHandler, ["beforeDepature"] as const)) {
           return <BeforeDepiature {...opInfoAndHandler} />;
-        }
-        if (hasStatus(opInfoAndHandler, ["running"] as const)) {
+        } else if (hasStatus(opInfoAndHandler, ["running"] as const)) {
           return <Running {...opInfoAndHandler} />;
-        }
-        if (hasStatus(opInfoAndHandler, ["finished"] as const)) {
+        } else if (hasStatus(opInfoAndHandler, ["finished"] as const)) {
           return <Finished {...opInfoAndHandler} />;
-        }
-        if (hasStatus(opInfoAndHandler, ["notInitialized"] as const)) {
+        } else if (hasStatus(opInfoAndHandler, ["notInitialized"] as const)) {
           return <NotInitialized {...opInfoAndHandler} />;
+        } else {
+          return <p>Unknown status</p>;
         }
       })()}
-      <p>-------------------</p>
-
-      {opInfoAndHandler.dispInfo && (
-        <pre>{JSON.stringify(opInfoAndHandler.dispInfo, null, 2)}</pre>
-      )}
-    </div>
+    </>
   );
 }
 
-function dispInfoExists<T extends DispatcherInfo["status"]>(x: {
-  dispInfo: DispatcherInfo | null;
-  availableActions: Map<ActionKind, ActionParameterCandidate>;
-  runAction: (req: ActionRequest) => void;
-}): x is OpInfoAndHandler<T> {
+function dispInfoExists<T extends DispatcherInfo["status"]>(
+  x: DeepReadonly<{
+    dispInfo: DispatcherInfo | null;
+    availableActions: Map<ActionKind, ActionParameterCandidate>;
+    runAction: (req: ActionRequest) => void;
+  }>,
+): x is OpInfoAndHandler<T> {
   return x.dispInfo !== null;
 }
 

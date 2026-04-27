@@ -1,4 +1,4 @@
-import { OpInfoAndHandler } from "../Display";
+import { OpInfoAndHandler } from "..";
 
 export default function Finished({
   availableActions,

@@ -28,7 +28,7 @@ pub enum PendingTaskCompletionStatus {
     #[serde(rename_all = "camelCase")]
     Ready {
         job_id: Uuid,
-        operation_info: OperationInfo,
+        operation_info: Box<OperationInfo>,
     },
     #[serde(rename_all = "camelCase")]
     Failed { job_id: Uuid, error: ApiError },
@@ -69,13 +69,15 @@ pub enum DispatcherInfo {
     BeforeDepature {
         schedule: ScheduleInfo,
         next_train_path: TrainPathInfo,
+        following_train_paths: Vec<TrainPathInfo>,
     },
     #[serde(rename_all = "camelCase")]
     Running {
         schedule: ScheduleInfo,
         train_path: TrainPathInfo,
-        timeline_element: TimelineElementInfo,
-        next_timeline_element: Option<NextTimelineElementInfo>,
+        following_train_paths: Vec<TrainPathInfo>,
+        timeline_element: ActivatedTimelineElementInfo,
+        following_timeline_elements: Vec<TimelineElementInfo>,
         tasks: Vec<TaskInfo>,
     },
     #[serde(rename_all = "camelCase")]
@@ -99,6 +101,39 @@ pub struct TrainPathInfo {
     pub id: Uuid,
     pub name: String,
     pub train_type: TrainType,
+    pub planned_start: DateTime<Utc>,
+    pub planned_end: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum ActivatedTimelineElementInfo {
+    #[serde(rename_all = "camelCase")]
+    Segment {
+        id: Uuid,
+        name: String,
+        started: DateTime<Utc>,
+        planned_start: DateTime<Utc>,
+        planned_end: DateTime<Utc>,
+    },
+    #[serde(rename_all = "camelCase")]
+    Buffer {
+        id: Uuid,
+        name: Option<String>,
+        started: DateTime<Utc>,
+        planned_start: DateTime<Utc>,
+        planned_end: DateTime<Utc>,
+    },
+}
+
+impl ActivatedTimelineElementInfo {
+    pub fn id(&self) -> Uuid {
+        match self {
+            ActivatedTimelineElementInfo::Segment { id, .. } => *id,
+            ActivatedTimelineElementInfo::Buffer { id, .. } => *id,
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
@@ -109,13 +144,15 @@ pub enum TimelineElementInfo {
     Segment {
         id: Uuid,
         name: String,
-        start: DateTime<Utc>,
+        planned_start: DateTime<Utc>,
+        planned_end: DateTime<Utc>,
     },
     #[serde(rename_all = "camelCase")]
     Buffer {
         id: Uuid,
         name: Option<String>,
-        start: DateTime<Utc>,
+        planned_start: DateTime<Utc>,
+        planned_end: DateTime<Utc>,
     },
 }
 
@@ -124,25 +161,6 @@ impl TimelineElementInfo {
         match self {
             TimelineElementInfo::Segment { id, .. } => *id,
             TimelineElementInfo::Buffer { id, .. } => *id,
-        }
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(tag = "type", rename_all = "camelCase")]
-pub enum NextTimelineElementInfo {
-    #[serde(rename_all = "camelCase")]
-    Segment { id: Uuid, name: String },
-    #[serde(rename_all = "camelCase")]
-    Buffer { id: Uuid, name: Option<String> },
-}
-
-impl NextTimelineElementInfo {
-    pub fn id(&self) -> Uuid {
-        match self {
-            NextTimelineElementInfo::Segment { id, .. } => *id,
-            NextTimelineElementInfo::Buffer { id, .. } => *id,
         }
     }
 }

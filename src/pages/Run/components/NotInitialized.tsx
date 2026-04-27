@@ -1,4 +1,5 @@
-import { OpInfoAndHandler } from "../Display";
+import { NavLink } from "react-router";
+import { OpInfoAndHandler } from "..";
 
 export default function NotInitialized({
   availableActions,
@@ -16,6 +17,7 @@ export default function NotInitialized({
         >
           Initialize
         </button>
+        <NavLink to="/">Homeへもどる</NavLink>
       </div>
     </section>
   );

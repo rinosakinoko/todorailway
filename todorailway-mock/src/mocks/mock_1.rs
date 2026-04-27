@@ -15,7 +15,7 @@ pub fn mock_1() -> RawSchedule {
         .name("朝特急")
         .train_type(TrainType::LimitedExpress)
         .timeline_elements(
-            RawTimelineElementVecGenerator::new(utc_from(1, 8, 0, 0))
+            RawTimelineElementVecGenerator::new(utc_from(2, 1, 0, 0))
                 .generate_element_vec_from_train_type(TrainType::LimitedExpress, 3)
                 .finish(),
         );
@@ -29,7 +29,7 @@ pub fn mock_1() -> RawSchedule {
         .name("昼快急")
         .train_type(TrainType::RapidExpress)
         .timeline_elements(
-            RawTimelineElementVecGenerator::new(utc_from(1, 13, 0, 0))
+            RawTimelineElementVecGenerator::new(utc_from(2, 12, 0, 0))
                 .push_segment_builder_with_duration(
                     50,
                     RawSegmentElementBuilder::new()
@@ -77,11 +77,88 @@ pub fn mock_1() -> RawSchedule {
         RawTaskBuilder::new().title("ゴリラ"),
     ];
 
+    let path_3 = RawTrainPathBuilder::new()
+        .name("ぼくがかんがえたさいきょうの準急")
+        .train_type(TrainType::SemiExpress)
+        .timeline_elements(
+            RawTimelineElementVecGenerator::new(utc_from(2, 20, 0, 0))
+                .push_segment_builder_with_duration(
+                    5,
+                    RawSegmentElementBuilder::new().name("プログラミング"),
+                )
+                .push_buffer_builder_with_duration(10, RawBufferElementBuilder::new())
+                .push_segment_builder_with_duration(
+                    5,
+                    RawSegmentElementBuilder::new().name("買い出し"),
+                )
+                .push_buffer_builder_with_duration(10, RawBufferElementBuilder::new())
+                .finish(),
+        );
+    let path_4 = RawTrainPathBuilder::new()
+        .name("夜の急行")
+        .train_type(TrainType::Express)
+        .timeline_elements(
+            RawTimelineElementVecGenerator::new(utc_from(2, 20, 30, 0))
+                .push_segment_builder_with_duration(
+                    5,
+                    RawSegmentElementBuilder::new().name("プログラミング"),
+                )
+                .push_buffer_builder_with_duration(10, RawBufferElementBuilder::new())
+                .push_segment_builder_with_duration(
+                    5,
+                    RawSegmentElementBuilder::new().name("買い出し"),
+                )
+                .push_buffer_builder_with_duration(10, RawBufferElementBuilder::new())
+                .finish(),
+        );
+    let path_5 = RawTrainPathBuilder::new()
+        .name("終電は普通")
+        .train_type(TrainType::Local)
+        .timeline_elements(
+            RawTimelineElementVecGenerator::new(utc_from(2, 21, 0, 0))
+                .push_segment_builder_with_duration(
+                    5,
+                    RawSegmentElementBuilder::new().name("プログラミング"),
+                )
+                .push_buffer_builder_with_duration(10, RawBufferElementBuilder::new())
+                .push_segment_builder_with_duration(
+                    5,
+                    RawSegmentElementBuilder::new().name("買い出し"),
+                )
+                .push_buffer_builder_with_duration(10, RawBufferElementBuilder::new())
+                .finish(),
+        );
+    let path_6 = RawTrainPathBuilder::new()
+        .name("追い打ちの臨時")
+        .train_type(TrainType::Extra)
+        .timeline_elements(
+            RawTimelineElementVecGenerator::new(utc_from(2, 21, 30, 0))
+                .push_segment_builder_with_duration(
+                    5,
+                    RawSegmentElementBuilder::new()
+                        .name("プログラミング")
+                        .id(uuids[0]),
+                )
+                .push_buffer_builder_with_duration(10, RawBufferElementBuilder::new())
+                .push_segment_builder_with_duration(
+                    5,
+                    RawSegmentElementBuilder::new()
+                        .name("買い出し")
+                        .id(uuids[1]),
+                )
+                .push_buffer_builder_with_duration(10, RawBufferElementBuilder::new())
+                .finish(),
+        );
+
     RawScheduleBuilder::new()
         .name("テスト１スケジュール")
         .id(Uuid::from_str("e466230f-428e-4305-b370-9f5314af95fb").unwrap())
         .push_train_path_from_builder(path_1)
         .push_train_path_from_builder(path_2)
+        .push_train_path_from_builder(path_3)
+        .push_train_path_from_builder(path_4)
+        .push_train_path_from_builder(path_5)
+        .push_train_path_from_builder(path_6)
         .tasks_from_builder(tasks)
         .build()
 }
