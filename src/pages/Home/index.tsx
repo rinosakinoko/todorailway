@@ -23,6 +23,10 @@ export default function Home() {
 
   return (
     <main className="container">
+      Free SVG Background by{" "}
+      <a target="_blank" href="https://bgjar.com">
+        BGJar
+      </a>
       <nav>
         <NavLink to="/run">Run</NavLink>
         <NavLink to="/edit">Edit</NavLink>

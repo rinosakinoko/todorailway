@@ -14,6 +14,7 @@ button:not(:disabled):hover {
 
 html {
   font-size: 16px;
+  color: rgb(75, 75, 75);
 }
 
 /* 画面全体の高さを100%にして、デザインを組みやすくする必須設定 */
@@ -41,8 +42,8 @@ body {
   backdrop-filter: blur(8px);
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.3),
-    rgba(255, 255, 255, 0.5)
+    rgba(255, 255, 255, 0.1),
+    rgba(255, 255, 255, 0.3)
   );
   box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.15);
 }
@@ -58,8 +59,8 @@ body {
   /* 枠線のグラデーション (linearGradient id="paint1_linear_37_90" を再現) */
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.7),
-    /* 強い白 */ rgba(255, 255, 255, 0.5) /* 弱い白 */
+    rgba(255, 255, 255, 0.5),
+    /* 強い白 */ rgba(255, 255, 255, 0.3) /* 弱い白 */
   );
 
   -webkit-mask: 

@@ -20,7 +20,7 @@ export default function Running({
         <div className="train-type-and-name">
           <h1>{TrainTypeAndName(trainPath.trainType, trainPath.name)}</h1>
         </div>
-        <div className="md:bg-white lg:bg-amber-400 xl:bg-fuchsia-700 2xl:bg-red-600 h-10 w-10"></div>
+        <div className="bg-black md:bg-white lg:bg-amber-400 xl:bg-fuchsia-700 2xl:bg-red-600 h-10 w-10"></div>
         <div className="kill-button">
           <button
             disabled={!availableActions.has("kill")}
@@ -33,10 +33,10 @@ export default function Running({
             onRequestClose={() => setKillModalIsOpen(false)}
             contentLabel="kill"
             className={
-              "glass p-8 rounded-xl flex flex-col gap-4 items-center justify-center text-xl font-medium "
+              "glass p-8 rounded-xl flex flex-col gap-4 items-center justify-center text-xl font-medium backdrop"
             }
             overlayClassName={
-              " bg-black/40 fixed inset-0 flex items-center justify-center"
+              "bg-white/10 backdrop-blur-xs fixed inset-0 flex items-center justify-center"
             }
           >
             <div className="flex flex-col items-center">
@@ -64,7 +64,7 @@ export default function Running({
               <span className="inline-block basis-1/5 text-center text-xl font-medium">
                 {isLastElement || (isSegment ? "ただいま" : "つぎは")}
               </span>
-              <span className="inline-block basis-3/5 text-center text-4xl font-bold bg-white/80 rounded-xl py-4">
+              <span className="inline-block basis-3/5 text-center text-4xl font-bold bg-white/50 rounded-xl py-4">
                 {isSegment
                   ? dispInfo.timelineElement.name
                   : dispInfo.followingTimelineElements[0]?.name}
@@ -76,7 +76,7 @@ export default function Running({
           </div>
 
           <div className="timer-and-task-list flex flex-row gap-4">
-            <div className="timer bg-white/80 rounded-xl basis-2/3 p-5">
+            <div className="timer bg-white/50 rounded-xl basis-2/3 p-5">
               {availableActions.has("next") && (
                 <button onClick={() => runAction({ kind: "next", params: {} })}>
                   {isLastElement ? "Finish!" : isSegment ? "完了！" : "出発！"}
@@ -95,7 +95,7 @@ export default function Running({
               )}
             </div>
 
-            <div className="task-list bg-white/80 rounded-xl basis-1/3 p-5">
+            <div className="task-list bg-white/50 rounded-xl basis-1/3 p-5">
               <ul>
                 {dispInfo.tasks.map((task) => (
                   <li key={task.id}>
