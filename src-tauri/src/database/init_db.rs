@@ -1,5 +1,5 @@
 use rusqlite::{params, Connection};
-use std::path::Path;
+use std::path::PathBuf;
 use todorailway_contracts::{to_api_err_internal, to_api_err_io, ApiError};
 use todorailway_mock::mocks::mock_1::mock_1;
 
@@ -51,11 +51,9 @@ fn migration_failed(err: impl std::error::Error) -> ApiError {
     to_api_err_io(err, "マイグレーション処理に失敗しました。")
 }
 
-pub async fn init_database(app_dir_path: &Path) -> Result<(), ApiError> {
-    let db_path = app_dir_path.join("todorailway.db3");
-
+pub async fn init_database(db_file_path: PathBuf) -> Result<(), ApiError> {
     tokio::task::spawn_blocking(move || -> Result<(), ApiError> {
-        let mut conn = Connection::open(db_path)
+        let mut conn = Connection::open(db_file_path)
             .map_err(|err| to_api_err_io(err, "データベースへの接続に失敗しました。"))?;
 
         migrate_if_needed(&mut conn)?;

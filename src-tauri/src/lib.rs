@@ -29,6 +29,8 @@ pub fn run() {
                 .app_data_dir()
                 .map_err(|err| format!("Could not get app data dir: {}", err))?;
 
+            let db_file_name = "todorailway.db3";
+
             // データディレクトリが存在しない場合は作成する
             if !app_dir.exists() {
                 fs::create_dir_all(&app_dir)?;
@@ -37,7 +39,8 @@ pub fn run() {
             // 2. AppActorを起動する
 
             // 2.1. AppActorのセットアップ
-            let store = TauriStore::new(app_dir.clone()).map_err(|e| e.to_string())?;
+            let store =
+                TauriStore::new(app_dir.clone(), db_file_name).map_err(|e| e.to_string())?;
             let comp_notif = create_comp_notif(app.handle().clone());
             let (actor, handle) = setup_actor(store, comp_notif);
 
@@ -45,7 +48,7 @@ pub fn run() {
             app.manage(DbInitState::new());
             let db_init_tx = app.state::<DbInitState>().tx.clone();
             tauri::async_runtime::spawn(async move {
-                let db_init_result = init_database(&app_dir).await;
+                let db_init_result = init_database(app_dir.join(db_file_name)).await;
                 match db_init_result {
                     Ok(()) => {
                         db_init_tx.send_replace(DatabaseInitStatus::Ready);

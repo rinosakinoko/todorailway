@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, TransactionBehavior};
 use std::path::PathBuf;
 use todorailway_contracts::{ApiError, DispatcherInfo, RawSchedule, RawTrainPath};
 use todorailway_io::TodorailwayStore;
@@ -8,15 +8,19 @@ use uuid::Uuid;
 
 pub struct TauriStore {
     app_dir_path: PathBuf,
+    db_file_name: String,
 }
 
 impl TauriStore {
-    pub fn new(app_dir_path: PathBuf) -> Result<Self, ApiError> {
-        Ok(Self { app_dir_path })
+    pub fn new(app_dir_path: PathBuf, db_file_name: impl Into<String>) -> Result<Self, ApiError> {
+        Ok(Self {
+            app_dir_path,
+            db_file_name: db_file_name.into(),
+        })
     }
 
     fn get_connection(&self) -> Result<Connection, ApiError> {
-        let db_path = self.app_dir_path.join("todorailway.db3");
+        let db_path = self.app_dir_path.join(&self.db_file_name);
         let conn = Connection::open(db_path).map_err(|e| ApiError::Io {
             message: "SQL connection fialed".to_string(),
             details: Some(e.to_string()),
@@ -29,13 +33,67 @@ impl TauriStore {
 impl TodorailwayStore for TauriStore {
     async fn save_snapshot_latest(
         &self,
-        now: DateTime<Utc>,
-        snapshot: DispatcherInfo,
+        schedule_id: Uuid,
+        dispatcher_info: DispatcherInfo,
     ) -> Result<(), ApiError> {
-        todo!()
+        let mut conn = self.get_connection()?;
+
+        // BEGIN IMMEDIATE で競合防止
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| rusqlite_err_to_api_err(e, "Failed to start transaction"))?;
+
+        let next_version: i64 = tx
+            .query_row(
+                r#"
+                SELECT COALESCE(MAX(snapshot_version), 0) + 1
+                FROM schedule_snapshot
+                WHERE schedule_id = ?
+                "#,
+                [schedule_id.to_string()],
+                |row| row.get(0),
+            )
+            .map_err(|e| rusqlite_err_to_api_err(e, "Failed to get next snapshot version"))?;
+
+        let dispatcher_info_json =
+            serde_json::to_string(&dispatcher_info).map_err(|e| ApiError::Io {
+                message: "Failed to serialize dispatcher info".to_string(),
+                details: Some(e.to_string()),
+            })?;
+
+        let snapshot_id = Uuid::new_v4();
+
+        tx.execute(
+            r#"
+            INSERT INTO schedule_snapshot (id, schedule_id, dispatcher_info_json, snapshot_version)
+            VALUES (?, ?, ?, ?)
+            "#,
+            params![
+                snapshot_id.to_string(),
+                schedule_id.to_string(),
+                dispatcher_info_json,
+                next_version
+            ],
+        )
+        .map_err(|e| rusqlite_err_to_api_err(e, "Failed to save snapshot"))?;
+
+        // snapshot保存後に最新スナップショットIDを更新
+        tx.execute(
+            r#"
+        UPDATE instance_schedule
+        SET latest_snapshot_id = ?
+        WHERE id = ?
+        "#,
+            params![snapshot_id.to_string(), schedule_id.to_string()],
+        )
+        .map_err(|e| rusqlite_err_to_api_err(e, "Failed to update instance schedule"))?;
+
+        tx.commit()
+            .map_err(|e| rusqlite_err_to_api_err(e, "Failed to commit transaction"))?;
+        Ok(())
     }
 
-    async fn load_snapshot_latest(&self) -> Result<DispatcherInfo, ApiError> {
+    async fn load_snapshot_latest(&self, schedule_id: Uuid) -> Result<DispatcherInfo, ApiError> {
         todo!()
     }
 
@@ -103,6 +161,13 @@ impl TodorailwayStore for TauriStore {
     }
     async fn load_master_train_path(&self, id: Uuid) -> Result<RawTrainPath, ApiError> {
         todo!()
+    }
+}
+
+fn rusqlite_err_to_api_err(err: rusqlite::Error, context: &str) -> ApiError {
+    ApiError::Io {
+        message: context.to_string(),
+        details: Some(err.to_string()),
     }
 }
 
