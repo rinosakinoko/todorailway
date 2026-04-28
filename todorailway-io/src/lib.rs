@@ -22,6 +22,7 @@ pub trait TodorailwayStore: Send + Sync {
         dispatcher_info: DispatcherInfo,
     ) -> Result<(), ApiError>;
     async fn load_snapshot_latest(&self, schedule_id: Uuid) -> Result<DispatcherInfo, ApiError>;
+    async fn delete_snapshot_history(&self, schedule_id: Uuid) -> Result<(), ApiError>;
 
     async fn save_instance_schedule(&self, schedule: RawSchedule) -> Result<(), ApiError>;
     async fn load_instance_schedule(&self, id: Uuid) -> Result<RawSchedule, ApiError>;

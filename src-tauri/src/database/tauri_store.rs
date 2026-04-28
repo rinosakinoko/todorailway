@@ -77,6 +77,41 @@ impl TodorailwayStore for TauriStore {
         )
         .map_err(|e| rusqlite_err_to_api_err(e, "Failed to save snapshot"))?;
 
+        // スナップショットは最新10件まで保持する。古いものから削除する。
+        let snapshot_count: i64 = tx
+            .query_row(
+                r#"
+            SELECT COUNT(*) FROM schedule_snapshot
+            WHERE schedule_id = ?
+            "#,
+                [schedule_id.to_string()],
+                |row| row.get(0),
+            )
+            .map_err(|e| rusqlite_err_to_api_err(e, "Failed to count snapshots"))?;
+
+        if snapshot_count > 10 {
+            let delete_result = tx
+                .execute(
+                    r#"
+                DELETE FROM schedule_snapshot
+                WHERE schedule_id = ?
+                AND snapshot_version <= (
+                    SELECT snapshot_version
+                    FROM schedule_snapshot
+                    WHERE schedule_id = ?
+                    ORDER BY snapshot_version DESC
+                    LIMIT 1 OFFSET 10
+                )
+                "#,
+                    params![schedule_id.to_string(), schedule_id.to_string()],
+                )
+                .map_err(|e| rusqlite_err_to_api_err(e, "Failed to delete old snapshots"))?;
+            println!(
+                "Deleted {} old snapshots for schedule_id {}",
+                delete_result, schedule_id
+            );
+        }
+
         // snapshot保存後に最新スナップショットIDを更新
         tx.execute(
             r#"
@@ -90,6 +125,16 @@ impl TodorailwayStore for TauriStore {
 
         tx.commit()
             .map_err(|e| rusqlite_err_to_api_err(e, "Failed to commit transaction"))?;
+        Ok(())
+    }
+
+    async fn delete_snapshot_history(&self, schedule_id: Uuid) -> Result<(), ApiError> {
+        let conn = self.get_connection()?;
+        conn.execute(
+            "DELETE FROM schedule_snapshot WHERE schedule_id = ?",
+            [schedule_id.to_string()],
+        )
+        .map_err(|e| rusqlite_err_to_api_err(e, "Failed to delete snapshot history"))?;
         Ok(())
     }
 
