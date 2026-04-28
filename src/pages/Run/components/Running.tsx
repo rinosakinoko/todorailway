@@ -41,7 +41,7 @@ export default function Running({
           >
             <div className="flex flex-col items-center">
               <p>運転を打ち切りますか？</p>
-              <p>(データは保存されません)</p>
+              <p>(データは保存され、途中から再開できます。)</p>
             </div>
             <div className="flex flex-row justify-around gap-8">
               <button

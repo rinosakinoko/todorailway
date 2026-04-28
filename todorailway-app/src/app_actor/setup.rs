@@ -8,7 +8,7 @@ use crate::app_actor::{actor::AppActor, app::TodorailwayApp, supporter::AppActor
 pub fn setup_actor<T, U>(store: T, io_job_completion_notification: U) -> (AppActor, AppActorHandle)
 where
     T: TodorailwayStore + 'static,
-    U: Fn(PendingTaskCompletionStatus) + Send + 'static,
+    U: Fn(PendingTaskCompletionStatus) + Send + Sync + 'static,
 {
     let (tx, rx) = mpsc::channel(32);
 

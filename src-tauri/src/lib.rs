@@ -19,6 +19,7 @@ use crate::database::init_database;
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            println!("App setup started.");
             // appは、tauri::App型のインスタンス
             // このsetupメソッドに渡されたクロージャの処理は、アプリ起動時に毎回実行される！
 
@@ -73,7 +74,7 @@ pub fn run() {
             // 2.4. AppActorHandleをtauri::Appの状態として管理する
             // stateに関するドキュメント: https://tauri.app/develop/state-management
             app.manage(handle); // リモコンを共有
-
+            println!("App setup completed.非同期の奴らは知りません。");
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())

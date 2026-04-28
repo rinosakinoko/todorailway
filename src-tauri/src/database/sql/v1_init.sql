@@ -5,13 +5,12 @@ CREATE TABLE
         -- jsonとして正しい形式であることを保証する
         planned_start_time INTEGER NOT NULL,
         planned_end_time INTEGER NOT NULL,
-        is_archived INTEGER NOT NULL DEFAULT 0,
-        -- 0: false, 1: true
         latest_snapshot_id TEXT,
         -- snapshot INSERT後に latest_snapshot_id をUPDATEする
         -- 読み込み時に latest_snapshot_id が無効なら MAX(snapshot_version) で回復する 
-
-        created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER) * 1000 + CAST(strftime('%f','now') * 1000 AS INTEGER) % 1000),
+        is_archived INTEGER NOT NULL DEFAULT 0,
+        -- 0: false, 1: true
+        created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER) * 1000 + CAST(strftime('%f','now') * 1000 AS INTEGER) % 1000)
         -- unixタイムスタンプで保存
         
     );
