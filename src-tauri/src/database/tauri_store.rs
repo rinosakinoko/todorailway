@@ -94,6 +94,7 @@ impl TodorailwayStore for TauriStore {
     }
 
     async fn load_snapshot_latest(&self, schedule_id: Uuid) -> Result<DispatcherInfo, ApiError> {
+        let _ = schedule_id;
         todo!()
     }
 
@@ -117,6 +118,7 @@ impl TodorailwayStore for TauriStore {
     }
 
     async fn load_instance_schedule(&self, schedule_id: Uuid) -> Result<RawSchedule, ApiError> {
+        let _ = schedule_id;
         todo!()
     }
 
@@ -126,40 +128,38 @@ impl TodorailwayStore for TauriStore {
     ) -> Result<RawSchedule, ApiError> {
         let _ = now;
         let conn = self.get_connection()?;
-        let row = conn
+        let row: String = conn
             .query_row(
                 "SELECT * FROM instance_schedule WHERE id = ?1",
                 ["e466230f-428e-4305-b370-9f5314af95fb"],
-                |row| {
-                    Ok(InstanceScheduleRow {
-                        id: row.get(0)?,
-                        schedule: row.get(1)?,
-                    })
-                },
+                |row| row.get(1),
             )
             .map_err(|e| ApiError::Io {
                 message: "スケジュールの取得に失敗しました。".to_string(),
                 details: Some(e.to_string()),
             })?;
-        let raw_schedule: RawSchedule =
-            serde_json::from_str(&row.schedule).map_err(|e| ApiError::Io {
-                message: "スケジュールのデシリアライズ(JSON👉️Raw)に失敗しました。".to_string(),
-                details: Some(e.to_string()),
-            })?;
+        let raw_schedule: RawSchedule = serde_json::from_str(&row).map_err(|e| ApiError::Io {
+            message: "スケジュールのデシリアライズ(JSON👉️Raw)に失敗しました。".to_string(),
+            details: Some(e.to_string()),
+        })?;
 
         Ok(raw_schedule)
     }
 
     async fn save_master_schedule(&self, schedule: RawSchedule) -> Result<(), ApiError> {
+        let _ = schedule;
         todo!()
     }
     async fn load_master_schedule(&self, id: Uuid) -> Result<RawSchedule, ApiError> {
+        let _ = id;
         todo!()
     }
     async fn save_master_train_path(&self, train_path: RawTrainPath) -> Result<(), ApiError> {
+        let _ = train_path;
         todo!()
     }
     async fn load_master_train_path(&self, id: Uuid) -> Result<RawTrainPath, ApiError> {
+        let _ = id;
         todo!()
     }
 }
@@ -169,9 +169,4 @@ fn rusqlite_err_to_api_err(err: rusqlite::Error, context: &str) -> ApiError {
         message: context.to_string(),
         details: Some(err.to_string()),
     }
-}
-
-struct InstanceScheduleRow {
-    id: String,
-    schedule: String,
 }
