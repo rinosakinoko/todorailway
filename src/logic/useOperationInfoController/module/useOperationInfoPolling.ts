@@ -8,7 +8,7 @@ type Failed = { status: "failed"; jobId: string; error: ApiError };
 type Completed = Ready | Failed;
 
 type Props = {
-  pendingJobId: string | null;
+  pendingIoJobId: string | null;
   onJobCompleted: (result: Completed) => void;
   onTimeouted: () => void;
   onNotFound: () => void;
@@ -19,7 +19,7 @@ const INTERVAL_MS = 1000;
 const NOT_FOUND_LIMIT = 3;
 
 export default function useJobCompletionPolling({
-  pendingJobId,
+  pendingIoJobId,
   onJobCompleted,
   onTimeouted,
   onNotFound,
@@ -33,14 +33,14 @@ export default function useJobCompletionPolling({
   useEffect(() => {
     startedAtRef.current = Date.now();
     notFoundCountRef.current = 0;
-  }, [pendingJobId]);
+  }, [pendingIoJobId]);
 
   const q = useQuery({
-    queryKey: ["checkJobCompletion", pendingJobId],
-    enabled: !!pendingJobId,
-    queryFn: () => backend.checkJobCompletion(pendingJobId!), // enabledでnullは来ない想定
+    queryKey: ["checkJobCompletion", pendingIoJobId],
+    enabled: !!pendingIoJobId,
+    queryFn: () => backend.checkJobCompletion(pendingIoJobId!), // enabledでnullは来ない想定
     refetchInterval: (query) => {
-      if (!pendingJobId) return false;
+      if (!pendingIoJobId) return false;
 
       const elapsed = Date.now() - startedAtRef.current;
       if (elapsed >= TIMEOUT_MS) return false;
@@ -58,13 +58,13 @@ export default function useJobCompletionPolling({
 
   // notFound を“データの変化”に応じて数える（副作用はここ）
   useEffect(() => {
-    if (!pendingJobId) return;
+    if (!pendingIoJobId) return;
     if (q.data?.status === "notFound") notFoundCountRef.current += 1;
-  }, [pendingJobId, q.data?.status]);
+  }, [pendingIoJobId, q.data?.status]);
 
   // 結果に応じてコールバック（副作用はここ）
   useEffect(() => {
-    if (!pendingJobId) return;
+    if (!pendingIoJobId) return;
 
     const elapsed = Date.now() - startedAtRef.current;
 
@@ -95,7 +95,7 @@ export default function useJobCompletionPolling({
       onJobCompleted(q.data);
       return;
     }
-  }, [pendingJobId, q.data, onJobCompleted, onTimeouted, onNotFound]);
+  }, [pendingIoJobId, q.data, onJobCompleted, onTimeouted, onNotFound]);
 
   // 使うなら loading 状態も返す
   return useMemo(
