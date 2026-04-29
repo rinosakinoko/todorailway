@@ -260,9 +260,13 @@ impl AppActor {
         now: DateTime<Utc>,
     ) -> Result<IoJobResult, ApiError> {
         match store.load_instance_schedule_latest(now).await {
-            Ok(loaded_schedule) => Ok(IoJobResult::InitialScheduleLoaded {
-                schedule: loaded_schedule,
-            }),
+            Ok((schedule, None)) => Ok(IoJobResult::InitialScheduleLoaded { schedule }),
+            Ok((schedule, Some(dispatcher_info))) => {
+                Ok(IoJobResult::ScheduleWithRecoveryInfoLoaded {
+                    schedule,
+                    dispatcher_info: Box::new(dispatcher_info),
+                })
+            }
             Err(err) => Err(Self::create_internal_error(
                 "スケジュールの読み込みに失敗しました。",
                 Some(err.to_string()),

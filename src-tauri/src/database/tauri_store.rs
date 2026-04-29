@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection, TransactionBehavior};
-use std::path::PathBuf;
+use std::{path::PathBuf, str::FromStr};
 use todorailway_contracts::{ApiError, DispatcherInfo, RawSchedule, RawTrainPath};
 use todorailway_io::TodorailwayStore;
 
@@ -162,7 +162,10 @@ impl TodorailwayStore for TauriStore {
         Ok(())
     }
 
-    async fn load_instance_schedule(&self, schedule_id: Uuid) -> Result<RawSchedule, ApiError> {
+    async fn load_instance_schedule(
+        &self,
+        schedule_id: Uuid,
+    ) -> Result<(RawSchedule, Option<DispatcherInfo>), ApiError> {
         let _ = schedule_id;
         todo!()
     }
@@ -170,25 +173,65 @@ impl TodorailwayStore for TauriStore {
     async fn load_instance_schedule_latest(
         &self,
         now: DateTime<Utc>,
-    ) -> Result<RawSchedule, ApiError> {
+    ) -> Result<(RawSchedule, Option<DispatcherInfo>), ApiError> {
         let _ = now;
         let conn = self.get_connection()?;
-        let row: String = conn
+        let InstanceScheduleRow {
+            schedule_json,
+            snapshot_id,
+        } = conn
             .query_row(
-                "SELECT * FROM instance_schedule WHERE id = ?1",
+                "SELECT schedule_json,latest_snapshot_id FROM instance_schedule WHERE id = ?1",
                 ["e466230f-428e-4305-b370-9f5314af95fb"],
-                |row| row.get(1),
+                |row| {
+                    Ok(InstanceScheduleRow {
+                        schedule_json: row.get(0)?,
+                        snapshot_id: row.get(1)?,
+                    })
+                },
             )
             .map_err(|e| ApiError::Io {
                 message: "スケジュールの取得に失敗しました。".to_string(),
                 details: Some(e.to_string()),
             })?;
-        let raw_schedule: RawSchedule = serde_json::from_str(&row).map_err(|e| ApiError::Io {
-            message: "スケジュールのデシリアライズ(JSON👉️Raw)に失敗しました。".to_string(),
-            details: Some(e.to_string()),
-        })?;
+        let raw_schedule: RawSchedule =
+            serde_json::from_str(&schedule_json).map_err(|e| ApiError::Io {
+                message: "スケジュールのデシリアライズ(JSON👉️Raw)に失敗しました。".to_string(),
+                details: Some(e.to_string()),
+            })?;
 
-        Ok(raw_schedule)
+        let snapshot_id: Option<Uuid> = snapshot_id
+            .map(|i| Uuid::from_str(&i))
+            .transpose() // transpose()を使用して、Option<Result<Uuid, Error>>を Result<Option<Uuid>, Error>に変換！
+            .map_err(|e| ApiError::Internal {
+                message: "不正な形式のUuidが検出されました。".to_string(),
+                details: Some(e.to_string()),
+            })?;
+
+        let Some(snapshot_id) = snapshot_id else {
+            return Ok((raw_schedule, None));
+        };
+
+        let dispatcher_info_json: String = conn
+            .query_row(
+                "SELECT dispatcher_info_json FROM schedule_snapshot WHERE id = ?1",
+                [snapshot_id.to_string()],
+                |row| row.get(0),
+            )
+            .map_err(|e| ApiError::Io {
+                message: "ディスパッチャー情報の取得に失敗しました。".to_string(),
+                details: Some(e.to_string()),
+            })?;
+
+        let dispatcher_info: DispatcherInfo =
+            serde_json::from_str(&dispatcher_info_json).map_err(|e| ApiError::Io {
+                message:
+                    "ディスパッチャー情報のデシリアライズ(JSON👉️DispatcherInfo)に失敗しました。"
+                        .to_string(),
+                details: Some(e.to_string()),
+            })?;
+
+        Ok((raw_schedule, Some(dispatcher_info)))
     }
 
     async fn save_master_schedule(&self, schedule: RawSchedule) -> Result<(), ApiError> {
@@ -214,4 +257,9 @@ fn rusqlite_err_to_api_err(err: rusqlite::Error, context: &str) -> ApiError {
         message: context.to_string(),
         details: Some(err.to_string()),
     }
+}
+
+struct InstanceScheduleRow {
+    schedule_json: String,
+    snapshot_id: Option<String>,
 }

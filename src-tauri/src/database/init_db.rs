@@ -2,7 +2,7 @@ use rusqlite::{params, Connection};
 use std::path::PathBuf;
 use todorailway_app::{validate_schedule_from_raw, validated_schedule_to_raw};
 use todorailway_contracts::{to_api_err_internal, to_api_err_io, ApiError};
-use todorailway_mock::mocks::mock_1::mock_1;
+use todorailway_mock::mocks::mock_1_fixed::mock_1_fixed;
 
 const LATEST_SCHEMA_VERSION: i32 = 1;
 
@@ -73,7 +73,7 @@ pub async fn init_database(db_file_path: PathBuf) -> Result<(), ApiError> {
 }
 
 fn insert_mock_data(conn: &Connection) {
-    let validated = validate_schedule_from_raw(mock_1()).unwrap();
+    let validated = validate_schedule_from_raw(mock_1_fixed()).unwrap();
     let (start, end) = validated.planned_time_range().start_and_end();
     let id = validated.id();
     let mock = validated_schedule_to_raw(&validated);
