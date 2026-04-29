@@ -1,14 +1,16 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{ActionCommand, ApiError, OperationInfo, RawSchedule, TaskInfo};
+use todorailway_contracts::{
+    ActionCommand, ApiError, DispatcherInfo, OperationInfo, RawSchedule, TaskInfo,
+};
 use todorailway_core::dispatcher::TrainDispatcher;
 use todorailway_io::TodorailwayStore;
 use uuid::Uuid;
 
 use crate::{
     app_actor::supporter::IoJobResult,
-    core_task_info_into_contracts,
+    core_dispatcher_info_from_contracts, core_task_info_into_contracts,
     error::AppError,
     logic::{
         operation_info_from_core, operation_info_with_not_initialized, validate_schedule_from_raw,
@@ -73,6 +75,10 @@ impl TodorailwayApp {
     ) -> Result<OperationInfo, ApiError> {
         match io_result {
             IoJobResult::InitialScheduleLoaded { schedule } => self.init_from_raw(schedule),
+            IoJobResult::ScheduleWithRecoveryInfoLoaded {
+                schedule,
+                dispatcher_info,
+            } => self.init_from_recovery_info(schedule, *dispatcher_info),
             _ => Err(ApiError::Internal {
                 message: "サポートされていないIOジョブ結果です。".to_string(),
                 details: None,
@@ -90,6 +96,35 @@ impl TodorailwayApp {
         }
         let validated = validate_schedule_from_raw(raw)?;
         self.dispatcher = Some(TrainDispatcher::from(&validated));
+        Ok(())
+    }
+
+    fn init_from_recovery_info(
+        &mut self,
+        raw: RawSchedule,
+        dispatcher_info: DispatcherInfo,
+    ) -> Result<(), ApiError> {
+        if self.dispatcher.is_some() {
+            return Err(AppError::TrainDispatcherAlreadySet.into());
+        }
+        let validated = validate_schedule_from_raw(raw)?;
+        let dispatcher_info =
+            core_dispatcher_info_from_contracts(dispatcher_info).map_err(|e| {
+                AppError::InfoInvertFailed {
+                    current_state: e.to_string(),
+                }
+            })?;
+
+        // 復旧に失敗したら最初から
+        let dispatcher = match TrainDispatcher::recover(&validated, &dispatcher_info) {
+            Ok(recoverd_dispatcher) => recoverd_dispatcher,
+            Err(e) => {
+                eprintln!("Failed to recover dispatcher: {}", e);
+                TrainDispatcher::from(&validated)
+            }
+        };
+
+        self.dispatcher = Some(dispatcher);
         Ok(())
     }
 

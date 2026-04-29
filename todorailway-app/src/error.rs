@@ -18,6 +18,12 @@ pub(crate) enum AppError {
 
     #[error("train dispatcher is already set.")]
     TrainDispatcherAlreadySet,
+
+    #[error(
+        "DispatcherInfo is now in a state {}, but CoreDispatcherInfo doesn't have the state.",
+        current_state
+    )]
+    InfoInvertFailed { current_state: String },
 }
 
 impl From<AppError> for ApiError {
@@ -30,6 +36,13 @@ impl From<AppError> for ApiError {
             },
             AppError::TrainDispatcherAlreadySet => ApiError::InvalidState {
                 message: "ディスパッチャーは既に設定されています。".to_string(),
+                details: None,
+            },
+            AppError::InfoInvertFailed { current_state } => ApiError::InvalidState {
+                message: format!(
+                    "現在の状態（{}）では指定された操作は行えません。",
+                    current_state
+                ),
                 details: None,
             },
         }

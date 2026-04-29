@@ -85,6 +85,16 @@ pub enum DispatcherInfo {
         schedule: ScheduleInfo,
     },
 }
+impl DispatcherInfo {
+    pub fn schedule_id(&self) -> Option<Uuid> {
+        match self {
+            DispatcherInfo::NotInitialized => None,
+            DispatcherInfo::BeforeDepature { schedule, .. } => Some(schedule.id),
+            DispatcherInfo::Running { schedule, .. } => Some(schedule.id),
+            DispatcherInfo::Finished { schedule, .. } => Some(schedule.id),
+        }
+    }
+}
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]

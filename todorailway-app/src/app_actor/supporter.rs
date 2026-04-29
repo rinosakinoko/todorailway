@@ -1,6 +1,6 @@
 use todorailway_contracts::{
-    ActionExecutionStatus, ActionForm, ApiError, OperationInfo, PendingTaskCompletionStatus,
-    RawSchedule, TaskInfo,
+    ActionExecutionStatus, ActionForm, ApiError, DispatcherInfo, OperationInfo,
+    PendingTaskCompletionStatus, RawSchedule, TaskInfo,
 };
 
 use tokio::sync::{mpsc, oneshot};
@@ -52,8 +52,16 @@ pub enum AppMsg {
 
 #[derive(Debug, Clone)]
 pub enum IoJobResult {
-    InitialScheduleLoaded { schedule: RawSchedule },
-    ReplanFetched { replan_json: String },
+    InitialScheduleLoaded {
+        schedule: RawSchedule,
+    },
+    ScheduleWithRecoveryInfoLoaded {
+        schedule: RawSchedule,
+        dispatcher_info: Box<DispatcherInfo>,
+    },
+    ReplanFetched {
+        replan_json: String,
+    },
     Saved,
     // 必要ならレスポンス内容を入れる
 }
