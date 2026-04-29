@@ -1,0 +1,407 @@
+{
+  "id": "e466230f-428e-4305-b370-9f5314af95fb",
+  "name": "テスト１スケジュール",
+  "note": null,
+  "isArchived": false,
+  "updatedAt": null,
+  "trainPaths": [
+    {
+      "id": "88d8166f-4cae-fb40-0a06-bedece6c9387",
+      "name": "朝特急",
+      "trainType": "limitedExpress",
+      "updatedAt": null,
+      "timelineElements": [
+        {
+          "type": "segment",
+          "id": "7c853ae5-a2ea-4049-8a53-32336c7ffea9",
+          "name": "Untitled Segment",
+          "note": null,
+          "plannedStartTime": "2026-04-29T04:16:03.763108400Z",
+          "plannedEndTime": "2026-04-29T05:31:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "3e928cbf-1f25-48da-a6f3-04399f50b3d1",
+          "name": null,
+          "plannedStartTime": "2026-04-29T05:31:03.763108400Z",
+          "plannedEndTime": "2026-04-29T05:46:03.763108400Z"
+        },
+        {
+          "type": "segment",
+          "id": "7563b3cc-35b9-45e1-bdb7-2da9299be9b0",
+          "name": "Untitled Segment",
+          "note": null,
+          "plannedStartTime": "2026-04-29T05:46:03.763108400Z",
+          "plannedEndTime": "2026-04-29T07:01:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "44d147db-31f6-42d8-bf0b-783ebc32d040",
+          "name": null,
+          "plannedStartTime": "2026-04-29T07:01:03.763108400Z",
+          "plannedEndTime": "2026-04-29T07:16:03.763108400Z"
+        },
+        {
+          "type": "segment",
+          "id": "9f32d0bc-bf7b-4fb7-a5eb-f5ddbaa0a682",
+          "name": "Untitled Segment",
+          "note": null,
+          "plannedStartTime": "2026-04-29T07:16:03.763108400Z",
+          "plannedEndTime": "2026-04-29T08:31:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "75add452-b6ea-47b9-85be-7708fe2afe61",
+          "name": null,
+          "plannedStartTime": "2026-04-29T08:31:03.763108400Z",
+          "plannedEndTime": "2026-04-29T08:46:03.763108400Z"
+        }
+      ]
+    },
+    {
+      "id": "db1c8cad-8030-cb09-eacf-11491a42c9aa",
+      "name": "昼快急",
+      "trainType": "rapidExpress",
+      "updatedAt": null,
+      "timelineElements": [
+        {
+          "type": "segment",
+          "id": "bc915635-0f12-c0be-7e12-cd11a96051a4",
+          "name": "プログラミング",
+          "note": null,
+          "plannedStartTime": "2026-04-29T10:16:03.763108400Z",
+          "plannedEndTime": "2026-04-29T11:06:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "64ac8d84-9dbf-48cf-9269-89804443b0e8",
+          "name": null,
+          "plannedStartTime": "2026-04-29T11:06:03.763108400Z",
+          "plannedEndTime": "2026-04-29T11:16:03.763108400Z"
+        },
+        {
+          "type": "segment",
+          "id": "e933cdb9-7599-1827-ba4c-9bbd7655b0a7",
+          "name": "買い出し",
+          "note": null,
+          "plannedStartTime": "2026-04-29T11:16:03.763108400Z",
+          "plannedEndTime": "2026-04-29T12:06:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "48af7137-03db-486a-89e8-5d330a5b9a96",
+          "name": null,
+          "plannedStartTime": "2026-04-29T12:06:03.763108400Z",
+          "plannedEndTime": "2026-04-29T12:16:03.763108400Z"
+        },
+        {
+          "type": "segment",
+          "id": "0fc6fea2-83de-437b-b23c-5e60a6fd428c",
+          "name": "イラスト",
+          "note": null,
+          "plannedStartTime": "2026-04-29T12:16:03.763108400Z",
+          "plannedEndTime": "2026-04-29T13:06:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "8bafada0-1387-4d5d-8675-d9ca326592c7",
+          "name": null,
+          "plannedStartTime": "2026-04-29T13:06:03.763108400Z",
+          "plannedEndTime": "2026-04-29T13:16:03.763108400Z"
+        },
+        {
+          "type": "segment",
+          "id": "1903edc5-6934-748f-c09b-817caf57a093",
+          "name": "英語",
+          "note": null,
+          "plannedStartTime": "2026-04-29T13:16:03.763108400Z",
+          "plannedEndTime": "2026-04-29T14:06:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "911cbd27-905a-487f-aca5-a0940ce951e2",
+          "name": null,
+          "plannedStartTime": "2026-04-29T14:06:03.763108400Z",
+          "plannedEndTime": "2026-04-29T14:16:03.763108400Z"
+        }
+      ]
+    },
+    {
+      "id": "b46524fa-f5cb-669b-caf5-b5e53f8b9913",
+      "name": "ぼくがかんがえたさいきょうの準急",
+      "trainType": "semiExpress",
+      "updatedAt": null,
+      "timelineElements": [
+        {
+          "type": "segment",
+          "id": "c6879d37-2576-479f-ae72-dd05bc03c734",
+          "name": "プログラミング",
+          "note": null,
+          "plannedStartTime": "2026-04-29T16:16:03.763108400Z",
+          "plannedEndTime": "2026-04-29T16:21:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "6b1c63b5-dacd-4883-95a5-b969c18944b7",
+          "name": null,
+          "plannedStartTime": "2026-04-29T16:21:03.763108400Z",
+          "plannedEndTime": "2026-04-29T16:31:03.763108400Z"
+        },
+        {
+          "type": "segment",
+          "id": "fcd904ac-7d50-48ad-b33d-b518fb631ba1",
+          "name": "買い出し",
+          "note": null,
+          "plannedStartTime": "2026-04-29T16:31:03.763108400Z",
+          "plannedEndTime": "2026-04-29T16:36:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "8ba6f7ba-cd6a-4f47-ad37-b17f8c06a8ff",
+          "name": null,
+          "plannedStartTime": "2026-04-29T16:36:03.763108400Z",
+          "plannedEndTime": "2026-04-29T16:46:03.763108400Z"
+        }
+      ]
+    },
+    {
+      "id": "633ee95c-1ee5-de2c-a011-2694caa74986",
+      "name": "夜の急行",
+      "trainType": "express",
+      "updatedAt": null,
+      "timelineElements": [
+        {
+          "type": "segment",
+          "id": "036ac7c9-ea9c-4d04-8770-2c2165491990",
+          "name": "プログラミング",
+          "note": null,
+          "plannedStartTime": "2026-04-29T16:46:03.763108400Z",
+          "plannedEndTime": "2026-04-29T16:51:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "2fd18547-c8a6-4c85-953d-a70332fe381c",
+          "name": null,
+          "plannedStartTime": "2026-04-29T16:51:03.763108400Z",
+          "plannedEndTime": "2026-04-29T17:01:03.763108400Z"
+        },
+        {
+          "type": "segment",
+          "id": "58f749a3-0cbc-4872-b39f-ff7c940cf0c5",
+          "name": "買い出し",
+          "note": null,
+          "plannedStartTime": "2026-04-29T17:01:03.763108400Z",
+          "plannedEndTime": "2026-04-29T17:06:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "e3eacb17-892b-4e3c-8d78-0546bb9306fc",
+          "name": null,
+          "plannedStartTime": "2026-04-29T17:06:03.763108400Z",
+          "plannedEndTime": "2026-04-29T17:16:03.763108400Z"
+        }
+      ]
+    },
+    {
+      "id": "debc2bc2-876c-fa42-a45f-505d64a94332",
+      "name": "終電は普通",
+      "trainType": "local",
+      "updatedAt": null,
+      "timelineElements": [
+        {
+          "type": "segment",
+          "id": "0f30f842-2770-4644-b724-f4666673cad9",
+          "name": "プログラミング",
+          "note": null,
+          "plannedStartTime": "2026-04-29T17:16:03.763108400Z",
+          "plannedEndTime": "2026-04-29T17:21:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "18c4e9c2-db1a-4f11-aa64-8627d7f87931",
+          "name": null,
+          "plannedStartTime": "2026-04-29T17:21:03.763108400Z",
+          "plannedEndTime": "2026-04-29T17:31:03.763108400Z"
+        },
+        {
+          "type": "segment",
+          "id": "0660391f-dfba-4390-a88d-0cefd47220eb",
+          "name": "買い出し",
+          "note": null,
+          "plannedStartTime": "2026-04-29T17:31:03.763108400Z",
+          "plannedEndTime": "2026-04-29T17:36:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "87f8f95c-c27c-4b41-8105-1050be8f47f1",
+          "name": null,
+          "plannedStartTime": "2026-04-29T17:36:03.763108400Z",
+          "plannedEndTime": "2026-04-29T17:46:03.763108400Z"
+        }
+      ]
+    },
+    {
+      "id": "1ddf3cf9-5ee3-240a-5cf0-969c8dccc35c",
+      "name": "追い打ちの臨時",
+      "trainType": "extra",
+      "updatedAt": null,
+      "timelineElements": [
+        {
+          "type": "segment",
+          "id": "bc915635-0f12-c0be-7e12-cd11a96051a4",
+          "name": "プログラミング",
+          "note": null,
+          "plannedStartTime": "2026-04-29T17:46:03.763108400Z",
+          "plannedEndTime": "2026-04-29T17:51:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "1f3d427c-1195-4054-b2f0-4c21b2c05fd1",
+          "name": null,
+          "plannedStartTime": "2026-04-29T17:51:03.763108400Z",
+          "plannedEndTime": "2026-04-29T18:01:03.763108400Z"
+        },
+        {
+          "type": "segment",
+          "id": "e933cdb9-7599-1827-ba4c-9bbd7655b0a7",
+          "name": "買い出し",
+          "note": null,
+          "plannedStartTime": "2026-04-29T18:01:03.763108400Z",
+          "plannedEndTime": "2026-04-29T18:06:03.763108400Z",
+          "actualStartTime": null,
+          "actualEndTime": null,
+          "delayReason": null,
+          "updatedAt": null
+        },
+        {
+          "type": "buffer",
+          "id": "49d7dfd3-fd4b-497d-9f09-0ebbf4ddaf1e",
+          "name": null,
+          "plannedStartTime": "2026-04-29T18:06:03.763108400Z",
+          "plannedEndTime": "2026-04-29T18:16:03.763108400Z"
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "494169ea-62ec-4673-8b63-e4c785ed842f",
+      "title": "パソコンの電源を入れる",
+      "note": null,
+      "taskStatus": { "status": "pending" },
+      "categoryTag": null,
+      "updatedAt": null,
+      "segmentId": "bc915635-0f12-c0be-7e12-cd11a96051a4"
+    },
+    {
+      "id": "14632ab5-4708-4f26-9505-0e6de7287926",
+      "title": "code .",
+      "note": null,
+      "taskStatus": { "status": "pending" },
+      "categoryTag": null,
+      "updatedAt": null,
+      "segmentId": "bc915635-0f12-c0be-7e12-cd11a96051a4"
+    },
+    {
+      "id": "580789ba-2d52-4ae1-a6f6-5df03f2a7af4",
+      "title": "バグ修正",
+      "note": null,
+      "taskStatus": { "status": "pending" },
+      "categoryTag": null,
+      "updatedAt": null,
+      "segmentId": "bc915635-0f12-c0be-7e12-cd11a96051a4"
+    },
+    {
+      "id": "6b506dca-9561-4c3d-bf21-1b272eb5b340",
+      "title": "トイレットペーパー",
+      "note": null,
+      "taskStatus": { "status": "pending" },
+      "categoryTag": null,
+      "updatedAt": null,
+      "segmentId": "e933cdb9-7599-1827-ba4c-9bbd7655b0a7"
+    },
+    {
+      "id": "d80783be-d768-4de6-926c-154e01c46abc",
+      "title": "カレーの具",
+      "note": null,
+      "taskStatus": { "status": "pending" },
+      "categoryTag": null,
+      "updatedAt": null,
+      "segmentId": "e933cdb9-7599-1827-ba4c-9bbd7655b0a7"
+    },
+    {
+      "id": "dbafd151-76be-486f-84a2-4a3553447c1b",
+      "title": "シャドウイング",
+      "note": null,
+      "taskStatus": { "status": "pending" },
+      "categoryTag": null,
+      "updatedAt": null,
+      "segmentId": "1903edc5-6934-748f-c09b-817caf57a093"
+    },
+    {
+      "id": "b60606d1-79d5-4d16-b4a4-9ce86b02924a",
+      "title": "ゴリラ",
+      "note": null,
+      "taskStatus": { "status": "pending" },
+      "categoryTag": null,
+      "updatedAt": null,
+      "segmentId": null
+    }
+  ]
+}

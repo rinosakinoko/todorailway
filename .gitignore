@@ -5,6 +5,7 @@ dist-ssr/
 *.local
 .env*
 !.env.example
+.cargo
 
 # --- Rust / Tauri ---
 # ルートのtargetだけでなく、各クレート内のtargetも再帰的に除外

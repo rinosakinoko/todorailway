@@ -1,16 +1,16 @@
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::error::{DispatcherError, ProcessError, RunningError, ScheduleError, ValidationError};
+use crate::error::{DispatcherError, RunningError, ScheduleError, StatusError, ValidationError};
 
 #[derive(Debug, Serialize, Error)]
-#[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
+#[serde(
+    tag = "todorailway_core_error_type",
+    rename_all = "SCREAMING_SNAKE_CASE"
+)]
 pub enum CoreError {
     #[error(transparent)]
     ValidationError(#[from] ValidationError),
-
-    #[error(transparent)]
-    ProcessError(#[from] ProcessError),
 
     #[error(transparent)]
     DispatcherError(#[from] DispatcherError),
@@ -21,9 +21,6 @@ pub enum CoreError {
     #[error(transparent)]
     ScheduleError(#[from] ScheduleError),
 
-    #[error("OtherError: {0}")]
-    Other(String),
-
-    #[error("UnknownError")]
-    Unknown,
+    #[error(transparent)]
+    StatusError(#[from] StatusError),
 }
