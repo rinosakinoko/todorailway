@@ -231,6 +231,7 @@ impl TodorailwayStore for TauriStore {
                 details: Some(e.to_string()),
             })?;
 
+        println!("dispatcher_info loaded: {:#?}", dispatcher_info);
         Ok((raw_schedule, Some(dispatcher_info)))
     }
 

@@ -16,8 +16,17 @@ pub(crate) fn core_dispatcher_info_from_contracts(
         DispatcherInfo::NotInitialized => Err(AppError::InfoInvertFailed {
             current_state: "NotInitialized".into(),
         }),
-        DispatcherInfo::BeforeDepature { .. } => Err(AppError::InfoInvertFailed {
-            current_state: "BeforeDepature".into(),
+        DispatcherInfo::BeforeDepature {
+            schedule,
+            next_train_path,
+            following_train_paths,
+        } => Ok(CoreDispatcherInfo::BeforeDepature {
+            schedule: core_schedule_info_from_contracts(schedule),
+            next_train_path: core_train_path_info_from_contracts(next_train_path),
+            following_train_paths: following_train_paths
+                .into_iter()
+                .map(core_train_path_info_from_contracts)
+                .collect(),
         }),
         DispatcherInfo::Running {
             schedule,
@@ -43,8 +52,8 @@ pub(crate) fn core_dispatcher_info_from_contracts(
                 .map(core_task_info_from_contracts)
                 .collect(),
         }),
-        DispatcherInfo::Finished { .. } => Err(AppError::InfoInvertFailed {
-            current_state: "Finished".into(),
+        DispatcherInfo::Finished { schedule } => Ok(CoreDispatcherInfo::Finished {
+            schedule: core_schedule_info_from_contracts(schedule),
         }),
     }
 }

@@ -51,6 +51,8 @@ impl TodorailwayApp {
     失敗したときにErrorだけ返すのもGood。
     エラーなのにstateが動くという不整合が起こり得るので、失敗したときはErrorだけ返すのが安全。フロント側はエラーならstateを無効化してrefetchしてもらえばいい。
     */
+    ///
+    /// ## Errors
     pub(crate) fn fast_action(&mut self, cmd: ActionCommand) -> Result<OperationInfo, ApiError> {
         match cmd {
             ActionCommand::InitFromNow { .. } => Err(ApiError::Internal {
@@ -74,11 +76,17 @@ impl TodorailwayApp {
         io_result: IoJobResult,
     ) -> Result<OperationInfo, ApiError> {
         match io_result {
-            IoJobResult::InitialScheduleLoaded { schedule } => self.init_from_raw(schedule),
+            IoJobResult::InitialScheduleLoaded { schedule } => {
+                println!("dispatcher_infoなんてねぇぞ");
+                self.init_from_raw(schedule)
+            }
             IoJobResult::ScheduleWithRecoveryInfoLoaded {
                 schedule,
                 dispatcher_info,
-            } => self.init_from_recovery_info(schedule, *dispatcher_info),
+            } => {
+                println!("dispatcher_info loaded: {:#?}", dispatcher_info);
+                self.init_from_recovery_info(schedule, *dispatcher_info)
+            }
             _ => Err(ApiError::Internal {
                 message: "サポートされていないIOジョブ結果です。".to_string(),
                 details: None,
@@ -99,6 +107,10 @@ impl TodorailwayApp {
         Ok(())
     }
 
+    /// ## Errors
+    /// -  すでにdispatcherがセットされている場合は、AppError::TrainDispatcherAlreadySetエラーを返す。
+    /// -  rawの内容が不正でスケジュールの検証に失敗した場合は、CoreError::Validationエラーを返す。
+    /// -  dispatcher_infoの内容が不正で、core_dispatcher_info_from_contracts関数が失敗した場合は、AppError::InfoInvertFailedエラーを返す。
     fn init_from_recovery_info(
         &mut self,
         raw: RawSchedule,
@@ -117,7 +129,13 @@ impl TodorailwayApp {
 
         // 復旧に失敗したら最初から
         let dispatcher = match TrainDispatcher::recover(&validated, &dispatcher_info) {
-            Ok(recoverd_dispatcher) => recoverd_dispatcher,
+            Ok(recoverd_dispatcher) => {
+                println!(
+                    "Dispatcher recovered successfully: {:#?}",
+                    recoverd_dispatcher.dispatcher_core_info()
+                );
+                recoverd_dispatcher
+            }
             Err(e) => {
                 eprintln!("Failed to recover dispatcher: {}", e);
                 TrainDispatcher::from(&validated)

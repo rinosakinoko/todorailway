@@ -16,10 +16,12 @@ use crate::{
 
 mod before_depature;
 mod running;
+mod status;
 mod stopping;
 
 use before_depature::BeforeDepartureOps;
 use running::RunningOps;
+use status::ActiveTrainStatus;
 use stopping::StoppingOps;
 
 // ❌ アンチパターン： Dispatcher が個別の要素（Segment）の内部をいじりすぎる TrainDispatcher はあくまで「全体を俯瞰して、今どこにいるかを見つける」のが仕事。 もし「セグメントの開始時間を記録する」ロジックを Dispatcher の中に長々と書いてしまうと、Dispatcher が巨大になりすぎてしまう。 「Dispatcher は見つけ出し、更新はその対象（Segment/TrainPath）自身にやらせる」 という、責任の委譲を意識しよう。 指令員はマイクで指示を出すのが仕事であって、運転席に座って直接ブレーキを引くわけじゃないからね。
@@ -41,44 +43,40 @@ impl TrainDispatcher {
     // コンストラクター
     // ----------------------
     pub fn from(schedule: &ValidatedSchedule) -> Self {
+        println!("Creating TrainDispatcher from schedule: {:#?}", schedule);
         Self {
             schedule: schedule.clone(),
             active_train_status: ActiveTrainStatus::BeforeDepature {
                 prev_train_path_id: None,
+                next_train_path_id: None,
             },
         }
     }
 
     /// 復元
-    /// 復元できるのはRunning状態のみ。BeforeDepatureやFinished状態は復元できない。
     pub fn recover(
         schedule: &ValidatedSchedule,
         info: &CoreDispatcherInfo,
     ) -> Result<Self, CoreError> {
-        // 学習メモ：let-else文。パターンにマッチしない場合に早期リターンしたい時などに便利！
-        let CoreDispatcherInfo::Running {
-            schedule: schedule_info,
-            timeline_element,
-            train_path,
-            ..
-        } = info
-        else {
-            return Err(DispatcherError::CannotRecoverThisState {
-                details: "BeforeDepatureまたはFinished状態は復元できません。".into(),
-            }
-            .into());
-        };
-
-        if schedule.id() != &schedule_info.id {
+        if info.schedule().id != *schedule.id() {
             return Err(DispatcherError::CannotRecoverThisState {
                 details: "schedule ID does not match".into(),
             }
             .into());
         }
 
-        Ok(Self {
-            schedule: schedule.clone(),
-            active_train_status: ActiveTrainStatus::Running {
+        let active_train_status = match info {
+            CoreDispatcherInfo::BeforeDepature {
+                next_train_path, ..
+            } => ActiveTrainStatus::BeforeDepature {
+                prev_train_path_id: None,
+                next_train_path_id: Some(next_train_path.id),
+            },
+            CoreDispatcherInfo::Running {
+                train_path,
+                timeline_element,
+                ..
+            } => ActiveTrainStatus::Running {
                 current_train_path_id: train_path.id,
                 current_timeline_element_id: timeline_element.id(),
                 current_element_start: timeline_element.start(),
@@ -86,6 +84,16 @@ impl TrainDispatcher {
                 prev_train_path_id: None,
                 prev_timeline_element_id: None,
             },
+            CoreDispatcherInfo::Finished { .. } => ActiveTrainStatus::Finished {},
+        };
+
+        println!(
+            "Recovering TrainDispatcher with active_train_status: {:#?}",
+            active_train_status
+        );
+        Ok(Self {
+            schedule: schedule.clone(),
+            active_train_status,
         })
     }
 
@@ -101,10 +109,12 @@ impl TrainDispatcher {
     ///   - Finished状態であれば、DispatcherError::AllTheTrainPathIsGoneエラーを返す。
     ///   - Stopping状態であれば、DispatcherError::NoTrainPathSetエラーを返す。
     pub fn start(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
-        if self.as_before()?.prev_train_path_id.is_some() {
-            self.as_before()?.proceed_next_train_path()?;
-        } else {
-            self.as_before()?.activate_first_train_path();
+        let mut before_ops = self.as_before()?;
+        let (prev_path_id, next_path_id) =
+            (before_ops.prev_train_path_id, before_ops.next_train_path_id);
+        match (prev_path_id, next_path_id) {
+            (None, None) => before_ops.activate_first_train_path(),
+            _ => before_ops.proceed_next_train_path()?,
         };
         self.as_stopping()?.activate_first_timeline_element(now)
     }
@@ -200,9 +210,14 @@ impl TrainDispatcher {
         let schedule = validated_schedule_to_core_info(&self.schedule);
 
         match self.active_train_status {
-            ActiveTrainStatus::BeforeDepature { prev_train_path_id } => {
-                self.before_depature_to_core_dispatcher_info(schedule, prev_train_path_id)
-            }
+            ActiveTrainStatus::BeforeDepature {
+                prev_train_path_id,
+                next_train_path_id,
+            } => self.before_depature_to_core_dispatcher_info(
+                schedule,
+                prev_train_path_id,
+                next_train_path_id,
+            ),
 
             ActiveTrainStatus::Stopping { .. } => Err(DispatcherError::DirtyRead {
                 details: "Stopping状態が外部に露出しています。".into(),
@@ -227,11 +242,12 @@ impl TrainDispatcher {
         &self,
         schedule: CoreSchedueleInfo,
         prev_train_path_id: Option<Uuid>,
+        next_train_path_id: Option<Uuid>,
     ) -> Result<CoreDispatcherInfo, CoreError> {
-        let next_train_path = if let Some(id) = prev_train_path_id {
-            self.schedule.find_nth_train_path_based_on_id(id, 0)?
-        } else {
-            Some(self.schedule.find_first_train_path())
+        let next_train_path = match (prev_train_path_id, next_train_path_id) {
+            (None, None) => Some(self.schedule.find_first_train_path()),
+            (Some(prev_id), None) => self.schedule.find_nth_train_path_based_on_id(prev_id, 0)?,
+            (_, Some(next_path_id)) => self.schedule.find_train_path_from_id(next_path_id),
         }
         .map(validated_path_to_core_info)
         .ok_or(DispatcherError::DirtyRead {
@@ -330,9 +346,13 @@ impl TrainDispatcher {
     /// - Finished状態であれば、`DispatcherError::AllTheTrainPathIsGone`エラーを返す。
     fn as_before(&mut self) -> Result<BeforeDepartureOps<'_>, CoreError> {
         match self.active_train_status {
-            ActiveTrainStatus::BeforeDepature { prev_train_path_id } => Ok(BeforeDepartureOps {
+            ActiveTrainStatus::BeforeDepature {
+                prev_train_path_id,
+                next_train_path_id,
+            } => Ok(BeforeDepartureOps {
                 d: self,
                 prev_train_path_id,
+                next_train_path_id,
             }),
             ActiveTrainStatus::Stopping {
                 current_train_path_id,
@@ -406,7 +426,10 @@ impl TrainDispatcher {
         }
     }
     fn transition_to_before(&mut self, prev_train_path_id: Option<Uuid>) {
-        self.active_train_status = ActiveTrainStatus::BeforeDepature { prev_train_path_id };
+        self.active_train_status = ActiveTrainStatus::BeforeDepature {
+            prev_train_path_id,
+            next_train_path_id: None,
+        };
     }
     fn transition_to_stopping(
         &mut self,
@@ -438,82 +461,6 @@ impl TrainDispatcher {
     }
     fn transition_to_finished(&mut self) {
         self.active_train_status = ActiveTrainStatus::Finished;
-    }
-}
-// ----------------------
-// その他ヘルパー関数
-// ----------------------
-
-#[derive(Debug, Clone)]
-enum ActiveTrainStatus {
-    BeforeDepature {
-        prev_train_path_id: Option<Uuid>,
-    },
-    Stopping {
-        current_train_path_id: Uuid,
-        prev_train_path_id: Option<Uuid>,
-        prev_timeline_element_id: Option<Uuid>,
-    },
-    Running {
-        current_train_path_id: Uuid,
-        current_timeline_element_id: Uuid,
-        current_element_start: DateTime<Utc>,
-        prev_train_path_id: Option<Uuid>,
-        prev_timeline_element_id: Option<Uuid>,
-    },
-    Finished,
-}
-
-impl ActiveTrainStatus {
-    // ----------------------
-    // matchヘルパー
-    // ----------------------
-
-    /// StoppingまたはRunning状態であることを確認した後、train_path_idのコピーを返す。
-    /// &self -> Result<(train_path_id, timeline_element_id, element_start), DispatcherError>
-    /// ## Errors
-    /// - BeforeDepature状態であれば、`DispatcherError::NoTrainPathSet`エラーを返す。
-    /// - Finished状態であれば、`DispatcherError::AllTheTrainPathIsGone`エラーを返す。
-    fn require_after_depature(&self) -> Result<Uuid, DispatcherError> {
-        match self {
-            Self::BeforeDepature { .. } => Err(DispatcherError::NoTrainPathSet),
-            Self::Stopping {
-                current_train_path_id,
-                ..
-            } => Ok(*current_train_path_id),
-            Self::Running {
-                current_train_path_id,
-                ..
-            } => Ok(*current_train_path_id),
-            Self::Finished { .. } => Err(DispatcherError::AllTheTrainPathIsGone),
-        }
-    }
-
-    fn prev_train_path_id(&self) -> Option<Uuid> {
-        match self {
-            Self::BeforeDepature { prev_train_path_id } => *prev_train_path_id,
-            Self::Stopping {
-                prev_train_path_id, ..
-            } => *prev_train_path_id,
-            Self::Running {
-                prev_train_path_id, ..
-            } => *prev_train_path_id,
-            Self::Finished { .. } => None,
-        }
-    }
-    fn prev_timeline_element_id(&self) -> Option<Uuid> {
-        match self {
-            Self::BeforeDepature { .. } => None,
-            Self::Stopping {
-                prev_timeline_element_id,
-                ..
-            } => *prev_timeline_element_id,
-            Self::Running {
-                prev_timeline_element_id,
-                ..
-            } => *prev_timeline_element_id,
-            Self::Finished { .. } => None,
-        }
     }
 }
 
