@@ -24,6 +24,7 @@ pub enum ActionKind {
     Next,
     CompleteTask,
     Delay,
+    Terminate,
 
     // 再計画関連
     RequestReplan,

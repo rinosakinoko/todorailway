@@ -24,7 +24,10 @@ pub enum ActionForm {
     Next {
         now: DateTime<Utc>,
     },
-
+    #[serde(rename_all = "camelCase")]
+    Terminate {
+        now: DateTime<Utc>,
+    },
     #[serde(rename_all = "camelCase")]
     CompleteTask {
         task_id: Uuid,
@@ -59,6 +62,7 @@ impl ActionForm {
             ActionForm::Kill => ActionCommand::Kill,
             ActionForm::Start { now } => ActionCommand::Start { now },
             ActionForm::Next { now } => ActionCommand::Next { now },
+            ActionForm::Terminate { now } => ActionCommand::Terminate { now },
             ActionForm::CompleteTask { task_id, now } => {
                 ActionCommand::CompleteTask { task_id, now }
             }

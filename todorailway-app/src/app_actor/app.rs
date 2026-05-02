@@ -65,8 +65,19 @@ impl TodorailwayApp {
             ActionCommand::Start { now } => self.start(now),
             ActionCommand::Next { now } => self.next(now),
             ActionCommand::CompleteTask { task_id, now } => self.complete_task(task_id, now),
-
-            _ => unimplemented!(),
+            ActionCommand::Terminate { now } => self.command_dispatcher(|d| d.next(now)),
+            ActionCommand::ApplyReplan { .. } => {
+                unimplemented!()
+            }
+            ActionCommand::DeclineReplan { .. } => {
+                unimplemented!()
+            }
+            ActionCommand::Delay { .. } => {
+                unimplemented!()
+            }
+            ActionCommand::RequestReplan { .. } => {
+                unimplemented!()
+            }
         }?;
         self.get_current_operation_info()
     }
