@@ -45,6 +45,12 @@ const handlers: {
 
   kill: (backend) => backend.actionFromForm({ type: "kill" }),
 
+  terminate: (backend) =>
+    backend.actionFromForm({
+      type: "terminate",
+      now: new Date().toISOString(),
+    }),
+
   completeTask: (backend, params) =>
     backend.actionFromForm({
       type: "completeTask",
