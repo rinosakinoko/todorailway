@@ -1,17 +1,23 @@
-use std::fs;
+use std::{
+    fs::{self},
+    path::PathBuf,
+};
 
 /// tauri::Appと、TodorailwayAppを区別するために、前者はapp,後者はtdrと略すことにする。
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::Manager;
 
-use todorailway_app::setup_actor;
-use todorailway_contracts::{ApiError, DatabaseInitStatus, PendingTaskCompletionStatus};
+use todorailway_contracts::DatabaseInitStatus;
 
 mod api;
 mod database;
-use database::TauriStore;
-use tokio::sync::watch;
+mod setups;
 
-use crate::database::init_database;
+use crate::setups::{
+    app_actor::{run_app_actor_async, setup_app_actor},
+    database::{init_db, DbInitState},
+    log::init_log_to_dir,
+    panic_hook::install_panic_hook,
+};
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
@@ -25,54 +31,44 @@ pub fn run() {
 
             // 1. アプリが使用するデータディレクトリのパスを取得
             // app_data_dir はアプリ固有の設定やDBを置くのに最適な場所
+
             let app_dir = app
                 .path()
                 .app_data_dir()
                 .map_err(|err| format!("Could not get app data dir: {}", err))?;
-
-            let db_file_name = "todorailway.db3";
-
             // データディレクトリが存在しない場合は作成する
             if !app_dir.exists() {
                 fs::create_dir_all(&app_dir)?;
             }
+            let app_data_path = AppDataPath {
+                app_dir,
+                db_file_name: "todorailway.db3".to_string(),
+                log_dir_name: "logs".to_string(),
+                log_file_name: "todorailway.log".to_string(),
+            };
 
-            // 2. AppActorを起動する
+            // 2. ログの初期化
+            let traceing_guard =
+                init_log_to_dir(app_data_path.log_dir(), app_data_path.log_file_name());
+            app.manage(traceing_guard);
+            // ガードをアプリの状態として管理して、アプリのライフタイムに合わせてログファイルがクローズされるようにする。set_upクロージャ終了後にdropされないようにapp.manageとして保存しているってわけさ。
+            // 3. AppActorを起動する
 
-            // 2.1. AppActorのセットアップ
-            let store =
-                TauriStore::new(app_dir.clone(), db_file_name).map_err(|e| e.to_string())?;
-            let comp_notif = create_comp_notif(app.handle().clone());
-            let (actor, handle) = setup_actor(store, comp_notif);
+            install_panic_hook();
 
-            // 2.2. データベースの初期化
+            let (actor, handle) = setup_app_actor(
+                app.handle().clone(),
+                app_data_path.app_dir(),
+                app_data_path.db_file_name(),
+            )?;
+
             app.manage(DbInitState::new());
             let db_init_tx = app.state::<DbInitState>().tx.clone();
-            tauri::async_runtime::spawn(async move {
-                let db_init_result = init_database(app_dir.join(db_file_name)).await;
-                match db_init_result {
-                    Ok(()) => {
-                        db_init_tx.send_replace(DatabaseInitStatus::Ready);
-                    }
-                    Err(e) => {
-                        db_init_tx.send_replace(DatabaseInitStatus::Failed { error: e.clone() });
-                        eprintln!("Failed to initialize database: {:?}", e);
-                    }
-                };
-            });
-            // 2.3. AppActorを非同期タスクとして起動する
-            let db_init_rx = app.state::<DbInitState>().rx.clone();
-            tauri::async_runtime::spawn(async move {
-                match wait_for_db_ready(db_init_rx).await {
-                    Ok(()) => actor.run().await,
-                    Err(e) => {
-                        eprintln!("Actor start aborted: {:?}", e);
-                    }
-                }
-            });
+            init_db(app_data_path.db_file(), db_init_tx);
 
-            // 2.4. AppActorHandleをtauri::Appの状態として管理する
-            // stateに関するドキュメント: https://tauri.app/develop/state-management
+            let db_init_rx = app.state::<DbInitState>().rx.clone();
+            run_app_actor_async(actor, db_init_rx);
+
             app.manage(handle); // リモコンを共有
             println!("App setup completed.非同期の奴らは知りません。");
             Ok(())
@@ -91,42 +87,31 @@ pub fn run() {
         .expect("error while running tauri application");
 }
 
-fn create_comp_notif(
-    app_handle: AppHandle,
-) -> impl Fn(PendingTaskCompletionStatus) + Send + 'static {
-    move |status| {
-        // これが失敗するのはフロントが死んでいる時のみ。だからエラーは握りつぶして大丈夫。
-        let _ = app_handle.emit("pending_task_completed", status);
-    }
-}
-async fn wait_for_db_ready(
-    mut rx: tokio::sync::watch::Receiver<DatabaseInitStatus>,
-) -> Result<(), ApiError> {
-    loop {
-        let status = rx.borrow().clone();
-        match status {
-            DatabaseInitStatus::Ready => return Ok(()),
-            DatabaseInitStatus::Failed { error } => return Err(error),
-            DatabaseInitStatus::Initializing => {
-                // データベースの初期化が完了するまで待機
-                if rx.changed().await.is_err() {
-                    return Err(ApiError::Internal {
-                        message: "データベースの初期化状態の監視に失敗しました。".to_string(),
-                        details: None,
-                    });
-                }
-            }
-        }
-    }
+struct AppDataPath {
+    app_dir: PathBuf,
+    db_file_name: String,
+    log_dir_name: String,
+    log_file_name: String,
 }
 
-pub(crate) struct DbInitState {
-    tx: watch::Sender<DatabaseInitStatus>,
-    rx: watch::Receiver<DatabaseInitStatus>,
-}
-impl DbInitState {
-    pub fn new() -> Self {
-        let (tx, rx) = watch::channel(DatabaseInitStatus::Initializing);
-        Self { tx, rx }
+impl AppDataPath {
+    fn app_dir(&self) -> PathBuf {
+        self.app_dir.clone()
+    }
+
+    fn db_file(&self) -> PathBuf {
+        self.app_dir.join(&self.db_file_name)
+    }
+
+    fn log_dir(&self) -> PathBuf {
+        self.app_dir.join(&self.log_dir_name)
+    }
+
+    fn db_file_name(&self) -> String {
+        self.db_file_name.clone()
+    }
+
+    fn log_file_name(&self) -> String {
+        self.log_file_name.clone()
     }
 }
