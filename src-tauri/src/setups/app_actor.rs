@@ -34,7 +34,10 @@ pub(crate) fn run_app_actor_async(
         match wait_for_db_ready(db_init_rx).await {
             Ok(()) => actor.run().await,
             Err(e) => {
-                eprintln!("Actor start aborted: {:?}", e);
+                tracing::error!(
+                    "Database initialization failed, AppActor will not run: {:?}",
+                    e
+                );
             }
         }
     });

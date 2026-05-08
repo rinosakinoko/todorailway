@@ -6,8 +6,6 @@ use std::{
 /// tauri::Appと、TodorailwayAppを区別するために、前者はapp,後者はtdrと略すことにする。
 use tauri::Manager;
 
-use todorailway_contracts::DatabaseInitStatus;
-
 mod api;
 mod database;
 mod setups;
@@ -25,7 +23,6 @@ use crate::setups::{
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            println!("App setup started.");
             // appは、tauri::App型のインスタンス
             // このsetupメソッドに渡されたクロージャの処理は、アプリ起動時に毎回実行される！
 
@@ -70,8 +67,14 @@ pub fn run() {
             run_app_actor_async(actor, db_init_rx);
 
             app.manage(handle); // リモコンを共有
-            println!("App setup completed.非同期の奴らは知りません。");
+            tracing::info!("App setup completed successfully");
+
             Ok(())
+        })
+        .on_window_event(|_window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                tracing::info!("==**==**== App is closing ==**==**==");
+            }
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())

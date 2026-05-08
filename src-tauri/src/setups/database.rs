@@ -11,10 +11,11 @@ pub(crate) fn init_db(db_file_path: PathBuf, db_init_tx: watch::Sender<DatabaseI
         match db_init_result {
             Ok(()) => {
                 db_init_tx.send_replace(DatabaseInitStatus::Ready);
+                tracing::info!("Database initialized successfully.");
             }
             Err(e) => {
                 db_init_tx.send_replace(DatabaseInitStatus::Failed { error: e.clone() });
-                eprintln!("Failed to initialize database: {:?}", e);
+                tracing::error!("Failed to initialize database: {:?}", e);
             }
         };
     });

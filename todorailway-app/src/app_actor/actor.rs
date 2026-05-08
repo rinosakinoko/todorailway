@@ -48,6 +48,7 @@ impl AppActor {
     }
 
     pub async fn run(mut self) {
+        tracing::info!("AppActor started running.");
         // こちらが何らかの処理をしているときに、tx.send()された場合は、tx側はスリープさせて待機してもらう。whileループが回ってきて、rx.recv()で受信するまで待っててねってこと。これによってコマンドの直列化を行っているのだ。
         while let Some(msg) = self.rx.recv().await {
             match msg {
@@ -72,14 +73,16 @@ impl AppActor {
 
                 AppMsg::IoJobFinished { job_id, io_result } => {
                     let ActorStatus::Busy { current_job } = self.status else {
-                        eprintln!(
-                            "Normal状態でIOジョブ完了のメッセージを受信しました。無視します。"
+                        tracing::warn!(
+                            "Received IO job completion message while in Normal state. Ignoring. job_id: {:?}",
+                            job_id
                         );
                         continue;
                     };
                     if current_job != job_id {
-                        eprintln!(
-                            "現在処理中のジョブIDと異なるIOジョブ完了のメッセージを受信しました。無視します。"
+                        tracing::warn!(
+                            "Received IO job completion message for a different job. Ignoring. job_id: {:?}",
+                            job_id
                         );
                         // 将来複数のIOジョブを同時に処理するようにするならばここは改善の余地がある。
                         continue;
@@ -123,9 +126,9 @@ impl AppActor {
                 if result.is_ok() {
                     let result = self.save_snapshot().await;
                     if let Err(e) = result {
-                        eprintln!("スナップショットの保存に失敗しました: {:?}", e);
+                        tracing::error!("スナップショットの保存に失敗しました: {:?}", e);
                     } else {
-                        println!("スナップショットの保存に成功しました");
+                        tracing::info!("スナップショットの保存に成功しました");
                     }
                 }
                 let _ = reply_tx.send(result);
