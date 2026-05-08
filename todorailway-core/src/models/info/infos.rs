@@ -22,6 +22,16 @@ pub enum CoreDispatcherInfo {
     },
 }
 
+impl CoreDispatcherInfo {
+    pub fn schedule(&self) -> &CoreSchedueleInfo {
+        match self {
+            CoreDispatcherInfo::BeforeDepature { schedule, .. } => schedule,
+            CoreDispatcherInfo::Running { schedule, .. } => schedule,
+            CoreDispatcherInfo::Finished { schedule } => schedule,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct CoreSchedueleInfo {
     pub id: Uuid,

@@ -12,6 +12,7 @@ pub(crate) mod logic;
 // ---------------
 
 pub use app_actor::{
+    actor::AppActor,
     setup::setup_actor,
     supporter::{AppActorHandle, AppMsg},
 };

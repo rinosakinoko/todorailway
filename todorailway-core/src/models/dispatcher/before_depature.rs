@@ -5,6 +5,7 @@ use crate::{dispatcher::TrainDispatcher, error::DispatcherError, CoreError};
 pub(crate) struct BeforeDepartureOps<'a> {
     pub(crate) d: &'a mut TrainDispatcher,
     pub(crate) prev_train_path_id: Option<Uuid>,
+    pub(crate) next_train_path_id: Option<Uuid>,
 }
 impl<'a> BeforeDepartureOps<'a> {
     /// -> stopping
@@ -17,22 +18,27 @@ impl<'a> BeforeDepartureOps<'a> {
     /// 次のpathがあればstopping、なければfinishedへ
     ///
     /// ## Errors
-    /// - previous_train_path_idに対応するtrain_pathがscheduleに存在しない場合は、DispatcherError::PreviousTrainPathNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
+    /// - previous_train_path_idに対応するtrain_pathがscheduleに存在しない場合は、DispatcherError::PreviousOrNextTrainPathNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
     pub(crate) fn proceed_next_train_path(&mut self) -> Result<(), CoreError> {
-        let prev_path_id = self
-            .prev_train_path_id
-            .ok_or(DispatcherError::PreviousTrainPathNotFound)?;
+        match (self.prev_train_path_id, self.next_train_path_id) {
+            (None, None) => return Err(DispatcherError::PreviousOrNextTrainPathNotFound.into()),
+            (Some(prev_id), None) => {
+                let next_path = self
+                    .d
+                    .schedule
+                    .find_nth_train_path_based_on_id(prev_id, 0)?;
+                if let Some(next_path) = next_path {
+                    let next_path_id = *next_path.id();
+                    self.activate_train_path_from_id(next_path_id);
+                } else {
+                    self.d.transition_to_finished();
+                };
+            }
+            (_, Some(next_id)) => {
+                self.activate_train_path_from_id(next_id);
+            }
+        }
 
-        if let Some(next_path) = self
-            .d
-            .schedule
-            .find_nth_train_path_based_on_id(prev_path_id, 0)?
-        {
-            let next_path_id = *next_path.id();
-            self.activate_train_path_from_id(next_path_id);
-        } else {
-            self.d.transition_to_finished();
-        };
         Ok(())
     }
     /// -> stopping

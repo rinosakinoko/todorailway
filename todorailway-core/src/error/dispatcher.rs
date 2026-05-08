@@ -12,8 +12,8 @@ pub enum DispatcherError {
     )]
     PreviosTrainPathStillSet { path_id: Uuid },
 
-    #[error("No previous train_path found.")]
-    PreviousTrainPathNotFound,
+    #[error("No previous or next train_path found.")]
+    PreviousOrNextTrainPathNotFound,
 
     #[error("No train_path set now.")]
     NoTrainPathSet,

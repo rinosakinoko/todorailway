@@ -18,18 +18,22 @@ use uuid::Uuid;
 pub trait TodorailwayStore: Send + Sync {
     async fn save_snapshot_latest(
         &self,
-        now: DateTime<Utc>,
-        snapshot: DispatcherInfo,
+        schedule_id: Uuid,
+        dispatcher_info: DispatcherInfo,
     ) -> Result<(), ApiError>;
-    async fn load_snapshot_latest(&self) -> Result<DispatcherInfo, ApiError>;
+    async fn load_snapshot_latest(&self, schedule_id: Uuid) -> Result<DispatcherInfo, ApiError>;
+    async fn delete_snapshot_history(&self, schedule_id: Uuid) -> Result<(), ApiError>;
 
     async fn save_instance_schedule(&self, schedule: RawSchedule) -> Result<(), ApiError>;
-    async fn load_instance_schedule(&self, id: Uuid) -> Result<RawSchedule, ApiError>;
+    async fn load_instance_schedule(
+        &self,
+        id: Uuid,
+    ) -> Result<(RawSchedule, Option<DispatcherInfo>), ApiError>;
 
     async fn load_instance_schedule_latest(
         &self,
         now: DateTime<Utc>,
-    ) -> Result<RawSchedule, ApiError>;
+    ) -> Result<(RawSchedule, Option<DispatcherInfo>), ApiError>;
 
     async fn save_master_schedule(&self, schedule: RawSchedule) -> Result<(), ApiError>;
     async fn load_master_schedule(&self, id: Uuid) -> Result<RawSchedule, ApiError>;

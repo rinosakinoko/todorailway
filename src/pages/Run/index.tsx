@@ -26,11 +26,11 @@ export default function Run() {
     return (
       <p style={{ color: "red" }}>Error: {infoFetchState.error.message}</p>
     );
-  if (infoFetchState.isBusy) return <p>Processing...</p>;
-  if (infoFetchState.pendingError)
+  // if (infoFetchState.isBusy) return <p>Processing...</p>;
+  if (infoFetchState.ioError)
     return (
       <p style={{ color: "red" }}>
-        Pending Error: {infoFetchState.pendingError.message}
+        I/O Error: {infoFetchState.ioError.message}
       </p>
     );
   if (!dispInfoExists(opInfoAndHandler)) return <p>No data</p>;

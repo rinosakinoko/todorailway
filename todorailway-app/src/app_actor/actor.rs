@@ -12,6 +12,7 @@ use todorailway_contracts::{
     ActionExecutionStatus, ActionForm, ApiError, OperationInfo, PendingTaskCompletionStatus,
     TaskInfo,
 };
+
 use todorailway_io::TodorailwayStore;
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
@@ -24,7 +25,7 @@ pub struct AppActor {
     app: TodorailwayApp,
     io_result_tx: mpsc::Sender<AppMsg>, // 自分宛送信用（ジョブが完了したらここへ送る）。Self::run内で感知する
     rx: mpsc::Receiver<AppMsg>,
-    comp_notif: Box<dyn Fn(PendingTaskCompletionStatus) + Send>, // ioジョブ完了時の通知方法をプラットフォームごとに指定する。
+    comp_notif: Box<dyn Fn(PendingTaskCompletionStatus) + Send + Sync>, // ioジョブ完了時の通知方法をプラットフォームごとに指定する。
     status: ActorStatus,
     finished_job: HashMap<Uuid, (PendingTaskCompletionStatus, DateTime<Utc>)>,
 }
@@ -34,7 +35,7 @@ impl AppActor {
         app: TodorailwayApp,
         tx: mpsc::Sender<AppMsg>,
         rx: mpsc::Receiver<AppMsg>,
-        io_job_completion_notification: impl Fn(PendingTaskCompletionStatus) + Send + 'static,
+        io_job_completion_notification: impl Fn(PendingTaskCompletionStatus) + Send + Sync + 'static,
     ) -> Self {
         Self {
             app,
@@ -47,6 +48,7 @@ impl AppActor {
     }
 
     pub async fn run(mut self) {
+        tracing::info!("AppActor started running.");
         // こちらが何らかの処理をしているときに、tx.send()された場合は、tx側はスリープさせて待機してもらう。whileループが回ってきて、rx.recv()で受信するまで待っててねってこと。これによってコマンドの直列化を行っているのだ。
         while let Some(msg) = self.rx.recv().await {
             match msg {
@@ -62,7 +64,7 @@ impl AppActor {
                         Self::reply_busy_error(reply_tx);
                         continue;
                     }
-                    self.handle_action(form, reply_tx);
+                    self.handle_action(form, reply_tx).await;
                 }
 
                 AppMsg::CheckJobCompletion { job_id, reply_tx } => {
@@ -71,14 +73,16 @@ impl AppActor {
 
                 AppMsg::IoJobFinished { job_id, io_result } => {
                     let ActorStatus::Busy { current_job } = self.status else {
-                        eprintln!(
-                            "Normal状態でIOジョブ完了のメッセージを受信しました。無視します。"
+                        tracing::warn!(
+                            "Received IO job completion message while in Normal state. Ignoring. job_id: {:?}",
+                            job_id
                         );
                         continue;
                     };
                     if current_job != job_id {
-                        eprintln!(
-                            "現在処理中のジョブIDと異なるIOジョブ完了のメッセージを受信しました。無視します。"
+                        tracing::warn!(
+                            "Received IO job completion message for a different job. Ignoring. job_id: {:?}",
+                            job_id
                         );
                         // 将来複数のIOジョブを同時に処理するようにするならばここは改善の余地がある。
                         continue;
@@ -98,7 +102,7 @@ impl AppActor {
         // 学習メモ： `let _ = return_result()`は、戻り値を無視しますと明示的に示したもの。これにより、コンパイラが「この戻り値は使用されていません」という警告を出さなくなります。エラーなどを無理やり捻り潰すので、「無視しても実害が少ない(あるいは無視せざるを得ない)」ケースなどに使用を限るべき。今回のsendのようなケースは、失敗＝受信元が死んでいるので、どうしようもないので、エラーを捨てるのが妥当と判断している。
     }
 
-    fn handle_action(
+    async fn handle_action(
         &mut self,
         form: ActionForm,
         reply_tx: oneshot::Sender<Result<ActionExecutionStatus, ApiError>>,
@@ -114,6 +118,22 @@ impl AppActor {
                 self.process_io_job(job_id, form);
             }
             ActionClass::Fast => {
+                let result = self
+                    .app
+                    .fast_action(form.into_command())
+                    .map(|r| r.into_ready());
+
+                if result.is_ok() {
+                    let result = self.save_snapshot().await;
+                    if let Err(e) = result {
+                        tracing::error!("スナップショットの保存に失敗しました: {:?}", e);
+                    } else {
+                        tracing::info!("スナップショットの保存に成功しました");
+                    }
+                }
+                let _ = reply_tx.send(result);
+            }
+            ActionClass::FastWithoutSnapshot => {
                 let result = self
                     .app
                     .fast_action(form.into_command())
@@ -185,6 +205,35 @@ impl AppActor {
         self.status = ActorStatus::Normal;
     }
 
+    async fn save_snapshot(&self) -> Result<(), ApiError> {
+        let store = self.app.store();
+        let Ok(dispatcher_info) = self
+            .app
+            .get_current_operation_info()
+            .map(|op| op.dispatcher_info)
+        else {
+            return Err(ApiError::Internal {
+                message: "現在の操作情報の取得に失敗しました。スナップショットの保存を中止します。"
+                    .to_string(),
+                details: None,
+            });
+        };
+
+        let Some(schedule_id) = dispatcher_info.schedule_id() else {
+            return Err(ApiError::Internal {
+                message: "現在の状態ではスナップショットを保存できません。".to_string(),
+                details: None,
+            });
+        };
+
+        store
+            .save_snapshot_latest(schedule_id, dispatcher_info)
+            .await
+            .map_err(|e| ApiError::Internal {
+                message: "スナップショットの保存に失敗しました。".to_string(),
+                details: Some(e.to_string()),
+            })
+    }
     fn process_io_job(&mut self, job_id: Uuid, form: ActionForm) {
         let store = self.app.store();
         let io_result_tx = self.io_result_tx.clone();
@@ -214,9 +263,13 @@ impl AppActor {
         now: DateTime<Utc>,
     ) -> Result<IoJobResult, ApiError> {
         match store.load_instance_schedule_latest(now).await {
-            Ok(loaded_schedule) => Ok(IoJobResult::InitialScheduleLoaded {
-                schedule: loaded_schedule,
-            }),
+            Ok((schedule, None)) => Ok(IoJobResult::InitialScheduleLoaded { schedule }),
+            Ok((schedule, Some(dispatcher_info))) => {
+                Ok(IoJobResult::ScheduleWithRecoveryInfoLoaded {
+                    schedule,
+                    dispatcher_info: Box::new(dispatcher_info),
+                })
+            }
             Err(err) => Err(Self::create_internal_error(
                 "スケジュールの読み込みに失敗しました。",
                 Some(err.to_string()),

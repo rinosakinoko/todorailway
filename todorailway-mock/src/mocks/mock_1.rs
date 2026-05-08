@@ -1,35 +1,36 @@
 use std::{str::FromStr, vec};
 
-use chrono::{DateTime, TimeZone, Utc};
+use chrono::{DateTime, Duration, Utc};
 use todorailway_contracts::RawSchedule;
 use todorailway_types::TrainType;
 use uuid::Uuid;
 
-use crate::builders::{
-    RawBufferElementBuilder, RawScheduleBuilder, RawSegmentElementBuilder, RawTaskBuilder,
-    RawTimelineElementVecGenerator, RawTrainPathBuilder,
+use crate::{
+    builders::{
+        RawBufferElementBuilder, RawScheduleBuilder, RawSegmentElementBuilder, RawTaskBuilder,
+        RawTimelineElementVecGenerator, RawTrainPathBuilder,
+    },
+    uuids::pick_uuid,
 };
 
 pub fn mock_1() -> RawSchedule {
+    let base_time = Utc::now();
     let path_1 = RawTrainPathBuilder::new()
         .name("朝特急")
+        .id(pick_uuid(0))
         .train_type(TrainType::LimitedExpress)
         .timeline_elements(
-            RawTimelineElementVecGenerator::new(utc_from(2, 1, 0, 0))
+            RawTimelineElementVecGenerator::new(utc_from_base(base_time, 0, 0, 0))
                 .generate_element_vec_from_train_type(TrainType::LimitedExpress, 3)
                 .finish(),
         );
-    let uuids = [
-        Uuid::new_v4(),
-        Uuid::new_v4(),
-        Uuid::new_v4(),
-        Uuid::new_v4(),
-    ];
+    let uuids = [pick_uuid(49), pick_uuid(48), pick_uuid(47), pick_uuid(46)];
     let path_2 = RawTrainPathBuilder::new()
         .name("昼快急")
+        .id(pick_uuid(1))
         .train_type(TrainType::RapidExpress)
         .timeline_elements(
-            RawTimelineElementVecGenerator::new(utc_from(2, 12, 0, 0))
+            RawTimelineElementVecGenerator::new(utc_from_base(base_time, 6, 0, 0))
                 .push_segment_builder_with_duration(
                     50,
                     RawSegmentElementBuilder::new()
@@ -79,9 +80,10 @@ pub fn mock_1() -> RawSchedule {
 
     let path_3 = RawTrainPathBuilder::new()
         .name("ぼくがかんがえたさいきょうの準急")
+        .id(pick_uuid(2))
         .train_type(TrainType::SemiExpress)
         .timeline_elements(
-            RawTimelineElementVecGenerator::new(utc_from(2, 20, 0, 0))
+            RawTimelineElementVecGenerator::new(utc_from_base(base_time, 12, 0, 0))
                 .push_segment_builder_with_duration(
                     5,
                     RawSegmentElementBuilder::new().name("プログラミング"),
@@ -97,8 +99,9 @@ pub fn mock_1() -> RawSchedule {
     let path_4 = RawTrainPathBuilder::new()
         .name("夜の急行")
         .train_type(TrainType::Express)
+        .id(pick_uuid(3))
         .timeline_elements(
-            RawTimelineElementVecGenerator::new(utc_from(2, 20, 30, 0))
+            RawTimelineElementVecGenerator::new(utc_from_base(base_time, 12, 30, 0))
                 .push_segment_builder_with_duration(
                     5,
                     RawSegmentElementBuilder::new().name("プログラミング"),
@@ -113,9 +116,10 @@ pub fn mock_1() -> RawSchedule {
         );
     let path_5 = RawTrainPathBuilder::new()
         .name("終電は普通")
+        .id(pick_uuid(4))
         .train_type(TrainType::Local)
         .timeline_elements(
-            RawTimelineElementVecGenerator::new(utc_from(2, 21, 0, 0))
+            RawTimelineElementVecGenerator::new(utc_from_base(base_time, 13, 0, 0))
                 .push_segment_builder_with_duration(
                     5,
                     RawSegmentElementBuilder::new().name("プログラミング"),
@@ -130,9 +134,10 @@ pub fn mock_1() -> RawSchedule {
         );
     let path_6 = RawTrainPathBuilder::new()
         .name("追い打ちの臨時")
+        .id(pick_uuid(5))
         .train_type(TrainType::Extra)
         .timeline_elements(
-            RawTimelineElementVecGenerator::new(utc_from(2, 21, 30, 0))
+            RawTimelineElementVecGenerator::new(utc_from_base(base_time, 13, 30, 0))
                 .push_segment_builder_with_duration(
                     5,
                     RawSegmentElementBuilder::new()
@@ -163,6 +168,6 @@ pub fn mock_1() -> RawSchedule {
         .build()
 }
 
-fn utc_from(dd: u32, hh: u32, mm: u32, ss: u32) -> DateTime<Utc> {
-    Utc.with_ymd_and_hms(2026, 1, dd, hh, mm, ss).unwrap()
+fn utc_from_base(base: DateTime<Utc>, hh: i64, mm: i64, ss: i64) -> DateTime<Utc> {
+    base + Duration::hours(hh) + Duration::minutes(mm) + Duration::seconds(ss)
 }
