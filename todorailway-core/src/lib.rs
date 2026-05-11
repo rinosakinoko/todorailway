@@ -11,6 +11,7 @@
 //!
 //!
 
+mod dispatch_session;
 mod error;
 mod models;
 

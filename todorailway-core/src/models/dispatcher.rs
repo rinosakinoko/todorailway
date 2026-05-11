@@ -35,6 +35,7 @@ use stopping::StoppingOps;
 
 #[derive(Debug, Clone)]
 pub struct TrainDispatcher {
+    schedule_key: ScheduleKey,
     schedule: ValidatedSchedule,
     active_train_status: ActiveTrainStatus,
 }
@@ -46,6 +47,7 @@ impl TrainDispatcher {
     pub fn from(schedule: &ValidatedSchedule) -> Self {
         println!("Creating TrainDispatcher from schedule: {:#?}", schedule);
         Self {
+            schedule_key: schedule.key().clone(),
             schedule: schedule.clone(),
             active_train_status: ActiveTrainStatus::BeforeDepature {
                 prev_train_path_id: None,
@@ -93,6 +95,7 @@ impl TrainDispatcher {
             active_train_status
         );
         Ok(Self {
+            schedule_key: schedule.key().clone(),
             schedule: schedule.clone(),
             active_train_status,
         })
