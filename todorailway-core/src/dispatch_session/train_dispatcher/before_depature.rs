@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
 use crate::{
-    dispatch_session::train_dispatcher::dispatcher::TrainDispatcher, error::DispatcherError,
+    dispatch_session::train_dispatcher::TrainDispatcher, error::DispatcherError,
     validated::ValidatedSchedule, CoreError,
 };
 

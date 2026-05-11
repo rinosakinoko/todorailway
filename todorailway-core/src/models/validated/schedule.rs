@@ -168,6 +168,25 @@ impl ValidatedSchedule {
             .find(|path| path.planned_time_range().is_active(now))
     }
 
+    ///
+    /// ## Todo
+    ///  - 現状O(n)+O(n)の実装なので余力があれば改善しよう
+    ///
+    /// ## Errors
+    ///  - `id`に対応するtrain_pathが存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。
+    /// - 次の要素が存在しない場合は、Noneを返す。
+    pub fn find_next_train_path_based_on_id(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<&ValidatedTrainPath>, ScheduleError> {
+        let current_index = self
+            .train_paths()
+            .position(|path| *path.id() == id)
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
+        // 1 は、idの次からカウントするため
+        Ok(self.train_paths().nth(current_index + 1))
+    }
+
     /// idの次のtrain_pathがほしければnth=0としよう。
     ///
     /// ## Todo

@@ -1,18 +1,21 @@
 use chrono::{DateTime, Utc};
 
-use crate::id::{ScheduleKey, TimelineElementId, TrainPathId};
+use crate::{
+    dispatch_session::new_train_dispatcher::status::DispatcherInternalStatus,
+    id::{ScheduleKey, TimelineElementId, TrainPathId},
+};
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub struct DispatcherSnapshot {
     schedule_key: ScheduleKey,
-    status: DispatcherStatus,
+    status: DispatcherStatusSnapshot,
 }
 
 impl DispatcherSnapshot {
-    pub fn new(schedule_key: ScheduleKey, status: DispatcherStatus) -> Self {
+    pub fn new(schedule_key: ScheduleKey, status: DispatcherInternalStatus) -> Self {
         Self {
             schedule_key,
-            status,
+            status: status.into(),
         }
     }
 
@@ -20,21 +23,48 @@ impl DispatcherSnapshot {
         &self.schedule_key
     }
 
-    pub fn status(&self) -> &DispatcherStatus {
+    pub fn status(&self) -> &DispatcherStatusSnapshot {
         &self.status
     }
 }
 
-// ToDo: Core改修後、BeforeDepature(初期化直後)とLayover(TrainPathの切り替え待ち)の区別をDispatcherの内部状態と合わせて行うこと。BeforeDepatureを複数の異なる文脈で用いているため内部の状態分岐がだいぶ複雑になっている。
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
-pub enum DispatcherStatus {
+pub enum DispatcherStatusSnapshot {
     BeforeDepature {
-        next_train_path_id: TrainPathId,
+        prev_train_path_id: Option<TrainPathId>,
     },
     Running {
         current_train_path_id: TrainPathId,
         current_timeline_element_id: TimelineElementId,
         current_element_start: DateTime<Utc>,
+        prev_train_path_id: Option<TrainPathId>,
+        prev_timeline_element_id: Option<TimelineElementId>,
     },
     Finished,
+}
+
+impl From<DispatcherInternalStatus> for DispatcherStatusSnapshot {
+    fn from(internal_status: DispatcherInternalStatus) -> Self {
+        match internal_status {
+            DispatcherInternalStatus::BeforeDepature { prev_path_id } => {
+                DispatcherStatusSnapshot::BeforeDepature {
+                    prev_train_path_id: prev_path_id,
+                }
+            }
+            DispatcherInternalStatus::Running {
+                cur_path_id,
+                cur_elem_id,
+                cur_elem_start,
+                prev_path_id,
+                prev_elem_id,
+            } => DispatcherStatusSnapshot::Running {
+                current_train_path_id: cur_path_id,
+                current_timeline_element_id: cur_elem_id,
+                current_element_start: cur_elem_start,
+                prev_train_path_id: prev_path_id,
+                prev_timeline_element_id: prev_elem_id,
+            },
+            DispatcherInternalStatus::Finished => DispatcherStatusSnapshot::Finished,
+        }
+    }
 }

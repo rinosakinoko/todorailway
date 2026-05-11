@@ -116,6 +116,24 @@ impl ValidatedTrainPath {
             .find(|elem| elem.planned_time_range().is_active(now))
     }
 
+    ///
+    /// ## Todo
+    /// - 現状O(n)+O(n)の実装なので余力があれば改善しよう
+    ///
+    /// ## Errors
+    /// - `id`に対応するtimeline_elementが存在しない場合は、ScheduleError::TimelineElementNotFoundエラーを返す。
+    /// - 次の要素が存在しない場合は、Noneを返す。
+    pub fn find_next_timeline_element_based_on_id(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
+        let current_index = self
+            .timeline_elements()
+            .position(|elem| *elem.id() == id)
+            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
+        // 1 は、idの次からカウントするため
+        Ok(self.timeline_elements().nth(current_index + 1))
+    }
     /// idの次のtimeline_elementがほしければnth=0としよう。
     ///
     /// ## Todo

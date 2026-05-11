@@ -45,4 +45,10 @@ pub enum DispatcherError {
 
     #[error("Cannot complete the task because task `{}` is not found", task_id)]
     TaskNotFound { task_id: Uuid },
+
+    #[error("Command is not supported in this state.")]
+    CommandIsNotSupportedInThisState,
+
+    #[error("Invariant violated. {details}")]
+    InvariantViolated { details: String },
 }

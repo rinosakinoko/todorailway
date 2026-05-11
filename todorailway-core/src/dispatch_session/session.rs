@@ -74,7 +74,7 @@ impl CoreDispatchSession {
     // --------------->
     // ユースケースメソッド
     pub fn start(&mut self, now: DateTime<Utc>) -> Result<PersistenceRequest, CoreError> {
-        let mut before_ops = self.dispatcher.as_before()?;
+        let first_path_id = self.schedule.find_first_train_path().id();
         unimplemented!()
     }
 

@@ -17,7 +17,7 @@ pub struct ActualData {
 }
 
 impl ActualData {
-    pub fn new(schedule_key: ScheduleKey) -> Self {
+    pub(crate) fn new(schedule_key: ScheduleKey) -> Self {
         Self {
             schedule_key,
             timeline_elements: HashMap::new(),
@@ -39,15 +39,45 @@ impl ActualData {
         self.tasks_completed_at.iter()
     }
 
-    pub fn upsert_timeline_element_actual(
+    pub(crate) fn upsert_timeline_element_actual(
         &mut self,
         element_id: TimelineElementId,
         range: ValidatedTimeRange,
     ) {
-        self.timeline_elements.insert(element_id, range.clone());
+        self.timeline_elements.insert(element_id, range);
     }
 
-    pub fn upsert_task_completed_at(&mut self, task_id: TaskId, completed_at: DateTime<Utc>) {
+    pub(crate) fn upsert_task_completed_at(
+        &mut self,
+        task_id: TaskId,
+        completed_at: DateTime<Utc>,
+    ) {
         self.tasks_completed_at.insert(task_id, completed_at);
     }
+
+    pub(crate) fn upsert_from_materials(&mut self, materials: Vec<ActualDataMaterial>) {
+        for m in materials {
+            match m {
+                ActualDataMaterial::TimelineElement { element_id, range } => {
+                    self.upsert_timeline_element_actual(element_id, range)
+                }
+                ActualDataMaterial::TaskCompleted {
+                    task_id,
+                    completed_at,
+                } => self.upsert_task_completed_at(task_id, completed_at),
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub(crate) enum ActualDataMaterial {
+    TimelineElement {
+        element_id: TimelineElementId,
+        range: ValidatedTimeRange,
+    },
+    TaskCompleted {
+        task_id: TaskId,
+        completed_at: DateTime<Utc>,
+    },
 }
