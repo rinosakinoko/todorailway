@@ -3,8 +3,8 @@ use chrono::{DateTime, Utc};
 use crate::{
     dispatch_session::info::dispatcher_snapshot::DispatcherSnapshot,
     error::PersistenceError,
-    id::{ScheduleKey, TaskId, TimelineElementId},
-    validated::ValidatedTimeRange,
+    models::id::{ScheduleKey, TaskId, TimelineElementId},
+    models::validated::ValidatedTimeRange,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]

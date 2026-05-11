@@ -14,7 +14,7 @@ use crate::{
         },
     },
     error::{CoreError, DispatcherError, ScheduleError},
-    id::ScheduleKey,
+    models::id::ScheduleKey,
     models::validated::ValidatedSchedule,
 };
 

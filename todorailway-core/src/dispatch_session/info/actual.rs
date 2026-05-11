@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 
 use crate::{
-    id::{ScheduleKey, TaskId, TimelineElementId},
-    validated::ValidatedTimeRange,
+    models::id::{ScheduleKey, TaskId, TimelineElementId},
+    models::validated::ValidatedTimeRange,
 };
 
 // Running,Finishedなどの状態は、DispatcherSnapshotの責任。ActualDataは確定事項のみを保存する。

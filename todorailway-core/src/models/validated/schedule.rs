@@ -5,9 +5,9 @@ use uuid::Uuid;
 
 use crate::{
     error::{CoreError, ScheduleError, ValidationError},
-    id::ScheduleKey,
+    models::id::ScheduleKey,
+    models::raw::RawSchedule,
     models::validated::{ValidatedTask, ValidatedTimeRange, ValidatedTrainPath},
-    raw::RawSchedule,
 };
 #[derive(Debug, Clone)]
 pub struct ValidatedSchedule {

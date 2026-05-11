@@ -1,7 +1,7 @@
 use std::{str::FromStr, vec};
 
 use chrono::{DateTime, Duration, Utc};
-use todorailway_core::raw::RawSchedule;
+use todorailway_core::models::raw::RawSchedule;
 use todorailway_types::TrainType;
 use uuid::Uuid;
 

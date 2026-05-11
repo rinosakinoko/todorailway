@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use todorailway_types::{TaskStatus, TrainType};
 use uuid::Uuid;
 
-use crate::validated::{
+use crate::models::validated::{
     ValidatedSchedule, ValidatedTask, ValidatedTimeManager, ValidatedTimeRange,
     ValidatedTimelineElement, ValidatedTrainPath,
 };

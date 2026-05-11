@@ -13,5 +13,4 @@ serde_json= {workspace=true}
 nonempty = "0.12.0"
 ts-rs = {version="12.0.1",features = ["chrono-impl", "uuid-impl"]}
 
-[dev-dependencies]
-todorailway-mock = { path = "../todorailway-mock" }
+

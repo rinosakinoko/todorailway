@@ -1,11 +1,9 @@
-use core::time;
-
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::{
-    raw::{RawBuffer, RawSegment, RawTimelineElement},
-    validated::{ValidatedTimeManager, ValidatedTimeRange},
+    models::raw::{RawBuffer, RawSegment, RawTimelineElement},
+    models::validated::{ValidatedTimeManager, ValidatedTimeRange},
 };
 
 #[derive(Debug, Clone)]

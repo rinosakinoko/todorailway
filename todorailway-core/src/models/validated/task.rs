@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use todorailway_types::TaskStatus;
 use uuid::Uuid;
 
-use crate::{raw::RawTask, CoreError};
+use crate::{models::raw::RawTask, CoreError};
 
 #[derive(Debug, Clone)]
 pub struct ValidatedTask {

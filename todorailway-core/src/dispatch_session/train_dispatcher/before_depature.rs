@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use crate::{
     dispatch_session::train_dispatcher::TrainDispatcher, error::DispatcherError,
-    validated::ValidatedSchedule, CoreError,
+    models::validated::ValidatedSchedule, CoreError,
 };
 
 pub(crate) struct BeforeDepartureOps<'a> {

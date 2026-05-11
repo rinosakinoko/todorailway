@@ -5,7 +5,9 @@ use crate::{
         CoreActivatedTimelineElementInfo, CoreSchedueleInfo, CoreTaskInfo, CoreTimelineElementInfo,
         CoreTrainPathInfo,
     },
-    validated::{ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath},
+    models::validated::{
+        ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
+    },
 };
 
 pub(crate) fn validated_schedule_to_core_info(schedule: &ValidatedSchedule) -> CoreSchedueleInfo {

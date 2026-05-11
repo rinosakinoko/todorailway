@@ -4,8 +4,8 @@ use crate::{
         new_train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
     },
     error::{DispatcherError, ScheduleError},
-    id::{ScheduleKey, TimelineElementId, TrainPathId},
-    validated::{
+    models::id::{ScheduleKey, TimelineElementId, TrainPathId},
+    models::validated::{
         ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
     },
     CoreError,
@@ -136,25 +136,130 @@ impl TrainDispatcher {
 
 #[cfg(test)]
 mod tests {
-    use todorailway_mock::mocks::simple::schedule_1path_2elem_set;
+    use chrono::{Duration, Utc};
+
+    use crate::{
+        dispatch_session::new_train_dispatcher::{
+            command::TrainDispatchCommand, dispatcher::TrainDispatcher,
+            status::DispatcherInternalStatus,
+        },
+        models::validated::ValidatedSchedule,
+        test_fixture::fixtures::{schedule_1path_2elem_set, schedule_2path_each_1elem_set},
+    };
 
     #[test]
     fn start_from_before_first_path() {
-        let schedule = schedule_1path_2elem_set();
+        let raw = schedule_1path_2elem_set();
+        let schedule: ValidatedSchedule = raw.try_into().unwrap();
+        let mut dispatcher = TrainDispatcher::new(*schedule.key());
+
+        assert!(matches!(
+            dispatcher.status,
+            DispatcherInternalStatus::BeforeDepature { prev_path_id: None }
+        ));
+
+        dispatcher
+            .apply(TrainDispatchCommand::Start { now: Utc::now() }, &schedule)
+            .unwrap();
+
+        assert!(matches!(
+            dispatcher.status,
+            DispatcherInternalStatus::Running { .. }
+        ));
     }
 
     #[test]
     fn next_moves_to_next_elem_and_emits_material() {
-        unimplemented!()
+        let raw = schedule_1path_2elem_set();
+        let schedule: ValidatedSchedule = raw.try_into().unwrap();
+        let mut dispatcher = TrainDispatcher::new(*schedule.key());
+        dispatcher
+            .apply(TrainDispatchCommand::Start { now: Utc::now() }, &schedule)
+            .unwrap();
+
+        let result = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
+
+        assert!(result.is_ok());
     }
 
     #[test]
-    fn next_on_last_elem_moves_to_before_or_finished_and_emits_material() {
-        unimplemented!()
+    fn next_on_last_elem_on_last_path_moves_to_finished_and_emits_material() {
+        let raw = schedule_1path_2elem_set();
+        let schedule: ValidatedSchedule = raw.try_into().unwrap();
+        let mut dispatcher = TrainDispatcher::new(*schedule.key());
+        dispatcher
+            .apply(TrainDispatchCommand::Start { now: Utc::now() }, &schedule)
+            .unwrap();
+
+        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
+        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
+        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
+        let result = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
+
+        assert!(matches!(
+            dispatcher.status,
+            DispatcherInternalStatus::Finished,
+        ));
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn next_on_last_elem_moves_to_before_and_emits_material() {
+        let raw = schedule_2path_each_1elem_set();
+        let schedule: ValidatedSchedule = raw.try_into().unwrap();
+        let mut dispatcher = TrainDispatcher::new(*schedule.key());
+        dispatcher
+            .apply(TrainDispatchCommand::Start { now: Utc::now() }, &schedule)
+            .unwrap();
+
+        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
+        let result = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
+
+        assert!(matches!(
+            dispatcher.status,
+            DispatcherInternalStatus::BeforeDepature { .. },
+        ));
+        assert!(result.is_ok());
     }
 
     #[test]
     fn next_with_time_backward_returns_error() {
-        unimplemented!()
+        let raw = schedule_2path_each_1elem_set();
+        let schedule: ValidatedSchedule = raw.try_into().unwrap();
+        let mut dispatcher = TrainDispatcher::new(*schedule.key());
+        dispatcher
+            .apply(TrainDispatchCommand::Start { now: Utc::now() }, &schedule)
+            .unwrap();
+
+        let result = dispatcher.apply(
+            TrainDispatchCommand::Next {
+                now: Utc::now() - Duration::hours(1),
+            },
+            &schedule,
+        );
+
+        assert!(result.is_err());
     }
 }
+/*
+the trait bound `ValidatedSchedule: From<RawSchedule>` is not satisfied
+
+the trait `TryFrom<todorailway_core::models::raw::RawSchedule>`
+is not implemented for
+`models::validated::schedule::ValidatedSchedule`
+
+but trait `TryFrom<models::raw::RawSchedule>` is implemented for it
+
+
+for that trait implementation, expected `models::raw::RawSchedule`, found `todorailway_core::models::raw::RawSchedule`
+
+
+required for `todorailway_core::models::raw::RawSchedule` to implement `std::convert::Into<models::validated::schedule::ValidatedSchedule>`
+
+required for `models::validated::schedule::ValidatedSchedule` to implement `std::convert::TryFrom<todorailway_core::models::raw::RawSchedule>`
+
+
+the full name for the type has been written to 'C:\Users\rinos\RinosWinProjects\todorailway\target\debug\deps\todorailway_core-4a5d2ec997140662.long-type-500646944125144260.txt'
+consider using `--verbose` to print the full type name to the console
+
+*/

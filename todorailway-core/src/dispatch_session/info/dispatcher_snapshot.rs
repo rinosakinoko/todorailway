@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 
 use crate::{
     dispatch_session::new_train_dispatcher::status::DispatcherInternalStatus,
-    id::{ScheduleKey, TimelineElementId, TrainPathId},
+    models::id::{ScheduleKey, TimelineElementId, TrainPathId},
 };
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]

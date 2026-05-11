@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::id::{TimelineElementId, TrainPathId};
+use crate::models::id::{TimelineElementId, TrainPathId};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum DispatcherInternalStatus {

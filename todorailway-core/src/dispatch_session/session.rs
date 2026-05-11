@@ -9,7 +9,7 @@ use crate::{
         train_dispatcher::dispatcher::TrainDispatcher,
     },
     error::SessionError,
-    validated::ValidatedSchedule,
+    models::validated::ValidatedSchedule,
     CoreError,
 };
 

@@ -4,7 +4,7 @@ use uuid::Uuid;
 use crate::{
     dispatch_session::train_dispatcher::TrainDispatcher,
     error::ScheduleError,
-    validated::{ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement},
+    models::validated::{ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement},
     CoreError,
 };
 

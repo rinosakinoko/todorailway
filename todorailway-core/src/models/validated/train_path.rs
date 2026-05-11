@@ -5,8 +5,8 @@ use uuid::Uuid;
 
 use crate::{
     error::{CoreError, ScheduleError, ValidationError},
-    raw::RawTrainPath,
-    validated::{ValidatedTimeRange, ValidatedTimelineElement},
+    models::raw::RawTrainPath,
+    models::validated::{ValidatedTimeRange, ValidatedTimelineElement},
 };
 
 #[derive(Debug, Clone)]
@@ -258,7 +258,7 @@ impl TryFrom<RawTrainPath> for ValidatedTrainPath {
 
 #[cfg(test)]
 mod tests {
-    use crate::validated::{ValidatedBuffer, ValidatedSegment, ValidatedTimeManager};
+    use crate::models::validated::{ValidatedBuffer, ValidatedSegment, ValidatedTimeManager};
     use chrono::{Datelike, TimeZone};
 
     use super::*;
