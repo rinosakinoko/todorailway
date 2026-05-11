@@ -22,7 +22,7 @@ mod stopping;
 
 use before_depature::BeforeDepartureOps;
 use running::RunningOps;
-use status::ActiveTrainStatus;
+use status::DispatcherInternalStatus;
 use stopping::StoppingOps;
 
 // ❌ アンチパターン： Dispatcher が個別の要素（Segment）の内部をいじりすぎる TrainDispatcher はあくまで「全体を俯瞰して、今どこにいるかを見つける」のが仕事。 もし「セグメントの開始時間を記録する」ロジックを Dispatcher の中に長々と書いてしまうと、Dispatcher が巨大になりすぎてしまう。 「Dispatcher は見つけ出し、更新はその対象（Segment/TrainPath）自身にやらせる」 という、責任の委譲を意識しよう。 指令員はマイクで指示を出すのが仕事であって、運転席に座って直接ブレーキを引くわけじゃないからね。
@@ -36,7 +36,7 @@ use stopping::StoppingOps;
 #[derive(Debug, Clone)]
 pub struct TrainDispatcher {
     schedule_key: ScheduleKey,
-    active_train_status: ActiveTrainStatus,
+    status: DispatcherInternalStatus,
 }
 
 impl TrainDispatcher {
@@ -46,7 +46,7 @@ impl TrainDispatcher {
     pub fn from(schedule_key: ScheduleKey) -> Self {
         Self {
             schedule_key,
-            active_train_status: ActiveTrainStatus::BeforeDepature {
+            status: DispatcherInternalStatus::BeforeDepature {
                 prev_train_path_id: None,
                 next_train_path_id: None,
             },
@@ -65,10 +65,10 @@ impl TrainDispatcher {
             .into());
         }
 
-        let active_train_status = match info {
+        let status = match info {
             CoreDispatcherInfo::BeforeDepature {
                 next_train_path, ..
-            } => ActiveTrainStatus::BeforeDepature {
+            } => DispatcherInternalStatus::BeforeDepature {
                 prev_train_path_id: None,
                 next_train_path_id: Some(next_train_path.id),
             },
@@ -76,7 +76,7 @@ impl TrainDispatcher {
                 train_path,
                 timeline_element,
                 ..
-            } => ActiveTrainStatus::Running {
+            } => DispatcherInternalStatus::Running {
                 current_train_path_id: train_path.id,
                 current_timeline_element_id: timeline_element.id(),
                 current_element_start: timeline_element.start(),
@@ -84,16 +84,13 @@ impl TrainDispatcher {
                 prev_train_path_id: None,
                 prev_timeline_element_id: None,
             },
-            CoreDispatcherInfo::Finished { .. } => ActiveTrainStatus::Finished {},
+            CoreDispatcherInfo::Finished { .. } => DispatcherInternalStatus::Finished {},
         };
 
-        println!(
-            "Recovering TrainDispatcher with active_train_status: {:#?}",
-            active_train_status
-        );
+        println!("Recovering TrainDispatcher with status: {:#?}", status);
         Ok(Self {
             schedule_key,
-            active_train_status,
+            status,
         })
     }
 
@@ -171,7 +168,7 @@ impl TrainDispatcher {
 
     /// 現在運行中のPathも含める
     fn count_unfinished_path(&self, schedule: &ValidatedSchedule) -> usize {
-        let count = if let Some(prev_path_id) = self.active_train_status.prev_train_path_id() {
+        let count = if let Some(prev_path_id) = self.status.prev_train_path_id() {
             schedule
                 .train_paths()
                 .skip_while(|path| *path.id() != prev_path_id)
@@ -196,14 +193,13 @@ impl TrainDispatcher {
         schedule: &ValidatedSchedule,
     ) -> Result<usize, CoreError> {
         // 補足情報: self.prev_timeline_element_idは、finish_current_active_train_pathが呼ばれたときにNoneにリセットされます。
-        let current_path_id = self.active_train_status.require_after_depature()?;
+        let current_path_id = self.status.require_after_depature()?;
         let train_path = schedule.find_train_path_from_id(current_path_id).ok_or(
             ScheduleError::TrainPathNotFound {
                 path_id: current_path_id,
             },
         )?;
-        let count = if let Some(perv_elem_id) = self.active_train_status.prev_timeline_element_id()
-        {
+        let count = if let Some(perv_elem_id) = self.status.prev_timeline_element_id() {
             train_path
                 .timeline_elements()
                 .skip_while(|elem| *elem.id() != perv_elem_id)
@@ -227,8 +223,8 @@ impl TrainDispatcher {
     ) -> Result<CoreDispatcherInfo, CoreError> {
         let schedule_info = validated_schedule_to_core_info(schedule);
 
-        match self.active_train_status {
-            ActiveTrainStatus::BeforeDepature {
+        match self.status {
+            DispatcherInternalStatus::BeforeDepature {
                 prev_train_path_id,
                 next_train_path_id,
             } => self.before_depature_to_core_dispatcher_info(
@@ -238,12 +234,12 @@ impl TrainDispatcher {
                 next_train_path_id,
             ),
 
-            ActiveTrainStatus::Stopping { .. } => Err(DispatcherError::DirtyRead {
+            DispatcherInternalStatus::Stopping { .. } => Err(DispatcherError::DirtyRead {
                 details: "Stopping状態が外部に露出しています。".into(),
             }
             .into()),
 
-            ActiveTrainStatus::Running {
+            DispatcherInternalStatus::Running {
                 current_train_path_id,
                 current_timeline_element_id,
                 current_element_start,
@@ -255,7 +251,7 @@ impl TrainDispatcher {
                 current_timeline_element_id,
                 current_element_start,
             ),
-            ActiveTrainStatus::Finished => Ok(CoreDispatcherInfo::Finished {
+            DispatcherInternalStatus::Finished => Ok(CoreDispatcherInfo::Finished {
                 schedule: schedule_info,
             }),
         }
@@ -367,8 +363,8 @@ impl TrainDispatcher {
     /// - Running状態であれば、`DispatcherError::PreviosElementStillRunning`エラーを返す。
     /// - Finished状態であれば、`DispatcherError::AllTheTrainPathIsGone`エラーを返す。
     fn as_before(&mut self) -> Result<BeforeDepartureOps<'_>, CoreError> {
-        match self.active_train_status {
-            ActiveTrainStatus::BeforeDepature {
+        match self.status {
+            DispatcherInternalStatus::BeforeDepature {
                 prev_train_path_id,
                 next_train_path_id,
             } => Ok(BeforeDepartureOps {
@@ -376,21 +372,23 @@ impl TrainDispatcher {
                 prev_train_path_id,
                 next_train_path_id,
             }),
-            ActiveTrainStatus::Stopping {
+            DispatcherInternalStatus::Stopping {
                 current_train_path_id,
                 ..
             } => Err(DispatcherError::PreviosTrainPathStillSet {
                 path_id: current_train_path_id,
             }
             .into()),
-            ActiveTrainStatus::Running {
+            DispatcherInternalStatus::Running {
                 current_timeline_element_id,
                 ..
             } => Err(DispatcherError::PreviosElementStillRunning {
                 element_id: current_timeline_element_id,
             }
             .into()),
-            ActiveTrainStatus::Finished => Err(DispatcherError::AllTheTrainPathIsGone.into()),
+            DispatcherInternalStatus::Finished => {
+                Err(DispatcherError::AllTheTrainPathIsGone.into())
+            }
         }
     }
 
@@ -400,9 +398,11 @@ impl TrainDispatcher {
     /// - Running状態であれば、`DispatcherError::PreviosElementStillRunning`エラーを返す。
     /// - Finished状態であれば、`DispatcherError::AllTheTrainPathIsGone`エラーを返す。
     fn as_stopping(&mut self) -> Result<StoppingOps<'_>, CoreError> {
-        match self.active_train_status {
-            ActiveTrainStatus::BeforeDepature { .. } => Err(DispatcherError::NoTrainPathSet.into()),
-            ActiveTrainStatus::Stopping {
+        match self.status {
+            DispatcherInternalStatus::BeforeDepature { .. } => {
+                Err(DispatcherError::NoTrainPathSet.into())
+            }
+            DispatcherInternalStatus::Stopping {
                 current_train_path_id,
                 prev_train_path_id,
                 prev_timeline_element_id,
@@ -412,14 +412,16 @@ impl TrainDispatcher {
                 prev_train_path_id,
                 prev_timeline_element_id,
             }),
-            ActiveTrainStatus::Running {
+            DispatcherInternalStatus::Running {
                 current_timeline_element_id,
                 ..
             } => Err(DispatcherError::PreviosElementStillRunning {
                 element_id: current_timeline_element_id,
             }
             .into()),
-            ActiveTrainStatus::Finished => Err(DispatcherError::AllTheTrainPathIsGone.into()),
+            DispatcherInternalStatus::Finished => {
+                Err(DispatcherError::AllTheTrainPathIsGone.into())
+            }
         }
     }
     /// ## Errors
@@ -427,10 +429,14 @@ impl TrainDispatcher {
     /// - Stopping状態であれば、`DispatcherError::NoElementsRunning`エラーを返す。
     /// - Finished状態であれば、`DispatcherError::AllTheTrainPathIsGone `エラーを返す。
     fn as_running(&mut self) -> Result<RunningOps<'_>, CoreError> {
-        match self.active_train_status {
-            ActiveTrainStatus::BeforeDepature { .. } => Err(DispatcherError::NoTrainPathSet.into()),
-            ActiveTrainStatus::Stopping { .. } => Err(DispatcherError::NoElementsRunning.into()),
-            ActiveTrainStatus::Running {
+        match self.status {
+            DispatcherInternalStatus::BeforeDepature { .. } => {
+                Err(DispatcherError::NoTrainPathSet.into())
+            }
+            DispatcherInternalStatus::Stopping { .. } => {
+                Err(DispatcherError::NoElementsRunning.into())
+            }
+            DispatcherInternalStatus::Running {
                 current_train_path_id,
                 current_timeline_element_id,
                 current_element_start,
@@ -444,11 +450,13 @@ impl TrainDispatcher {
                 prev_train_path_id,
                 prev_timeline_element_id,
             }),
-            ActiveTrainStatus::Finished => Err(DispatcherError::AllTheTrainPathIsGone.into()),
+            DispatcherInternalStatus::Finished => {
+                Err(DispatcherError::AllTheTrainPathIsGone.into())
+            }
         }
     }
     fn transition_to_before(&mut self, prev_train_path_id: Option<Uuid>) {
-        self.active_train_status = ActiveTrainStatus::BeforeDepature {
+        self.status = DispatcherInternalStatus::BeforeDepature {
             prev_train_path_id,
             next_train_path_id: None,
         };
@@ -459,7 +467,7 @@ impl TrainDispatcher {
         prev_train_path_id: Option<Uuid>,
         prev_timeline_element_id: Option<Uuid>,
     ) {
-        self.active_train_status = ActiveTrainStatus::Stopping {
+        self.status = DispatcherInternalStatus::Stopping {
             current_train_path_id,
             prev_train_path_id,
             prev_timeline_element_id,
@@ -473,7 +481,7 @@ impl TrainDispatcher {
         prev_train_path_id: Option<Uuid>,
         prev_timeline_element_id: Option<Uuid>,
     ) {
-        self.active_train_status = ActiveTrainStatus::Running {
+        self.status = DispatcherInternalStatus::Running {
             current_train_path_id,
             current_timeline_element_id,
             current_element_start,
@@ -482,7 +490,7 @@ impl TrainDispatcher {
         };
     }
     fn transition_to_finished(&mut self) {
-        self.active_train_status = ActiveTrainStatus::Finished;
+        self.status = DispatcherInternalStatus::Finished;
     }
 }
 

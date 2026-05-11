@@ -4,7 +4,7 @@ use uuid::Uuid;
 use crate::error::DispatcherError;
 
 #[derive(Debug, Clone)]
-pub(crate) enum ActiveTrainStatus {
+pub(crate) enum DispatcherInternalStatus {
     BeforeDepature {
         prev_train_path_id: Option<Uuid>,
         next_train_path_id: Option<Uuid>, // 復元用に外部から注入されるだけ
@@ -24,7 +24,7 @@ pub(crate) enum ActiveTrainStatus {
     Finished,
 }
 
-impl ActiveTrainStatus {
+impl DispatcherInternalStatus {
     // ----------------------
     // matchヘルパー
     // ----------------------
