@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-todorailway-contracts = { path = "../todorailway-contracts" }
+todorailway-core = { path = "../todorailway-core" }
 todorailway-types = { path = "../todorailway-types" }
 chrono = {workspace=true}
 serde = { workspace=true}

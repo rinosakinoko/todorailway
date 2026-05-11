@@ -4182,6 +4182,7 @@ dependencies = [
  "serde",
  "thiserror 2.0.18",
  "todorailway-contracts",
+ "todorailway-types",
  "uuid",
 ]
 
@@ -4192,7 +4193,7 @@ dependencies = [
  "chrono",
  "serde",
  "serde_json",
- "todorailway-contracts",
+ "todorailway-core",
  "todorailway-types",
  "uuid",
 ]

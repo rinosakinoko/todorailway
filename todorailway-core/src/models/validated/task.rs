@@ -2,6 +2,8 @@ use chrono::{DateTime, Utc};
 use todorailway_types::TaskStatus;
 use uuid::Uuid;
 
+use crate::{raw::RawTask, CoreError};
+
 #[derive(Debug, Clone)]
 pub struct ValidatedTask {
     id: Uuid,
@@ -72,5 +74,21 @@ impl ValidatedTask {
     }
     pub fn set_status_canceled(&mut self, now: DateTime<Utc>) {
         self.task_status = TaskStatus::Canceled { canceled_at: now };
+    }
+}
+
+impl TryFrom<RawTask> for ValidatedTask {
+    type Error = CoreError;
+
+    fn try_from(raw: RawTask) -> Result<Self, Self::Error> {
+        Ok(Self::new(
+            raw.id,
+            raw.title,
+            raw.note,
+            raw.segment_id,
+            raw.task_status,
+            raw.category_tag,
+            raw.updated_at,
+        ))
     }
 }

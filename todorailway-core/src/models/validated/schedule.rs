@@ -7,6 +7,7 @@ use crate::{
     error::{CoreError, ScheduleError, ValidationError},
     id::ScheduleKey,
     models::validated::{ValidatedTask, ValidatedTimeRange, ValidatedTrainPath},
+    raw::RawSchedule,
 };
 #[derive(Debug, Clone)]
 pub struct ValidatedSchedule {
@@ -276,5 +277,33 @@ impl ValidatedSchedule {
             .into());
         }
         Ok(())
+    }
+}
+
+impl TryFrom<RawSchedule> for ValidatedSchedule {
+    type Error = CoreError;
+
+    fn try_from(raw: RawSchedule) -> Result<Self, Self::Error> {
+        let train_paths = raw
+            .train_paths
+            .into_iter()
+            .map(ValidatedTrainPath::try_from)
+            .collect::<Result<Vec<ValidatedTrainPath>, Self::Error>>()?;
+
+        let tasks = raw
+            .tasks
+            .into_iter()
+            .map(ValidatedTask::try_from)
+            .collect::<Result<Vec<ValidatedTask>, Self::Error>>()?;
+
+        Self::try_new(
+            ScheduleKey::from_raw_parts(raw.id, raw.version),
+            raw.name,
+            raw.note,
+            raw.is_archived,
+            raw.updated_at,
+            train_paths,
+            tasks,
+        )
     }
 }

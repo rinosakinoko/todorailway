@@ -1,5 +1,5 @@
 use chrono::{DateTime, Duration, TimeZone, Utc};
-use todorailway_contracts::{
+use todorailway_core::raw::{
     RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
 };
 
@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 pub struct RawScheduleBuilder {
     id: Uuid,
+    version: i64,
     name: String,
     note: Option<String>,
     is_archived: bool,
@@ -26,6 +27,7 @@ impl RawScheduleBuilder {
     pub fn new() -> Self {
         Self {
             id: Uuid::new_v4(),
+            version: 1,
             name: String::from("Untitled Schedule"),
             note: None,
             is_archived: false,
@@ -96,6 +98,7 @@ impl RawScheduleBuilder {
     pub fn build(self) -> RawSchedule {
         RawSchedule {
             id: self.id,
+            version: self.version,
             name: self.name,
             note: self.note,
             is_archived: self.is_archived,

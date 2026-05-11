@@ -1,4 +1,4 @@
-use todorailway_contracts::RawSchedule;
+use todorailway_core::raw::RawSchedule;
 
 use crate::builders::{
     RawBufferElementBuilder, RawScheduleBuilder, RawSegmentElementBuilder, RawTrainPathBuilder,

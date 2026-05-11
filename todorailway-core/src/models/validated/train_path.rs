@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use crate::{
     error::{CoreError, ScheduleError, ValidationError},
+    raw::RawTrainPath,
     validated::{ValidatedTimeRange, ValidatedTimelineElement},
 };
 
@@ -233,6 +234,25 @@ impl ValidatedTrainPath {
             }
         }
         Ok(())
+    }
+}
+
+impl TryFrom<RawTrainPath> for ValidatedTrainPath {
+    type Error = CoreError;
+    fn try_from(raw: RawTrainPath) -> Result<Self, Self::Error> {
+        let id = raw.id;
+        let name = raw.name;
+        let train_type = raw.train_type;
+        let updated_at = raw.updated_at;
+
+        // format_timeline_elementsの中でソートされるから順番は気にしなくていい。
+        let timeline_elements: Vec<ValidatedTimelineElement> = raw
+            .timeline_elements
+            .into_iter()
+            .map(ValidatedTimelineElement::try_from)
+            .collect::<Result<Vec<ValidatedTimelineElement>, CoreError>>()?;
+
+        Self::try_new(id, name, train_type, updated_at, timeline_elements)
     }
 }
 

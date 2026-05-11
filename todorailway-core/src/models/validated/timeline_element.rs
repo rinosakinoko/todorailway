@@ -1,7 +1,12 @@
+use core::time;
+
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use crate::validated::{ValidatedTimeManager, ValidatedTimeRange};
+use crate::{
+    raw::{RawBuffer, RawSegment, RawTimelineElement},
+    validated::{ValidatedTimeManager, ValidatedTimeRange},
+};
 
 #[derive(Debug, Clone)]
 pub enum ValidatedTimelineElement {
@@ -30,6 +35,23 @@ impl ValidatedTimelineElement {
             ValidatedTimelineElement::Segment(s) => Some(s.name()),
             ValidatedTimelineElement::Buffer(b) => b.name(),
         }
+    }
+}
+
+impl TryFrom<RawTimelineElement> for ValidatedTimelineElement {
+    type Error = crate::CoreError;
+    fn try_from(raw_element: RawTimelineElement) -> Result<Self, Self::Error> {
+        let validated = match raw_element {
+            RawTimelineElement::Segment(s) => {
+                let validated_segment = ValidatedSegment::try_from(s)?;
+                ValidatedTimelineElement::Segment(validated_segment)
+            }
+            RawTimelineElement::Buffer(b) => {
+                let validated_buffer = ValidatedBuffer::try_from(b)?;
+                ValidatedTimelineElement::Buffer(validated_buffer)
+            }
+        };
+        Ok(validated)
     }
 }
 
@@ -84,6 +106,21 @@ impl ValidatedSegment {
         self.updated_at.as_ref()
     }
 }
+impl TryFrom<RawSegment> for ValidatedSegment {
+    type Error = crate::CoreError;
+    fn try_from(raw_segment: RawSegment) -> Result<Self, Self::Error> {
+        let planned =
+            ValidatedTimeRange::new(raw_segment.planned_start_time, raw_segment.planned_end_time)?;
+        let time_manager = ValidatedTimeManager::new(planned, None, None);
+        Ok(Self::new(
+            raw_segment.id,
+            raw_segment.name,
+            raw_segment.note,
+            time_manager,
+            raw_segment.updated_at,
+        ))
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct ValidatedBuffer {
@@ -115,5 +152,14 @@ impl ValidatedBuffer {
 
     pub fn name(&self) -> Option<&str> {
         self.name.as_deref()
+    }
+}
+
+impl TryFrom<RawBuffer> for ValidatedBuffer {
+    type Error = crate::CoreError;
+    fn try_from(raw_buffer: RawBuffer) -> Result<Self, Self::Error> {
+        let planned =
+            ValidatedTimeRange::new(raw_buffer.planned_start_time, raw_buffer.planned_end_time)?;
+        Ok(Self::new(raw_buffer.id, raw_buffer.name, planned))
     }
 }
