@@ -10,7 +10,7 @@ use crate::{
 
 pub(crate) fn validated_schedule_to_core_info(schedule: &ValidatedSchedule) -> CoreSchedueleInfo {
     CoreSchedueleInfo {
-        id: *schedule.id(),
+        id: *schedule.key().schedule_uuid(),
         name: schedule.name().into(),
     }
 }

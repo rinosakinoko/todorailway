@@ -59,7 +59,7 @@ impl TrainDispatcher {
         schedule: &ValidatedSchedule,
         info: &CoreDispatcherInfo,
     ) -> Result<Self, CoreError> {
-        if info.schedule().id != *schedule.id() {
+        if info.schedule().id != *schedule.key().schedule_uuid() {
             return Err(DispatcherError::CannotRecoverThisState {
                 details: "schedule ID does not match".into(),
             }
