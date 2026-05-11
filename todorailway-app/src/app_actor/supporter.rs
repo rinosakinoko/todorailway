@@ -1,8 +1,9 @@
 use todorailway_contracts::{
     ActionExecutionStatus, ActionForm, ApiError, DispatcherInfo, OperationInfo,
-    PendingTaskCompletionStatus, RawSchedule, TaskInfo,
+    PendingTaskCompletionStatus, TaskInfo,
 };
 
+use todorailway_core::raw::RawSchedule;
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 

@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{
-    ActionCommand, ApiError, DispatcherInfo, OperationInfo, RawSchedule, TaskInfo,
-};
-use todorailway_core::dispatcher::TrainDispatcher;
+use todorailway_contracts::{ActionCommand, ApiError, DispatcherInfo, OperationInfo, TaskInfo};
+use todorailway_core::{dispatcher::TrainDispatcher, raw::RawSchedule};
 use todorailway_io::TodorailwayStore;
 use uuid::Uuid;
 
