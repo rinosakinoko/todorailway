@@ -5,11 +5,12 @@ use uuid::Uuid;
 
 use crate::{
     error::{CoreError, ScheduleError, ValidationError},
+    id::ScheduleKey,
     models::validated::{ValidatedTask, ValidatedTimeRange, ValidatedTrainPath},
 };
 #[derive(Debug, Clone)]
 pub struct ValidatedSchedule {
-    id: Uuid,
+    key: ScheduleKey,
     name: String,
     note: Option<String>,
     is_archived: bool,
@@ -29,7 +30,7 @@ impl ValidatedSchedule {
     /// - schedule全体の開始時間と終了時間の差が24時間を超える場合は、`ValidationError::TooLongSchedule`エラーを返す。あまりに長いスケジュールは扱いづらいので、ここで弾くことにする。
     /// - `tasks`の要素のうち、segment_idを持っているものが存在する場合に、そのIDを持つSegmentがtrain_pathsの中に存在しない場合は、`ValidationError::TaskHasInvalidSegmentId`エラーを返す。
     pub fn try_new(
-        id: Uuid,
+        key: ScheduleKey,
         name: String,
         note: Option<String>,
         is_archived: bool,
@@ -67,7 +68,7 @@ impl ValidatedSchedule {
 
         let planned_time_range = ValidatedTimeRange::new(start, end)?;
         Ok(Self {
-            id,
+            key,
             name,
             note,
             is_archived,
@@ -81,9 +82,11 @@ impl ValidatedSchedule {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
-        &self.id
+
+    pub fn key(&self) -> &ScheduleKey {
+        &self.key
     }
+
     pub fn name(&self) -> &str {
         &self.name
     }
