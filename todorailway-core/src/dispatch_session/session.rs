@@ -14,7 +14,7 @@ pub struct CoreDispatchSession {
 impl CoreDispatchSession {
     pub fn new(schedule: ValidatedSchedule) -> Self {
         let session_id = DispatchSessionId::new(uuid::Uuid::new_v4());
-        let dispatcher = TrainDispatcher::from(&schedule);
+        let dispatcher = TrainDispatcher::from(*schedule.key());
         let actual = ActualData::new(*schedule.key());
         Self {
             session_id,
@@ -24,13 +24,12 @@ impl CoreDispatchSession {
         }
     }
     pub fn restore(
-        session_id: DispatchSessionId,
         schedule: ValidatedSchedule,
         dispatcher: TrainDispatcher,
         actual: ActualData,
     ) -> Self {
         Self {
-            session_id,
+            session_id: DispatchSessionId::new(uuid::Uuid::new_v4()),
             dispatcher,
             schedule,
             actual,

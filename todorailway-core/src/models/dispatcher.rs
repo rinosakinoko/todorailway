@@ -36,7 +36,6 @@ use stopping::StoppingOps;
 #[derive(Debug, Clone)]
 pub struct TrainDispatcher {
     schedule_key: ScheduleKey,
-    schedule: ValidatedSchedule,
     active_train_status: ActiveTrainStatus,
 }
 
@@ -44,11 +43,9 @@ impl TrainDispatcher {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn from(schedule: &ValidatedSchedule) -> Self {
-        println!("Creating TrainDispatcher from schedule: {:#?}", schedule);
+    pub fn from(schedule_key: ScheduleKey) -> Self {
         Self {
-            schedule_key: schedule.key().clone(),
-            schedule: schedule.clone(),
+            schedule_key,
             active_train_status: ActiveTrainStatus::BeforeDepature {
                 prev_train_path_id: None,
                 next_train_path_id: None,
@@ -58,10 +55,10 @@ impl TrainDispatcher {
 
     /// 復元
     pub fn recover(
-        schedule: &ValidatedSchedule,
+        schedule_key: ScheduleKey,
         info: &CoreDispatcherInfo,
     ) -> Result<Self, CoreError> {
-        if info.schedule().id != *schedule.key().schedule_uuid() {
+        if info.schedule().id != *schedule_key.schedule_uuid() {
             return Err(DispatcherError::CannotRecoverThisState {
                 details: "schedule ID does not match".into(),
             }
@@ -95,8 +92,7 @@ impl TrainDispatcher {
             active_train_status
         );
         Ok(Self {
-            schedule_key: schedule.key().clone(),
-            schedule: schedule.clone(),
+            schedule_key,
             active_train_status,
         })
     }
@@ -112,15 +108,20 @@ impl TrainDispatcher {
     ///   - Running状態であれば、DispatcherError::PreviosElementStillRunningエラーを返す。
     ///   - Finished状態であれば、DispatcherError::AllTheTrainPathIsGoneエラーを返す。
     ///   - Stopping状態であれば、DispatcherError::NoTrainPathSetエラーを返す。
-    pub fn start(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+    pub fn start(
+        &mut self,
+        schedule: &ValidatedSchedule,
+        now: DateTime<Utc>,
+    ) -> Result<(), CoreError> {
         let mut before_ops = self.as_before()?;
         let (prev_path_id, next_path_id) =
             (before_ops.prev_train_path_id, before_ops.next_train_path_id);
         match (prev_path_id, next_path_id) {
-            (None, None) => before_ops.activate_first_train_path(),
-            _ => before_ops.proceed_next_train_path()?,
+            (None, None) => before_ops.activate_first_train_path(schedule),
+            _ => before_ops.proceed_next_train_path(schedule)?,
         };
-        self.as_stopping()?.activate_first_timeline_element(now)
+        self.as_stopping()?
+            .activate_first_timeline_element(schedule, now)
     }
     /// Running => Runningへ遷移
     /// ただし、次のelemがなければBeforeDepatureへ遷移
@@ -131,18 +132,23 @@ impl TrainDispatcher {
     ///   - Stopping状態であれば、DispatcherError::NoElementsRunningエラーを返す。
     ///   - Finished状態であれば、DispatcherError::AllTheTrainPathIsGoneエラーを返す。
     /// - また、内部に保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
-    pub fn next(&mut self, now: DateTime<Utc>) -> Result<(), CoreError> {
+    pub fn next(
+        &mut self,
+        schedule: &mut ValidatedSchedule,
+        now: DateTime<Utc>,
+    ) -> Result<(), CoreError> {
         self.as_running()?
-            .finish_current_active_timeline_element(now)?; // -> Stopping
+            .finish_current_active_timeline_element(schedule, now)?; // -> Stopping
 
-        if self.count_unfinished_timeline_element_in_current_path()? > 0 {
-            self.as_stopping()?.proceed_next_timeline_element(now)?; // -> Running/Before
+        if self.count_unfinished_timeline_element_in_current_path(schedule)? > 0 {
+            self.as_stopping()?
+                .proceed_next_timeline_element(schedule, now)?; // -> Running/Before
             return Ok(());
         }
         //　最後のelementが終了したら、pathも終了させる
         self.as_stopping()?.finish_current_active_train_path(); // -> Before
 
-        if self.count_unfinished_path() > 0 {
+        if self.count_unfinished_path(schedule) > 0 {
             return Ok(());
         }
         // 最後のpathが終了したら、finishedへ遷移させる
@@ -150,9 +156,12 @@ impl TrainDispatcher {
         Ok(())
     }
 
-    pub fn complete_task(&mut self, task_id: Uuid, now: DateTime<Utc>) -> Result<(), CoreError> {
-        let task = self
-            .schedule
+    pub fn complete_task(
+        schedule: &mut ValidatedSchedule,
+        task_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<(), CoreError> {
+        let task = schedule
             .find_task_mut_from_id(task_id)
             .ok_or(DispatcherError::TaskNotFound { task_id })?;
 
@@ -161,15 +170,15 @@ impl TrainDispatcher {
     }
 
     /// 現在運行中のPathも含める
-    fn count_unfinished_path(&self) -> usize {
+    fn count_unfinished_path(&self, schedule: &ValidatedSchedule) -> usize {
         let count = if let Some(prev_path_id) = self.active_train_status.prev_train_path_id() {
-            self.schedule
+            schedule
                 .train_paths()
                 .skip_while(|path| *path.id() != prev_path_id)
                 .skip(1) // prevの次のpathからカウントするためにskip(1)する
                 .count()
         } else {
-            self.schedule.train_paths().count()
+            schedule.train_paths().count()
         };
         count
     }
@@ -182,15 +191,17 @@ impl TrainDispatcher {
     ///   - BeforeDepature状態であれば、DispatcherError::NoTrainPathSetエラーを返す。
     ///   - Finished状態であれば、DispatcherError::AllTheTrainPathIsGoneエラーを返す。
     /// - また、current_train_path_idに対応するtrain_pathがscheduleに存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
-    fn count_unfinished_timeline_element_in_current_path(&self) -> Result<usize, CoreError> {
+    fn count_unfinished_timeline_element_in_current_path(
+        &self,
+        schedule: &ValidatedSchedule,
+    ) -> Result<usize, CoreError> {
         // 補足情報: self.prev_timeline_element_idは、finish_current_active_train_pathが呼ばれたときにNoneにリセットされます。
         let current_path_id = self.active_train_status.require_after_depature()?;
-        let train_path = self
-            .schedule
-            .find_train_path_from_id(current_path_id)
-            .ok_or(ScheduleError::TrainPathNotFound {
+        let train_path = schedule.find_train_path_from_id(current_path_id).ok_or(
+            ScheduleError::TrainPathNotFound {
                 path_id: current_path_id,
-            })?;
+            },
+        )?;
         let count = if let Some(perv_elem_id) = self.active_train_status.prev_timeline_element_id()
         {
             train_path
@@ -210,8 +221,11 @@ impl TrainDispatcher {
     // -----------------------
     /// ## Errors
     /// - StoppingまたはRunning状態の際、運行中として保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
-    pub fn dispatcher_core_info(&self) -> Result<CoreDispatcherInfo, CoreError> {
-        let schedule = validated_schedule_to_core_info(&self.schedule);
+    pub fn dispatcher_core_info(
+        &self,
+        schedule: &ValidatedSchedule,
+    ) -> Result<CoreDispatcherInfo, CoreError> {
+        let schedule_info = validated_schedule_to_core_info(schedule);
 
         match self.active_train_status {
             ActiveTrainStatus::BeforeDepature {
@@ -219,6 +233,7 @@ impl TrainDispatcher {
                 next_train_path_id,
             } => self.before_depature_to_core_dispatcher_info(
                 schedule,
+                schedule_info,
                 prev_train_path_id,
                 next_train_path_id,
             ),
@@ -235,23 +250,27 @@ impl TrainDispatcher {
                 ..
             } => self.running_to_core_dispather_info(
                 schedule,
+                schedule_info,
                 current_train_path_id,
                 current_timeline_element_id,
                 current_element_start,
             ),
-            ActiveTrainStatus::Finished => Ok(CoreDispatcherInfo::Finished { schedule }),
+            ActiveTrainStatus::Finished => Ok(CoreDispatcherInfo::Finished {
+                schedule: schedule_info,
+            }),
         }
     }
     fn before_depature_to_core_dispatcher_info(
         &self,
-        schedule: CoreSchedueleInfo,
+        schedule: &ValidatedSchedule,
+        schedule_info: CoreSchedueleInfo,
         prev_train_path_id: Option<Uuid>,
         next_train_path_id: Option<Uuid>,
     ) -> Result<CoreDispatcherInfo, CoreError> {
         let next_train_path = match (prev_train_path_id, next_train_path_id) {
-            (None, None) => Some(self.schedule.find_first_train_path()),
-            (Some(prev_id), None) => self.schedule.find_nth_train_path_based_on_id(prev_id, 0)?,
-            (_, Some(next_path_id)) => self.schedule.find_train_path_from_id(next_path_id),
+            (None, None) => Some(schedule.find_first_train_path()),
+            (Some(prev_id), None) => schedule.find_nth_train_path_based_on_id(prev_id, 0)?,
+            (_, Some(next_path_id)) => schedule.find_train_path_from_id(next_path_id),
         }
         .map(validated_path_to_core_info)
         .ok_or(DispatcherError::DirtyRead {
@@ -260,8 +279,7 @@ impl TrainDispatcher {
                     .into(),
         })?;
 
-        let following_train_paths = self
-            .schedule
+        let following_train_paths = schedule
             .train_paths()
             .skip_while(|p| *p.id() != next_train_path.id)
             .skip(1)
@@ -269,20 +287,20 @@ impl TrainDispatcher {
             .collect();
 
         Ok(CoreDispatcherInfo::BeforeDepature {
-            schedule,
+            schedule: schedule_info,
             next_train_path,
             following_train_paths,
         })
     }
     fn running_to_core_dispather_info(
         &self,
-        schedule: CoreSchedueleInfo,
+        schedule: &ValidatedSchedule,
+        schedule_info: CoreSchedueleInfo,
         current_train_path_id: Uuid,
         current_timeline_element_id: Uuid,
         current_element_start: DateTime<Utc>,
     ) -> Result<CoreDispatcherInfo, CoreError> {
-        let validated_path = self
-            .schedule
+        let validated_path = schedule
             .find_train_path_from_id(current_train_path_id)
             .ok_or(ScheduleError::TrainPathNotFound {
                 path_id: current_train_path_id,
@@ -297,8 +315,7 @@ impl TrainDispatcher {
 
         let timeline_element =
             generate_activated_elem_core_info(validated_elem, current_element_start);
-        let following_train_paths = self
-            .schedule
+        let following_train_paths = schedule
             .train_paths()
             .skip_while(|p| p.id() != validated_path.id())
             .skip(1)
@@ -313,7 +330,8 @@ impl TrainDispatcher {
             .collect();
 
         let mut tasks = Vec::<CoreTaskInfo>::new();
-        self.schedule
+
+        schedule
             .tasks()
             .filter(|t| {
                 t.segment_id()
@@ -324,7 +342,7 @@ impl TrainDispatcher {
             .for_each(|t| tasks.push(t));
 
         Ok(CoreDispatcherInfo::Running {
-            schedule,
+            schedule: schedule_info,
             train_path,
             following_train_paths,
             timeline_element,
@@ -333,14 +351,14 @@ impl TrainDispatcher {
         })
     }
 
-    pub fn pending_tasks<'a>(&'a self) -> impl Iterator<Item = CoreTaskInfo> + 'a {
+    pub fn pending_tasks<'a>(
+        schedule: &'a ValidatedSchedule,
+    ) -> impl Iterator<Item = CoreTaskInfo> + 'a {
         // 学習メモ：所有権ごと返しているのに、ライフタイムパラメーターが必要な理由。
-        // self.schedule.pending_tasks()は、impl Iterator<Item = &ValidatedTask>を返す。これをmapでCoreTaskInfoに変換しているが、mapのクロージャーは、&ValidatedTaskを受け取ってCoreTaskInfoを返す形になっている。つまり、mapのクロージャーは、&ValidatedTaskのライフタイムに依存している。
-        // このため、pending_tasks関数自体も、&selfのライフタイムに依存する形で、impl Iterator<Item = CoreTaskInfo> + 'aという返り値の型を指定する必要がある。
-        // この関数(pending_tasks)呼び出しは、selfが生きている間でなければならないぞってことね。
-        self.schedule
-            .pending_tasks()
-            .map(validated_task_to_core_info)
+        //schedule.pending_tasks()は、impl Iterator<Item = &ValidatedTask>を返す。これをmapでCoreTaskInfoに変換しているが、mapのクロージャーは、&ValidatedTaskを受け取ってCoreTaskInfoを返す形になっている。つまり、mapのクロージャーは、&ValidatedTaskのライフタイムに依存している。
+        // このため、pending_tasks関数自体も、&scheduleのライフタイムに依存する形で、impl Iterator<Item = CoreTaskInfo> + 'aという返り値の型を指定する必要がある。
+        // この関数(pending_tasks)呼び出しは、scheduleが生きている間でなければならないぞってことね。
+        schedule.pending_tasks().map(validated_task_to_core_info)
     }
 
     ///

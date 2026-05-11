@@ -4,7 +4,7 @@ use uuid::Uuid;
 use crate::{
     dispatcher::TrainDispatcher,
     error::ScheduleError,
-    validated::{ValidatedTimeRange, ValidatedTimelineElement},
+    validated::{ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement},
     CoreError,
 };
 
@@ -25,6 +25,7 @@ impl<'a> RunningOps<'a> {
     /// - StoppingまたはRunning状態の際、運行中として保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
     pub(crate) fn finish_current_active_timeline_element(
         &mut self,
+        schedule: &mut ValidatedSchedule,
         now: DateTime<Utc>,
     ) -> Result<(), CoreError> {
         // 1. elementがそもそも運行中かどうか確認
@@ -35,9 +36,7 @@ impl<'a> RunningOps<'a> {
         let actual_time_range = ValidatedTimeRange::new(self.current_element_start, now)?;
 
         // 3. 運行中のelementやそれを内包するpathがscheduleに存在するか確認
-        let train_path = self
-            .d
-            .schedule
+        let train_path = schedule
             .find_train_path_mut_from_id(self.current_train_path_id)
             .ok_or(ScheduleError::TrainPathNotFound {
                 path_id: self.current_train_path_id,

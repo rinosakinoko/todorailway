@@ -4,6 +4,7 @@ use uuid::Uuid;
 use crate::{
     dispatcher::TrainDispatcher,
     error::{DispatcherError, ScheduleError},
+    validated::ValidatedSchedule,
     CoreError,
 };
 
@@ -19,11 +20,10 @@ impl<'a> StoppingOps<'a> {
     /// - 運行中として保持しているpath_idに対応するtrain_pathがscheduleに存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
     pub(crate) fn activate_first_timeline_element(
         &mut self,
+        schedule: &ValidatedSchedule,
         now: DateTime<Utc>,
     ) -> Result<(), CoreError> {
-        let train_path = self
-            .d
-            .schedule
+        let train_path = schedule
             .find_train_path_from_id(self.current_train_path_id)
             .ok_or(ScheduleError::TrainPathNotFound {
                 path_id: self.current_train_path_id,
@@ -54,15 +54,14 @@ impl<'a> StoppingOps<'a> {
     /// - 運行中として保持しているpath_idに対応するtrain_pathがscheduleに存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
     pub(crate) fn proceed_next_timeline_element(
         &mut self,
+        schedule: &ValidatedSchedule,
         now: DateTime<Utc>,
     ) -> Result<(), CoreError> {
         let prev_elem_id = self
             .prev_timeline_element_id
             .ok_or(DispatcherError::PreviousElementNotFound)?;
 
-        if let Some(next_elem) = self
-            .d
-            .schedule
+        if let Some(next_elem) = schedule
             .find_train_path_from_id(self.current_train_path_id)
             .ok_or(ScheduleError::TrainPathNotFound {
                 path_id: self.current_train_path_id,
@@ -70,7 +69,7 @@ impl<'a> StoppingOps<'a> {
             .find_nth_timeline_element_based_on_id(prev_elem_id, 0)?
         {
             let next_elem_id = *next_elem.id();
-            self.activate_timeline_element_from_id(next_elem_id, now)?;
+            self.activate_timeline_element_from_id(schedule, next_elem_id, now)?;
         } else {
             self.finish_current_active_train_path();
         };
@@ -92,12 +91,11 @@ impl<'a> StoppingOps<'a> {
     /// - 運行中として保持しているpath_idに対応するtrain_pathがscheduleに存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
     fn activate_timeline_element_from_id(
         &mut self,
+        schedule: &ValidatedSchedule,
         id: Uuid,
         now: DateTime<Utc>,
     ) -> Result<(), CoreError> {
-        let train_path = self
-            .d
-            .schedule
+        let train_path = schedule
             .find_train_path_from_id(self.current_train_path_id)
             .ok_or(ScheduleError::TrainPathNotFound {
                 path_id: self.current_train_path_id,
