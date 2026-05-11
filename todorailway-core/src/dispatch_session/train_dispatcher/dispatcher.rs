@@ -2,28 +2,21 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::{
+    dispatch_session::{
+        info::{
+            generate_activated_elem_core_info, validated_elem_to_core_info,
+            validated_path_to_core_info, validated_schedule_to_core_info,
+            validated_task_to_core_info, CoreDispatcherInfo, CoreSchedueleInfo, CoreTaskInfo,
+        },
+        train_dispatcher::{
+            before_depature::BeforeDepartureOps, running::RunningOps,
+            status::DispatcherInternalStatus, stopping::StoppingOps,
+        },
+    },
     error::{CoreError, DispatcherError, ScheduleError},
     id::ScheduleKey,
-    info::{
-        generate_activated_elem_core_info, validated_elem_to_core_info,
-        validated_path_to_core_info, validated_schedule_to_core_info, validated_task_to_core_info,
-        CoreSchedueleInfo,
-    },
-    models::{
-        info::{CoreDispatcherInfo, CoreTaskInfo},
-        validated::ValidatedSchedule,
-    },
+    models::validated::ValidatedSchedule,
 };
-
-mod before_depature;
-mod running;
-mod status;
-mod stopping;
-
-use before_depature::BeforeDepartureOps;
-use running::RunningOps;
-use status::DispatcherInternalStatus;
-use stopping::StoppingOps;
 
 // ❌ アンチパターン： Dispatcher が個別の要素（Segment）の内部をいじりすぎる TrainDispatcher はあくまで「全体を俯瞰して、今どこにいるかを見つける」のが仕事。 もし「セグメントの開始時間を記録する」ロジックを Dispatcher の中に長々と書いてしまうと、Dispatcher が巨大になりすぎてしまう。 「Dispatcher は見つけ出し、更新はその対象（Segment/TrainPath）自身にやらせる」 という、責任の委譲を意識しよう。 指令員はマイクで指示を出すのが仕事であって、運転席に座って直接ブレーキを引くわけじゃないからね。
 
@@ -455,13 +448,13 @@ impl TrainDispatcher {
             }
         }
     }
-    fn transition_to_before(&mut self, prev_train_path_id: Option<Uuid>) {
+    pub(crate) fn transition_to_before(&mut self, prev_train_path_id: Option<Uuid>) {
         self.status = DispatcherInternalStatus::BeforeDepature {
             prev_train_path_id,
             next_train_path_id: None,
         };
     }
-    fn transition_to_stopping(
+    pub(crate) fn transition_to_stopping(
         &mut self,
         current_train_path_id: Uuid,
         prev_train_path_id: Option<Uuid>,
@@ -473,7 +466,7 @@ impl TrainDispatcher {
             prev_timeline_element_id,
         };
     }
-    fn transition_to_running(
+    pub(crate) fn transition_to_running(
         &mut self,
         current_train_path_id: Uuid,
         current_timeline_element_id: Uuid,
@@ -489,7 +482,7 @@ impl TrainDispatcher {
             prev_timeline_element_id,
         };
     }
-    fn transition_to_finished(&mut self) {
+    pub(crate) fn transition_to_finished(&mut self) {
         self.status = DispatcherInternalStatus::Finished;
     }
 }

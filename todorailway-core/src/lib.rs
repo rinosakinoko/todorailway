@@ -15,5 +15,6 @@ mod dispatch_session;
 mod error;
 mod models;
 
+pub use dispatch_session::CoreDispatchSession;
 pub use error::CoreError;
 pub use models::*;

@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 
 use crate::{
-    dispatcher_snapshot::DispatcherSnapshot,
+    dispatch_session::info::dispatcher_snapshot::DispatcherSnapshot,
     error::PersistenceError,
     id::{ScheduleKey, TaskId, TimelineElementId},
     validated::ValidatedTimeRange,
@@ -39,7 +39,9 @@ pub enum PersistOp {
         task_id: TaskId,
         completed_at: DateTime<Utc>,
     },
-    // DeleteTaskCompletion { .. } // MVP外
+    DeleteTaskCompletion {
+        task_id: TaskId,
+    }, // MVP外
 }
 
 /// CoreErrorではなくPersistenceErrorを返す関数を保持しているので、クレート外部に直接公開禁止。
@@ -66,8 +68,8 @@ impl PersistenceRequestBuilder {
     ) -> Result<(), PersistenceError> {
         if snapshot.schedule_key() != &self.schedule_key {
             return Err(PersistenceError::BuilderReceivedInvalidScheduleKey {
-                expected: self.schedule_key.clone(),
-                received: snapshot.schedule_key().clone(),
+                expected: self.schedule_key,
+                received: *snapshot.schedule_key(),
             });
         }
         self.ops.push(PersistOp::UpsertDispatcherSnapshot(snapshot));
@@ -93,6 +95,10 @@ impl PersistenceRequestBuilder {
             task_id,
             completed_at,
         });
+    }
+
+    pub(crate) fn push_delete_task_completion(&mut self, task_id: TaskId) {
+        self.ops.push(PersistOp::DeleteTaskCompletion { task_id });
     }
 
     pub(crate) fn build(self) -> PersistenceRequest {

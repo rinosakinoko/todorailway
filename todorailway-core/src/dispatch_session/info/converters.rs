@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 
 use crate::{
-    info::{
+    dispatch_session::info::{
         CoreActivatedTimelineElementInfo, CoreSchedueleInfo, CoreTaskInfo, CoreTimelineElementInfo,
         CoreTrainPathInfo,
     },

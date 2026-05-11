@@ -1,7 +1,22 @@
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
 use crate::{
-    actual::ActualData, dispatcher::TrainDispatcher, id::DispatchSessionId,
+    dispatch_session::{info::actual::ActualData, train_dispatcher::dispatcher::TrainDispatcher},
     validated::ValidatedSchedule,
 };
+
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
+pub struct DispatchSessionId(Uuid);
+impl DispatchSessionId {
+    pub fn new(id: Uuid) -> Self {
+        Self(id)
+    }
+
+    pub fn as_uuid(&self) -> &Uuid {
+        &self.0
+    }
+}
 
 #[derive(Debug)]
 pub struct CoreDispatchSession {

@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::{
-    dispatcher::TrainDispatcher,
+    dispatch_session::train_dispatcher::dispatcher::TrainDispatcher,
     error::{DispatcherError, ScheduleError},
     validated::ValidatedSchedule,
     CoreError,
