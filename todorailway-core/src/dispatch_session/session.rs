@@ -1,9 +1,15 @@
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
-    dispatch_session::{info::actual::ActualData, train_dispatcher::dispatcher::TrainDispatcher},
+    dispatch_session::{
+        info::{actual::ActualData, CoreDispatcherInfo},
+        persistence_request::{PersistenceRequest, PersistenceRequestBuilder},
+        train_dispatcher::dispatcher::TrainDispatcher,
+    },
     validated::ValidatedSchedule,
+    CoreError,
 };
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
@@ -27,6 +33,8 @@ pub struct CoreDispatchSession {
 }
 
 impl CoreDispatchSession {
+    // --------------->
+    // コンストラクタ
     pub fn new(schedule: ValidatedSchedule) -> Self {
         let session_id = DispatchSessionId::new(uuid::Uuid::new_v4());
         let dispatcher = TrainDispatcher::from(*schedule.key());
@@ -50,4 +58,33 @@ impl CoreDispatchSession {
             actual,
         }
     }
+    // コンストラクタ
+    // <---------------
+
+    // --------------->
+    // ユースケースメソッド
+    pub fn start(&mut self, now: DateTime<Utc>) -> Result<PersistenceRequest, CoreError> {
+        let mut before_ops = self.dispatcher.as_before()?;
+        unimplemented!()
+    }
+
+    pub fn next(&mut self, now: DateTime<Utc>) -> Result<PersistenceRequest, CoreError> {
+        self.dispatcher.next(&mut self.schedule, now)?;
+        unimplemented!()
+    }
+    // ユースケースメソッド
+    // <---------------
+
+    // --------------->
+    // ゲッター
+    pub fn session_id(&self) -> &DispatchSessionId {
+        &self.session_id
+    }
+
+    pub fn core_dispathcer_info(&self) -> CoreDispatcherInfo {
+        unimplemented!()
+    }
+
+    // ゲッター
+    // <---------------
 }

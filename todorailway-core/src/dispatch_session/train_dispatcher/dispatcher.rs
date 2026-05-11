@@ -355,7 +355,7 @@ impl TrainDispatcher {
     /// - Stopping状態であれば、`DispatcherError::NoTrainPathSet`エラーを返す。
     /// - Running状態であれば、`DispatcherError::PreviosElementStillRunning`エラーを返す。
     /// - Finished状態であれば、`DispatcherError::AllTheTrainPathIsGone`エラーを返す。
-    fn as_before(&mut self) -> Result<BeforeDepartureOps<'_>, CoreError> {
+    pub(crate) fn as_before(&mut self) -> Result<BeforeDepartureOps<'_>, CoreError> {
         match self.status {
             DispatcherInternalStatus::BeforeDepature {
                 prev_train_path_id,
@@ -390,7 +390,7 @@ impl TrainDispatcher {
     /// `エラーを返す。
     /// - Running状態であれば、`DispatcherError::PreviosElementStillRunning`エラーを返す。
     /// - Finished状態であれば、`DispatcherError::AllTheTrainPathIsGone`エラーを返す。
-    fn as_stopping(&mut self) -> Result<StoppingOps<'_>, CoreError> {
+    pub(crate) fn as_stopping(&mut self) -> Result<StoppingOps<'_>, CoreError> {
         match self.status {
             DispatcherInternalStatus::BeforeDepature { .. } => {
                 Err(DispatcherError::NoTrainPathSet.into())
@@ -421,7 +421,7 @@ impl TrainDispatcher {
     /// - BeforeDepature状態であれば、`DispatcherError::NoTrainPathSet`エラーを返す。
     /// - Stopping状態であれば、`DispatcherError::NoElementsRunning`エラーを返す。
     /// - Finished状態であれば、`DispatcherError::AllTheTrainPathIsGone `エラーを返す。
-    fn as_running(&mut self) -> Result<RunningOps<'_>, CoreError> {
+    pub(crate) fn as_running(&mut self) -> Result<RunningOps<'_>, CoreError> {
         match self.status {
             DispatcherInternalStatus::BeforeDepature { .. } => {
                 Err(DispatcherError::NoTrainPathSet.into())
