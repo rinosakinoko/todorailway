@@ -208,6 +208,10 @@ impl TrainDispatcher {
     // -----------------------
     // データ取得
     // -----------------------
+
+    pub fn schedule_key(&self) -> &ScheduleKey {
+        &self.schedule_key
+    }
     /// ## Errors
     /// - StoppingまたはRunning状態の際、運行中として保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
     pub fn dispatcher_core_info(

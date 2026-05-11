@@ -8,6 +8,7 @@ use crate::{
         persistence_request::{PersistenceRequest, PersistenceRequestBuilder},
         train_dispatcher::dispatcher::TrainDispatcher,
     },
+    error::SessionError,
     validated::ValidatedSchedule,
     CoreError,
 };
@@ -50,13 +51,22 @@ impl CoreDispatchSession {
         schedule: ValidatedSchedule,
         dispatcher: TrainDispatcher,
         actual: ActualData,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, CoreError> {
+        if schedule.key() != dispatcher.schedule_key() || schedule.key() != actual.schedule_key() {
+            return Err(SessionError::InconsistentScheduleKey {
+                dispatcher_schedule_key: *dispatcher.schedule_key(),
+                schedule_schedule_key: *schedule.key(),
+                actual_schedule_key: *actual.schedule_key(),
+            }
+            .into());
+        }
+        // さらに整合性チェックを実装すること。詳しくはgithubのissueに記載。
+        Ok(Self {
             session_id: DispatchSessionId::new(uuid::Uuid::new_v4()),
             dispatcher,
             schedule,
             actual,
-        }
+        })
     }
     // コンストラクタ
     // <---------------

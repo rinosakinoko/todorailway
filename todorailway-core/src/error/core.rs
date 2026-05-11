@@ -2,7 +2,8 @@ use serde::Serialize;
 use thiserror::Error;
 
 use crate::error::{
-    DispatcherError, PersistenceError, RunningError, ScheduleError, StatusError, ValidationError,
+    DispatcherError, PersistenceError, RunningError, ScheduleError, SessionError, StatusError,
+    ValidationError,
 };
 
 #[derive(Debug, Serialize, Error)]
@@ -28,4 +29,7 @@ pub enum CoreError {
 
     #[error(transparent)]
     PersistenceError(#[from] PersistenceError),
+
+    #[error(transparent)]
+    Session(#[from] SessionError),
 }
