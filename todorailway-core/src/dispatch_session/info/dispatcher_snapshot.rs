@@ -12,7 +12,7 @@ pub struct DispatcherSnapshot {
 }
 
 impl DispatcherSnapshot {
-    pub fn new(schedule_key: ScheduleKey, status: DispatcherInternalStatus) -> Self {
+    pub(crate) fn new(schedule_key: ScheduleKey, status: DispatcherInternalStatus) -> Self {
         Self {
             schedule_key,
             status: status.into(),

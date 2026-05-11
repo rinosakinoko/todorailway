@@ -1,9 +1,12 @@
 use todorailway_contracts::{
     ApiError, RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
 };
-use todorailway_core::validated::{
-    ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedTask, ValidatedTimeManager,
-    ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
+use todorailway_core::{
+    id::ScheduleKey,
+    validated::{
+        ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedTask, ValidatedTimeManager,
+        ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
+    },
 };
 
 use crate::error::core_to_api;
@@ -40,7 +43,7 @@ pub fn validate_schedule_from_raw(raw: RawSchedule) -> Result<ValidatedSchedule,
         .collect::<Result<Vec<ValidatedTask>, ApiError>>()?;
 
     let validated_schedule = ValidatedSchedule::try_new(
-        id,
+        ScheduleKey::from_raw_parts(id, 1), // 1 は仮
         name,
         note,
         is_archived,

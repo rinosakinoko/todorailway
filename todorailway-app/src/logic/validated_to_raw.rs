@@ -13,7 +13,7 @@ use todorailway_core::validated::{
 
 pub fn validated_schedule_to_raw(validated: &ValidatedSchedule) -> RawSchedule {
     RawSchedule {
-        id: *validated.id(),
+        id: *validated.key().schedule_uuid(),
         name: validated.name().to_string(),
         note: validated.note().map(|note| note.to_string()),
         is_archived: validated.is_archived(),

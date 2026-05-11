@@ -133,3 +133,28 @@ impl TrainDispatcher {
         path.find_next_timeline_element_based_on_id(*prev_elem_id.as_uuid())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use todorailway_mock::mocks::simple::schedule_1path_2elem_set;
+
+    #[test]
+    fn start_from_before_first_path() {
+        let schedule = schedule_1path_2elem_set();
+    }
+
+    #[test]
+    fn next_moves_to_next_elem_and_emits_material() {
+        unimplemented!()
+    }
+
+    #[test]
+    fn next_on_last_elem_moves_to_before_or_finished_and_emits_material() {
+        unimplemented!()
+    }
+
+    #[test]
+    fn next_with_time_backward_returns_error() {
+        unimplemented!()
+    }
+}

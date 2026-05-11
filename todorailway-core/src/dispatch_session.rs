@@ -1,4 +1,4 @@
-pub(crate) mod info;
+pub mod info;
 pub(crate) mod new_train_dispatcher;
 pub(crate) mod persistence_request;
 pub(crate) mod session;
