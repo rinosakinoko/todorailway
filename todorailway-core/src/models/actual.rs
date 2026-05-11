@@ -44,7 +44,7 @@ impl ActualData {
         element_id: TimelineElementId,
         range: ValidatedTimeRange,
     ) {
-        self.timeline_elements.insert(element_id, range);
+        self.timeline_elements.insert(element_id, range.clone());
     }
 
     pub fn upsert_task_completed_at(&mut self, task_id: TaskId, completed_at: DateTime<Utc>) {

@@ -1,5 +1,6 @@
 pub mod core;
 pub mod dispatcher;
+pub mod persistence;
 pub mod running;
 pub mod schedule;
 pub mod status;
@@ -7,6 +8,7 @@ pub mod validation;
 
 pub use core::*;
 pub use dispatcher::*;
+pub use persistence::*;
 pub use running::*;
 pub use schedule::*;
 pub use status::*;

@@ -1,6 +1,10 @@
+use std::fmt::Display;
+
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+// 学習メモ：値オブジェクトにはなるべくderiveでEq, PartialEq, Hashなどを実装しておくと、テストコードやエラーコードの実装が楽になる。
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
 pub struct ScheduleId(Uuid);
 impl ScheduleId {
     pub fn new(id: Uuid) -> Self {
@@ -12,7 +16,7 @@ impl ScheduleId {
     }
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
 pub struct ScheduleVersionId(i64);
 impl ScheduleVersionId {
     pub fn new(id: i64) -> Self {
@@ -24,7 +28,7 @@ impl ScheduleVersionId {
     }
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
 pub struct ScheduleKey {
     schedule_id: ScheduleId,
     version: ScheduleVersionId,
@@ -58,7 +62,17 @@ impl ScheduleKey {
         self.version.value()
     }
 }
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+impl Display for ScheduleKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "ScheduleKey {{ schedule_id: {}, version: {} }}",
+            self.schedule_id.0, self.version.0
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
 pub struct TrainPathId(Uuid);
 impl TrainPathId {
     pub fn new(id: Uuid) -> Self {
@@ -70,7 +84,7 @@ impl TrainPathId {
     }
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
 pub struct TimelineElementId(Uuid);
 impl TimelineElementId {
     pub fn new(id: Uuid) -> Self {
@@ -82,7 +96,7 @@ impl TimelineElementId {
     }
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
 pub struct TaskId(Uuid);
 impl TaskId {
     pub fn new(id: Uuid) -> Self {

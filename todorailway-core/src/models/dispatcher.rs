@@ -3,6 +3,7 @@ use uuid::Uuid;
 
 use crate::{
     error::{CoreError, DispatcherError, ScheduleError},
+    id::ScheduleKey,
     info::{
         generate_activated_elem_core_info, validated_elem_to_core_info,
         validated_path_to_core_info, validated_schedule_to_core_info, validated_task_to_core_info,
