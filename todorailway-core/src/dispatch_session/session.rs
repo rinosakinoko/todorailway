@@ -4,9 +4,12 @@ use uuid::Uuid;
 
 use crate::{
     dispatch_session::{
-        info::{actual::ActualData, CoreDispatcherInfo},
+        dto::{
+            actual::ActualData,
+            persistence_request::{PersistenceRequest, PersistenceRequestBuilder},
+            CoreDispatcherView,
+        },
         new_train_dispatcher::dispatcher::TrainDispatcher,
-        persistence_request::{PersistenceRequest, PersistenceRequestBuilder},
     },
     error::SessionError,
     models::validated::ValidatedSchedule,
@@ -105,7 +108,7 @@ impl CoreDispatchSession {
         &self.session_id
     }
 
-    pub fn core_dispathcer_info(&self) -> CoreDispatcherInfo {
+    pub fn core_dispathcer_info(&self) -> CoreDispatcherView {
         unimplemented!()
     }
 

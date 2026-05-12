@@ -1,6 +1,7 @@
 pub(crate) mod converters;
 pub(crate) mod dispatcher_snapshot;
-pub mod infos;
+pub mod view;
 pub(crate) use converters::*;
-pub use infos::*;
+pub use view::*;
 pub(crate) mod actual;
+pub mod persistence_request;

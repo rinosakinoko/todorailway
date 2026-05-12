@@ -1,24 +1,24 @@
 use chrono::{DateTime, Utc};
 
 use crate::{
-    dispatch_session::info::{
-        CoreActivatedTimelineElementInfo, CoreSchedueleInfo, CoreTaskInfo, CoreTimelineElementInfo,
-        CoreTrainPathInfo,
+    dispatch_session::dto::view::{
+        CoreActivatedTimelineElementView, CoreSchedueleView, CoreTaskView, CoreTimelineElementView,
+        CoreTrainPathView,
     },
     models::validated::{
         ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
     },
 };
 
-pub(crate) fn validated_schedule_to_core_info(schedule: &ValidatedSchedule) -> CoreSchedueleInfo {
-    CoreSchedueleInfo {
+pub(crate) fn validated_schedule_to_core_view(schedule: &ValidatedSchedule) -> CoreSchedueleView {
+    CoreSchedueleView {
         id: *schedule.key().schedule_uuid(),
         name: schedule.name().into(),
     }
 }
 
-pub(crate) fn validated_path_to_core_info(path: &ValidatedTrainPath) -> CoreTrainPathInfo {
-    CoreTrainPathInfo {
+pub(crate) fn validated_path_to_core_view(path: &ValidatedTrainPath) -> CoreTrainPathView {
+    CoreTrainPathView {
         id: *path.id(),
         name: path.name().into(),
         train_type: path.train_type().clone(),
@@ -27,17 +27,17 @@ pub(crate) fn validated_path_to_core_info(path: &ValidatedTrainPath) -> CoreTrai
     }
 }
 
-pub(crate) fn validated_elem_to_core_info(
+pub(crate) fn validated_elem_to_core_view(
     elem: &ValidatedTimelineElement,
-) -> CoreTimelineElementInfo {
+) -> CoreTimelineElementView {
     match elem {
-        ValidatedTimelineElement::Segment(s) => CoreTimelineElementInfo::Segment {
+        ValidatedTimelineElement::Segment(s) => CoreTimelineElementView::Segment {
             id: *s.id(),
             name: s.name().into(),
             planned_start: s.time_manager().planned().start(),
             planned_end: s.time_manager().planned().end(),
         },
-        ValidatedTimelineElement::Buffer(b) => CoreTimelineElementInfo::Buffer {
+        ValidatedTimelineElement::Buffer(b) => CoreTimelineElementView::Buffer {
             id: *b.id(),
             name: b.name().map(Into::into),
             planned_start: b.planned_time_range().start(),
@@ -46,8 +46,8 @@ pub(crate) fn validated_elem_to_core_info(
     }
 }
 
-pub(crate) fn validated_task_to_core_info(task: &ValidatedTask) -> CoreTaskInfo {
-    CoreTaskInfo {
+pub(crate) fn validated_task_to_core_view(task: &ValidatedTask) -> CoreTaskView {
+    CoreTaskView {
         id: *task.id(),
         title: task.title().into(),
         note: task.note().map(Into::into),
@@ -56,19 +56,19 @@ pub(crate) fn validated_task_to_core_info(task: &ValidatedTask) -> CoreTaskInfo 
     }
 }
 
-pub(crate) fn generate_activated_elem_core_info(
+pub(crate) fn generate_activated_elem_core_view(
     elem: &ValidatedTimelineElement,
     started: DateTime<Utc>,
-) -> CoreActivatedTimelineElementInfo {
+) -> CoreActivatedTimelineElementView {
     match elem {
-        ValidatedTimelineElement::Segment(s) => CoreActivatedTimelineElementInfo::Segment {
+        ValidatedTimelineElement::Segment(s) => CoreActivatedTimelineElementView::Segment {
             id: *s.id(),
             name: s.name().into(),
             started,
             planned_start: s.time_manager().planned().start(),
             planned_end: s.time_manager().planned().end(),
         },
-        ValidatedTimelineElement::Buffer(b) => CoreActivatedTimelineElementInfo::Buffer {
+        ValidatedTimelineElement::Buffer(b) => CoreActivatedTimelineElementView::Buffer {
             id: *b.id(),
             name: b.name().map(Into::into),
             started,

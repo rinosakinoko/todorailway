@@ -1,9 +1,9 @@
 use chrono::{DateTime, Utc};
 
 use crate::{
-    dispatch_session::info::dispatcher_snapshot::DispatcherSnapshot,
+    dispatch_session::dto::dispatcher_snapshot::DispatcherSnapshot,
+    dto::actual::ActualDataDelta,
     error::PersistenceError,
-    info::actual::ActualDataDelta,
     models::{
         id::{ScheduleKey, TaskId, TimelineElementId},
         validated::ValidatedTimeRange,

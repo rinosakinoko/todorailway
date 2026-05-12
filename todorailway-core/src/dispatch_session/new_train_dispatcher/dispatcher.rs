@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 
 use crate::{
     dispatch_session::{
-        info::{actual::ActualDataDelta, dispatcher_snapshot::DispatcherSnapshot},
+        dto::{actual::ActualDataDelta, dispatcher_snapshot::DispatcherSnapshot},
         new_train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
     },
     error::{DispatcherError, ScheduleError},

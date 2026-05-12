@@ -3,10 +3,10 @@ use uuid::Uuid;
 
 use crate::{
     dispatch_session::{
-        info::{
-            generate_activated_elem_core_info, validated_elem_to_core_info,
-            validated_path_to_core_info, validated_schedule_to_core_info,
-            validated_task_to_core_info, CoreDispatcherInfo, CoreSchedueleInfo, CoreTaskInfo,
+        dto::{
+            generate_activated_elem_core_view, validated_elem_to_core_view,
+            validated_path_to_core_view, validated_schedule_to_core_view,
+            validated_task_to_core_view, CoreDispatcherView, CoreSchedueleView, CoreTaskView,
         },
         train_dispatcher::{
             before_depature::BeforeDepartureOps, running::RunningOps,
@@ -49,23 +49,23 @@ impl TrainDispatcher {
     /// 復元
     pub fn recover(
         schedule_key: ScheduleKey,
-        info: &CoreDispatcherInfo,
+        view: &CoreDispatcherView,
     ) -> Result<Self, CoreError> {
-        if info.schedule().id != *schedule_key.schedule_uuid() {
+        if view.schedule().id != *schedule_key.schedule_uuid() {
             return Err(DispatcherError::CannotRecoverThisState {
                 details: "schedule ID does not match".into(),
             }
             .into());
         }
 
-        let status = match info {
-            CoreDispatcherInfo::BeforeDepature {
+        let status = match view {
+            CoreDispatcherView::BeforeDepature {
                 next_train_path, ..
             } => DispatcherInternalStatus::BeforeDepature {
                 prev_train_path_id: None,
                 next_train_path_id: Some(next_train_path.id),
             },
-            CoreDispatcherInfo::Running {
+            CoreDispatcherView::Running {
                 train_path,
                 timeline_element,
                 ..
@@ -77,7 +77,7 @@ impl TrainDispatcher {
                 prev_train_path_id: None,
                 prev_timeline_element_id: None,
             },
-            CoreDispatcherInfo::Finished { .. } => DispatcherInternalStatus::Finished {},
+            CoreDispatcherView::Finished { .. } => DispatcherInternalStatus::Finished {},
         };
 
         println!("Recovering TrainDispatcher with status: {:#?}", status);
@@ -214,19 +214,19 @@ impl TrainDispatcher {
     }
     /// ## Errors
     /// - StoppingまたはRunning状態の際、運行中として保持しているpath_idやelement_idに対応するtrain_pathやtimeline_elementがscheduleに存在しない場合は、それぞれScheduleError::TrainPathNotFoundエラーやScheduleError::TimelineElementNotFoundエラーを返す。ほとんどこのエラーは発生しないが、発生したとしたら、異常な状態になっているので、アプリを再起動させたりしよう。
-    pub fn dispatcher_core_info(
+    pub fn dispatcher_core_view(
         &self,
         schedule: &ValidatedSchedule,
-    ) -> Result<CoreDispatcherInfo, CoreError> {
-        let schedule_info = validated_schedule_to_core_info(schedule);
+    ) -> Result<CoreDispatcherView, CoreError> {
+        let schedule_view = validated_schedule_to_core_view(schedule);
 
         match self.status {
             DispatcherInternalStatus::BeforeDepature {
                 prev_train_path_id,
                 next_train_path_id,
-            } => self.before_depature_to_core_dispatcher_info(
+            } => self.before_depature_to_core_dispatcher_view(
                 schedule,
-                schedule_info,
+                schedule_view,
                 prev_train_path_id,
                 next_train_path_id,
             ),
@@ -241,31 +241,31 @@ impl TrainDispatcher {
                 current_timeline_element_id,
                 current_element_start,
                 ..
-            } => self.running_to_core_dispather_info(
+            } => self.running_to_core_dispather_view(
                 schedule,
-                schedule_info,
+                schedule_view,
                 current_train_path_id,
                 current_timeline_element_id,
                 current_element_start,
             ),
-            DispatcherInternalStatus::Finished => Ok(CoreDispatcherInfo::Finished {
-                schedule: schedule_info,
+            DispatcherInternalStatus::Finished => Ok(CoreDispatcherView::Finished {
+                schedule: schedule_view,
             }),
         }
     }
-    fn before_depature_to_core_dispatcher_info(
+    fn before_depature_to_core_dispatcher_view(
         &self,
         schedule: &ValidatedSchedule,
-        schedule_info: CoreSchedueleInfo,
+        schedule_view: CoreSchedueleView,
         prev_train_path_id: Option<Uuid>,
         next_train_path_id: Option<Uuid>,
-    ) -> Result<CoreDispatcherInfo, CoreError> {
+    ) -> Result<CoreDispatcherView, CoreError> {
         let next_train_path = match (prev_train_path_id, next_train_path_id) {
             (None, None) => Some(schedule.find_first_train_path()),
             (Some(prev_id), None) => schedule.find_nth_train_path_based_on_id(prev_id, 0)?,
             (_, Some(next_path_id)) => schedule.find_train_path_from_id(next_path_id),
         }
-        .map(validated_path_to_core_info)
+        .map(validated_path_to_core_view)
         .ok_or(DispatcherError::DirtyRead {
             details:
                 "next_train_pathが無い状態にもかかわらず、適切にFinishに状態遷移できていません。"
@@ -276,29 +276,29 @@ impl TrainDispatcher {
             .train_paths()
             .skip_while(|p| *p.id() != next_train_path.id)
             .skip(1)
-            .map(validated_path_to_core_info)
+            .map(validated_path_to_core_view)
             .collect();
 
-        Ok(CoreDispatcherInfo::BeforeDepature {
-            schedule: schedule_info,
+        Ok(CoreDispatcherView::BeforeDepature {
+            schedule: schedule_view,
             next_train_path,
             following_train_paths,
         })
     }
-    fn running_to_core_dispather_info(
+    fn running_to_core_dispather_view(
         &self,
         schedule: &ValidatedSchedule,
-        schedule_info: CoreSchedueleInfo,
+        schedule_view: CoreSchedueleView,
         current_train_path_id: Uuid,
         current_timeline_element_id: Uuid,
         current_element_start: DateTime<Utc>,
-    ) -> Result<CoreDispatcherInfo, CoreError> {
+    ) -> Result<CoreDispatcherView, CoreError> {
         let validated_path = schedule
             .find_train_path_from_id(current_train_path_id)
             .ok_or(ScheduleError::TrainPathNotFound {
                 path_id: current_train_path_id,
             })?;
-        let train_path = validated_path_to_core_info(validated_path);
+        let train_path = validated_path_to_core_view(validated_path);
 
         let validated_elem = validated_path
             .find_timeline_element_from_id(current_timeline_element_id)
@@ -307,22 +307,22 @@ impl TrainDispatcher {
             })?;
 
         let timeline_element =
-            generate_activated_elem_core_info(validated_elem, current_element_start);
+            generate_activated_elem_core_view(validated_elem, current_element_start);
         let following_train_paths = schedule
             .train_paths()
             .skip_while(|p| p.id() != validated_path.id())
             .skip(1)
-            .map(validated_path_to_core_info)
+            .map(validated_path_to_core_view)
             .collect();
 
         let following_timeline_elements = validated_path
             .timeline_elements()
             .skip_while(|e| e.id() != validated_elem.id())
             .skip(1)
-            .map(validated_elem_to_core_info)
+            .map(validated_elem_to_core_view)
             .collect();
 
-        let mut tasks = Vec::<CoreTaskInfo>::new();
+        let mut tasks = Vec::<CoreTaskView>::new();
 
         schedule
             .tasks()
@@ -331,11 +331,11 @@ impl TrainDispatcher {
                     .map(|id| *id == current_timeline_element_id)
                     .unwrap_or(false)
             })
-            .map(validated_task_to_core_info)
+            .map(validated_task_to_core_view)
             .for_each(|t| tasks.push(t));
 
-        Ok(CoreDispatcherInfo::Running {
-            schedule: schedule_info,
+        Ok(CoreDispatcherView::Running {
+            schedule: schedule_view,
             train_path,
             following_train_paths,
             timeline_element,
@@ -346,12 +346,12 @@ impl TrainDispatcher {
 
     pub fn pending_tasks<'a>(
         schedule: &'a ValidatedSchedule,
-    ) -> impl Iterator<Item = CoreTaskInfo> + 'a {
+    ) -> impl Iterator<Item = CoreTaskView> + 'a {
         // 学習メモ：所有権ごと返しているのに、ライフタイムパラメーターが必要な理由。
-        //schedule.pending_tasks()は、impl Iterator<Item = &ValidatedTask>を返す。これをmapでCoreTaskInfoに変換しているが、mapのクロージャーは、&ValidatedTaskを受け取ってCoreTaskInfoを返す形になっている。つまり、mapのクロージャーは、&ValidatedTaskのライフタイムに依存している。
-        // このため、pending_tasks関数自体も、&scheduleのライフタイムに依存する形で、impl Iterator<Item = CoreTaskInfo> + 'aという返り値の型を指定する必要がある。
+        //schedule.pending_tasks()は、impl Iterator<Item = &ValidatedTask>を返す。これをmapでCoreTaskViewに変換しているが、mapのクロージャーは、&ValidatedTaskを受け取ってCoreTaskViewを返す形になっている。つまり、mapのクロージャーは、&ValidatedTaskのライフタイムに依存している。
+        // このため、pending_tasks関数自体も、&scheduleのライフタイムに依存する形で、impl Iterator<Item = CoreTaskView> + 'aという返り値の型を指定する必要がある。
         // この関数(pending_tasks)呼び出しは、scheduleが生きている間でなければならないぞってことね。
-        schedule.pending_tasks().map(validated_task_to_core_info)
+        schedule.pending_tasks().map(validated_task_to_core_view)
     }
 
     ///

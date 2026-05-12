@@ -16,6 +16,6 @@ mod error;
 pub mod models;
 mod test_fixture;
 
-pub use dispatch_session::info;
+pub use dispatch_session::dto;
 pub use dispatch_session::CoreDispatchSession;
 pub use error::CoreError;
