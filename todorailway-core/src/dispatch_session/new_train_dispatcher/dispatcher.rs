@@ -180,6 +180,7 @@ mod tests {
         let result = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
 
         assert!(result.is_ok());
+        assert!(!result.unwrap().1.is_empty());
     }
 
     #[test]
@@ -201,6 +202,7 @@ mod tests {
             DispatcherInternalStatus::Finished,
         ));
         assert!(result.is_ok());
+        assert!(!result.unwrap().1.is_empty());
     }
 
     #[test]
@@ -219,7 +221,9 @@ mod tests {
             dispatcher.status,
             DispatcherInternalStatus::BeforeDepature { .. },
         ));
+
         assert!(result.is_ok());
+        assert!(!result.unwrap().1.is_empty());
     }
 
     #[test]
@@ -241,25 +245,3 @@ mod tests {
         assert!(result.is_err());
     }
 }
-/*
-the trait bound `ValidatedSchedule: From<RawSchedule>` is not satisfied
-
-the trait `TryFrom<todorailway_core::models::raw::RawSchedule>`
-is not implemented for
-`models::validated::schedule::ValidatedSchedule`
-
-but trait `TryFrom<models::raw::RawSchedule>` is implemented for it
-
-
-for that trait implementation, expected `models::raw::RawSchedule`, found `todorailway_core::models::raw::RawSchedule`
-
-
-required for `todorailway_core::models::raw::RawSchedule` to implement `std::convert::Into<models::validated::schedule::ValidatedSchedule>`
-
-required for `models::validated::schedule::ValidatedSchedule` to implement `std::convert::TryFrom<todorailway_core::models::raw::RawSchedule>`
-
-
-the full name for the type has been written to 'C:\Users\rinos\RinosWinProjects\todorailway\target\debug\deps\todorailway_core-4a5d2ec997140662.long-type-500646944125144260.txt'
-consider using `--verbose` to print the full type name to the console
-
-*/
