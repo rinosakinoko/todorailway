@@ -11,8 +11,9 @@ use crate::{
         },
         new_train_dispatcher::dispatcher::TrainDispatcher,
     },
+    dto::{actual::ActualDataDelta, dispatcher_snapshot::DispatcherSnapshot},
     error::SessionError,
-    models::validated::ValidatedSchedule,
+    models::{id::TaskId, validated::ValidatedSchedule},
     CoreError,
 };
 
@@ -50,6 +51,7 @@ impl CoreDispatchSession {
             actual,
         }
     }
+
     pub fn restore(
         schedule: ValidatedSchedule,
         dispatcher: TrainDispatcher,
@@ -76,27 +78,44 @@ impl CoreDispatchSession {
 
     // --------------->
     // ユースケースメソッド
-    pub fn start(&mut self, now: DateTime<Utc>) -> Result<PersistenceRequest, CoreError> {
+    pub fn start(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
         let (snapshot, deltas) = self.dispatcher.start(now, &self.schedule)?;
         self.actual.upsert_from_deltas(&deltas);
-
-        let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
-        req_builder.push_upsert_dispatcher_snapshot(snapshot)?;
-        req_builder.push_from_actual_data_deltas(&deltas);
-
-        let req = req_builder.build();
-        unimplemented!()
+        self.derive_view_req_tuple(&snapshot, &deltas)
     }
 
-    pub fn next(&mut self, now: DateTime<Utc>) -> Result<PersistenceRequest, CoreError> {
+    pub fn next(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
         let (snapshot, deltas) = self.dispatcher.next(now, &self.schedule)?;
         self.actual.upsert_from_deltas(&deltas);
+        self.derive_view_req_tuple(&snapshot, &deltas)
+    }
 
+    fn derive_view_req_tuple(
+        &self,
+        snapshot: &DispatcherSnapshot,
+        deltas: &[ActualDataDelta],
+    ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
         let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
-        req_builder.push_upsert_dispatcher_snapshot(snapshot)?;
+        req_builder.push_upsert_dispatcher_snapshot(*snapshot)?;
         req_builder.push_from_actual_data_deltas(&deltas);
-
         let req = req_builder.build();
+
+        let view = CoreDispatcherView::from(snapshot.status(), &self.schedule)?;
+
+        Ok((view, req))
+    }
+
+    pub fn complete_task(
+        &self,
+        id: TaskId,
+        now: DateTime<Utc>,
+    ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
         unimplemented!()
     }
     // ユースケースメソッド
@@ -106,10 +125,6 @@ impl CoreDispatchSession {
     // ゲッター
     pub fn session_id(&self) -> &DispatchSessionId {
         &self.session_id
-    }
-
-    pub fn core_dispathcer_info(&self) -> CoreDispatcherView {
-        unimplemented!()
     }
 
     // ゲッター

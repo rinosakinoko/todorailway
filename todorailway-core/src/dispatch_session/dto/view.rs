@@ -32,6 +32,10 @@ pub enum CoreDispatcherView {
 }
 
 impl CoreDispatcherView {
+    ///
+    /// ## Errors
+    /// - BeforeDepatureなのにNextPathがない状態では`DispatcherError::InvariantViolated`
+    /// - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、`ScheduleError::TrainPathNotFound`や`ScheduleError::TimelineElementNotFound`
     pub fn from(
         snapshot: &DispatcherStatusSnapshot,
         schedule: &ValidatedSchedule,
