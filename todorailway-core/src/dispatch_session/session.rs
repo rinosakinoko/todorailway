@@ -9,7 +9,7 @@ use crate::{
             persistence_request::{PersistenceRequest, PersistenceRequestBuilder},
             CoreDispatcherView,
         },
-        new_train_dispatcher::dispatcher::TrainDispatcher,
+        train_dispatcher::dispatcher::TrainDispatcher,
     },
     dto::{actual::ActualDataDelta, dispatcher_snapshot::DispatcherSnapshot},
     error::{ScheduleError, SessionError},

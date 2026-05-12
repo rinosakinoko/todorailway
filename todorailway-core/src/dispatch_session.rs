@@ -1,5 +1,4 @@
 pub mod dto;
-pub(crate) mod new_train_dispatcher;
 pub(crate) mod session;
 pub(crate) mod train_dispatcher;
 
