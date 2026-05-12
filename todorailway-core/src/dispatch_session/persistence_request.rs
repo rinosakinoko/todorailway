@@ -3,8 +3,11 @@ use chrono::{DateTime, Utc};
 use crate::{
     dispatch_session::info::dispatcher_snapshot::DispatcherSnapshot,
     error::PersistenceError,
-    models::id::{ScheduleKey, TaskId, TimelineElementId},
-    models::validated::ValidatedTimeRange,
+    info::actual::ActualDataDelta,
+    models::{
+        id::{ScheduleKey, TaskId, TimelineElementId},
+        validated::ValidatedTimeRange,
+    },
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,6 +104,19 @@ impl PersistenceRequestBuilder {
         self.ops.push(PersistOp::DeleteTaskCompletion { task_id });
     }
 
+    pub(crate) fn push_from_actual_data_deltas(&mut self, deltas: &[ActualDataDelta]) {
+        for delta in deltas {
+            match delta {
+                ActualDataDelta::TimelineElement { element_id, range } => {
+                    self.push_upsert_timeline_element_actual(*element_id, *range)
+                }
+                ActualDataDelta::TaskCompleted {
+                    task_id,
+                    completed_at,
+                } => self.push_upsert_task_completion(*task_id, *completed_at),
+            }
+        }
+    }
     pub(crate) fn build(self) -> PersistenceRequest {
         PersistenceRequest {
             schedule_key: self.schedule_key,

@@ -55,23 +55,23 @@ impl ActualData {
         self.tasks_completed_at.insert(task_id, completed_at);
     }
 
-    pub(crate) fn upsert_from_materials(&mut self, materials: Vec<ActualDataMaterial>) {
-        for m in materials {
-            match m {
-                ActualDataMaterial::TimelineElement { element_id, range } => {
-                    self.upsert_timeline_element_actual(element_id, range)
+    pub(crate) fn upsert_from_deltas(&mut self, deltas: &[ActualDataDelta]) {
+        for delta in deltas {
+            match delta {
+                ActualDataDelta::TimelineElement { element_id, range } => {
+                    self.upsert_timeline_element_actual(*element_id, *range)
                 }
-                ActualDataMaterial::TaskCompleted {
+                ActualDataDelta::TaskCompleted {
                     task_id,
                     completed_at,
-                } => self.upsert_task_completed_at(task_id, completed_at),
+                } => self.upsert_task_completed_at(*task_id, *completed_at),
             }
         }
     }
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) enum ActualDataMaterial {
+pub(crate) enum ActualDataDelta {
     TimelineElement {
         element_id: TimelineElementId,
         range: ValidatedTimeRange,

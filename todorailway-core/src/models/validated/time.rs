@@ -1,7 +1,7 @@
 use crate::error::{CoreError, ValidationError};
 use chrono::{DateTime, Utc};
 /// 学習メモ: フィールドが多すぎるならそれは複数の責任を負っている証拠かも？構造体の分割を検討しよう。
-#[derive(Debug, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub struct ValidatedTimeRange {
     start: DateTime<Utc>,
     end: DateTime<Utc>,

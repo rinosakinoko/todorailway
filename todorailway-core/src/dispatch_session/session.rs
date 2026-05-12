@@ -5,8 +5,8 @@ use uuid::Uuid;
 use crate::{
     dispatch_session::{
         info::{actual::ActualData, CoreDispatcherInfo},
+        new_train_dispatcher::dispatcher::TrainDispatcher,
         persistence_request::{PersistenceRequest, PersistenceRequestBuilder},
-        train_dispatcher::dispatcher::TrainDispatcher,
     },
     error::SessionError,
     models::validated::ValidatedSchedule,
@@ -38,7 +38,7 @@ impl CoreDispatchSession {
     // コンストラクタ
     pub fn new(schedule: ValidatedSchedule) -> Self {
         let session_id = DispatchSessionId::new(uuid::Uuid::new_v4());
-        let dispatcher = TrainDispatcher::from(*schedule.key());
+        let dispatcher = TrainDispatcher::new(*schedule.key());
         let actual = ActualData::new(*schedule.key());
         Self {
             session_id,
@@ -74,12 +74,26 @@ impl CoreDispatchSession {
     // --------------->
     // ユースケースメソッド
     pub fn start(&mut self, now: DateTime<Utc>) -> Result<PersistenceRequest, CoreError> {
-        let first_path_id = self.schedule.find_first_train_path().id();
+        let (snapshot, deltas) = self.dispatcher.start(now, &self.schedule)?;
+        self.actual.upsert_from_deltas(&deltas);
+
+        let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
+        req_builder.push_upsert_dispatcher_snapshot(snapshot)?;
+        req_builder.push_from_actual_data_deltas(&deltas);
+
+        let req = req_builder.build();
         unimplemented!()
     }
 
     pub fn next(&mut self, now: DateTime<Utc>) -> Result<PersistenceRequest, CoreError> {
-        self.dispatcher.next(&mut self.schedule, now)?;
+        let (snapshot, deltas) = self.dispatcher.next(now, &self.schedule)?;
+        self.actual.upsert_from_deltas(&deltas);
+
+        let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
+        req_builder.push_upsert_dispatcher_snapshot(snapshot)?;
+        req_builder.push_from_actual_data_deltas(&deltas);
+
+        let req = req_builder.build();
         unimplemented!()
     }
     // ユースケースメソッド

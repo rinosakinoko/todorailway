@@ -1,6 +1,8 @@
+use chrono::{DateTime, Utc};
+
 use crate::{
     dispatch_session::{
-        info::{actual::ActualDataMaterial, dispatcher_snapshot::DispatcherSnapshot},
+        info::{actual::ActualDataDelta, dispatcher_snapshot::DispatcherSnapshot},
         new_train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
     },
     error::{DispatcherError, ScheduleError},
@@ -25,16 +27,36 @@ impl TrainDispatcher {
         }
     }
 
+    pub fn schedule_key(&self) -> &ScheduleKey {
+        &self.schedule_key
+    }
+
     pub(crate) fn snapshot(&self) -> DispatcherSnapshot {
         DispatcherSnapshot::new(self.schedule_key, self.status.clone())
     }
 
-    pub fn apply(
+    pub(crate) fn start(
+        &mut self,
+        now: DateTime<Utc>,
+        schedule: &ValidatedSchedule,
+    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
+        self.apply(TrainDispatchCommand::Start { now }, schedule)
+    }
+
+    pub(crate) fn next(
+        &mut self,
+        now: DateTime<Utc>,
+        schedule: &ValidatedSchedule,
+    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
+        self.apply(TrainDispatchCommand::Next { now }, schedule)
+    }
+
+    fn apply(
         &mut self,
         command: TrainDispatchCommand,
         schedule: &ValidatedSchedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataMaterial>), CoreError> {
-        let mut materials = Vec::<ActualDataMaterial>::new();
+    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
+        let mut materials = Vec::<ActualDataDelta>::new();
 
         match (&self.status, command) {
             (
@@ -78,7 +100,7 @@ impl TrainDispatcher {
                     })?;
                 let next_elem = Self::find_next_elem(cur_path, *cur_elem_id)?;
 
-                materials.push(ActualDataMaterial::TimelineElement {
+                materials.push(ActualDataDelta::TimelineElement {
                     element_id: *cur_elem_id,
                     range: ValidatedTimeRange::new(*cur_elem_start, now)?,
                 });
