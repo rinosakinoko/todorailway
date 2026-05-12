@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{ActionCommand, ApiError, DispatcherInfo, OperationInfo, TaskInfo};
-use todorailway_core::{dispatcher::TrainDispatcher, raw::RawSchedule};
+
+use todorailway_core::models::raw::RawSchedule;
 use todorailway_io::TodorailwayStore;
 use uuid::Uuid;
 
@@ -10,9 +11,7 @@ use crate::{
     app_actor::supporter::IoJobResult,
     core_dispatcher_info_from_contracts, core_task_info_into_contracts,
     error::AppError,
-    logic::{
-        operation_info_from_core, operation_info_with_not_initialized, validate_schedule_from_raw,
-    },
+    logic::{operation_info_from_core, operation_info_with_not_initialized},
 };
 
 // 学習メモ：OnceLockはstatic変数の初期化のみをunsafeなしで安全に行うことができる型。

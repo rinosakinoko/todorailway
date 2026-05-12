@@ -3,7 +3,7 @@ use todorailway_contracts::{
     PendingTaskCompletionStatus, TaskInfo,
 };
 
-use todorailway_core::raw::RawSchedule;
+use todorailway_core::models::raw::RawSchedule;
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
