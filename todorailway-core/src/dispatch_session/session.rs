@@ -11,7 +11,10 @@ use crate::{
         },
         train_dispatcher::dispatcher::TrainDispatcher,
     },
-    dto::{actual::ActualDataDelta, dispatcher_snapshot::DispatcherSnapshot},
+    dto::{
+        actual::ActualDataDelta,
+        dispatcher_snapshot::{DispatcherSnapshot, DispatcherStatusSnapshot},
+    },
     error::{ScheduleError, SessionError},
     models::{id::TaskId, validated::ValidatedSchedule},
     CoreError,
@@ -52,27 +55,112 @@ impl CoreDispatchSession {
         }
     }
 
+    //　整合性チェックはこの関数内に集約。その他の関数では整合性チェックを行わない。ノイズなので。
     pub fn restore(
         schedule: ValidatedSchedule,
-        dispatcher: TrainDispatcher,
+        snapshot: DispatcherSnapshot,
         actual: ActualData,
     ) -> Result<Self, CoreError> {
-        if schedule.key() != dispatcher.schedule_key() || schedule.key() != actual.schedule_key() {
-            return Err(SessionError::InconsistentScheduleKey {
-                dispatcher_schedule_key: *dispatcher.schedule_key(),
-                schedule_schedule_key: *schedule.key(),
-                actual_schedule_key: *actual.schedule_key(),
-            }
-            .into());
-        }
-        // さらに整合性チェックを実装すること。詳しくはgithubのissueに記載。
+        Self::check_key_consistency(&schedule, &snapshot, &actual)?;
+        Self::check_snapshot_consistency(&schedule, &snapshot)?;
+        Self::check_actual_consistency(&schedule, &actual)?;
+
         Ok(Self {
             session_id: DispatchSessionId::new(uuid::Uuid::new_v4()),
-            dispatcher,
+            dispatcher: TrainDispatcher::restore(snapshot),
             schedule,
             actual,
         })
     }
+
+    fn check_key_consistency(
+        schedule: &ValidatedSchedule,
+        snapshot: &DispatcherSnapshot,
+        actual: &ActualData,
+    ) -> Result<(), SessionError> {
+        if schedule.key() != snapshot.schedule_key() || schedule.key() != actual.schedule_key() {
+            return Err(SessionError::InconsistentScheduleKey {
+                dispatcher_schedule_key: *snapshot.schedule_key(),
+                schedule_schedule_key: *schedule.key(),
+                actual_schedule_key: *actual.schedule_key(),
+            });
+        }
+        Ok(())
+    }
+
+    fn check_snapshot_consistency(
+        schedule: &ValidatedSchedule,
+        snapshot: &DispatcherSnapshot,
+    ) -> Result<(), CoreError> {
+        match *snapshot.status() {
+            DispatcherStatusSnapshot::BeforeDepature { prev_path_id } => {
+                if let Some(prev_path_id) = prev_path_id {
+                    if schedule.find_train_path_from_id(prev_path_id).is_none() {
+                        return Err(ScheduleError::TrainPathNotFound {
+                            path_id: prev_path_id,
+                        }
+                        .into());
+                    }
+                }
+            }
+            DispatcherStatusSnapshot::Running {
+                cur_path_id,
+                cur_elem_id,
+                prev_path_id,
+                prev_elem_id,
+                ..
+            } => {
+                let cur_path = schedule.find_train_path_from_id(cur_path_id).ok_or(
+                    ScheduleError::TrainPathNotFound {
+                        path_id: cur_path_id,
+                    },
+                )?;
+
+                cur_path.find_timeline_element_from_id(cur_elem_id).ok_or(
+                    ScheduleError::TimelineElementNotFound {
+                        element_id: cur_elem_id,
+                    },
+                )?;
+
+                if let Some(prev_path_id) = prev_path_id {
+                    if schedule.find_train_path_from_id(prev_path_id).is_none() {
+                        return Err(ScheduleError::TrainPathNotFound {
+                            path_id: prev_path_id,
+                        }
+                        .into());
+                    }
+                }
+
+                if let Some(prev_elem_id) = prev_elem_id {
+                    cur_path.find_timeline_element_from_id(prev_elem_id).ok_or(
+                        ScheduleError::TimelineElementNotFound {
+                            element_id: prev_elem_id,
+                        },
+                    )?;
+                }
+            }
+            DispatcherStatusSnapshot::Finished => {}
+        }
+        Ok(())
+    }
+
+    fn check_actual_consistency(
+        schedule: &ValidatedSchedule,
+        actual: &ActualData,
+    ) -> Result<(), CoreError> {
+        for (id, _) in actual.tasks_completed_at() {
+            if schedule.find_task_from_id(*id).is_none() {
+                return Err(ScheduleError::TaskNotFound { task_id: *id }.into());
+            }
+        }
+        for (id, _) in actual.timeline_elements() {
+            if schedule.find_timeline_element_from_id(*id).is_none() {
+                return Err(ScheduleError::TimelineElementNotFound { element_id: *id }.into());
+            }
+        }
+        Ok(())
+    }
+
     // コンストラクタ
     // <---------------
 
@@ -102,8 +190,8 @@ impl CoreDispatchSession {
         deltas: &[ActualDataDelta],
     ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
         let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
-        req_builder.push_upsert_dispatcher_snapshot(*snapshot)?;
-        req_builder.push_from_actual_data_deltas(&deltas);
+        req_builder.push_upsert_dispatcher_snapshot(*snapshot);
+        req_builder.push_from_actual_data_deltas(deltas);
         let req = req_builder.build();
 
         let view = CoreDispatcherView::from(snapshot.status(), &self.schedule, &self.actual)?;
@@ -112,17 +200,12 @@ impl CoreDispatchSession {
     }
 
     // ## Errors
-    // - task_idに対応するタスクがスケジュールに存在しない場合は、ScheduleError::TaskNotFoundエラーを返す。
     // - その他、内部状態が不正になるとエラーを返すことがある。アプリを再起動する必要あり
     pub fn complete_task(
         &mut self,
         id: TaskId,
         now: DateTime<Utc>,
     ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
-        if self.schedule.find_task_from_id(id).is_none() {
-            return Err(ScheduleError::TaskNotFound { task_id: id }.into());
-        }
-
         self.actual.upsert_task_completed_at(id, now);
 
         let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());

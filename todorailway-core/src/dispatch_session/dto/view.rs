@@ -45,10 +45,10 @@ impl CoreDispatcherView {
     ) -> Result<Self, CoreError> {
         match snapshot {
             DispatcherStatusSnapshot::BeforeDepature {
-                prev_train_path_id: Some(prev_train_path_id),
+                prev_path_id: Some(prev_path_id),
             } => {
                 let Some(next_train_path) =
-                    schedule.find_next_train_path_based_on_id(*prev_train_path_id)?
+                    schedule.find_next_train_path_based_on_id(*prev_path_id)?
                 else {
                     return Err(DispatcherError::InvariantViolated {
                         details: "next pathがないにもかかわらず、Finishedに遷移できていません。"
@@ -66,9 +66,7 @@ impl CoreDispatcherView {
                         .collect(),
                 })
             }
-            DispatcherStatusSnapshot::BeforeDepature {
-                prev_train_path_id: None,
-            } => {
+            DispatcherStatusSnapshot::BeforeDepature { prev_path_id: None } => {
                 let next_train_path = schedule.find_first_train_path();
 
                 Ok(Self::BeforeDepature {
@@ -81,24 +79,22 @@ impl CoreDispatcherView {
                 })
             }
             DispatcherStatusSnapshot::Running {
-                current_train_path_id,
-                current_timeline_element_id,
-                current_element_start,
+                cur_path_id,
+                cur_elem_id,
+                cur_elem_start,
                 ..
             } => {
-                let Some(train_path) = schedule.find_train_path_from_id(*current_train_path_id)
-                else {
+                let Some(train_path) = schedule.find_train_path_from_id(*cur_path_id) else {
                     return Err(ScheduleError::TrainPathNotFound {
-                        path_id: *current_train_path_id,
+                        path_id: *cur_path_id,
                     }
                     .into());
                 };
 
-                let Some(timeline_element) =
-                    train_path.find_timeline_element_from_id(*current_timeline_element_id)
+                let Some(timeline_element) = train_path.find_timeline_element_from_id(*cur_elem_id)
                 else {
                     return Err(ScheduleError::TimelineElementNotFound {
-                        element_id: *current_timeline_element_id,
+                        element_id: *cur_elem_id,
                     }
                     .into());
                 };
@@ -112,10 +108,10 @@ impl CoreDispatcherView {
                         .collect(),
                     timeline_element: CoreActivatedTimelineElementView::from(
                         timeline_element,
-                        *current_element_start,
+                        *cur_elem_start,
                     ),
                     following_timeline_elements: train_path
-                        .find_following_timeline_element_after_id(*current_timeline_element_id)
+                        .find_following_timeline_element_after_id(*cur_elem_id)
                         .map(CoreTimelineElementView::from)
                         .collect(),
                     tasks: schedule

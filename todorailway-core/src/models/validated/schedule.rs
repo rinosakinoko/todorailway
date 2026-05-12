@@ -4,9 +4,11 @@ use nonempty::NonEmpty;
 use crate::{
     error::{CoreError, ScheduleError, ValidationError},
     models::{
-        id::{ScheduleKey, TaskId, TrainPathId},
+        id::{ScheduleKey, TaskId, TimelineElementId, TrainPathId},
         raw::RawSchedule,
-        validated::{ValidatedTask, ValidatedTimeRange, ValidatedTrainPath},
+        validated::{
+            ValidatedTask, ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
+        },
     },
 };
 #[derive(Debug, Clone)]
@@ -156,7 +158,7 @@ impl ValidatedSchedule {
     pub fn find_following_train_path_after_id<'a>(
         &'a self,
         id: TrainPathId,
-    ) -> impl Iterator<Item = &ValidatedTrainPath> + 'a {
+    ) -> impl Iterator<Item = &'a ValidatedTrainPath> + 'a {
         self.train_paths()
             .skip_while(move |path| *path.id() != id) // idが一致するまでスキップ // moveでidをクロージャー内にキャプチャしている
             .skip(1) // 一致したら次の要素からイテレートするためにさらに1つスキップ
@@ -170,6 +172,18 @@ impl ValidatedSchedule {
     /// `id`に対応するtaskが存在しない場合は、None
     pub fn find_task_from_id(&self, id: TaskId) -> Option<&ValidatedTask> {
         self.tasks().find(|&task| *task.id() == id)
+    }
+
+    pub fn find_timeline_element_from_id(
+        &self,
+        id: TimelineElementId,
+    ) -> Option<&ValidatedTimelineElement> {
+        for path in self.train_paths() {
+            if let Some(elem) = path.find_timeline_element_from_id(id) {
+                return Some(elem);
+            }
+        }
+        None
     }
 
     // ----------------------

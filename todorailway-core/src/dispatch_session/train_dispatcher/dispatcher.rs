@@ -27,6 +27,13 @@ impl TrainDispatcher {
         }
     }
 
+    pub fn restore(snapshot: DispatcherSnapshot) -> Self {
+        Self {
+            schedule_key: *snapshot.schedule_key(),
+            status: DispatcherInternalStatus::restore(snapshot.into_status()),
+        }
+    }
+
     pub fn schedule_key(&self) -> &ScheduleKey {
         &self.schedule_key
     }

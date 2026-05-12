@@ -63,21 +63,8 @@ impl PersistenceRequestBuilder {
         }
     }
 
-    /// ## Errors
-    /// - `snapshot`の`schedule_key`がこのビルダーの`schedule_key`と異なる場合、状態異常なので`PersistenceError::BuilderReceivedInvalidScheduleKey`エラーを返す。。
-    pub(crate) fn push_upsert_dispatcher_snapshot(
-        &mut self,
-        snapshot: DispatcherSnapshot,
-    ) -> Result<(), PersistenceError> {
-        if snapshot.schedule_key() != &self.schedule_key {
-            return Err(PersistenceError::BuilderReceivedInvalidScheduleKey {
-                expected: self.schedule_key,
-                received: *snapshot.schedule_key(),
-            });
-        }
+    pub(crate) fn push_upsert_dispatcher_snapshot(&mut self, snapshot: DispatcherSnapshot) {
         self.ops.push(PersistOp::UpsertDispatcherSnapshot(snapshot));
-
-        Ok(())
     }
 
     pub(crate) fn push_upsert_timeline_element_actual(

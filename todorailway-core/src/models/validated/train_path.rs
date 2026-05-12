@@ -121,7 +121,7 @@ impl ValidatedTrainPath {
     pub fn find_following_timeline_element_after_id<'a>(
         &'a self,
         id: TimelineElementId,
-    ) -> impl Iterator<Item = &ValidatedTimelineElement> + 'a {
+    ) -> impl Iterator<Item = &'a ValidatedTimelineElement> + 'a {
         self.timeline_elements()
             .skip_while(move |elem| *elem.id() != id) // idが一致するまでスキップ // moveでidをクロージャー内にキャプチャしている
             .skip(1) // 一致したら次の要素からイテレートするためにさらに1つスキップ
