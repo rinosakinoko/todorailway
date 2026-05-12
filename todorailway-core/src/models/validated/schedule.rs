@@ -188,6 +188,15 @@ impl ValidatedSchedule {
         Ok(self.train_paths().nth(current_index + 1))
     }
 
+    pub fn find_following_train_path_after_id<'a>(
+        &'a self,
+        id: Uuid,
+    ) -> impl Iterator<Item = &ValidatedTrainPath> + 'a {
+        self.train_paths()
+            .skip_while(move |path| *path.id() != id) // idが一致するまでスキップ // moveでidをクロージャー内にキャプチャしている
+            .skip(1) // 一致したら次の要素からイテレートするためにさらに1つスキップ
+    }
+
     /// idの次のtrain_pathがほしければnth=0としよう。
     ///
     /// ## Todo

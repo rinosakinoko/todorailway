@@ -135,6 +135,16 @@ impl ValidatedTrainPath {
         // 1 は、idの次からカウントするため
         Ok(self.timeline_elements().nth(current_index + 1))
     }
+
+    pub fn find_following_timeline_element_after_id<'a>(
+        &'a self,
+        id: Uuid,
+    ) -> impl Iterator<Item = &ValidatedTimelineElement> + 'a {
+        self.timeline_elements()
+            .skip_while(move |elem| *elem.id() != id) // idが一致するまでスキップ // moveでidをクロージャー内にキャプチャしている
+            .skip(1) // 一致したら次の要素からイテレートするためにさらに1つスキップ
+    }
+
     /// idの次のtimeline_elementがほしければnth=0としよう。
     ///
     /// ## Todo

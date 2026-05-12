@@ -2,8 +2,13 @@ use chrono::{DateTime, Utc};
 use todorailway_types::{TaskStatus, TrainType};
 use uuid::Uuid;
 
-use crate::models::validated::{
-    ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
+use crate::{
+    dto::dispatcher_snapshot::DispatcherStatusSnapshot,
+    error::{DispatcherError, ScheduleError},
+    models::validated::{
+        ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
+    },
+    CoreError,
 };
 
 #[derive(Debug, Clone)]
@@ -27,6 +32,97 @@ pub enum CoreDispatcherView {
 }
 
 impl CoreDispatcherView {
+    pub fn from(
+        snapshot: &DispatcherStatusSnapshot,
+        schedule: &ValidatedSchedule,
+    ) -> Result<Self, CoreError> {
+        match snapshot {
+            DispatcherStatusSnapshot::BeforeDepature {
+                prev_train_path_id: Some(prev_train_path_id),
+            } => {
+                let Some(next_train_path) =
+                    schedule.find_next_train_path_based_on_id(*prev_train_path_id.as_uuid())?
+                else {
+                    return Err(DispatcherError::InvariantViolated {
+                        details: "next pathがないにもかかわらず、Finishedに遷移できていません。"
+                            .to_string(),
+                    }
+                    .into());
+                };
+
+                Ok(Self::BeforeDepature {
+                    schedule: CoreSchedueleView::from(schedule),
+                    next_train_path: CoreTrainPathView::from(next_train_path),
+                    following_train_paths: schedule
+                        .find_following_train_path_after_id(*next_train_path.id())
+                        .map(CoreTrainPathView::from)
+                        .collect(),
+                })
+            }
+            DispatcherStatusSnapshot::BeforeDepature {
+                prev_train_path_id: None,
+            } => {
+                let next_train_path = schedule.find_first_train_path();
+
+                Ok(Self::BeforeDepature {
+                    schedule: CoreSchedueleView::from(schedule),
+                    next_train_path: CoreTrainPathView::from(next_train_path),
+                    following_train_paths: schedule
+                        .find_following_train_path_after_id(*next_train_path.id())
+                        .map(CoreTrainPathView::from)
+                        .collect(),
+                })
+            }
+            DispatcherStatusSnapshot::Running {
+                current_train_path_id,
+                current_timeline_element_id,
+                current_element_start,
+                ..
+            } => {
+                let Some(train_path) =
+                    schedule.find_train_path_from_id(*current_train_path_id.as_uuid())
+                else {
+                    return Err(ScheduleError::TrainPathNotFound {
+                        path_id: *current_train_path_id.as_uuid(),
+                    }
+                    .into());
+                };
+
+                let Some(timeline_element) = train_path
+                    .find_timeline_element_from_id(*current_timeline_element_id.as_uuid())
+                else {
+                    return Err(ScheduleError::TimelineElementNotFound {
+                        element_id: *current_timeline_element_id.as_uuid(),
+                    }
+                    .into());
+                };
+
+                Ok(Self::Running {
+                    schedule: CoreSchedueleView::from(schedule),
+                    train_path: CoreTrainPathView::from(train_path),
+                    following_train_paths: schedule
+                        .find_following_train_path_after_id(*train_path.id())
+                        .map(CoreTrainPathView::from)
+                        .collect(),
+                    timeline_element: CoreActivatedTimelineElementView::from(
+                        timeline_element,
+                        *current_element_start,
+                    ),
+                    following_timeline_elements: train_path
+                        .find_following_timeline_element_after_id(
+                            *current_timeline_element_id.as_uuid(),
+                        )
+                        .map(CoreTimelineElementView::from)
+                        .collect(),
+                    tasks: schedule.tasks().map(CoreTaskView::from).collect(),
+                })
+            }
+            DispatcherStatusSnapshot::Finished => Ok(Self::Finished {
+                schedule: CoreSchedueleView::from(schedule),
+            }),
+        }
+    }
+
     pub fn schedule(&self) -> &CoreSchedueleView {
         match self {
             CoreDispatcherView::BeforeDepature { schedule, .. } => schedule,
