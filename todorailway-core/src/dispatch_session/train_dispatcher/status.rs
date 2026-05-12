@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    dto::dispatcher_snapshot::DispatcherStatusSnapshot,
+    dispatch_session::dto::dispatcher_snapshot::DispatcherStatusSnapshot,
     models::id::{TimelineElementId, TrainPathId},
 };
 
@@ -23,11 +23,11 @@ pub(crate) enum DispatcherInternalStatus {
 
 impl DispatcherInternalStatus {
     /// 初期状態を生成するためのコンストラクタ。BeforeDepature状態で、prev_pathはNoneに初期化される。
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::BeforeDepature { prev_path_id: None }
     }
 
-    pub fn restore(snapshot: DispatcherStatusSnapshot) -> Self {
+    pub(crate) fn restore(snapshot: DispatcherStatusSnapshot) -> Self {
         match snapshot {
             DispatcherStatusSnapshot::BeforeDepature { prev_path_id } => {
                 Self::BeforeDepature { prev_path_id }

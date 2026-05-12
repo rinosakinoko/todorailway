@@ -1,3 +1,3 @@
-pub(crate) mod command;
-pub(crate) mod dispatcher;
-pub(crate) mod status;
+pub(super) mod command;
+pub(super) mod dispatcher;
+pub(super) mod status;

@@ -3,18 +3,11 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
-    dispatch_session::{
-        dto::{
-            actual::ActualData,
-            persistence_request::{PersistenceRequest, PersistenceRequestBuilder},
-            CoreDispatcherView,
-        },
-        train_dispatcher::dispatcher::TrainDispatcher,
+    dispatch_session::dto::{
+        actual::ActualDataDelta, persistence_request::PersistenceRequestBuilder, ActualData,
+        CoreDispatcherView, DispatcherSnapshot, DispatcherStatusSnapshot, PersistenceRequest,
     },
-    dto::{
-        actual::ActualDataDelta,
-        dispatcher_snapshot::{DispatcherSnapshot, DispatcherStatusSnapshot},
-    },
+    dispatch_session::train_dispatcher::dispatcher::TrainDispatcher,
     error::{ScheduleError, SessionError},
     models::{id::TaskId, validated::ValidatedSchedule},
     CoreError,

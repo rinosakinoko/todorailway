@@ -9,6 +9,7 @@ use crate::{
 
 // Running,Finishedなどの状態は、DispatcherSnapshotの責任。ActualDataは確定事項のみを保存する。
 // timeline_elementがどのpathに所属しているかの把握はscheduleの責任。
+/// App側にもDTOとして露出させる。実績入出力に使用する。
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ActualData {
     schedule_key: ScheduleKey,

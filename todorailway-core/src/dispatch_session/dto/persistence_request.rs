@@ -1,15 +1,15 @@
 use chrono::{DateTime, Utc};
 
 use crate::{
+    dispatch_session::dto::actual::ActualDataDelta,
     dispatch_session::dto::dispatcher_snapshot::DispatcherSnapshot,
-    dto::actual::ActualDataDelta,
-    error::PersistenceError,
     models::{
         id::{ScheduleKey, TaskId, TimelineElementId},
         validated::ValidatedTimeRange,
     },
 };
 
+/// App側にもDTOとして露出させる。永続化のためのリクエスト。DispatcherSnapshotやActualDataDeltaを永続化するための操作を保持する。毎回ActualData全体を保存するのは冗長なので、変更分のみを保存するための構造。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PersistenceRequest {
     schedule_key: ScheduleKey,
@@ -31,6 +31,7 @@ impl PersistenceRequest {
 // persist = 永続化する
 // op = operation = 操作
 // persistOp = 永続化のために行う操作
+/// App側にもDTOとして露出させる。永続化のための操作。DispatcherSnapshotやActualDataDeltaを永続化するための操作を保持する。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PersistOp {
     UpsertDispatcherSnapshot(DispatcherSnapshot),

@@ -11,11 +11,9 @@
 //!
 //!
 
-mod dispatch_session;
 mod error;
-pub mod models;
 mod test_fixture;
 
-pub use dispatch_session::dto;
-pub use dispatch_session::CoreDispatchSession;
 pub use error::CoreError;
+pub mod dispatch_session;
+pub mod models;

@@ -5,6 +5,7 @@ use crate::{
     models::id::{ScheduleKey, TimelineElementId, TrainPathId},
 };
 
+/// App側にもDTOとして露出させる。Dispatcherの状態を保存するためのスナップショット。主にDispatchSesionの復元に使用する。
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub struct DispatcherSnapshot {
     schedule_key: ScheduleKey,
@@ -27,7 +28,7 @@ impl DispatcherSnapshot {
         &self.status
     }
 
-    pub fn into_status(&self) -> DispatcherStatusSnapshot {
+    pub fn into_status(self) -> DispatcherStatusSnapshot {
         self.status
     }
 }

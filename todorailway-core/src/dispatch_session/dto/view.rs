@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use todorailway_types::{TaskStatus, TrainType};
 
 use crate::{
-    dto::{actual::ActualData, dispatcher_snapshot::DispatcherStatusSnapshot},
+    dispatch_session::dto::{actual::ActualData, dispatcher_snapshot::DispatcherStatusSnapshot},
     error::{DispatcherError, ScheduleError},
     models::{
         id::{ScheduleKey, TaskId, TimelineElementId, TrainPathId},
@@ -13,6 +13,7 @@ use crate::{
     CoreError,
 };
 
+/// App側にもDTOとして露出させる。Dispatcherの状態をUIに表示する際に必要となりそうな情報をまとめておく。
 #[derive(Debug, Clone)]
 pub enum CoreDispatcherView {
     BeforeDepature {
@@ -38,7 +39,7 @@ impl CoreDispatcherView {
     /// ## Errors
     /// - BeforeDepatureなのにNextPathがない状態では`DispatcherError::InvariantViolated`
     /// - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、`ScheduleError::TrainPathNotFound`や`ScheduleError::TimelineElementNotFound`
-    pub fn from(
+    pub(crate) fn from(
         snapshot: &DispatcherStatusSnapshot,
         schedule: &ValidatedSchedule,
         actual: &ActualData,
@@ -135,6 +136,7 @@ impl CoreDispatcherView {
     }
 }
 
+/// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
 pub struct CoreSchedueleView {
     pub key: ScheduleKey,
@@ -148,7 +150,7 @@ impl From<&ValidatedSchedule> for CoreSchedueleView {
         }
     }
 }
-
+/// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
 pub struct CoreTrainPathView {
     pub id: TrainPathId,
@@ -169,7 +171,7 @@ impl From<&ValidatedTrainPath> for CoreTrainPathView {
         }
     }
 }
-
+/// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
 pub enum CoreActivatedTimelineElementView {
     Segment {
@@ -189,21 +191,21 @@ pub enum CoreActivatedTimelineElementView {
 }
 
 impl CoreActivatedTimelineElementView {
-    pub(crate) fn id(&self) -> TimelineElementId {
+    pub fn id(&self) -> TimelineElementId {
         match self {
             CoreActivatedTimelineElementView::Segment { id, .. } => *id,
             CoreActivatedTimelineElementView::Buffer { id, .. } => *id,
         }
     }
 
-    pub(crate) fn start(&self) -> DateTime<Utc> {
+    pub fn start(&self) -> DateTime<Utc> {
         match self {
             CoreActivatedTimelineElementView::Segment { started, .. } => *started,
             CoreActivatedTimelineElementView::Buffer { started, .. } => *started,
         }
     }
 
-    pub fn from(validated: &ValidatedTimelineElement, started: DateTime<Utc>) -> Self {
+    pub(crate) fn from(validated: &ValidatedTimelineElement, started: DateTime<Utc>) -> Self {
         match validated {
             ValidatedTimelineElement::Segment(s) => CoreActivatedTimelineElementView::Segment {
                 id: *s.id(),
@@ -222,6 +224,7 @@ impl CoreActivatedTimelineElementView {
         }
     }
 }
+/// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
 pub enum CoreTimelineElementView {
     Segment {
@@ -256,7 +259,7 @@ impl From<&ValidatedTimelineElement> for CoreTimelineElementView {
         }
     }
 }
-
+/// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
 pub struct CoreTaskView {
     pub id: TaskId,

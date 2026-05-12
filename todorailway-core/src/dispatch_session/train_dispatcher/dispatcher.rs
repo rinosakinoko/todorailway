@@ -14,27 +14,27 @@ use crate::{
 };
 
 #[derive(Debug, Clone)]
-pub struct TrainDispatcher {
+pub(crate) struct TrainDispatcher {
     schedule_key: ScheduleKey,
     status: DispatcherInternalStatus,
 }
 
 impl TrainDispatcher {
-    pub fn new(schedule_key: ScheduleKey) -> Self {
+    pub(crate) fn new(schedule_key: ScheduleKey) -> Self {
         Self {
             schedule_key,
             status: DispatcherInternalStatus::new(),
         }
     }
 
-    pub fn restore(snapshot: DispatcherSnapshot) -> Self {
+    pub(crate) fn restore(snapshot: DispatcherSnapshot) -> Self {
         Self {
             schedule_key: *snapshot.schedule_key(),
             status: DispatcherInternalStatus::restore(snapshot.into_status()),
         }
     }
 
-    pub fn schedule_key(&self) -> &ScheduleKey {
+    pub(crate) fn schedule_key(&self) -> &ScheduleKey {
         &self.schedule_key
     }
 
