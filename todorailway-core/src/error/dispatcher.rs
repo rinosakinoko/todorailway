@@ -1,7 +1,7 @@
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::models::id::{TaskId, TimelineElementId, TrainPathId};
+use crate::models::id::{TimelineElementId, TrainPathId};
 
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
@@ -43,9 +43,6 @@ pub enum DispatcherError {
 
     #[error("Cannot recover the state. {details}")]
     CannotRecoverThisState { details: String },
-
-    #[error("Cannot complete the task because task `{}` is not found", task_id)]
-    TaskNotFound { task_id: TaskId },
 
     #[error("Command is not supported in this state.")]
     CommandIsNotSupportedInThisState,

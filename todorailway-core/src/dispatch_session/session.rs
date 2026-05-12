@@ -12,7 +12,7 @@ use crate::{
         new_train_dispatcher::dispatcher::TrainDispatcher,
     },
     dto::{actual::ActualDataDelta, dispatcher_snapshot::DispatcherSnapshot},
-    error::SessionError,
+    error::{ScheduleError, SessionError},
     models::{id::TaskId, validated::ValidatedSchedule},
     CoreError,
 };
@@ -111,12 +111,18 @@ impl CoreDispatchSession {
         Ok((view, req))
     }
 
+    // ## Errors
+    // - task_idに対応するタスクがスケジュールに存在しない場合は、ScheduleError::TaskNotFoundエラーを返す。
+    // - その他、内部状態が不正になるとエラーを返すことがある。アプリを再起動する必要あり
     pub fn complete_task(
         &mut self,
         id: TaskId,
         now: DateTime<Utc>,
     ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
-        // todo: idちゃんとあるのか確認実装しよう。
+        if self.schedule.find_task_from_id(id).is_none() {
+            return Err(ScheduleError::TaskNotFound { task_id: id }.into());
+        }
+
         self.actual.upsert_task_completed_at(id, now);
 
         let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
