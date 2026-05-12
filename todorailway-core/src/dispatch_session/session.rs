@@ -112,11 +112,24 @@ impl CoreDispatchSession {
     }
 
     pub fn complete_task(
-        &self,
+        &mut self,
         id: TaskId,
         now: DateTime<Utc>,
     ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
-        unimplemented!()
+        // todo: idちゃんとあるのか確認実装しよう。
+        self.actual.upsert_task_completed_at(id, now);
+
+        let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
+        req_builder.push_upsert_task_completion(id, now);
+        let req = req_builder.build();
+
+        let view = CoreDispatcherView::from(
+            self.dispatcher.snapshot().status(),
+            &self.schedule,
+            &self.actual,
+        )?;
+
+        Ok((view, req))
     }
     // ユースケースメソッド
     // <---------------
