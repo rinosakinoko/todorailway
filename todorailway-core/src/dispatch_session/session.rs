@@ -56,6 +56,9 @@ impl CoreDispatchSession {
     }
 
     //　整合性チェックはこの関数内に集約。その他の関数では整合性チェックを行わない。ノイズなので。
+    /// ## Errors
+    /// - scheduleのkeyがすべて同じでない場合は正常ではないので、エラーを返す。
+    /// - その他、snapshotやactualがscheduleに存在しないidを保持している場合もエラー。
     pub fn restore(
         schedule: ValidatedSchedule,
         snapshot: DispatcherSnapshot,
