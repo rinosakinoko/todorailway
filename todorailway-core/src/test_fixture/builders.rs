@@ -6,7 +6,7 @@ use crate::models::{
 };
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
-use todorailway_types::{TaskStatus, TrainType};
+use todorailway_types::TrainType;
 use uuid::Uuid;
 
 pub struct RawScheduleBuilder {

@@ -5,7 +5,7 @@ use crate::{
     dto::{actual::ActualData, dispatcher_snapshot::DispatcherStatusSnapshot},
     error::{DispatcherError, ScheduleError},
     models::{
-        id::{ScheduleId, ScheduleKey, TaskId, TimelineElementId, TrainPathId},
+        id::{ScheduleKey, TaskId, TimelineElementId, TrainPathId},
         validated::{
             ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
         },
