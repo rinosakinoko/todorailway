@@ -1,7 +1,8 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use thiserror::Error;
-use uuid::Uuid;
+
+use crate::models::id::TimelineElementId;
 
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
@@ -42,7 +43,10 @@ pub enum ValidationError {
     },
 
     #[error("Buffer is needed between segments({} and {}).", prev_id, next_id)]
-    BufferNeededBetweenSegments { prev_id: Uuid, next_id: Uuid },
+    BufferNeededBetweenSegments {
+        prev_id: TimelineElementId,
+        next_id: TimelineElementId,
+    },
 
     #[error(
         "schedule must be in 24 hours, but it starts at {} and ends at {}",
@@ -55,5 +59,5 @@ pub enum ValidationError {
     },
 
     #[error("segment_id the task has (`{segment_id}`) does NOT exist.")]
-    TaskHasInvalidSegmentId { segment_id: Uuid },
+    TaskHasInvalidSegmentId { segment_id: TimelineElementId },
 }

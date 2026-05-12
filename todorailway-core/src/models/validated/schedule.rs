@@ -1,12 +1,13 @@
 use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
-use uuid::Uuid;
 
 use crate::{
     error::{CoreError, ScheduleError, ValidationError},
-    models::id::ScheduleKey,
-    models::raw::RawSchedule,
-    models::validated::{ValidatedTask, ValidatedTimeRange, ValidatedTrainPath},
+    models::{
+        id::{ScheduleKey, TaskId, TrainPathId},
+        raw::RawSchedule,
+        validated::{ValidatedTask, ValidatedTimeRange, ValidatedTrainPath},
+    },
 };
 #[derive(Debug, Clone)]
 pub struct ValidatedSchedule {
@@ -124,7 +125,7 @@ impl ValidatedSchedule {
     ///
     ///
     /// - `id`に対応するtrain_pathが存在しない場合は、None
-    pub fn find_train_path_from_id(&self, id: Uuid) -> Option<&ValidatedTrainPath> {
+    pub fn find_train_path_from_id(&self, id: TrainPathId) -> Option<&ValidatedTrainPath> {
         self.train_paths().find(|&path| *path.id() == id)
     }
 
@@ -142,7 +143,7 @@ impl ValidatedSchedule {
     /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_next_train_path_based_on_id(
         &self,
-        id: Uuid,
+        id: TrainPathId,
     ) -> Result<Option<&ValidatedTrainPath>, ScheduleError> {
         let current_index = self
             .train_paths()
@@ -154,7 +155,7 @@ impl ValidatedSchedule {
 
     pub fn find_following_train_path_after_id<'a>(
         &'a self,
-        id: Uuid,
+        id: TrainPathId,
     ) -> impl Iterator<Item = &ValidatedTrainPath> + 'a {
         self.train_paths()
             .skip_while(move |path| *path.id() != id) // idが一致するまでスキップ // moveでidをクロージャー内にキャプチャしている
@@ -167,7 +168,7 @@ impl ValidatedSchedule {
     }
 
     /// `id`に対応するtaskが存在しない場合は、None
-    pub fn find_task_from_id(&self, id: Uuid) -> Option<&ValidatedTask> {
+    pub fn find_task_from_id(&self, id: TaskId) -> Option<&ValidatedTask> {
         self.tasks().find(|&task| *task.id() == id)
     }
 
@@ -221,7 +222,7 @@ impl TryFrom<RawSchedule> for ValidatedSchedule {
             .collect::<Result<Vec<ValidatedTask>, Self::Error>>()?;
 
         Self::try_new(
-            ScheduleKey::from_raw_parts(raw.id, raw.version),
+            ScheduleKey::new(raw.id, raw.version),
             raw.name,
             raw.note,
             raw.is_archived,
@@ -234,7 +235,10 @@ impl TryFrom<RawSchedule> for ValidatedSchedule {
 
 #[cfg(test)]
 mod test {
-    use crate::models::raw::{RawBuffer, RawSegment, RawTask, RawTimelineElement, RawTrainPath};
+    use crate::models::{
+        id::{ScheduleId, ScheduleVersionId, TimelineElementId},
+        raw::{RawBuffer, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
+    };
 
     use super::*;
     use chrono::{DateTime, Duration, TimeZone, Utc};
@@ -248,24 +252,21 @@ mod test {
 
     fn mock_raw_segment(name: &str, start: DateTime<Utc>, end: DateTime<Utc>) -> RawSegment {
         RawSegment {
-            id: Uuid::new_v4(),
+            id: TimelineElementId::new(Uuid::new_v4()),
             name: name.to_string(),
             note: None,
-            planned_start_time: start,
-            planned_end_time: end,
-            actual_start_time: None,
-            actual_end_time: None,
-            delay_reason: None,
+            start_time: start,
+            end_time: end,
             updated_at: Some(Utc::now()),
         }
     }
 
     fn mock_raw_buffer(name: &str, start: DateTime<Utc>, end: DateTime<Utc>) -> RawBuffer {
         RawBuffer {
-            id: Uuid::new_v4(),
+            id: TimelineElementId::new(Uuid::new_v4()),
             name: Some(name.to_string()),
-            planned_start_time: start,
-            planned_end_time: end,
+            start_time: start,
+            end_time: end,
         }
     }
 
@@ -279,7 +280,7 @@ mod test {
         let t4 = t3 + Duration::minutes(30);
 
         let raw_train_path = RawTrainPath {
-            id: Uuid::new_v4(),
+            id: TrainPathId::new(Uuid::new_v4()),
             name: "りのさき".to_string(),
             train_type: TrainType::LimitedExpress,
             updated_at: Some(Utc::now()),
@@ -291,8 +292,8 @@ mod test {
         };
 
         let raw_schedule = RawSchedule {
-            id: Uuid::new_v4(),
-            version: 1,
+            id: ScheduleId::new(Uuid::new_v4()),
+            version: ScheduleVersionId::new(1),
             name: "テストダイヤ".to_string(),
             note: None,
             is_archived: false,
@@ -316,7 +317,7 @@ mod test {
         let t_overlap = t2 - Duration::seconds(1); // 1秒重なる
 
         let raw_train_path = RawTrainPath {
-            id: Uuid::new_v4(),
+            id: TrainPathId::new(Uuid::new_v4()),
             name: "エラー候補".to_string(),
             train_type: TrainType::LimitedExpress,
             updated_at: Some(Utc::now()),
@@ -331,8 +332,8 @@ mod test {
         };
 
         let raw_schedule = RawSchedule {
-            id: Uuid::new_v4(),
-            version: 1,
+            id: ScheduleId::new(Uuid::new_v4()),
+            version: ScheduleVersionId::new(1),
             name: "重複ダイヤ".to_string(),
             note: None,
             is_archived: false,

@@ -1,15 +1,14 @@
 use chrono::{DateTime, Utc};
 use todorailway_types::{TaskStatus, TrainType};
-use uuid::Uuid;
 
 use crate::{
-    dto::{
-        actual::{self, ActualData},
-        dispatcher_snapshot::DispatcherStatusSnapshot,
-    },
+    dto::{actual::ActualData, dispatcher_snapshot::DispatcherStatusSnapshot},
     error::{DispatcherError, ScheduleError},
-    models::validated::{
-        ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
+    models::{
+        id::{ScheduleId, ScheduleKey, TaskId, TimelineElementId, TrainPathId},
+        validated::{
+            ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
+        },
     },
     CoreError,
 };
@@ -49,7 +48,7 @@ impl CoreDispatcherView {
                 prev_train_path_id: Some(prev_train_path_id),
             } => {
                 let Some(next_train_path) =
-                    schedule.find_next_train_path_based_on_id(*prev_train_path_id.as_uuid())?
+                    schedule.find_next_train_path_based_on_id(*prev_train_path_id)?
                 else {
                     return Err(DispatcherError::InvariantViolated {
                         details: "next pathがないにもかかわらず、Finishedに遷移できていません。"
@@ -87,20 +86,19 @@ impl CoreDispatcherView {
                 current_element_start,
                 ..
             } => {
-                let Some(train_path) =
-                    schedule.find_train_path_from_id(*current_train_path_id.as_uuid())
+                let Some(train_path) = schedule.find_train_path_from_id(*current_train_path_id)
                 else {
                     return Err(ScheduleError::TrainPathNotFound {
-                        path_id: *current_train_path_id.as_uuid(),
+                        path_id: *current_train_path_id,
                     }
                     .into());
                 };
 
-                let Some(timeline_element) = train_path
-                    .find_timeline_element_from_id(*current_timeline_element_id.as_uuid())
+                let Some(timeline_element) =
+                    train_path.find_timeline_element_from_id(*current_timeline_element_id)
                 else {
                     return Err(ScheduleError::TimelineElementNotFound {
-                        element_id: *current_timeline_element_id.as_uuid(),
+                        element_id: *current_timeline_element_id,
                     }
                     .into());
                 };
@@ -117,9 +115,7 @@ impl CoreDispatcherView {
                         *current_element_start,
                     ),
                     following_timeline_elements: train_path
-                        .find_following_timeline_element_after_id(
-                            *current_timeline_element_id.as_uuid(),
-                        )
+                        .find_following_timeline_element_after_id(*current_timeline_element_id)
                         .map(CoreTimelineElementView::from)
                         .collect(),
                     tasks: schedule
@@ -145,13 +141,13 @@ impl CoreDispatcherView {
 
 #[derive(Debug, Clone)]
 pub struct CoreSchedueleView {
-    pub id: Uuid,
+    pub key: ScheduleKey,
     pub name: String,
 }
 impl From<&ValidatedSchedule> for CoreSchedueleView {
     fn from(validated: &ValidatedSchedule) -> Self {
         Self {
-            id: *validated.key().schedule_uuid(),
+            key: *validated.key(),
             name: validated.name().into(),
         }
     }
@@ -159,7 +155,7 @@ impl From<&ValidatedSchedule> for CoreSchedueleView {
 
 #[derive(Debug, Clone)]
 pub struct CoreTrainPathView {
-    pub id: Uuid,
+    pub id: TrainPathId,
     pub name: String,
     pub train_type: TrainType,
     pub start: DateTime<Utc>,
@@ -181,14 +177,14 @@ impl From<&ValidatedTrainPath> for CoreTrainPathView {
 #[derive(Debug, Clone)]
 pub enum CoreActivatedTimelineElementView {
     Segment {
-        id: Uuid,
+        id: TimelineElementId,
         name: String,
         started: DateTime<Utc>,
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     },
     Buffer {
-        id: Uuid,
+        id: TimelineElementId,
         name: Option<String>,
         started: DateTime<Utc>,
         start: DateTime<Utc>,
@@ -197,7 +193,7 @@ pub enum CoreActivatedTimelineElementView {
 }
 
 impl CoreActivatedTimelineElementView {
-    pub(crate) fn id(&self) -> Uuid {
+    pub(crate) fn id(&self) -> TimelineElementId {
         match self {
             CoreActivatedTimelineElementView::Segment { id, .. } => *id,
             CoreActivatedTimelineElementView::Buffer { id, .. } => *id,
@@ -233,13 +229,13 @@ impl CoreActivatedTimelineElementView {
 #[derive(Debug, Clone)]
 pub enum CoreTimelineElementView {
     Segment {
-        id: Uuid,
+        id: TimelineElementId,
         name: String,
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     },
     Buffer {
-        id: Uuid,
+        id: TimelineElementId,
         name: Option<String>,
         start: DateTime<Utc>,
         end: DateTime<Utc>,
@@ -267,10 +263,10 @@ impl From<&ValidatedTimelineElement> for CoreTimelineElementView {
 
 #[derive(Debug, Clone)]
 pub struct CoreTaskView {
-    pub id: Uuid,
+    pub id: TaskId,
     pub title: String,
     pub note: Option<String>,
-    pub segment_id: Option<Uuid>,
+    pub segment_id: Option<TimelineElementId>,
     pub status: TaskStatus,
 }
 
@@ -278,7 +274,7 @@ impl CoreTaskView {
     fn from(validated: &ValidatedTask, actual: &ActualData) -> Self {
         let status = actual
             .tasks_completed_at()
-            .find(|t| t.0.as_uuid() == validated.id())
+            .find(|t| t.0 == validated.id())
             .map(|t| TaskStatus::Completed { completed_at: *t.1 })
             .unwrap_or(TaskStatus::Pending);
 

@@ -76,8 +76,8 @@ impl TrainDispatcher {
                 let next_elem = next_path.find_first_timeline_element();
 
                 self.status = DispatcherInternalStatus::Running {
-                    cur_path_id: TrainPathId::new(*next_path.id()),
-                    cur_elem_id: TimelineElementId::new(*next_elem.id()),
+                    cur_path_id: *next_path.id(),
+                    cur_elem_id: *next_elem.id(),
                     cur_elem_start: now,
                     prev_path_id: *prev_path_id,
                     prev_elem_id: None,
@@ -93,11 +93,11 @@ impl TrainDispatcher {
                 },
                 TrainDispatchCommand::Next { now },
             ) => {
-                let cur_path = schedule
-                    .find_train_path_from_id(*cur_path_id.as_uuid())
-                    .ok_or(ScheduleError::TrainPathNotFound {
-                        path_id: *cur_path_id.as_uuid(),
-                    })?;
+                let cur_path = schedule.find_train_path_from_id(*cur_path_id).ok_or(
+                    ScheduleError::TrainPathNotFound {
+                        path_id: *cur_path_id,
+                    },
+                )?;
                 let next_elem = Self::find_next_elem(cur_path, *cur_elem_id)?;
 
                 materials.push(ActualDataDelta::TimelineElement {
@@ -109,7 +109,7 @@ impl TrainDispatcher {
                     Some(next_elem) => {
                         self.status = DispatcherInternalStatus::Running {
                             cur_path_id: *cur_path_id,
-                            cur_elem_id: TimelineElementId::new(*next_elem.id()),
+                            cur_elem_id: *next_elem.id(),
                             cur_elem_start: now,
                             prev_path_id: *prev_path_id,
                             prev_elem_id: Some(*cur_elem_id),
@@ -143,7 +143,7 @@ impl TrainDispatcher {
         prev_path_id: Option<TrainPathId>,
     ) -> Result<Option<&ValidatedTrainPath>, ScheduleError> {
         match prev_path_id {
-            Some(id) => schedule.find_next_train_path_based_on_id(*id.as_uuid()),
+            Some(id) => schedule.find_next_train_path_based_on_id(id),
             None => Ok(Some(schedule.find_first_train_path())),
         }
     }
@@ -152,7 +152,7 @@ impl TrainDispatcher {
         path: &ValidatedTrainPath,
         prev_elem_id: TimelineElementId,
     ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
-        path.find_next_timeline_element_based_on_id(*prev_elem_id.as_uuid())
+        path.find_next_timeline_element_based_on_id(prev_elem_id)
     }
 }
 

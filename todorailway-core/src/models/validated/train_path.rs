@@ -1,17 +1,19 @@
 use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
 use todorailway_types::TrainType;
-use uuid::Uuid;
 
 use crate::{
     error::{CoreError, ScheduleError, ValidationError},
-    models::raw::RawTrainPath,
-    models::validated::{ValidatedTimeRange, ValidatedTimelineElement},
+    models::{
+        id::{TimelineElementId, TrainPathId},
+        raw::RawTrainPath,
+        validated::{ValidatedTimeRange, ValidatedTimelineElement},
+    },
 };
 
 #[derive(Debug, Clone)]
 pub struct ValidatedTrainPath {
-    id: Uuid,
+    id: TrainPathId,
     name: String,
     train_type: TrainType,
     updated_at: Option<DateTime<Utc>>,
@@ -30,7 +32,7 @@ impl ValidatedTrainPath {
     /// - `timeline_elements`が空の場合は、`ValidationError::EmptyTrainPath`エラーを返す。
     /// - `timeline_elements`の最初の要素の開始時間と最後の要素の終了時間をもとに生成される`time_range`が不正な場合は、`ValidationError::InvalidTimeRange`エラーを返す。が、このエラーは発生しないと考えていい。format_timeline_element()の段階で弾くことができるので。
     pub fn try_new(
-        id: Uuid,
+        id: TrainPathId,
         name: String,
         train_type: TrainType,
         updated_at: Option<DateTime<Utc>>,
@@ -59,7 +61,7 @@ impl ValidatedTrainPath {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub fn id(&self) -> &TrainPathId {
         &self.id
     }
     pub fn name(&self) -> &str {
@@ -82,7 +84,10 @@ impl ValidatedTrainPath {
     // 検索系メソッド
     // ----------------------
 
-    pub fn find_timeline_element_from_id(&self, id: Uuid) -> Option<&ValidatedTimelineElement> {
+    pub fn find_timeline_element_from_id(
+        &self,
+        id: TimelineElementId,
+    ) -> Option<&ValidatedTimelineElement> {
         self.timeline_elements().find(|elem| *elem.id() == id)
     }
     pub fn find_timeline_element_from_now(
@@ -102,19 +107,20 @@ impl ValidatedTrainPath {
     /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_next_timeline_element_based_on_id(
         &self,
-        id: Uuid,
+        id: TimelineElementId,
     ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
         let current_index = self
             .timeline_elements()
             .position(|elem| *elem.id() == id)
             .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
+
         // 1 は、idの次からカウントするため
         Ok(self.timeline_elements().nth(current_index + 1))
     }
 
     pub fn find_following_timeline_element_after_id<'a>(
         &'a self,
-        id: Uuid,
+        id: TimelineElementId,
     ) -> impl Iterator<Item = &ValidatedTimelineElement> + 'a {
         self.timeline_elements()
             .skip_while(move |elem| *elem.id() != id) // idが一致するまでスキップ // moveでidをクロージャー内にキャプチャしている
@@ -131,7 +137,7 @@ impl ValidatedTrainPath {
     /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_nth_timeline_element_based_on_id(
         &self,
-        id: Uuid,
+        id: TimelineElementId,
         nth: usize,
     ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
         let current_index = self
@@ -220,6 +226,7 @@ impl TryFrom<RawTrainPath> for ValidatedTrainPath {
 mod tests {
     use crate::models::validated::{ValidatedBuffer, ValidatedSegment};
     use chrono::{Datelike, TimeZone};
+    use uuid::Uuid;
 
     use super::*;
 
@@ -338,8 +345,8 @@ mod tests {
     // 以下ヘルパー関数
     // ================
 
-    fn mock_except_elem() -> (Uuid, String, TrainType, Option<DateTime<Utc>>) {
-        let id = Uuid::new_v4();
+    fn mock_except_elem() -> (TrainPathId, String, TrainType, Option<DateTime<Utc>>) {
+        let id = TrainPathId::new(Uuid::new_v4());
         let name = "test_train_path".to_string();
         let train_type = TrainType::Local;
         let updated_at = None;
@@ -356,7 +363,7 @@ mod tests {
     fn seg_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineElement {
         let time_range = ValidatedTimeRange::new(start, end).unwrap();
         ValidatedTimelineElement::Segment(ValidatedSegment::new(
-            Uuid::new_v4(),
+            TimelineElementId::new(Uuid::new_v4()),
             "s1".to_string(),
             None,
             time_range,
@@ -366,7 +373,7 @@ mod tests {
 
     fn buf_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineElement {
         ValidatedTimelineElement::Buffer(ValidatedBuffer::new(
-            Uuid::new_v4(),
+            TimelineElementId::new(Uuid::new_v4()),
             None,
             ValidatedTimeRange::new(start, end).unwrap(),
         ))

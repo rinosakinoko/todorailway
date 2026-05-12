@@ -1,9 +1,9 @@
 use chrono::{DateTime, Utc};
-use uuid::Uuid;
 
-use crate::{
-    models::raw::{RawBuffer, RawSegment, RawTimelineElement},
-    models::validated::ValidatedTimeRange,
+use crate::models::{
+    id::TimelineElementId,
+    raw::{RawBuffer, RawSegment, RawTimelineElement},
+    validated::ValidatedTimeRange,
 };
 
 #[derive(Debug, Clone)]
@@ -15,7 +15,7 @@ impl ValidatedTimelineElement {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub fn id(&self) -> &TimelineElementId {
         match self {
             ValidatedTimelineElement::Segment(s) => s.id(),
             ValidatedTimelineElement::Buffer(b) => b.id(),
@@ -55,7 +55,7 @@ impl TryFrom<RawTimelineElement> for ValidatedTimelineElement {
 
 #[derive(Debug, Clone)]
 pub struct ValidatedSegment {
-    id: Uuid,
+    id: TimelineElementId,
     name: String,
     note: Option<String>,
     time_range: ValidatedTimeRange,
@@ -66,7 +66,7 @@ impl ValidatedSegment {
     // コンストラクター
     // ----------------------
     pub fn new(
-        id: Uuid,
+        id: TimelineElementId,
         name: String,
         note: Option<String>,
         time_range: ValidatedTimeRange,
@@ -84,7 +84,7 @@ impl ValidatedSegment {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub fn id(&self) -> &TimelineElementId {
         &self.id
     }
     pub fn name(&self) -> &str {
@@ -107,8 +107,7 @@ impl TryFrom<RawSegment> for ValidatedSegment {
     /// ## Errors
     /// - time_rangeが不正な場合、ValidatedTimeRange::newからのエラーを返す。
     fn try_from(raw_segment: RawSegment) -> Result<Self, Self::Error> {
-        let time_range =
-            ValidatedTimeRange::new(raw_segment.planned_start_time, raw_segment.planned_end_time)?;
+        let time_range = ValidatedTimeRange::new(raw_segment.start_time, raw_segment.end_time)?;
 
         Ok(Self::new(
             raw_segment.id,
@@ -122,7 +121,7 @@ impl TryFrom<RawSegment> for ValidatedSegment {
 
 #[derive(Debug, Clone)]
 pub struct ValidatedBuffer {
-    id: Uuid,
+    id: TimelineElementId,
     name: Option<String>,
     time_range: ValidatedTimeRange,
 }
@@ -130,7 +129,11 @@ impl ValidatedBuffer {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(id: Uuid, name: Option<String>, time_range: ValidatedTimeRange) -> Self {
+    pub fn new(
+        id: TimelineElementId,
+        name: Option<String>,
+        time_range: ValidatedTimeRange,
+    ) -> Self {
         Self {
             id,
             name,
@@ -141,7 +144,7 @@ impl ValidatedBuffer {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub fn id(&self) -> &TimelineElementId {
         &self.id
     }
     pub fn time_range(&self) -> &ValidatedTimeRange {
@@ -156,8 +159,7 @@ impl ValidatedBuffer {
 impl TryFrom<RawBuffer> for ValidatedBuffer {
     type Error = crate::CoreError;
     fn try_from(raw_buffer: RawBuffer) -> Result<Self, Self::Error> {
-        let planned =
-            ValidatedTimeRange::new(raw_buffer.planned_start_time, raw_buffer.planned_end_time)?;
+        let planned = ValidatedTimeRange::new(raw_buffer.start_time, raw_buffer.end_time)?;
         Ok(Self::new(raw_buffer.id, raw_buffer.name, planned))
     }
 }

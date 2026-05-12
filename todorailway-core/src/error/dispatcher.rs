@@ -1,6 +1,7 @@
 use serde::Serialize;
 use thiserror::Error;
-use uuid::Uuid;
+
+use crate::models::id::{TaskId, TimelineElementId, TrainPathId};
 
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
@@ -10,7 +11,7 @@ pub enum DispatcherError {
         "Cannot set the train_path because previos train_path `{}` is still set",
         path_id
     )]
-    PreviosTrainPathStillSet { path_id: Uuid },
+    PreviosTrainPathStillSet { path_id: TrainPathId },
 
     #[error("No previous or next train_path found.")]
     PreviousOrNextTrainPathNotFound,
@@ -26,7 +27,7 @@ pub enum DispatcherError {
         "Cannot start next element because previos element `{}` is still running",
         element_id
     )]
-    PreviosElementStillRunning { element_id: Uuid },
+    PreviosElementStillRunning { element_id: TimelineElementId },
 
     #[error("No previous element found.")]
     PreviousElementNotFound,
@@ -44,7 +45,7 @@ pub enum DispatcherError {
     CannotRecoverThisState { details: String },
 
     #[error("Cannot complete the task because task `{}` is not found", task_id)]
-    TaskNotFound { task_id: Uuid },
+    TaskNotFound { task_id: TaskId },
 
     #[error("Command is not supported in this state.")]
     CommandIsNotSupportedInThisState,

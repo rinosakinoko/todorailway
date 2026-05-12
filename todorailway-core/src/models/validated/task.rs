@@ -1,14 +1,19 @@
 use chrono::{DateTime, Utc};
-use uuid::Uuid;
 
-use crate::{models::raw::RawTask, CoreError};
+use crate::{
+    models::{
+        id::{TaskId, TimelineElementId},
+        raw::RawTask,
+    },
+    CoreError,
+};
 
 #[derive(Debug, Clone)]
 pub struct ValidatedTask {
-    id: Uuid,
+    id: TaskId,
     title: String,
     note: Option<String>,
-    segment_id: Option<Uuid>,
+    segment_id: Option<TimelineElementId>,
     category_tag: Option<i32>, // 準備工事
     updated_at: Option<DateTime<Utc>>,
 }
@@ -17,10 +22,10 @@ impl ValidatedTask {
     // コンストラクター
     // ----------------------
     pub fn new(
-        id: Uuid,
+        id: TaskId,
         title: String,
         note: Option<String>,
-        segment_id: Option<Uuid>,
+        segment_id: Option<TimelineElementId>,
         category_tag: Option<i32>, // 準備工事
         updated_at: Option<DateTime<Utc>>,
     ) -> Self {
@@ -37,7 +42,7 @@ impl ValidatedTask {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub fn id(&self) -> &TaskId {
         &self.id
     }
     pub fn title(&self) -> &str {
@@ -46,7 +51,7 @@ impl ValidatedTask {
     pub fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub fn segment_id(&self) -> Option<&Uuid> {
+    pub fn segment_id(&self) -> Option<&TimelineElementId> {
         self.segment_id.as_ref()
     }
 
