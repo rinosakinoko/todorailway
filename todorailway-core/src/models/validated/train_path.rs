@@ -16,7 +16,7 @@ pub struct ValidatedTrainPath {
     train_type: TrainType,
     updated_at: Option<DateTime<Utc>>,
     timeline_elements: NonEmpty<ValidatedTimelineElement>,
-    planned_time_range: ValidatedTimeRange,
+    time_range: ValidatedTimeRange,
 }
 impl ValidatedTrainPath {
     // ----------------------
@@ -28,7 +28,7 @@ impl ValidatedTrainPath {
     /// - 隣り合う`timeline_element`は、両方ともSegmentであってはならない。Segment同士が隣接している場合は、両者の間にBufferが必要であるため、`ValidationError::BufferNeededBetweenSegments`エラーを返す。
     ///   - なお、Buffer同士が隣接していることは問題ない。
     /// - `timeline_elements`が空の場合は、`ValidationError::EmptyTrainPath`エラーを返す。
-    /// - `timeline_elements`の最初の要素の開始時間と最後の要素の終了時間をもとに生成される`planned_time_range`が不正な場合は、`ValidationError::InvalidTimeRange`エラーを返す。が、このエラーは発生しないと考えていい。format_timeline_element()の段階で弾くことができるので。
+    /// - `timeline_elements`の最初の要素の開始時間と最後の要素の終了時間をもとに生成される`time_range`が不正な場合は、`ValidationError::InvalidTimeRange`エラーを返す。が、このエラーは発生しないと考えていい。format_timeline_element()の段階で弾くことができるので。
     pub fn try_new(
         id: Uuid,
         name: String,
@@ -41,18 +41,10 @@ impl ValidatedTrainPath {
             .ok_or(ValidationError::EmptyTrainPath { name: name.clone() })?;
 
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
-        let start = timeline_elements
-            .first()
-            .planned_time_range()
-            .start_and_end()
-            .0;
-        let end = timeline_elements
-            .last()
-            .planned_time_range()
-            .start_and_end()
-            .1;
+        let start = timeline_elements.first().time_range().start_and_end().0;
+        let end = timeline_elements.last().time_range().start_and_end().1;
 
-        let planned_time_range = ValidatedTimeRange::new(start, end)?;
+        let time_range = ValidatedTimeRange::new(start, end)?;
 
         Ok(Self {
             id,
@@ -60,7 +52,7 @@ impl ValidatedTrainPath {
             train_type,
             updated_at,
             timeline_elements,
-            planned_time_range,
+            time_range,
         })
     }
 
@@ -82,11 +74,8 @@ impl ValidatedTrainPath {
     pub fn timeline_elements(&self) -> impl Iterator<Item = &ValidatedTimelineElement> {
         self.timeline_elements.iter()
     }
-    pub fn timeline_elements_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTimelineElement> {
-        self.timeline_elements.iter_mut()
-    }
-    pub fn planned_time_range(&self) -> &ValidatedTimeRange {
-        &self.planned_time_range
+    pub fn time_range(&self) -> &ValidatedTimeRange {
+        &self.time_range
     }
 
     // ----------------------
@@ -96,25 +85,12 @@ impl ValidatedTrainPath {
     pub fn find_timeline_element_from_id(&self, id: Uuid) -> Option<&ValidatedTimelineElement> {
         self.timeline_elements().find(|elem| *elem.id() == id)
     }
-    pub fn find_timeline_element_mut_from_id(
-        &mut self,
-        id: Uuid,
-    ) -> Option<&mut ValidatedTimelineElement> {
-        self.timeline_elements_mut().find(|elem| *elem.id() == id)
-    }
     pub fn find_timeline_element_from_now(
         &self,
         now: DateTime<Utc>,
     ) -> Option<&ValidatedTimelineElement> {
         self.timeline_elements()
-            .find(|elem| elem.planned_time_range().is_active(now))
-    }
-    pub fn find_timeline_element_mut_from_now(
-        &mut self,
-        now: DateTime<Utc>,
-    ) -> Option<&mut ValidatedTimelineElement> {
-        self.timeline_elements_mut()
-            .find(|elem| elem.planned_time_range().is_active(now))
+            .find(|elem| elem.time_range().is_active(now))
     }
 
     ///
@@ -165,33 +141,10 @@ impl ValidatedTrainPath {
         // 1 は、idの次からカウントするため
         Ok(self.timeline_elements().nth(current_index + 1 + nth))
     }
-    /// idの次のtimeline_elementがほしければnth=0としよう。
-    ///
-    /// ## Todo
-    /// - 現状O(n)+O(n)の実装なので余力があれば改善しよう
-    ///
-    /// ## Errors
-    /// - `id`に対応するtimeline_elementが存在しない場合は、ScheduleError::TimelineElementNotFoundエラーを返す。
-    /// - 次の要素が存在しない場合は、Noneを返す。
-    pub fn find_nth_timeline_element_mut_based_on_id(
-        &mut self,
-        id: Uuid,
-        nth: usize,
-    ) -> Result<Option<&mut ValidatedTimelineElement>, ScheduleError> {
-        let current_index = self
-            .timeline_elements()
-            .position(|elem| *elem.id() == id)
-            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
-        // 1 は、idの次からカウントするため
-        Ok(self.timeline_elements_mut().nth(current_index + 1 + nth))
-    }
+
     /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
     pub fn find_first_timeline_element(&self) -> &ValidatedTimelineElement {
         self.timeline_elements.first()
-    }
-    /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
-    pub fn find_first_timeline_element_mut(&mut self) -> &mut ValidatedTimelineElement {
-        self.timeline_elements.first_mut()
     }
 
     // ----------------------
@@ -214,7 +167,7 @@ impl ValidatedTrainPath {
         // 2. prev_end == next_startでない場合はすべてエラーになる。
         // 2つの要素のstart_timeが同一である場合、前の要素がstart_time=end_timeでないと2.を満たさないが、start_time=end_timeを満たすと、1.に違反するため。
         // だから、sort_by_keyを使っても大丈夫なのだ。
-        timeline_elements.sort_by_key(|s| s.planned_time_range().start_and_end().0);
+        timeline_elements.sort_by_key(|s| s.time_range().start_and_end().0);
 
         for w in timeline_elements.windows(2) {
             // 学習メモ: イテレータのwindowsは、引数のusize分だけ要素を借用する。SQLのwindowsにも似てる？
@@ -230,10 +183,7 @@ impl ValidatedTrainPath {
                 .into());
             };
 
-            let (prev_end, next_start) = (
-                prev.planned_time_range().end(),
-                next.planned_time_range().start(),
-            );
+            let (prev_end, next_start) = (prev.time_range().end(), next.time_range().start());
 
             if prev_end != next_start {
                 return Err(ValidationError::NotConsistentTrainPath {
@@ -268,7 +218,7 @@ impl TryFrom<RawTrainPath> for ValidatedTrainPath {
 
 #[cfg(test)]
 mod tests {
-    use crate::models::validated::{ValidatedBuffer, ValidatedSegment, ValidatedTimeManager};
+    use crate::models::validated::{ValidatedBuffer, ValidatedSegment};
     use chrono::{Datelike, TimeZone};
 
     use super::*;
@@ -328,8 +278,8 @@ mod tests {
             .zip(result_sorted.unwrap().timeline_elements())
             .for_each(|(elem_reversed, elem_sorted)| {
                 assert_eq!(
-                    elem_reversed.planned_time_range().start_and_end(),
-                    elem_sorted.planned_time_range().start_and_end()
+                    elem_reversed.time_range().start_and_end(),
+                    elem_sorted.time_range().start_and_end()
                 );
             });
     }
@@ -404,13 +354,12 @@ mod tests {
     }
 
     fn seg_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineElement {
-        let time_manager =
-            ValidatedTimeManager::new(ValidatedTimeRange::new(start, end).unwrap(), None, None);
+        let time_range = ValidatedTimeRange::new(start, end).unwrap();
         ValidatedTimelineElement::Segment(ValidatedSegment::new(
             Uuid::new_v4(),
             "s1".to_string(),
             None,
-            time_manager,
+            time_range,
             None,
         ))
     }

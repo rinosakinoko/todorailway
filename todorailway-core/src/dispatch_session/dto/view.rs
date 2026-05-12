@@ -3,7 +3,10 @@ use todorailway_types::{TaskStatus, TrainType};
 use uuid::Uuid;
 
 use crate::{
-    dto::dispatcher_snapshot::DispatcherStatusSnapshot,
+    dto::{
+        actual::{self, ActualData},
+        dispatcher_snapshot::DispatcherStatusSnapshot,
+    },
     error::{DispatcherError, ScheduleError},
     models::validated::{
         ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
@@ -39,6 +42,7 @@ impl CoreDispatcherView {
     pub fn from(
         snapshot: &DispatcherStatusSnapshot,
         schedule: &ValidatedSchedule,
+        actual: &ActualData,
     ) -> Result<Self, CoreError> {
         match snapshot {
             DispatcherStatusSnapshot::BeforeDepature {
@@ -118,7 +122,10 @@ impl CoreDispatcherView {
                         )
                         .map(CoreTimelineElementView::from)
                         .collect(),
-                    tasks: schedule.tasks().map(CoreTaskView::from).collect(),
+                    tasks: schedule
+                        .tasks()
+                        .map(|t| CoreTaskView::from(t, actual))
+                        .collect(),
                 })
             }
             DispatcherStatusSnapshot::Finished => Ok(Self::Finished {
@@ -155,8 +162,8 @@ pub struct CoreTrainPathView {
     pub id: Uuid,
     pub name: String,
     pub train_type: TrainType,
-    pub planned_start: DateTime<Utc>,
-    pub planned_end: DateTime<Utc>,
+    pub start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
 }
 
 impl From<&ValidatedTrainPath> for CoreTrainPathView {
@@ -165,8 +172,8 @@ impl From<&ValidatedTrainPath> for CoreTrainPathView {
             id: *valdated.id(),
             name: valdated.name().into(),
             train_type: valdated.train_type().clone(),
-            planned_start: valdated.planned_time_range().start(),
-            planned_end: valdated.planned_time_range().end(),
+            start: valdated.time_range().start(),
+            end: valdated.time_range().end(),
         }
     }
 }
@@ -177,15 +184,15 @@ pub enum CoreActivatedTimelineElementView {
         id: Uuid,
         name: String,
         started: DateTime<Utc>,
-        planned_start: DateTime<Utc>,
-        planned_end: DateTime<Utc>,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
     },
     Buffer {
         id: Uuid,
         name: Option<String>,
         started: DateTime<Utc>,
-        planned_start: DateTime<Utc>,
-        planned_end: DateTime<Utc>,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
     },
 }
 
@@ -210,15 +217,15 @@ impl CoreActivatedTimelineElementView {
                 id: *s.id(),
                 name: s.name().into(),
                 started,
-                planned_start: s.time_manager().planned().start(),
-                planned_end: s.time_manager().planned().end(),
+                start: s.time_range().start(),
+                end: s.time_range().end(),
             },
             ValidatedTimelineElement::Buffer(b) => CoreActivatedTimelineElementView::Buffer {
                 id: *b.id(),
                 name: b.name().map(Into::into),
                 started,
-                planned_start: b.planned_time_range().start(),
-                planned_end: b.planned_time_range().end(),
+                start: b.time_range().start(),
+                end: b.time_range().end(),
             },
         }
     }
@@ -228,14 +235,14 @@ pub enum CoreTimelineElementView {
     Segment {
         id: Uuid,
         name: String,
-        planned_start: DateTime<Utc>,
-        planned_end: DateTime<Utc>,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
     },
     Buffer {
         id: Uuid,
         name: Option<String>,
-        planned_start: DateTime<Utc>,
-        planned_end: DateTime<Utc>,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
     },
 }
 
@@ -245,14 +252,14 @@ impl From<&ValidatedTimelineElement> for CoreTimelineElementView {
             ValidatedTimelineElement::Segment(s) => Self::Segment {
                 id: *s.id(),
                 name: s.name().into(),
-                planned_start: s.time_manager().planned().start(),
-                planned_end: s.time_manager().planned().end(),
+                start: s.time_range().start(),
+                end: s.time_range().end(),
             },
             ValidatedTimelineElement::Buffer(b) => Self::Buffer {
                 id: *b.id(),
                 name: b.name().map(Into::into),
-                planned_start: b.planned_time_range().start(),
-                planned_end: b.planned_time_range().end(),
+                start: b.time_range().start(),
+                end: b.time_range().end(),
             },
         }
     }
@@ -267,14 +274,20 @@ pub struct CoreTaskView {
     pub status: TaskStatus,
 }
 
-impl From<&ValidatedTask> for CoreTaskView {
-    fn from(validated: &ValidatedTask) -> Self {
+impl CoreTaskView {
+    fn from(validated: &ValidatedTask, actual: &ActualData) -> Self {
+        let status = actual
+            .tasks_completed_at()
+            .find(|t| t.0.as_uuid() == validated.id())
+            .map(|t| TaskStatus::Completed { completed_at: *t.1 })
+            .unwrap_or(TaskStatus::Pending);
+
         Self {
             id: *validated.id(),
             title: validated.title().into(),
             note: validated.note().map(Into::into),
             segment_id: validated.segment_id().copied(),
-            status: validated.task_status().clone(),
+            status,
         }
     }
 }

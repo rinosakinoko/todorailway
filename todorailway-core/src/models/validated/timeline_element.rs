@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::{
     models::raw::{RawBuffer, RawSegment, RawTimelineElement},
-    models::validated::{ValidatedTimeManager, ValidatedTimeRange},
+    models::validated::ValidatedTimeRange,
 };
 
 #[derive(Debug, Clone)]
@@ -21,10 +21,10 @@ impl ValidatedTimelineElement {
             ValidatedTimelineElement::Buffer(b) => b.id(),
         }
     }
-    pub fn planned_time_range(&self) -> &ValidatedTimeRange {
+    pub fn time_range(&self) -> &ValidatedTimeRange {
         match self {
-            ValidatedTimelineElement::Segment(s) => s.time_manager().planned(),
-            ValidatedTimelineElement::Buffer(b) => b.planned_time_range(),
+            ValidatedTimelineElement::Segment(s) => s.time_range(),
+            ValidatedTimelineElement::Buffer(b) => b.time_range(),
         }
     }
 
@@ -58,7 +58,7 @@ pub struct ValidatedSegment {
     id: Uuid,
     name: String,
     note: Option<String>,
-    time_manager: ValidatedTimeManager,
+    time_range: ValidatedTimeRange,
     updated_at: Option<DateTime<Utc>>,
 }
 impl ValidatedSegment {
@@ -69,14 +69,14 @@ impl ValidatedSegment {
         id: Uuid,
         name: String,
         note: Option<String>,
-        time_manager: ValidatedTimeManager,
+        time_range: ValidatedTimeRange,
         updated_at: Option<DateTime<Utc>>,
     ) -> Self {
         Self {
             id,
             name,
             note,
-            time_manager,
+            time_range,
             updated_at,
         }
     }
@@ -93,11 +93,8 @@ impl ValidatedSegment {
     pub fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub fn time_manager(&self) -> &ValidatedTimeManager {
-        &self.time_manager
-    }
-    pub fn time_manager_mut(&mut self) -> &mut ValidatedTimeManager {
-        &mut self.time_manager
+    pub fn time_range(&self) -> &ValidatedTimeRange {
+        &self.time_range
     }
 
     pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
@@ -106,15 +103,18 @@ impl ValidatedSegment {
 }
 impl TryFrom<RawSegment> for ValidatedSegment {
     type Error = crate::CoreError;
+
+    /// ## Errors
+    /// - time_rangeが不正な場合、ValidatedTimeRange::newからのエラーを返す。
     fn try_from(raw_segment: RawSegment) -> Result<Self, Self::Error> {
-        let planned =
+        let time_range =
             ValidatedTimeRange::new(raw_segment.planned_start_time, raw_segment.planned_end_time)?;
-        let time_manager = ValidatedTimeManager::new(planned, None, None);
+
         Ok(Self::new(
             raw_segment.id,
             raw_segment.name,
             raw_segment.note,
-            time_manager,
+            time_range,
             raw_segment.updated_at,
         ))
     }
@@ -124,17 +124,17 @@ impl TryFrom<RawSegment> for ValidatedSegment {
 pub struct ValidatedBuffer {
     id: Uuid,
     name: Option<String>,
-    planned_time_range: ValidatedTimeRange,
+    time_range: ValidatedTimeRange,
 }
 impl ValidatedBuffer {
     // ----------------------
     // コンストラクター
     // ----------------------
-    pub fn new(id: Uuid, name: Option<String>, planned_time_range: ValidatedTimeRange) -> Self {
+    pub fn new(id: Uuid, name: Option<String>, time_range: ValidatedTimeRange) -> Self {
         Self {
             id,
             name,
-            planned_time_range,
+            time_range,
         }
     }
 
@@ -144,8 +144,8 @@ impl ValidatedBuffer {
     pub fn id(&self) -> &Uuid {
         &self.id
     }
-    pub fn planned_time_range(&self) -> &ValidatedTimeRange {
-        &self.planned_time_range
+    pub fn time_range(&self) -> &ValidatedTimeRange {
+        &self.time_range
     }
 
     pub fn name(&self) -> Option<&str> {

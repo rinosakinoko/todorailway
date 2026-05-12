@@ -106,7 +106,7 @@ impl CoreDispatchSession {
         req_builder.push_from_actual_data_deltas(&deltas);
         let req = req_builder.build();
 
-        let view = CoreDispatcherView::from(snapshot.status(), &self.schedule)?;
+        let view = CoreDispatcherView::from(snapshot.status(), &self.schedule, &self.actual)?;
 
         Ok((view, req))
     }

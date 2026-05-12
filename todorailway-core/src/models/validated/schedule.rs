@@ -1,6 +1,5 @@
 use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
-use todorailway_types::TaskStatus;
 use uuid::Uuid;
 
 use crate::{
@@ -18,7 +17,7 @@ pub struct ValidatedSchedule {
     updated_at: Option<DateTime<Utc>>,
     train_paths: NonEmpty<ValidatedTrainPath>,
     tasks: Vec<ValidatedTask>,
-    planned_time_range: ValidatedTimeRange,
+    time_range: ValidatedTimeRange,
 }
 impl ValidatedSchedule {
     // ----------------------
@@ -45,8 +44,8 @@ impl ValidatedSchedule {
             .ok_or(ValidationError::EmptySchedule { name: name.clone() })?;
 
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
-        let start = train_paths.first().planned_time_range().start_and_end().0;
-        let end = train_paths.last().planned_time_range().start_and_end().1;
+        let start = train_paths.first().time_range().start_and_end().0;
+        let end = train_paths.last().time_range().start_and_end().1;
 
         // TODO: サマータイムの切り替わり日をまたぐとバグが発生する可能性。修正しよう。
         if (end - start).num_hours() > 24 {
@@ -67,7 +66,7 @@ impl ValidatedSchedule {
             };
         }
 
-        let planned_time_range = ValidatedTimeRange::new(start, end)?;
+        let time_range = ValidatedTimeRange::new(start, end)?;
         Ok(Self {
             key,
             name,
@@ -76,7 +75,7 @@ impl ValidatedSchedule {
             updated_at,
             train_paths,
             tasks,
-            planned_time_range,
+            time_range,
         })
     }
 
@@ -108,35 +107,12 @@ impl ValidatedSchedule {
         self.train_paths.iter()
     }
 
-    pub fn train_paths_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTrainPath> {
-        // 学習メモ：イテレータを返すことで、内部のNonEmptyを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNonEmptyにもcollectできるから便利。
-        // impl Iterator<Item = T>という書き方は比較的新しいもの。
-        // ジェネリック型引数の部分で関連型を指定しているのですな。
-        self.train_paths.iter_mut()
-    }
-
     pub fn tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
         self.tasks.iter()
     }
 
-    pub fn tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
-        self.tasks.iter_mut()
-    }
-
-    pub fn pending_tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
-        self.tasks
-            .iter()
-            .filter(|task| matches!(task.task_status(), TaskStatus::Pending))
-    }
-
-    pub fn pending_tasks_mut(&mut self) -> impl Iterator<Item = &mut ValidatedTask> {
-        self.tasks
-            .iter_mut()
-            .filter(|task| matches!(task.task_status(), TaskStatus::Pending))
-    }
-
-    pub fn planned_time_range(&self) -> &ValidatedTimeRange {
-        &self.planned_time_range
+    pub fn time_range(&self) -> &ValidatedTimeRange {
+        &self.time_range
     }
 
     // ----------------------
@@ -151,22 +127,10 @@ impl ValidatedSchedule {
     pub fn find_train_path_from_id(&self, id: Uuid) -> Option<&ValidatedTrainPath> {
         self.train_paths().find(|&path| *path.id() == id)
     }
-    ///
-    /// - `id`に対応するtrain_pathが存在しない場合は、None
-    pub fn find_train_path_mut_from_id(&mut self, id: Uuid) -> Option<&mut ValidatedTrainPath> {
-        self.train_paths_mut().find(|path| *path.id() == id)
-    }
 
     pub fn find_train_path_from_now(&self, now: DateTime<Utc>) -> Option<&ValidatedTrainPath> {
         self.train_paths()
-            .find(|&path| path.planned_time_range().is_active(now))
-    }
-    pub fn find_train_path_mut_from_now(
-        &mut self,
-        now: DateTime<Utc>,
-    ) -> Option<&mut ValidatedTrainPath> {
-        self.train_paths_mut()
-            .find(|path| path.planned_time_range().is_active(now))
+            .find(|&path| path.time_range().is_active(now))
     }
 
     ///
@@ -197,63 +161,14 @@ impl ValidatedSchedule {
             .skip(1) // 一致したら次の要素からイテレートするためにさらに1つスキップ
     }
 
-    /// idの次のtrain_pathがほしければnth=0としよう。
-    ///
-    /// ## Todo
-    ///  - 現状O(n)+O(n)の実装なので余力があれば改善しよう
-    ///
-    /// ## Errors
-    ///  - `id`に対応するtrain_pathが存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。
-    /// - 次の要素が存在しない場合は、Noneを返す。
-    pub fn find_nth_train_path_based_on_id(
-        &self,
-        id: Uuid,
-        nth: usize,
-    ) -> Result<Option<&ValidatedTrainPath>, ScheduleError> {
-        let current_index = self
-            .train_paths()
-            .position(|path| *path.id() == id)
-            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
-        // 1 は、idの次からカウントするため
-        Ok(self.train_paths().nth(current_index + 1 + nth))
-    }
-    /// idの次のtrain_pathがほしければnth=0としよう。
-    ///
-    /// ## Todo
-    ///  - 現状O(n)+O(n)の実装なので余力があれば改善しよう
-    ///
-    /// ## Errors
-    ///  - `id`に対応するtrain_pathが存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。
-    /// - 次の要素が存在しない場合は、Noneを返す。
-    pub fn find_nth_train_path_mut_based_on_id(
-        &mut self,
-        id: Uuid,
-        nth: usize,
-    ) -> Result<Option<&mut ValidatedTrainPath>, ScheduleError> {
-        let current_index = self
-            .train_paths()
-            .position(|path| *path.id() == id)
-            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
-        // 1 は、idの次からカウントするため
-        Ok(self.train_paths_mut().nth(current_index + 1 + nth))
-    }
     /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
     pub fn find_first_train_path(&self) -> &ValidatedTrainPath {
         self.train_paths.first()
-    }
-    /// 最初のTrainPathの可変参照を返す。NonEmptyから検索するため必ず存在する。
-    pub fn find_first_train_path_mut(&mut self) -> &mut ValidatedTrainPath {
-        self.train_paths.first_mut()
     }
 
     /// `id`に対応するtaskが存在しない場合は、None
     pub fn find_task_from_id(&self, id: Uuid) -> Option<&ValidatedTask> {
         self.tasks().find(|&task| *task.id() == id)
-    }
-
-    /// `id`に対応するtaskが存在しない場合は、None
-    pub fn find_task_mut_from_id(&mut self, id: Uuid) -> Option<&mut ValidatedTask> {
-        self.tasks_mut().find(|task| *task.id() == id)
     }
 
     // ----------------------
@@ -263,15 +178,15 @@ impl ValidatedSchedule {
     /// ## Errors
     /// - 隣接するtrain_path同士のうち、前のtrain_pathの終了時間が次のtrain_pathの開始時間よりも未来の日時であれば、`ValidationError::NotConsistentSchedule`エラーを返す。隣接するtrain_path同士の空白時間は許容する。ここはtimeline_element同士の整合性チェックと異なる部分。
     fn format_train_paths(train_paths: &mut [ValidatedTrainPath]) -> Result<(), CoreError> {
-        train_paths.sort_by_key(|s| s.planned_time_range().start_and_end().0);
+        train_paths.sort_by_key(|s| s.time_range().start_and_end().0);
 
         for w in train_paths.windows(2) {
             // 学習メモ: イテレータのwindowsは、引数のusize分だけ要素を借用する。SQLのwindowsにも似てる？
             let (prev, next) = (&w[0], &w[1]);
 
             let (prev_end, next_start) = (
-                prev.planned_time_range().start_and_end().1,
-                next.planned_time_range().start_and_end().0,
+                prev.time_range().start_and_end().1,
+                next.time_range().start_and_end().0,
             );
 
             if prev_end <= next_start {

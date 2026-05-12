@@ -1,5 +1,4 @@
 use chrono::{DateTime, Utc};
-use todorailway_types::TaskStatus;
 use uuid::Uuid;
 
 use crate::{models::raw::RawTask, CoreError};
@@ -10,7 +9,6 @@ pub struct ValidatedTask {
     title: String,
     note: Option<String>,
     segment_id: Option<Uuid>,
-    task_status: TaskStatus,
     category_tag: Option<i32>, // 準備工事
     updated_at: Option<DateTime<Utc>>,
 }
@@ -23,7 +21,6 @@ impl ValidatedTask {
         title: String,
         note: Option<String>,
         segment_id: Option<Uuid>,
-        task_status: TaskStatus,
         category_tag: Option<i32>, // 準備工事
         updated_at: Option<DateTime<Utc>>,
     ) -> Self {
@@ -32,7 +29,6 @@ impl ValidatedTask {
             title,
             note,
             segment_id,
-            task_status,
             category_tag,
             updated_at,
         }
@@ -53,9 +49,7 @@ impl ValidatedTask {
     pub fn segment_id(&self) -> Option<&Uuid> {
         self.segment_id.as_ref()
     }
-    pub fn task_status(&self) -> &TaskStatus {
-        &self.task_status
-    }
+
     pub fn category_tag(&self) -> Option<&i32> {
         self.category_tag.as_ref()
     }
@@ -64,17 +58,6 @@ impl ValidatedTask {
     }
 
     // ----------------------
-    // セッター
-    // ----------------------
-    pub fn set_status_pending(&mut self) {
-        self.task_status = TaskStatus::Pending;
-    }
-    pub fn set_status_completed(&mut self, now: DateTime<Utc>) {
-        self.task_status = TaskStatus::Completed { completed_at: now };
-    }
-    pub fn set_status_canceled(&mut self, now: DateTime<Utc>) {
-        self.task_status = TaskStatus::Canceled { canceled_at: now };
-    }
 }
 
 impl TryFrom<RawTask> for ValidatedTask {
@@ -86,7 +69,6 @@ impl TryFrom<RawTask> for ValidatedTask {
             raw.title,
             raw.note,
             raw.segment_id,
-            raw.task_status,
             raw.category_tag,
             raw.updated_at,
         ))
