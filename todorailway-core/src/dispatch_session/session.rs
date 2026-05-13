@@ -627,7 +627,7 @@ mod usecase_tests {
     }
 
     #[test]
-    fn start_after_new_ok() {
+    fn start_after_new_succeeds() {
         let mut session = setup_session();
         let (_, req) = session.start(Utc::now()).unwrap();
 
@@ -640,7 +640,7 @@ mod usecase_tests {
     }
 
     #[test]
-    fn next_after_start_ok() {
+    fn next_after_start_succeeds() {
         let mut session = setup_session();
         let _ = session.start(Utc::now()).unwrap();
         let (_, req) = session.next(Utc::now()).unwrap();
