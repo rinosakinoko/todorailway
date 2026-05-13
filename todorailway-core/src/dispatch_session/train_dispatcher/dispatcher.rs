@@ -72,7 +72,7 @@ impl TrainDispatcher {
         command: TrainDispatchCommand,
         schedule: &ValidatedSchedule,
     ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
-        let mut materials = Vec::<ActualDataDelta>::new();
+        let mut deltas = Vec::<ActualDataDelta>::new();
 
         match (&self.status, command) {
             (
@@ -113,7 +113,7 @@ impl TrainDispatcher {
                     .ok_or(ScheduleError::TrainPathNotFound { path_id: *path_id })?;
                 let next_elem = Self::find_next_elem(cur_path, *elem_id)?;
 
-                materials.push(ActualDataDelta::TimelineElement {
+                deltas.push(ActualDataDelta::TimelineElement {
                     element_id: *elem_id,
                     range: ValidatedTimeRange::new(*elem_start, now)?,
                 });
@@ -146,7 +146,7 @@ impl TrainDispatcher {
 
         let snapshot = self.snapshot();
 
-        Ok((snapshot, materials))
+        Ok((snapshot, deltas))
     }
 
     fn find_next_path(
@@ -177,7 +177,7 @@ mod tests {
             status::DispatcherInternalStatus,
         },
         models::validated::ValidatedSchedule,
-        test_fixture::fixtures::{schedule_1path_2elem_set, schedule_2path_each_1elem_set},
+        test_fixture::raw::{schedule_1path_2elem_set, schedule_2path_each_1elem_set},
     };
 
     #[test]

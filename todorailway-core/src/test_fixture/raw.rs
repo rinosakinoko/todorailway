@@ -1,11 +1,15 @@
 #![cfg(test)]
 
+mod builders;
 use chrono::{Duration, Utc};
 use todorailway_types::TrainType;
 
-use crate::{models::raw::RawSchedule, test_fixture::builders::RawTimelineElementVecGenerator};
-
-use super::builders::{RawScheduleBuilder, RawTrainPathBuilder};
+use crate::{
+    models::raw::RawSchedule,
+    test_fixture::raw::builders::{
+        RawScheduleBuilder, RawTimelineElementVecGenerator, RawTrainPathBuilder,
+    },
+};
 
 pub fn schedule_1path_2elem_set() -> RawSchedule {
     let path = RawTrainPathBuilder::new().timeline_elements(
