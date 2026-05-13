@@ -252,6 +252,7 @@ impl CoreDispatchSession {
 
 #[cfg(test)]
 mod restore_tests {
+    use chrono::{Duration, Utc};
     use uuid::Uuid;
 
     use crate::{
@@ -261,7 +262,10 @@ mod restore_tests {
             CoreDispatchSession,
         },
         error::{ScheduleError, SessionError},
-        models::{ScheduleKey, TaskId, TimelineElementId, TrainPathId, ValidatedSchedule},
+        models::{
+            ScheduleKey, TaskId, TimelineElementId, TrainPathId, ValidatedSchedule,
+            ValidatedTimeRange,
+        },
         test_fixture::{
             disp_session_triplet::triplet_after,
             raw::{
@@ -425,27 +429,15 @@ mod restore_tests {
         DispatcherSnapshot::new(*snapshot.schedule_key(), status)
     }
 
-    fn actual_with_wrong_task_id(actual: ActualData) -> ActualData {
-        let mut wrong_actual = ActualData::new(*actual.schedule_key());
-        actual
-            .tasks_completed_at()
-            .for_each(|t| wrong_actual.upsert_task_completed_at(TaskId::new(Uuid::new_v4()), *t.1));
-        actual
-            .timeline_elements()
-            .for_each(|e| wrong_actual.upsert_timeline_element_actual(*e.0, *e.1));
-        wrong_actual
+    fn actual_with_wrong_task_id(actual: &mut ActualData) {
+        actual.upsert_task_completed_at(TaskId::new(Uuid::new_v4()), Utc::now());
     }
 
-    fn actual_with_wrong_elem_id(actual: ActualData) -> ActualData {
-        let mut wrong_actual = ActualData::new(*actual.schedule_key());
-        actual
-            .tasks_completed_at()
-            .for_each(|t| wrong_actual.upsert_task_completed_at(*t.0, *t.1));
-        actual.timeline_elements().for_each(|e| {
-            wrong_actual
-                .upsert_timeline_element_actual(TimelineElementId::new(Uuid::new_v4()), *e.1)
-        });
-        wrong_actual
+    fn actual_with_wrong_elem_id(actual: &mut ActualData) {
+        actual.upsert_timeline_element_actual(
+            TimelineElementId::new(Uuid::new_v4()),
+            ValidatedTimeRange::new(Utc::now(), Utc::now() + Duration::minutes(5)).unwrap(),
+        );
     }
 
     #[test]
@@ -513,16 +505,18 @@ mod restore_tests {
 
     #[test]
     fn inconsistent_task_id_in_actual_restore_fail() {
-        let raw = schedule_1path_2elem_set_2tasks_each_seg();
-        let (schedule, snapshot, actual) =
-            triplet_after(raw, |session| session.start(chrono::Utc::now()));
-
-        let wrong_actual = actual_with_wrong_task_id(actual);
+        let raw = schedule_2path_each_1elem_set_2tasks_each_seg();
+        let (schedule, snapshot, mut actual) = triplet_after(raw, |session| {
+            session.start(chrono::Utc::now())?; // 最初のsegへ
+            session.next(chrono::Utc::now())?; // 最初のbufへ
+            session.next(chrono::Utc::now()) // 次のpathのbeforeDepatureへ
+        });
+        actual_with_wrong_task_id(&mut actual);
 
         let err = CoreDispatchSession::restore(
             ValidatedSchedule::try_from(schedule).unwrap(),
             snapshot,
-            wrong_actual,
+            actual,
         )
         .unwrap_err();
         assert!(matches!(
@@ -533,16 +527,19 @@ mod restore_tests {
 
     #[test]
     fn inconsistent_elem_id_in_actual_restore_fail() {
-        let raw = schedule_1path_2elem_set_2tasks_each_seg();
-        let (schedule, snapshot, actual) =
-            triplet_after(raw, |session| session.start(chrono::Utc::now()));
+        let raw = schedule_2path_each_1elem_set_2tasks_each_seg();
+        let (schedule, snapshot, mut actual) = triplet_after(raw, |session| {
+            session.start(chrono::Utc::now())?; // 最初のsegへ
+            session.next(chrono::Utc::now())?; // 最初のbufへ
+            session.next(chrono::Utc::now()) // 次のpathのbeforeDepatureへ
+        });
 
-        let wrong_actual = actual_with_wrong_elem_id(actual);
+        actual_with_wrong_elem_id(&mut actual);
 
         let err = CoreDispatchSession::restore(
             ValidatedSchedule::try_from(schedule).unwrap(),
             snapshot,
-            wrong_actual,
+            actual,
         )
         .unwrap_err();
         assert!(matches!(
