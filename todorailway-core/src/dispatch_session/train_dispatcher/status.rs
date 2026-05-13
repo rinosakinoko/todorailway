@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    dispatch_session::dto::dispatcher_snapshot::DispatcherStatusSnapshot,
+    dispatch_session::dto::DispatcherSnapshot,
     models::id::{TimelineElementId, TrainPathId},
 };
 
@@ -25,21 +25,22 @@ impl DispatcherInternalStatus {
         Self::BeforeDepature { prev_path_id: None }
     }
 
-    pub(crate) fn restore(snapshot: DispatcherStatusSnapshot) -> Self {
+    pub(crate) fn restore(snapshot: DispatcherSnapshot) -> Self {
         match snapshot {
-            DispatcherStatusSnapshot::BeforeDepature { prev_path_id } => {
+            DispatcherSnapshot::BeforeDepature { prev_path_id, .. } => {
                 Self::BeforeDepature { prev_path_id }
             }
-            DispatcherStatusSnapshot::Running {
+            DispatcherSnapshot::Running {
                 path_id,
                 elem_id,
                 elem_start,
+                ..
             } => Self::Running {
                 path_id,
                 elem_id,
                 elem_start,
             },
-            DispatcherStatusSnapshot::Finished => Self::Finished,
+            DispatcherSnapshot::Finished { .. } => Self::Finished,
         }
     }
 }

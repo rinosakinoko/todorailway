@@ -30,7 +30,7 @@ impl TrainDispatcher {
     pub(crate) fn restore(snapshot: DispatcherSnapshot) -> Self {
         Self {
             schedule_key: *snapshot.schedule_key(),
-            status: DispatcherInternalStatus::restore(snapshot.into_status()),
+            status: DispatcherInternalStatus::restore(snapshot),
         }
     }
 
@@ -39,7 +39,7 @@ impl TrainDispatcher {
     }
 
     pub(crate) fn snapshot(&self) -> DispatcherSnapshot {
-        DispatcherSnapshot::new(self.schedule_key, self.status.clone())
+        DispatcherSnapshot::from(self.schedule_key, self.status.clone())
     }
 
     /// ## Errors

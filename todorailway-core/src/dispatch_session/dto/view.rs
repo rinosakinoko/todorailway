@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use todorailway_types::{TaskStatus, TrainType};
 
 use crate::{
-    dispatch_session::dto::{actual::ActualData, dispatcher_snapshot::DispatcherStatusSnapshot},
+    dispatch_session::dto::{ActualData, DispatcherSnapshot},
     error::{DispatcherError, ScheduleError},
     models::{
         id::{ScheduleKey, TaskId, TimelineElementId, TrainPathId},
@@ -40,13 +40,14 @@ impl CoreDispatcherView {
     /// - BeforeDepatureなのにNextPathがない状態では`DispatcherError::InvariantViolated`
     /// - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、`ScheduleError::TrainPathNotFound`や`ScheduleError::TimelineElementNotFound`
     pub(crate) fn from(
-        snapshot: &DispatcherStatusSnapshot,
+        snapshot: &DispatcherSnapshot,
         schedule: &ValidatedSchedule,
         actual: &ActualData,
     ) -> Result<Self, CoreError> {
         match snapshot {
-            DispatcherStatusSnapshot::BeforeDepature {
+            DispatcherSnapshot::BeforeDepature {
                 prev_path_id: Some(prev_path_id),
+                ..
             } => {
                 let Some(next_train_path) =
                     schedule.find_next_train_path_based_on_id(*prev_path_id)?
@@ -67,7 +68,9 @@ impl CoreDispatcherView {
                         .collect(),
                 })
             }
-            DispatcherStatusSnapshot::BeforeDepature { prev_path_id: None } => {
+            DispatcherSnapshot::BeforeDepature {
+                prev_path_id: None, ..
+            } => {
                 let next_train_path = schedule.find_first_train_path();
 
                 Ok(Self::BeforeDepature {
@@ -79,10 +82,11 @@ impl CoreDispatcherView {
                         .collect(),
                 })
             }
-            DispatcherStatusSnapshot::Running {
+            DispatcherSnapshot::Running {
                 path_id,
                 elem_id,
                 elem_start,
+                ..
             } => {
                 let Some(train_path) = schedule.find_train_path_from_id(*path_id) else {
                     return Err(ScheduleError::TrainPathNotFound { path_id: *path_id }.into());
@@ -117,7 +121,7 @@ impl CoreDispatcherView {
                         .collect(),
                 })
             }
-            DispatcherStatusSnapshot::Finished => Ok(Self::Finished {
+            DispatcherSnapshot::Finished { .. } => Ok(Self::Finished {
                 schedule: CoreSchedueleView::from(schedule),
             }),
         }

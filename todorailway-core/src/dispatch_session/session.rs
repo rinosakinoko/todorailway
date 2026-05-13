@@ -17,7 +17,7 @@ use crate::{
     dispatch_session::{
         dto::{
             actual::ActualDataDelta, persistence_request::PersistenceRequestBuilder, ActualData,
-            CoreDispatcherView, DispatcherSnapshot, DispatcherStatusSnapshot, PersistenceRequest,
+            CoreDispatcherView, DispatcherSnapshot, PersistenceRequest,
         },
         train_dispatcher::dispatcher::TrainDispatcher,
     },
@@ -104,8 +104,8 @@ impl CoreDispatchSession {
         schedule: &ValidatedSchedule,
         snapshot: &DispatcherSnapshot,
     ) -> Result<(), CoreError> {
-        match *snapshot.status() {
-            DispatcherStatusSnapshot::BeforeDepature { prev_path_id } => {
+        match *snapshot {
+            DispatcherSnapshot::BeforeDepature { prev_path_id, .. } => {
                 if let Some(prev_path_id) = prev_path_id {
                     if schedule.find_train_path_from_id(prev_path_id).is_none() {
                         return Err(ScheduleError::TrainPathNotFound {
@@ -115,7 +115,7 @@ impl CoreDispatchSession {
                     }
                 }
             }
-            DispatcherStatusSnapshot::Running {
+            DispatcherSnapshot::Running {
                 path_id, elem_id, ..
             } => {
                 let cur_path = schedule
@@ -128,7 +128,7 @@ impl CoreDispatchSession {
                     },
                 )?;
             }
-            DispatcherStatusSnapshot::Finished => {}
+            DispatcherSnapshot::Finished { .. } => {}
         }
         Ok(())
     }
@@ -154,7 +154,7 @@ impl CoreDispatchSession {
         snapshot: &DispatcherSnapshot,
         actual: &ActualData,
     ) -> Result<(), CoreError> {
-        let DispatcherStatusSnapshot::Running { elem_id, .. } = *snapshot.status() else {
+        let DispatcherSnapshot::Running { elem_id, .. } = *snapshot else {
             return Ok(());
         };
 
@@ -214,7 +214,7 @@ impl CoreDispatchSession {
         req_builder.push_from_actual_data_deltas(deltas);
         let req = req_builder.build();
 
-        let view = CoreDispatcherView::from(snapshot.status(), &self.schedule, &self.actual)?;
+        let view = CoreDispatcherView::from(snapshot, &self.schedule, &self.actual)?;
 
         Ok((view, req))
     }
@@ -233,11 +233,8 @@ impl CoreDispatchSession {
         let req = req_builder.build();
 
         // taskの完了はDispatcherの状態遷移に影響しないため、snapshotは現状のまま使用可能。
-        let view = CoreDispatcherView::from(
-            self.dispatcher.snapshot().status(),
-            &self.schedule,
-            &self.actual,
-        )?;
+        let view =
+            CoreDispatcherView::from(&self.dispatcher.snapshot(), &self.schedule, &self.actual)?;
 
         Ok((view, req))
     }
@@ -280,7 +277,7 @@ mod restore_tests {
 
     use crate::{
         dispatch_session::{
-            dto::{ActualData, DispatcherSnapshot, DispatcherStatusSnapshot},
+            dto::{ActualData, DispatcherSnapshot},
             train_dispatcher::status::DispatcherInternalStatus,
             CoreDispatchSession,
         },
@@ -300,24 +297,25 @@ mod restore_tests {
     };
 
     fn snapshot_with_wrong_key(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
-        let status = match *snapshot.status() {
-            DispatcherStatusSnapshot::BeforeDepature { prev_path_id } => {
+        let status = match snapshot {
+            DispatcherSnapshot::BeforeDepature { prev_path_id, .. } => {
                 DispatcherInternalStatus::BeforeDepature { prev_path_id }
             }
-            DispatcherStatusSnapshot::Running {
+            DispatcherSnapshot::Running {
                 path_id,
                 elem_id,
                 elem_start,
+                ..
             } => DispatcherInternalStatus::Running {
                 path_id,
                 elem_id,
                 elem_start,
             },
-            DispatcherStatusSnapshot::Finished => DispatcherInternalStatus::Finished,
+            DispatcherSnapshot::Finished { .. } => DispatcherInternalStatus::Finished,
         };
 
         let key = ScheduleKey::from_raw_parts(Uuid::new_v4(), 1);
-        DispatcherSnapshot::new(key, status)
+        DispatcherSnapshot::from(key, status)
     }
 
     fn actual_with_wrong_key(actual: ActualData) -> ActualData {
@@ -408,20 +406,18 @@ mod restore_tests {
     fn snapshot_with_wrong_prev_path_id_at_before_depature(
         snapshot: DispatcherSnapshot,
     ) -> DispatcherSnapshot {
-        let status = match *snapshot.status() {
-            DispatcherStatusSnapshot::BeforeDepature { .. } => {
-                DispatcherInternalStatus::BeforeDepature {
-                    prev_path_id: Some(TrainPathId::new(Uuid::new_v4())),
-                }
-            }
+        let status = match snapshot {
+            DispatcherSnapshot::BeforeDepature { .. } => DispatcherInternalStatus::BeforeDepature {
+                prev_path_id: Some(TrainPathId::new(Uuid::new_v4())),
+            },
             _ => panic!("snapshotの状態がBeforeDepatureではありません。"),
         };
 
-        DispatcherSnapshot::new(*snapshot.schedule_key(), status)
+        DispatcherSnapshot::from(*snapshot.schedule_key(), status)
     }
     fn snapshot_with_wrong_path_id_at_running(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
-        let status = match *snapshot.status() {
-            DispatcherStatusSnapshot::Running {
+        let status = match snapshot {
+            DispatcherSnapshot::Running {
                 elem_id,
                 elem_start,
                 ..
@@ -433,11 +429,11 @@ mod restore_tests {
             _ => panic!("snapshotの状態がBeforeDepatureではありません。"),
         };
 
-        DispatcherSnapshot::new(*snapshot.schedule_key(), status)
+        DispatcherSnapshot::from(*snapshot.schedule_key(), status)
     }
     fn snapshot_with_wrong_elem_id_at_running(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
-        let status = match *snapshot.status() {
-            DispatcherStatusSnapshot::Running {
+        let status = match snapshot {
+            DispatcherSnapshot::Running {
                 path_id,
                 elem_start,
                 ..
@@ -449,7 +445,7 @@ mod restore_tests {
             _ => panic!("snapshotの状態がBeforeDepatureではありません。"),
         };
 
-        DispatcherSnapshot::new(*snapshot.schedule_key(), status)
+        DispatcherSnapshot::from(*snapshot.schedule_key(), status)
     }
 
     fn actual_with_wrong_task_id(actual: &mut ActualData) {
@@ -581,12 +577,13 @@ mod restore_tests {
 
         let finished_elem_id = actual.timeline_elements().next().unwrap().0;
 
-        snapshot = match *snapshot.status() {
-            DispatcherStatusSnapshot::Running {
+        snapshot = match snapshot {
+            DispatcherSnapshot::Running {
                 path_id,
                 elem_id: _,
                 elem_start,
-            } => DispatcherSnapshot::new(
+                ..
+            } => DispatcherSnapshot::from(
                 *snapshot.schedule_key(),
                 DispatcherInternalStatus::Running {
                     path_id,
