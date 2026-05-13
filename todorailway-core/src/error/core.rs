@@ -31,5 +31,5 @@ pub enum CoreError {
     PersistenceError(#[from] PersistenceError),
 
     #[error(transparent)]
-    Session(#[from] SessionError),
+    SessionError(#[from] SessionError),
 }
