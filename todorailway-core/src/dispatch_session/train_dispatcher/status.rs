@@ -12,11 +12,9 @@ pub(crate) enum DispatcherInternalStatus {
         prev_path_id: Option<TrainPathId>,
     },
     Running {
-        cur_path_id: TrainPathId,
-        cur_elem_id: TimelineElementId,
-        cur_elem_start: DateTime<Utc>,
-        prev_path_id: Option<TrainPathId>,
-        prev_elem_id: Option<TimelineElementId>,
+        path_id: TrainPathId,
+        elem_id: TimelineElementId,
+        elem_start: DateTime<Utc>,
     },
     Finished,
 }
@@ -33,17 +31,13 @@ impl DispatcherInternalStatus {
                 Self::BeforeDepature { prev_path_id }
             }
             DispatcherStatusSnapshot::Running {
-                cur_path_id,
-                cur_elem_id,
-                cur_elem_start,
-                prev_path_id,
-                prev_elem_id,
+                path_id,
+                elem_id,
+                elem_start,
             } => Self::Running {
-                cur_path_id,
-                cur_elem_id,
-                cur_elem_start,
-                prev_path_id,
-                prev_elem_id,
+                path_id,
+                elem_id,
+                elem_start,
             },
             DispatcherStatusSnapshot::Finished => Self::Finished,
         }

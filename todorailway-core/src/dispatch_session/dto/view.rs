@@ -80,22 +80,18 @@ impl CoreDispatcherView {
                 })
             }
             DispatcherStatusSnapshot::Running {
-                cur_path_id,
-                cur_elem_id,
-                cur_elem_start,
-                ..
+                path_id,
+                elem_id,
+                elem_start,
             } => {
-                let Some(train_path) = schedule.find_train_path_from_id(*cur_path_id) else {
-                    return Err(ScheduleError::TrainPathNotFound {
-                        path_id: *cur_path_id,
-                    }
-                    .into());
+                let Some(train_path) = schedule.find_train_path_from_id(*path_id) else {
+                    return Err(ScheduleError::TrainPathNotFound { path_id: *path_id }.into());
                 };
 
-                let Some(timeline_element) = train_path.find_timeline_element_from_id(*cur_elem_id)
+                let Some(timeline_element) = train_path.find_timeline_element_from_id(*elem_id)
                 else {
                     return Err(ScheduleError::TimelineElementNotFound {
-                        element_id: *cur_elem_id,
+                        element_id: *elem_id,
                     }
                     .into());
                 };
@@ -109,10 +105,10 @@ impl CoreDispatcherView {
                         .collect(),
                     timeline_element: CoreActivatedTimelineElementView::from(
                         timeline_element,
-                        *cur_elem_start,
+                        *elem_start,
                     ),
                     following_timeline_elements: train_path
-                        .find_following_timeline_element_after_id(*cur_elem_id)
+                        .find_following_timeline_element_after_id(*elem_id)
                         .map(CoreTimelineElementView::from)
                         .collect(),
                     tasks: schedule

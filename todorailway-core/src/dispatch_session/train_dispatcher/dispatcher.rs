@@ -42,6 +42,9 @@ impl TrainDispatcher {
         DispatcherSnapshot::new(self.schedule_key, self.status.clone())
     }
 
+    /// ## Errors
+    /// - BeforeDepature以外の状態で呼び出すと、DispatcherError::CommandIsNotSupportedInThisStateを返す。
+    /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動
     pub(crate) fn start(
         &mut self,
         now: DateTime<Utc>,
@@ -49,7 +52,9 @@ impl TrainDispatcher {
     ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
         self.apply(TrainDispatchCommand::Start { now }, schedule)
     }
-
+    /// ## Errors
+    /// - Running以外の状態で呼び出すと、DispatcherError::CommandIsNotSupportedInThisStateを返す。
+    /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動。
     pub(crate) fn next(
         &mut self,
         now: DateTime<Utc>,
@@ -58,6 +63,10 @@ impl TrainDispatcher {
         self.apply(TrainDispatchCommand::Next { now }, schedule)
     }
 
+    /// ## Errors
+    /// - NextPathが見つからないのにFinishedに遷移していないことが確認されたら`Dispatcher::Error::InvariantViolated`を返す。`next_on_last_elem_on_last_path_moves_to_finished_and_emits_material`でテストしているので、テストが通っているならこのエラーは発生しないとかんがえてもろて。もしこのエラーが発生したら、apply関数以外でstatusを変更している可能性が高いので要注意。
+    /// - その他、scheduleに存在しないpath_idやelement_idを参照している場合はScheduleError::TrainPathNotFoundやScheduleError::TimelineElementNotFoundを返す。ただし、dispatcherSessionの初期化時に整合性チェックをしているのでエラーになることは無いと考えていい。もしエラーが発生したら、DispatcherSessionの初期化時の整合性チェックに問題がある、またはScheduleを途中で書き換えている可能性が高いので要注意。
+    /// - コマンドが現在の状態でサポートされていない場合は、DispatcherError::CommandIsNotSupportedInThisStateを返す。
     fn apply(
         &mut self,
         command: TrainDispatchCommand,
@@ -70,6 +79,8 @@ impl TrainDispatcher {
                 DispatcherInternalStatus::BeforeDepature { prev_path_id },
                 TrainDispatchCommand::Start { now },
             ) => {
+                // find_next_pathは、prev_path_idが孤児であればエラー。
+                // ただし、dispatcherSessionの初期化時に整合性チェックをしているのでエラーになることは無いと考えていい。もしエラーが発生したら、DispatcherSessionの初期化時の整合性チェックに問題がある、またはScheduleを途中で書き換えている可能性が高いので要注意。
                 let next_path = Self::find_next_path(schedule, *prev_path_id)?;
                 let Some(next_path) = next_path else {
                     return Err(DispatcherError::InvariantViolated {
@@ -83,52 +94,45 @@ impl TrainDispatcher {
                 let next_elem = next_path.find_first_timeline_element();
 
                 self.status = DispatcherInternalStatus::Running {
-                    cur_path_id: *next_path.id(),
-                    cur_elem_id: *next_elem.id(),
-                    cur_elem_start: now,
-                    prev_path_id: *prev_path_id,
-                    prev_elem_id: None,
+                    path_id: *next_path.id(),
+                    elem_id: *next_elem.id(),
+                    elem_start: now,
                 };
             }
             (
                 DispatcherInternalStatus::Running {
-                    cur_path_id,
-                    cur_elem_id,
-                    cur_elem_start,
-                    prev_path_id,
+                    path_id,
+                    elem_id,
+                    elem_start,
                     ..
                 },
                 TrainDispatchCommand::Next { now },
             ) => {
-                let cur_path = schedule.find_train_path_from_id(*cur_path_id).ok_or(
-                    ScheduleError::TrainPathNotFound {
-                        path_id: *cur_path_id,
-                    },
-                )?;
-                let next_elem = Self::find_next_elem(cur_path, *cur_elem_id)?;
+                let cur_path = schedule
+                    .find_train_path_from_id(*path_id)
+                    .ok_or(ScheduleError::TrainPathNotFound { path_id: *path_id })?;
+                let next_elem = Self::find_next_elem(cur_path, *elem_id)?;
 
                 materials.push(ActualDataDelta::TimelineElement {
-                    element_id: *cur_elem_id,
-                    range: ValidatedTimeRange::new(*cur_elem_start, now)?,
+                    element_id: *elem_id,
+                    range: ValidatedTimeRange::new(*elem_start, now)?,
                 });
 
                 match next_elem {
                     Some(next_elem) => {
                         self.status = DispatcherInternalStatus::Running {
-                            cur_path_id: *cur_path_id,
-                            cur_elem_id: *next_elem.id(),
-                            cur_elem_start: now,
-                            prev_path_id: *prev_path_id,
-                            prev_elem_id: Some(*cur_elem_id),
+                            path_id: *path_id,
+                            elem_id: *next_elem.id(),
+                            elem_start: now,
                         };
                     }
 
                     None => {
-                        let next_path = Self::find_next_path(schedule, Some(*cur_path_id))?;
+                        let next_path = Self::find_next_path(schedule, Some(*path_id))?;
 
                         if next_path.is_some() {
                             self.status = DispatcherInternalStatus::BeforeDepature {
-                                prev_path_id: Some(*cur_path_id),
+                                prev_path_id: Some(*path_id),
                             }
                         } else {
                             self.status = DispatcherInternalStatus::Finished {};

@@ -1,3 +1,14 @@
+//! # CoreDispatchSession
+//! ## Overview
+//! schedule, dispatcher, actualの3つの要素を保持する構造体。これらは密接に関連しているため、1つの構造体でまとめて管理する。
+//! scheduleは不変で、dispatcherとactualは状態遷移に伴って変化していく。これらの要素をまとめて管理することで、状態遷移のロジックをCoreDispatchSession内に集約できる。
+//! CoreDispatchSessionは、ユースケース層から呼び出される。ユースケース層は、CoreDispatchSessionのメソッドを呼び出すことで、状態遷移を行い、その結果得られるCoreDispatcherViewとPersistenceRequestを受け取る。
+// !
+// ! ## Error
+//! - 主に発生するのは`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreError>()`。内部状態に応じて対応していないコマンド呼び出し時に発生。発生条件等は各メソッドのドキュメント参照。
+//! - また、復元時にschedule,snapshot,actualの内容が不整合な場合は、その内容に応じたエラーを発生させる。発生条件等は`restore`メソッドのドキュメント参照。
+//! - それ以外のエラーが発生した場合は、内部状態が不正になっているのでアプリの再起動を推奨。
+
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -36,6 +47,7 @@ pub struct CoreDispatchSession {
 impl CoreDispatchSession {
     // --------------->
     // コンストラクタ
+    /// ゼロからクリーンな状態で初期化するため整合性チェックは不要。よってエラーは返さない。
     pub fn new(schedule: ValidatedSchedule) -> Self {
         let session_id = DispatchSessionId::new(uuid::Uuid::new_v4());
         let dispatcher = TrainDispatcher::new(*schedule.key());
@@ -100,40 +112,17 @@ impl CoreDispatchSession {
                 }
             }
             DispatcherStatusSnapshot::Running {
-                cur_path_id,
-                cur_elem_id,
-                prev_path_id,
-                prev_elem_id,
-                ..
+                path_id, elem_id, ..
             } => {
-                let cur_path = schedule.find_train_path_from_id(cur_path_id).ok_or(
-                    ScheduleError::TrainPathNotFound {
-                        path_id: cur_path_id,
-                    },
-                )?;
+                let cur_path = schedule
+                    .find_train_path_from_id(path_id)
+                    .ok_or(ScheduleError::TrainPathNotFound { path_id })?;
 
-                cur_path.find_timeline_element_from_id(cur_elem_id).ok_or(
+                cur_path.find_timeline_element_from_id(elem_id).ok_or(
                     ScheduleError::TimelineElementNotFound {
-                        element_id: cur_elem_id,
+                        element_id: elem_id,
                     },
                 )?;
-
-                if let Some(prev_path_id) = prev_path_id {
-                    if schedule.find_train_path_from_id(prev_path_id).is_none() {
-                        return Err(ScheduleError::TrainPathNotFound {
-                            path_id: prev_path_id,
-                        }
-                        .into());
-                    }
-                }
-
-                if let Some(prev_elem_id) = prev_elem_id {
-                    cur_path.find_timeline_element_from_id(prev_elem_id).ok_or(
-                        ScheduleError::TimelineElementNotFound {
-                            element_id: prev_elem_id,
-                        },
-                    )?;
-                }
             }
             DispatcherStatusSnapshot::Finished => {}
         }
@@ -162,6 +151,9 @@ impl CoreDispatchSession {
 
     // --------------->
     // ユースケースメソッド
+    /// ## Errors
+    /// - BeforeDepature以外の状態で呼び出すと、`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreError>()`を返す。
+    /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動
     pub fn start(
         &mut self,
         now: DateTime<Utc>,
@@ -171,6 +163,9 @@ impl CoreDispatchSession {
         self.derive_view_req_tuple(&snapshot, &deltas)
     }
 
+    /// ## Errors
+    /// - Running以外の状態で呼び出すと、`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreError>()`を返す。
+    /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動。
     pub fn next(
         &mut self,
         now: DateTime<Utc>,
@@ -180,6 +175,10 @@ impl CoreDispatchSession {
         self.derive_view_req_tuple(&snapshot, &deltas)
     }
 
+    // ## Errors
+    // 基本発生しない。もし発生したら、アプリを再起動する必要がある深刻なエラー。万が一発生する場合はCoreDispatcherView::fromから発生する。
+    // - BeforeDepatureなのにNextPathがない状態ではDispatcherError::InvariantViolated
+    // - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、ScheduleError::TrainPathNotFoundやScheduleError::TimelineElementNotFound
     fn derive_view_req_tuple(
         &self,
         snapshot: &DispatcherSnapshot,

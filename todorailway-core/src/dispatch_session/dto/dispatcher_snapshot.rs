@@ -39,11 +39,9 @@ pub enum DispatcherStatusSnapshot {
         prev_path_id: Option<TrainPathId>,
     },
     Running {
-        cur_path_id: TrainPathId,
-        cur_elem_id: TimelineElementId,
-        cur_elem_start: DateTime<Utc>,
-        prev_path_id: Option<TrainPathId>,
-        prev_elem_id: Option<TimelineElementId>,
+        path_id: TrainPathId,
+        elem_id: TimelineElementId,
+        elem_start: DateTime<Utc>,
     },
     Finished,
 }
@@ -55,17 +53,13 @@ impl From<DispatcherInternalStatus> for DispatcherStatusSnapshot {
                 DispatcherStatusSnapshot::BeforeDepature { prev_path_id }
             }
             DispatcherInternalStatus::Running {
-                cur_path_id,
-                cur_elem_id,
-                cur_elem_start,
-                prev_path_id,
-                prev_elem_id,
+                path_id,
+                elem_id,
+                elem_start,
             } => DispatcherStatusSnapshot::Running {
-                cur_path_id,
-                cur_elem_id,
-                cur_elem_start,
-                prev_path_id,
-                prev_elem_id,
+                path_id,
+                elem_id,
+                elem_start,
             },
             DispatcherInternalStatus::Finished => DispatcherStatusSnapshot::Finished,
         }
