@@ -53,32 +53,57 @@ mod tests {
     use chrono::TimeZone;
 
     #[test]
-    fn time_range() {
+    fn time_range_succeeds() {
         let validated_time_range = ValidatedTimeRange::new(
             Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
             Utc.with_ymd_and_hms(2026, 1, 1, 14, 0, 0).unwrap(),
         );
-        let too_short_time_range = ValidatedTimeRange::new(
+        assert!(validated_time_range.is_ok());
+    }
+
+    #[test]
+    fn same_start_and_end_fails() {
+        let validated_time_range = ValidatedTimeRange::new(
             Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
             Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
         );
+        assert!(matches!(
+            validated_time_range,
+            Err(CoreError::ValidationError(
+                ValidationError::InvalidTimeRange { .. }
+            ))
+        ));
+    }
+
+    #[test]
+    fn ends_before_start_fails() {
         let not_consistent_time_range = ValidatedTimeRange::new(
             Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
             Utc.with_ymd_and_hms(2026, 1, 1, 10, 0, 0).unwrap(),
         );
 
-        assert!(validated_time_range.is_ok());
-        assert!(matches!(
-            too_short_time_range,
-            Err(CoreError::ValidationError(
-                ValidationError::InvalidTimeRange { .. }
-            ))
-        ));
         assert!(matches!(
             not_consistent_time_range,
             Err(CoreError::ValidationError(
                 ValidationError::InvalidTimeRange { .. }
             ))
         ));
+    }
+
+    #[test]
+    fn is_active_works() {
+        let time_range = ValidatedTimeRange::new(
+            Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap(),
+            Utc.with_ymd_and_hms(2026, 1, 1, 14, 0, 0).unwrap(),
+        )
+        .unwrap();
+
+        assert!(!time_range.is_active(Utc.with_ymd_and_hms(2026, 1, 1, 11, 0, 0).unwrap())); // 開始前
+        assert!(time_range.is_active(Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0).unwrap())); // 開始時ぴったり
+        assert!(time_range.is_active(Utc.with_ymd_and_hms(2026, 1, 1, 13, 0, 0).unwrap())); // 開始後
+        assert!(!time_range.is_active(Utc.with_ymd_and_hms(2026, 1, 1, 14, 0, 0).unwrap()));
+        // 終了時ぴったり
+        assert!(!time_range.is_active(Utc.with_ymd_and_hms(2026, 1, 1, 15, 0, 0).unwrap()));
+        // 終了後
     }
 }
