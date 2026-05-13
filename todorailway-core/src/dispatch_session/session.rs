@@ -64,8 +64,9 @@ impl CoreDispatchSession {
 
     //　整合性チェックはこの関数内に集約。その他の関数では整合性チェックを行わない。ノイズなので。
     /// ## Errors
-    /// - scheduleのkeyがすべて同じでない場合は正常ではないので、エラーを返す。
-    /// - その他、snapshotやactualがscheduleに存在しないidを保持している場合もエラー。
+    /// - scheduleのkeyがすべて同じでない場合は正常ではないので、`SessionError::InconsistentScheduleKey.into::<CoreError>()`を返す。
+    /// - snapshotがすでに完了済みのelem_idを保持している場合、`SessionError::InconsistentSnapshotAndActual.into::<CoreError>()`を返す。
+    /// - その他、snapshotやactualがscheduleに存在しないidを保持している場合もエラー(`ScheduleError::****NotFound.into::<CoreError>()`)。
     pub fn restore(
         schedule: ValidatedSchedule,
         snapshot: DispatcherSnapshot,
@@ -74,6 +75,7 @@ impl CoreDispatchSession {
         Self::check_key_consistency(&schedule, &snapshot, &actual)?;
         Self::check_snapshot_consistency(&schedule, &snapshot)?;
         Self::check_actual_consistency(&schedule, &actual)?;
+        Self::check_snapshot_and_actual_consistency(&snapshot, &actual)?;
 
         Ok(Self {
             session_id: DispatchSessionId::new(uuid::Uuid::new_v4()),
@@ -146,6 +148,27 @@ impl CoreDispatchSession {
             }
         }
         Ok(())
+    }
+
+    fn check_snapshot_and_actual_consistency(
+        snapshot: &DispatcherSnapshot,
+        actual: &ActualData,
+    ) -> Result<(), CoreError> {
+        let DispatcherStatusSnapshot::Running { elem_id, .. } = *snapshot.status() else {
+            return Ok(());
+        };
+
+        let snapshot_has_already_finished_elem =
+            actual.timeline_elements().any(|t| *t.0 == elem_id);
+
+        if snapshot_has_already_finished_elem {
+            Err(
+                SessionError::InconsistentSnapshotAndActual {
+                details: "snapshotはRunningでelem_idを保持しているのに、actualはそのelem_idの実績を保持している、つまり完了済みとして記録しています。".to_string(),
+            }.into())
+        } else {
+            Ok(())
+        }
     }
 
     // コンストラクタ
@@ -545,6 +568,44 @@ mod restore_tests {
         assert!(matches!(
             err,
             CoreError::ScheduleError(ScheduleError::TimelineElementNotFound { .. })
+        ));
+    }
+
+    #[test]
+    fn already_finished_elem_id_in_snapshot_restore_fail() {
+        let raw = schedule_2path_each_1elem_set_2tasks_each_seg();
+        let (schedule, mut snapshot, actual) = triplet_after(raw, |session| {
+            session.start(chrono::Utc::now())?; // 最初のsegへ
+            session.next(chrono::Utc::now()) // 最初のbufへ
+        });
+
+        let finished_elem_id = actual.timeline_elements().next().unwrap().0;
+
+        snapshot = match *snapshot.status() {
+            DispatcherStatusSnapshot::Running {
+                path_id,
+                elem_id: _,
+                elem_start,
+            } => DispatcherSnapshot::new(
+                *snapshot.schedule_key(),
+                DispatcherInternalStatus::Running {
+                    path_id,
+                    elem_id: *finished_elem_id,
+                    elem_start,
+                },
+            ),
+            _ => panic!("snapshotの状態がRunningではありません。"),
+        };
+
+        let err = CoreDispatchSession::restore(
+            ValidatedSchedule::try_from(schedule).unwrap(),
+            snapshot,
+            actual,
+        )
+        .unwrap_err();
+        assert!(matches!(
+            err,
+            CoreError::SessionError(SessionError::InconsistentSnapshotAndActual { .. })
         ));
     }
 }

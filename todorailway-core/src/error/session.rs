@@ -12,4 +12,7 @@ pub enum SessionError {
         schedule_schedule_key: ScheduleKey,
         actual_schedule_key: ScheduleKey,
     },
+
+    #[error("Snapshot and actual data inconsistency detected. {details}")]
+    InconsistentSnapshotAndActual { details: String },
 }
