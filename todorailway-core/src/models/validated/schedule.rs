@@ -28,7 +28,7 @@ impl ValidatedSchedule {
     // ----------------------
     ///
     /// ## Errors
-    /// - `train_paths`の隣接する要素のうち、前の要素の終了時間と次の要素の開始時間が同一でないものが存在する場合は、`ValidationError::NotConsistentSchedule`エラーを返す。隣接するtrain_path同士の空白時間は許容する。ここはtimeline_element同士の整合性チェックと異なる部分。
+    /// - `train_paths`の隣接するもの同士で、前の要素の終了時間と次の要素の開始時間が重なっているものが存在する場合は、`ValidationError::NotConsistentSchedule`エラーを返す。隣接するtrain_path同士の空白時間は許容する。ここはtimeline_element同士の整合性チェックと異なる部分。
     /// - `train_paths`が空の場合は、`ValidationError::EmptySchedule`エラーを返す。
     /// - schedule全体の開始時間と終了時間の差が24時間を超える場合は、`ValidationError::TooLongSchedule`エラーを返す。あまりに長いスケジュールは扱いづらいので、ここで弾くことにする。
     /// - `tasks`の要素のうち、segment_idを持っているものが存在する場合に、そのIDを持つSegmentがtrain_pathsの中に存在しない場合は、`ValidationError::TaskHasInvalidSegmentId`エラーを返す。
@@ -248,117 +248,10 @@ impl TryFrom<RawSchedule> for ValidatedSchedule {
 }
 
 #[cfg(test)]
-mod test {
-    use crate::models::{
-        id::{ScheduleId, ScheduleVersionId, TimelineElementId},
-        raw::{RawBuffer, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
-    };
+mod tests;
 
-    use super::*;
-    use chrono::{DateTime, Duration, TimeZone, Utc};
-    use todorailway_types::TrainType;
-    use uuid::Uuid;
+#[cfg(test)]
+mod validation_tests;
 
-    // --- ヘルパー関数群：テストのノイズを減らす ---
-    fn base_time() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 1, 26, 9, 0, 0).unwrap()
-    }
-
-    fn mock_raw_segment(name: &str, start: DateTime<Utc>, end: DateTime<Utc>) -> RawSegment {
-        RawSegment {
-            id: TimelineElementId::new(Uuid::new_v4()),
-            name: name.to_string(),
-            note: None,
-            start_time: start,
-            end_time: end,
-            updated_at: Some(Utc::now()),
-        }
-    }
-
-    fn mock_raw_buffer(name: &str, start: DateTime<Utc>, end: DateTime<Utc>) -> RawBuffer {
-        RawBuffer {
-            id: TimelineElementId::new(Uuid::new_v4()),
-            name: Some(name.to_string()),
-            start_time: start,
-            end_time: end,
-        }
-    }
-
-    // --- テストケース ---
-
-    #[test]
-    fn test_successful_schedule_validation() {
-        let t1 = base_time();
-        let t2 = t1 + Duration::minutes(30);
-        let t3 = t2 + Duration::minutes(10);
-        let t4 = t3 + Duration::minutes(30);
-
-        let raw_train_path = RawTrainPath {
-            id: TrainPathId::new(Uuid::new_v4()),
-            name: "りのさき".to_string(),
-            train_type: TrainType::LimitedExpress,
-            updated_at: Some(Utc::now()),
-            timeline_elements: vec![
-                RawTimelineElement::Segment(mock_raw_segment("運番1", t1, t2)),
-                RawTimelineElement::Buffer(mock_raw_buffer("運番2", t2, t3)),
-                RawTimelineElement::Segment(mock_raw_segment("運番3", t3, t4)),
-            ],
-        };
-
-        let raw_schedule = RawSchedule {
-            id: ScheduleId::new(Uuid::new_v4()),
-            version: ScheduleVersionId::new(1),
-            name: "テストダイヤ".to_string(),
-            note: None,
-            is_archived: false,
-            updated_at: Some(Utc::now()),
-            train_paths: vec![raw_train_path],
-            tasks: Vec::<RawTask>::new(),
-        };
-
-        let result = ValidatedSchedule::try_from(raw_schedule);
-        assert!(
-            result.is_ok(),
-            "正しいスケジュールがバリデーションエラーになりました: {:?}",
-            result.err()
-        );
-    }
-
-    #[test]
-    fn test_error_on_overlapping_segments() {
-        let t1 = base_time();
-        let t2 = t1 + Duration::minutes(30);
-        let t_overlap = t2 - Duration::seconds(1); // 1秒重なる
-
-        let raw_train_path = RawTrainPath {
-            id: TrainPathId::new(Uuid::new_v4()),
-            name: "エラー候補".to_string(),
-            train_type: TrainType::LimitedExpress,
-            updated_at: Some(Utc::now()),
-            timeline_elements: vec![
-                RawTimelineElement::Segment(mock_raw_segment("運番1", t1, t2)),
-                RawTimelineElement::Segment(mock_raw_segment(
-                    "運番2",
-                    t_overlap,
-                    t2 + Duration::minutes(30),
-                )),
-            ],
-        };
-
-        let raw_schedule = RawSchedule {
-            id: ScheduleId::new(Uuid::new_v4()),
-            version: ScheduleVersionId::new(1),
-            name: "重複ダイヤ".to_string(),
-            note: None,
-            is_archived: false,
-            updated_at: Some(Utc::now()),
-            train_paths: vec![raw_train_path],
-            tasks: Vec::<RawTask>::new(),
-        };
-
-        let result = ValidatedSchedule::try_from(raw_schedule);
-
-        // エラーになることを期待し、かつエラーの種類が正しいか（NotConsistentTrainPath等）を確認するのが理想
-        assert!(result.is_err(), "時間の重複が検出されませんでした");
-    }
-}
+#[cfg(test)]
+mod search_tests;

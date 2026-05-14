@@ -1,10 +1,15 @@
+use chrono::{DateTime, Utc};
+
 use crate::{
     models::{TimelineElementId, ValidatedTrainPath},
     test_fixture::raw::path_2elem_set,
 };
 
+fn base_time() -> DateTime<Utc> {
+    Utc::now()
+}
 fn set_up_path() -> (ValidatedTrainPath, Vec<TimelineElementId>) {
-    let path = ValidatedTrainPath::try_from(path_2elem_set()).unwrap();
+    let path = ValidatedTrainPath::try_from(path_2elem_set(base_time())).unwrap();
 
     let elem_ids: Vec<_> = path.timeline_elements().map(|e| *e.id()).collect();
 

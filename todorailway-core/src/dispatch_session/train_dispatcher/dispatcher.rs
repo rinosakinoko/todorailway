@@ -169,7 +169,7 @@ impl TrainDispatcher {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{Duration, Utc};
+    use chrono::{DateTime, Duration, Utc};
 
     use crate::{
         dispatch_session::train_dispatcher::{
@@ -180,9 +180,13 @@ mod tests {
         test_fixture::raw::{schedule_1path_2elem_set, schedule_2path_each_1elem_set},
     };
 
+    fn base_time() -> DateTime<Utc> {
+        Utc::now()
+    }
+
     #[test]
     fn start_from_before_first_path() {
-        let raw = schedule_1path_2elem_set();
+        let raw = schedule_1path_2elem_set(base_time());
         let schedule: ValidatedSchedule = raw.try_into().unwrap();
         let mut dispatcher = TrainDispatcher::new(*schedule.key());
 
@@ -192,7 +196,7 @@ mod tests {
         ));
 
         dispatcher
-            .apply(TrainDispatchCommand::Start { now: Utc::now() }, &schedule)
+            .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
             .unwrap();
 
         assert!(matches!(
@@ -203,11 +207,11 @@ mod tests {
 
     #[test]
     fn next_moves_to_next_elem_and_emits_material() {
-        let raw = schedule_1path_2elem_set();
+        let raw = schedule_1path_2elem_set(base_time());
         let schedule: ValidatedSchedule = raw.try_into().unwrap();
         let mut dispatcher = TrainDispatcher::new(*schedule.key());
         dispatcher
-            .apply(TrainDispatchCommand::Start { now: Utc::now() }, &schedule)
+            .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
             .unwrap();
 
         let result = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
@@ -218,17 +222,17 @@ mod tests {
 
     #[test]
     fn next_on_last_elem_on_last_path_moves_to_finished_and_emits_material() {
-        let raw = schedule_1path_2elem_set();
+        let raw = schedule_1path_2elem_set(base_time());
         let schedule: ValidatedSchedule = raw.try_into().unwrap();
         let mut dispatcher = TrainDispatcher::new(*schedule.key());
         dispatcher
-            .apply(TrainDispatchCommand::Start { now: Utc::now() }, &schedule)
+            .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
             .unwrap();
 
-        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
-        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
-        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
-        let result = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
+        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
+        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
+        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
+        let result = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
 
         assert!(matches!(
             dispatcher.status,
@@ -240,15 +244,15 @@ mod tests {
 
     #[test]
     fn next_on_last_elem_moves_to_before_and_emits_material() {
-        let raw = schedule_2path_each_1elem_set();
+        let raw = schedule_2path_each_1elem_set(base_time());
         let schedule: ValidatedSchedule = raw.try_into().unwrap();
         let mut dispatcher = TrainDispatcher::new(*schedule.key());
         dispatcher
-            .apply(TrainDispatchCommand::Start { now: Utc::now() }, &schedule)
+            .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
             .unwrap();
 
-        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
-        let result = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
+        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
+        let result = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
 
         assert!(matches!(
             dispatcher.status,
@@ -261,11 +265,11 @@ mod tests {
 
     #[test]
     fn next_with_time_backward_returns_error() {
-        let raw = schedule_2path_each_1elem_set();
+        let raw = schedule_2path_each_1elem_set(base_time());
         let schedule: ValidatedSchedule = raw.try_into().unwrap();
         let mut dispatcher = TrainDispatcher::new(*schedule.key());
         dispatcher
-            .apply(TrainDispatchCommand::Start { now: Utc::now() }, &schedule)
+            .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
             .unwrap();
 
         let result = dispatcher.apply(

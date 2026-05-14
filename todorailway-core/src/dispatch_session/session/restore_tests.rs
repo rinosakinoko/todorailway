@@ -1,4 +1,4 @@
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use uuid::Uuid;
 
 use crate::{
@@ -19,6 +19,10 @@ use crate::{
     },
     CoreError,
 };
+
+fn base_time() -> DateTime<Utc> {
+    Utc::now()
+}
 
 fn snapshot_with_wrong_key(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
     let status = match snapshot {
@@ -56,7 +60,7 @@ fn actual_with_wrong_key(actual: ActualData) -> ActualData {
 
 #[test]
 fn inconsistent_schedule_key_in_snapshot_restore_fail() {
-    let raw = schedule_1path_2elem_set_2tasks_each_seg();
+    let raw = schedule_1path_2elem_set_2tasks_each_seg(base_time());
     let (schedule, snapshot, actual) =
         triplet_after(raw, |session| session.start(chrono::Utc::now()));
 
@@ -75,7 +79,7 @@ fn inconsistent_schedule_key_in_snapshot_restore_fail() {
 }
 #[test]
 fn inconsistent_schedule_key_in_actual_restore_fail() {
-    let raw = schedule_1path_2elem_set_2tasks_each_seg();
+    let raw = schedule_1path_2elem_set_2tasks_each_seg(base_time());
     let (schedule, snapshot, actual) =
         triplet_after(raw, |session| session.start(chrono::Utc::now()));
 
@@ -95,7 +99,7 @@ fn inconsistent_schedule_key_in_actual_restore_fail() {
 
 #[test]
 fn inconsistent_schedule_key_in_both_snapshot_and_actual_restore_fail() {
-    let raw = schedule_1path_2elem_set_2tasks_each_seg();
+    let raw = schedule_1path_2elem_set_2tasks_each_seg(base_time());
     let (schedule, snapshot, actual) =
         triplet_after(raw, |session| session.start(chrono::Utc::now()));
     let wrong_snapshot = snapshot_with_wrong_key(snapshot);
@@ -115,7 +119,7 @@ fn inconsistent_schedule_key_in_both_snapshot_and_actual_restore_fail() {
 
 #[test]
 fn consistent_schedule_key_restore_succeeds() {
-    let raw = schedule_1path_2elem_set_2tasks_each_seg();
+    let raw = schedule_1path_2elem_set_2tasks_each_seg(base_time());
     let (schedule, snapshot, actual) =
         triplet_after(raw, |session| session.start(chrono::Utc::now()));
 
@@ -185,7 +189,7 @@ fn actual_with_wrong_elem_id(actual: &mut ActualData) {
 
 #[test]
 fn inconsistent_prev_path_id_in_snapshot_at_before_depature_restore_fail() {
-    let raw = schedule_2path_each_1elem_set_2tasks_each_seg();
+    let raw = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
     let (schedule, snapshot, actual) = triplet_after(raw, |session| {
         session.start(chrono::Utc::now())?; // 最初のsegへ
         session.next(chrono::Utc::now())?; // 最初のbufへ
@@ -208,7 +212,7 @@ fn inconsistent_prev_path_id_in_snapshot_at_before_depature_restore_fail() {
 
 #[test]
 fn inconsistent_path_id_in_snapshot_at_running_restore_fail() {
-    let raw = schedule_1path_2elem_set_2tasks_each_seg();
+    let raw = schedule_1path_2elem_set_2tasks_each_seg(base_time());
     let (schedule, snapshot, actual) =
         triplet_after(raw, |session| session.start(chrono::Utc::now()));
 
@@ -228,7 +232,7 @@ fn inconsistent_path_id_in_snapshot_at_running_restore_fail() {
 
 #[test]
 fn inconsistent_elem_id_in_snapshot_at_running_restore_fail() {
-    let raw = schedule_1path_2elem_set_2tasks_each_seg();
+    let raw = schedule_1path_2elem_set_2tasks_each_seg(base_time());
     let (schedule, snapshot, actual) =
         triplet_after(raw, |session| session.start(chrono::Utc::now()));
 
@@ -248,7 +252,7 @@ fn inconsistent_elem_id_in_snapshot_at_running_restore_fail() {
 
 #[test]
 fn inconsistent_task_id_in_actual_restore_fail() {
-    let raw = schedule_2path_each_1elem_set_2tasks_each_seg();
+    let raw = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
     let (schedule, snapshot, mut actual) = triplet_after(raw, |session| {
         session.start(chrono::Utc::now())?; // 最初のsegへ
         session.next(chrono::Utc::now())?; // 最初のbufへ
@@ -270,7 +274,7 @@ fn inconsistent_task_id_in_actual_restore_fail() {
 
 #[test]
 fn inconsistent_elem_id_in_actual_restore_fail() {
-    let raw = schedule_2path_each_1elem_set_2tasks_each_seg();
+    let raw = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
     let (schedule, snapshot, mut actual) = triplet_after(raw, |session| {
         session.start(chrono::Utc::now())?; // 最初のsegへ
         session.next(chrono::Utc::now())?; // 最初のbufへ
@@ -293,7 +297,7 @@ fn inconsistent_elem_id_in_actual_restore_fail() {
 
 #[test]
 fn already_finished_elem_id_in_snapshot_restore_fail() {
-    let raw = schedule_2path_each_1elem_set_2tasks_each_seg();
+    let raw = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
     let (schedule, mut snapshot, actual) = triplet_after(raw, |session| {
         session.start(chrono::Utc::now())?; // 最初のsegへ
         session.next(chrono::Utc::now()) // 最初のbufへ
