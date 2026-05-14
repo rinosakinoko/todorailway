@@ -10,7 +10,7 @@
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{ApiError, DispatcherInfo};
+use todorailway_contracts::{ApiError, DispatcherView};
 use uuid::Uuid;
 
 use crate::db_raw::{DbRawSchedule, DbRawTrainPath};
@@ -22,21 +22,21 @@ pub trait TodorailwayStore: Send + Sync {
     async fn save_snapshot_latest(
         &self,
         schedule_id: Uuid,
-        dispatcher_info: DispatcherInfo,
+        dispatcher_info: DispatcherView,
     ) -> Result<(), ApiError>;
-    async fn load_snapshot_latest(&self, schedule_id: Uuid) -> Result<DispatcherInfo, ApiError>;
+    async fn load_snapshot_latest(&self, schedule_id: Uuid) -> Result<DispatcherView, ApiError>;
     async fn delete_snapshot_history(&self, schedule_id: Uuid) -> Result<(), ApiError>;
 
     async fn save_instance_schedule(&self, schedule: DbRawSchedule) -> Result<(), ApiError>;
     async fn load_instance_schedule(
         &self,
         id: Uuid,
-    ) -> Result<(DbRawSchedule, Option<DispatcherInfo>), ApiError>;
+    ) -> Result<(DbRawSchedule, Option<DispatcherView>), ApiError>;
 
     async fn load_instance_schedule_latest(
         &self,
         now: DateTime<Utc>,
-    ) -> Result<(DbRawSchedule, Option<DispatcherInfo>), ApiError>;
+    ) -> Result<(DbRawSchedule, Option<DispatcherView>), ApiError>;
 
     async fn save_master_schedule(&self, schedule: DbRawSchedule) -> Result<(), ApiError>;
     async fn load_master_schedule(&self, id: Uuid) -> Result<DbRawSchedule, ApiError>;
