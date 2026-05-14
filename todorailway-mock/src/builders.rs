@@ -1,10 +1,11 @@
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use todorailway_core::models::{
-    {RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
-    {ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId},
+    RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
 };
 
-use todorailway_types::TrainType;
+use todorailway_types::{
+    ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId, TrainType,
+};
 use uuid::Uuid;
 
 pub struct RawScheduleBuilder {

@@ -1,14 +1,13 @@
 use chrono::{DateTime, Utc};
-use todorailway_types::{TaskStatus, TrainType};
+use todorailway_types::{
+    ScheduleKey, TaskId, TaskStatus, TimelineElementId, TrainPathId, TrainType,
+};
 
 use crate::{
     dispatch_session::dto::{ActualData, DispatcherSnapshot},
     error::{DispatcherError, ScheduleError},
-    models::{
-        id::{ScheduleKey, TaskId, TimelineElementId, TrainPathId},
-        validated::{
-            ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
-        },
+    models::validated::{
+        ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
     },
     CoreError,
 };

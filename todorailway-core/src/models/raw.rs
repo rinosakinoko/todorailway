@@ -1,13 +1,12 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use todorailway_types::TrainType;
+use todorailway_types::{
+    ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId, TrainType,
+};
 
-use crate::models::{
-    id::{ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId},
-    validated::{
-        ValidatedSchedule, ValidatedTask, ValidatedTimeRange, ValidatedTimelineElement,
-        ValidatedTrainPath,
-    },
+use crate::models::validated::{
+    ValidatedSchedule, ValidatedTask, ValidatedTimeRange, ValidatedTimelineElement,
+    ValidatedTrainPath,
 };
 
 // Raw系の構造体はとりあえずデータを保存しておく器であるから、フィールドはプライベートにしても問題ない。むしろそのほうが使い勝手がいいよ。

@@ -8,9 +8,7 @@ use crate::{
         CoreDispatchSession,
     },
     error::{ScheduleError, SessionError},
-    models::{
-        ScheduleKey, TaskId, TimelineElementId, TrainPathId, ValidatedSchedule, ValidatedTimeRange,
-    },
+    models::{ValidatedSchedule, ValidatedTimeRange},
     test_fixture::{
         disp_session_triplet::triplet_after,
         raw::{
@@ -19,6 +17,7 @@ use crate::{
     },
     CoreError,
 };
+use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 
 fn base_time() -> DateTime<Utc> {
     Utc::now()

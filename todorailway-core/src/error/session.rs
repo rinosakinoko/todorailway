@@ -1,7 +1,6 @@
 use serde::Serialize;
 use thiserror::Error;
-
-use crate::models::id::ScheduleKey;
+use todorailway_types::ScheduleKey;
 
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]

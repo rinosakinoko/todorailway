@@ -11,6 +11,7 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use todorailway_types::TaskId;
 use uuid::Uuid;
 
 use crate::{
@@ -22,7 +23,7 @@ use crate::{
         train_dispatcher::dispatcher::TrainDispatcher,
     },
     error::{ScheduleError, SessionError},
-    models::{id::TaskId, validated::ValidatedSchedule, RawSchedule},
+    models::{validated::ValidatedSchedule, RawSchedule},
     CoreError,
 };
 

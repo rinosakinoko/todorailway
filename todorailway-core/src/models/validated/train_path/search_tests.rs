@@ -1,9 +1,7 @@
 use chrono::{DateTime, Utc};
+use todorailway_types::TimelineElementId;
 
-use crate::{
-    models::{TimelineElementId, ValidatedTrainPath},
-    test_fixture::raw::path_2elem_set,
-};
+use crate::{models::ValidatedTrainPath, test_fixture::raw::path_2elem_set};
 
 fn base_time() -> DateTime<Utc> {
     Utc::now()
@@ -18,7 +16,9 @@ fn set_up_path() -> (ValidatedTrainPath, Vec<TimelineElementId>) {
 
 #[cfg(test)]
 mod find_timeline_element_from_id {
-    use crate::models::{validated::train_path::search_tests::set_up_path, TimelineElementId};
+    use todorailway_types::TimelineElementId;
+
+    use crate::models::validated::train_path::search_tests::set_up_path;
 
     #[test]
     fn correctly_works() {
@@ -45,10 +45,9 @@ mod find_timeline_element_from_id {
 
 #[cfg(test)]
 mod find_next_timeline_element_based_on_id {
-    use crate::{
-        error::ScheduleError,
-        models::{validated::train_path::search_tests::set_up_path, TimelineElementId},
-    };
+    use todorailway_types::TimelineElementId;
+
+    use crate::{error::ScheduleError, models::validated::train_path::search_tests::set_up_path};
 
     #[test]
     fn correctly_works() {
@@ -83,10 +82,9 @@ mod find_next_timeline_element_based_on_id {
 
 #[cfg(test)]
 mod find_following_timeline_elements_after_id {
-    use crate::{
-        error::ScheduleError,
-        models::{validated::train_path::search_tests::set_up_path, TimelineElementId},
-    };
+    use todorailway_types::TimelineElementId;
+
+    use crate::{error::ScheduleError, models::validated::train_path::search_tests::set_up_path};
 
     #[test]
     fn correctly_works() {

@@ -3,11 +3,11 @@
 mod builders;
 
 use chrono::{DateTime, Duration, Utc};
-use todorailway_types::TrainType;
+use todorailway_types::{TimelineElementId, TrainType};
 use uuid::Uuid;
 
 use crate::{
-    models::{raw::RawSchedule, RawTrainPath, TimelineElementId},
+    models::{raw::RawSchedule, RawTrainPath},
     test_fixture::raw::builders::{
         RawBufferElementBuilder, RawScheduleBuilder, RawSegmentElementBuilder, RawTaskBuilder,
         RawTimelineElementVecGenerator, RawTrainPathBuilder,

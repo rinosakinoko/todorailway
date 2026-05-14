@@ -1,9 +1,7 @@
 use chrono::{DateTime, Utc};
+use todorailway_types::{ScheduleKey, TimelineElementId, TrainPathId};
 
-use crate::{
-    dispatch_session::train_dispatcher::status::DispatcherInternalStatus,
-    models::id::{ScheduleKey, TimelineElementId, TrainPathId},
-};
+use crate::dispatch_session::train_dispatcher::status::DispatcherInternalStatus;
 
 /// App側にもDTOとして露出させる。Dispatcherの状態を保存するためのスナップショット。主にDispatchSesionの復元に使用する。
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]

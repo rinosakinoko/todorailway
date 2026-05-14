@@ -1,11 +1,10 @@
 use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
-use todorailway_types::TrainType;
+use todorailway_types::{TimelineElementId, TrainPathId, TrainType};
 
 use crate::{
     error::{CoreError, ScheduleError, ValidationError},
     models::{
-        id::{TimelineElementId, TrainPathId},
         raw::RawTrainPath,
         validated::{ValidatedTimeRange, ValidatedTimelineElement},
     },

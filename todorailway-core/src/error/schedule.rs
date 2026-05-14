@@ -1,7 +1,7 @@
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::models::id::{TaskId, TimelineElementId, TrainPathId};
+use todorailway_types::{TaskId, TimelineElementId, TrainPathId};
 
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]

@@ -10,7 +10,7 @@ use crate::{
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{
     ActionExecutionStatus, ActionForm, ApiError, OperationInfo, PendingTaskCompletionStatus,
-    TaskInfo,
+    TaskView,
 };
 
 use todorailway_io::TodorailwayStore;
@@ -172,7 +172,7 @@ impl AppActor {
 
     fn handle_get_pending_tasks_info(
         &self,
-        reply_tx: oneshot::Sender<Result<Vec<TaskInfo>, ApiError>>,
+        reply_tx: oneshot::Sender<Result<Vec<TaskView>, ApiError>>,
     ) {
         let result = self.app.get_pending_tasks_info();
         let _ = reply_tx.send(result);

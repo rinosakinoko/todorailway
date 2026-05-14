@@ -1,8 +1,7 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use thiserror::Error;
-
-use crate::models::id::TimelineElementId;
+use todorailway_types::TimelineElementId;
 
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]

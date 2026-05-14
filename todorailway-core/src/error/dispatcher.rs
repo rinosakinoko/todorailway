@@ -1,8 +1,7 @@
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::models::id::{TimelineElementId, TrainPathId};
-
+use todorailway_types::{TimelineElementId, TrainPathId};
 #[derive(Debug, Serialize, Error)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum DispatcherError {

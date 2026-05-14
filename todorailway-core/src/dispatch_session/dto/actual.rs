@@ -1,11 +1,9 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
+use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
-use crate::{
-    models::id::{ScheduleKey, TaskId, TimelineElementId},
-    models::validated::ValidatedTimeRange,
-};
+use crate::models::validated::ValidatedTimeRange;
 
 // Running,Finishedなどの状態は、DispatcherSnapshotの責任。ActualDataは確定事項のみを保存する。
 // timeline_elementがどのpathに所属しているかの把握はscheduleの責任。

@@ -1,12 +1,10 @@
 use chrono::{DateTime, Utc};
+use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
 use crate::{
     dispatch_session::dto::actual::ActualDataDelta,
     dispatch_session::dto::dispatcher_snapshot::DispatcherSnapshot,
-    models::{
-        id::{ScheduleKey, TaskId, TimelineElementId},
-        validated::ValidatedTimeRange,
-    },
+    models::validated::ValidatedTimeRange,
 };
 
 /// App側にもDTOとして露出させる。永続化のためのリクエスト。DispatcherSnapshotやActualDataDeltaを永続化するための操作を保持する。毎回ActualData全体を保存するのは冗長なので、変更分のみを保存するための構造。

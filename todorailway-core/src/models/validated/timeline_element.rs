@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
+use todorailway_types::TimelineElementId;
 
 use crate::models::{
-    id::TimelineElementId,
     raw::{RawBuffer, RawSegment, RawTimelineElement},
     validated::ValidatedTimeRange,
 };

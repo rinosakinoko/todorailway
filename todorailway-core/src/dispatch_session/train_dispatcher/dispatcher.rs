@@ -6,12 +6,12 @@ use crate::{
         train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
     },
     error::{DispatcherError, ScheduleError},
-    models::id::{ScheduleKey, TimelineElementId, TrainPathId},
     models::validated::{
         ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
     },
     CoreError,
 };
+use todorailway_types::{ScheduleKey, TimelineElementId, TrainPathId};
 
 #[derive(Debug, Clone)]
 pub(crate) struct TrainDispatcher {

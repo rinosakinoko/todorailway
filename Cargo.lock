@@ -4204,6 +4204,7 @@ dependencies = [
  "chrono",
  "serde",
  "ts-rs",
+ "uuid",
 ]
 
 [[package]]

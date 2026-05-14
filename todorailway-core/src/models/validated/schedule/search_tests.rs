@@ -1,8 +1,8 @@
 use chrono::{DateTime, TimeZone, Utc};
+use todorailway_types::TrainPathId;
 
 use crate::{
-    models::{TrainPathId, ValidatedSchedule},
-    test_fixture::raw::schedule_2path_each_1elem_set_2tasks_each_seg,
+    models::ValidatedSchedule, test_fixture::raw::schedule_2path_each_1elem_set_2tasks_each_seg,
 };
 
 fn base_time() -> DateTime<Utc> {
@@ -21,7 +21,9 @@ fn set_up_schedule() -> (ValidatedSchedule, Vec<TrainPathId>) {
 
 #[cfg(test)]
 mod find_train_path_from_id {
-    use crate::models::{validated::schedule::search_tests::set_up_schedule, TrainPathId};
+    use todorailway_types::TrainPathId;
+
+    use crate::models::validated::schedule::search_tests::set_up_schedule;
 
     #[test]
     fn correctly_works() {
@@ -47,10 +49,9 @@ mod find_train_path_from_id {
 
 #[cfg(test)]
 mod find_next_train_path_based_on_id {
-    use crate::{
-        error::ScheduleError,
-        models::{validated::schedule::search_tests::set_up_schedule, TrainPathId},
-    };
+    use todorailway_types::TrainPathId;
+
+    use crate::{error::ScheduleError, models::validated::schedule::search_tests::set_up_schedule};
 
     #[test]
     fn correctly_works() {
@@ -84,10 +85,9 @@ mod find_next_train_path_based_on_id {
 
 #[cfg(test)]
 mod find_following_train_paths_after_id {
-    use crate::{
-        error::ScheduleError,
-        models::{validated::schedule::search_tests::set_up_schedule, TrainPathId},
-    };
+    use todorailway_types::TrainPathId;
+
+    use crate::{error::ScheduleError, models::validated::schedule::search_tests::set_up_schedule};
 
     #[test]
     fn correctly_works() {
@@ -121,8 +121,10 @@ mod find_following_train_paths_after_id {
 #[cfg(test)]
 mod find_task_from_id {
 
+    use todorailway_types::TaskId;
+
     use crate::{
-        models::{validated::schedule::search_tests::base_time, TaskId, ValidatedSchedule},
+        models::{validated::schedule::search_tests::base_time, ValidatedSchedule},
         test_fixture::raw::schedule_2path_each_1elem_set_2tasks_each_seg,
     };
 
@@ -153,10 +155,10 @@ mod find_task_from_id {
 
 #[cfg(test)]
 mod find_timeline_element_from_id {
+    use todorailway_types::TimelineElementId;
+
     use crate::{
-        models::{
-            validated::schedule::search_tests::base_time, TimelineElementId, ValidatedSchedule,
-        },
+        models::{validated::schedule::search_tests::base_time, ValidatedSchedule},
         test_fixture::raw::schedule_1path_2elem_set,
     };
 

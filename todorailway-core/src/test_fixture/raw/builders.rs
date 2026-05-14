@@ -1,12 +1,13 @@
 #![cfg(test)]
 
-use crate::models::{
-    id::{ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId},
-    raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath},
+use crate::models::raw::{
+    RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
 };
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
-use todorailway_types::TrainType;
+use todorailway_types::{
+    ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId, TrainType,
+};
 use uuid::Uuid;
 
 pub struct RawScheduleBuilder {

@@ -1,8 +1,8 @@
 use std::{str::FromStr, vec};
 
 use chrono::{DateTime, Duration, Utc};
-use todorailway_core::models::{RawSchedule, ScheduleId, TimelineElementId, TrainPathId};
-use todorailway_types::TrainType;
+use todorailway_core::models::RawSchedule;
+use todorailway_types::{ScheduleId, TimelineElementId, TrainPathId, TrainType};
 use uuid::Uuid;
 
 use crate::{

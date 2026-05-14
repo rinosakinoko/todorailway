@@ -1,10 +1,8 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use todorailway_types::{TimelineElementId, TrainPathId};
 
-use crate::{
-    dispatch_session::dto::DispatcherSnapshot,
-    models::id::{TimelineElementId, TrainPathId},
-};
+use crate::dispatch_session::dto::DispatcherSnapshot;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum DispatcherInternalStatus {
