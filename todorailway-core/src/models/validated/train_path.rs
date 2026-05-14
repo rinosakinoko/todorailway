@@ -110,31 +110,26 @@ impl ValidatedTrainPath {
         let mut elems = self.timeline_elements();
 
         elems
-            .find(|elem| *elem.id() == id)
+            .find(|elem| elem.id() == &id)
             .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
 
-        // 1 は、idの次からカウントするため
         Ok(elems.next())
     }
 
     /// `id`に対応するtimeline_elementの次のtimeline_element以降の要素を返すイテレータを返す。最後の要素のidが渡された場合、空のイテレータを返す。
     /// ## Errors
     /// - `id`に対応するtimeline_elementが存在しない場合は、ScheduleError::TimelineElementNotFoundエラーを返す。
-    pub fn find_following_timeline_element_after_id<'a>(
+    pub fn find_following_timeline_elements_after_id<'a>(
         &'a self,
         id: TimelineElementId,
     ) -> Result<impl Iterator<Item = &'a ValidatedTimelineElement> + 'a, ScheduleError> {
-        let mut i = self
-            .timeline_elements()
-            .skip_while(move |elem| *elem.id() != id); // idが一致するまでスキップ // moveでidをクロージャー内にキャプチャしている
+        let mut elems = self.timeline_elements();
 
-        // idに対応する要素はスキップするのでnext()で取得。
-        // そして、next()がNoneであれば、idに対応する要素が存在しないことになるのでエラーを返す。
-        if i.next().is_none() {
-            return Err(ScheduleError::TimelineElementNotFound { element_id: id });
-        }
+        elems
+            .find(|elem| elem.id() == &id)
+            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
 
-        Ok(i)
+        Ok(elems)
     }
 
     /// idの次のtimeline_elementがほしければnth=0としよう。

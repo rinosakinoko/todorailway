@@ -139,9 +139,6 @@ impl ValidatedSchedule {
     }
 
     ///
-    /// ## Todo
-    ///  - 現状O(n)+O(n)の実装なので余力があれば改善しよう
-    ///
     /// ## Errors
     ///  - `id`に対応するtrain_pathが存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。
     /// - 次の要素が存在しない場合は、Noneを返す。
@@ -149,21 +146,28 @@ impl ValidatedSchedule {
         &self,
         id: TrainPathId,
     ) -> Result<Option<&ValidatedTrainPath>, ScheduleError> {
-        let current_index = self
-            .train_paths()
-            .position(|path| *path.id() == id)
+        let mut paths = self.train_paths();
+
+        paths
+            .find(|path| path.id() == &id)
             .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
-        // 1 は、idの次からカウントするため
-        Ok(self.train_paths().nth(current_index + 1))
+
+        Ok(paths.next())
     }
 
-    pub fn find_following_train_path_after_id<'a>(
+    /// `id`に対応するtrain_pathの次のtrain_path以降の要素を返すイテレータを返す。最後の要素のidが渡された場合、空のイテレータを返す。
+    /// ## Errors
+    ///  - `id`に対応するtrain_pathが存在しない場合は、ScheduleError::TrainPathNotFoundエラーを返す。
+    pub fn find_following_train_paths_after_id<'a>(
         &'a self,
         id: TrainPathId,
-    ) -> impl Iterator<Item = &'a ValidatedTrainPath> + 'a {
-        self.train_paths()
-            .skip_while(move |path| *path.id() != id) // idが一致するまでスキップ // moveでidをクロージャー内にキャプチャしている
-            .skip(1) // 一致したら次の要素からイテレートするためにさらに1つスキップ
+    ) -> Result<impl Iterator<Item = &'a ValidatedTrainPath> + 'a, ScheduleError> {
+        let mut paths = self.train_paths();
+        paths
+            .find(|path| path.id() == &id)
+            .ok_or(ScheduleError::TrainPathNotFound { path_id: id })?;
+
+        Ok(paths)
     }
 
     /// 最初のTrainPathの不変参照を返す。NonEmptyから検索するため必ず存在する。
@@ -176,6 +180,8 @@ impl ValidatedSchedule {
         self.tasks().find(|&task| *task.id() == id)
     }
 
+    /// 所属するTrainPathがわからない場合にも、Schedule側から検索できるようにしたショートカット。所属するTrainPathがわかっている場合は、そちらから検索した方が効率的。
+    /// `id`に対応するtimeline_elementが存在しない場合は、None
     pub fn find_timeline_element_from_id(
         &self,
         id: TimelineElementId,

@@ -55,15 +55,15 @@ mod find_next_timeline_element_based_on_id {
         let (path, elem_ids_vec) = set_up_path();
 
         for (i, elem_id) in elem_ids_vec.iter().enumerate() {
-            let result = path.find_next_timeline_element_based_on_id(*elem_id);
+            let next_elem = path.find_next_timeline_element_based_on_id(*elem_id);
 
             let is_last_item = i == elem_ids_vec.len() - 1;
             if is_last_item {
                 // idに最後の要素が渡された場合は、iteratorのnext()がNoneになる
-                assert!(result.unwrap().is_none());
+                assert!(next_elem.unwrap().is_none());
             } else {
                 let next_elem_id = elem_ids_vec[i + 1];
-                assert!(result.unwrap().is_some_and(|e| *e.id() == next_elem_id));
+                assert!(next_elem.unwrap().is_some_and(|e| *e.id() == next_elem_id));
             }
         }
     }
@@ -82,7 +82,7 @@ mod find_next_timeline_element_based_on_id {
 }
 
 #[cfg(test)]
-mod find_following_timeline_element_after_id {
+mod find_following_timeline_elements_after_id {
     use crate::{
         error::ScheduleError,
         models::{validated::train_path::search_tests::set_up_path, TimelineElementId},
@@ -93,26 +93,14 @@ mod find_following_timeline_element_after_id {
         let (path, elem_ids_vec) = set_up_path();
 
         for (base_elem_idx, base_elem_id) in elem_ids_vec.iter().enumerate() {
-            let result = path.find_following_timeline_element_after_id(*base_elem_id);
+            let following_elems = path.find_following_timeline_elements_after_id(*base_elem_id);
 
-            let is_last_item = base_elem_idx == elem_ids_vec.len() - 1;
+            let expected_following_elems = &elem_ids_vec[base_elem_idx + 1..];
 
-            if is_last_item {
-                // idに最後の要素が渡された場合は、iteratorのnext()がNoneになる
-                assert!(result.unwrap().next().is_none());
-                return;
-            }
-
-            result
+            following_elems
                 .unwrap()
-                .enumerate()
-                .for_each(|(idx_in_following_list, following_elem)| {
-                    let following_elem_id = elem_ids_vec[base_elem_idx + 1 + idx_in_following_list];
-                    assert!(*following_elem.id() == following_elem_id);
-                });
-            // [ .., base_elem, folloing_elem1, following_elem2, ...]
-            //                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-            //                         following_list
+                .zip(expected_following_elems)
+                .for_each(|(elem, expected)| assert_eq!(elem.id(), expected));
         }
     }
 
@@ -122,7 +110,7 @@ mod find_following_timeline_element_after_id {
 
         let invalid_id = TimelineElementId::new(uuid::Uuid::new_v4());
 
-        let result = path.find_following_timeline_element_after_id(invalid_id);
+        let result = path.find_following_timeline_elements_after_id(invalid_id);
 
         assert!(matches!(result, Err(ScheduleError
                 ::TimelineElementNotFound { element_id }) if element_id == invalid_id));

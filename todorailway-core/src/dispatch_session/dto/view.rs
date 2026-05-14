@@ -63,7 +63,7 @@ impl CoreDispatcherView {
                     schedule: CoreSchedueleView::from(schedule),
                     next_train_path: CoreTrainPathView::from(next_train_path),
                     following_train_paths: schedule
-                        .find_following_train_path_after_id(*next_train_path.id())
+                        .find_following_train_paths_after_id(*next_train_path.id())?
                         .map(CoreTrainPathView::from)
                         .collect(),
                 })
@@ -77,7 +77,7 @@ impl CoreDispatcherView {
                     schedule: CoreSchedueleView::from(schedule),
                     next_train_path: CoreTrainPathView::from(next_train_path),
                     following_train_paths: schedule
-                        .find_following_train_path_after_id(*next_train_path.id())
+                        .find_following_train_paths_after_id(*next_train_path.id())?
                         .map(CoreTrainPathView::from)
                         .collect(),
                 })
@@ -104,7 +104,7 @@ impl CoreDispatcherView {
                     schedule: CoreSchedueleView::from(schedule),
                     train_path: CoreTrainPathView::from(train_path),
                     following_train_paths: schedule
-                        .find_following_train_path_after_id(*train_path.id())
+                        .find_following_train_paths_after_id(*train_path.id())?
                         .map(CoreTrainPathView::from)
                         .collect(),
                     timeline_element: CoreActivatedTimelineElementView::from(
@@ -112,7 +112,7 @@ impl CoreDispatcherView {
                         *elem_start,
                     ),
                     following_timeline_elements: train_path
-                        .find_following_timeline_element_after_id(*elem_id)?
+                        .find_following_timeline_elements_after_id(*elem_id)?
                         .map(CoreTimelineElementView::from)
                         .collect(),
                     tasks: schedule

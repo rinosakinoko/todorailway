@@ -1,7 +1,5 @@
 #![cfg(test)]
 
-use chrono::Utc;
-
 use crate::{
     dispatch_session::{
         dto::{ActualData, DispatcherSnapshot},

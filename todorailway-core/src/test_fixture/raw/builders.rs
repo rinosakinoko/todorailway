@@ -54,7 +54,7 @@ impl RawScheduleBuilder {
         self
     }
 
-    pub fn is_archived(mut self, is_archived: bool) -> Self {
+    pub fn set_is_archived(mut self, is_archived: bool) -> Self {
         self.is_archived = is_archived;
         self
     }

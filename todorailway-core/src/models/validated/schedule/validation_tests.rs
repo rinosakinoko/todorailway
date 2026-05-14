@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::{
     error::ValidationError,
-    models::{RawBuffer, RawTimelineElement, TimelineElementId, ValidatedSchedule},
+    models::{RawTimelineElement, TimelineElementId, ValidatedSchedule},
     test_fixture::raw::{
         path_25min_seg_5min_buf, schedule_1path_2elem_set_2tasks_each_seg, schedule_from_paths,
     },
