@@ -7,12 +7,25 @@ use todorailway_types::TrainType;
 use uuid::Uuid;
 
 use crate::{
-    models::{raw::RawSchedule, TimelineElementId},
+    models::{raw::RawSchedule, RawTimelineElement, RawTrainPath, TimelineElementId},
     test_fixture::raw::builders::{
         RawBufferElementBuilder, RawScheduleBuilder, RawSegmentElementBuilder, RawTaskBuilder,
         RawTimelineElementVecGenerator, RawTrainPathBuilder,
     },
 };
+
+pub fn path_2elem_set() -> RawTrainPath {
+    RawTrainPathBuilder::new()
+        .timeline_elements(
+            RawTimelineElementVecGenerator::new(Utc::now())
+                .push_segment_builder_with_duration(25, RawSegmentElementBuilder::new())
+                .push_buffer_builder_with_duration(5, RawBufferElementBuilder::new())
+                .push_segment_builder_with_duration(25, RawSegmentElementBuilder::new())
+                .push_buffer_builder_with_duration(5, RawBufferElementBuilder::new())
+                .finish(),
+        )
+        .build()
+}
 
 pub fn schedule_1path_2elem_set() -> RawSchedule {
     let path = RawTrainPathBuilder::new().timeline_elements(

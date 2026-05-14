@@ -2,7 +2,7 @@ use todorailway_contracts::{
     ActivatedTimelineElementInfo, DispatcherInfo, ScheduleInfo, TaskInfo, TimelineElementInfo,
     TrainPathInfo,
 };
-use todorailway_core::info::{
+use todorailway_core::dto::{
     CoreActivatedTimelineElementInfo, CoreDispatcherInfo, CoreSchedueleInfo, CoreTaskInfo,
     CoreTimelineElementInfo, CoreTrainPathInfo,
 };

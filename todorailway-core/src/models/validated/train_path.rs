@@ -90,6 +90,7 @@ impl ValidatedTrainPath {
     ) -> Option<&ValidatedTimelineElement> {
         self.timeline_elements().find(|elem| *elem.id() == id)
     }
+
     pub fn find_timeline_element_from_now(
         &self,
         now: DateTime<Utc>,
@@ -99,9 +100,6 @@ impl ValidatedTrainPath {
     }
 
     ///
-    /// ## Todo
-    /// - 現状O(n)+O(n)の実装なので余力があれば改善しよう
-    ///
     /// ## Errors
     /// - `id`に対応するtimeline_elementが存在しない場合は、ScheduleError::TimelineElementNotFoundエラーを返す。
     /// - 次の要素が存在しない場合は、Noneを返す。
@@ -109,22 +107,34 @@ impl ValidatedTrainPath {
         &self,
         id: TimelineElementId,
     ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
-        let current_index = self
-            .timeline_elements()
-            .position(|elem| *elem.id() == id)
+        let mut elems = self.timeline_elements();
+
+        elems
+            .find(|elem| *elem.id() == id)
             .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
 
         // 1 は、idの次からカウントするため
-        Ok(self.timeline_elements().nth(current_index + 1))
+        Ok(elems.next())
     }
 
+    /// `id`に対応するtimeline_elementの次のtimeline_element以降の要素を返すイテレータを返す。最後の要素のidが渡された場合、空のイテレータを返す。
+    /// ## Errors
+    /// - `id`に対応するtimeline_elementが存在しない場合は、ScheduleError::TimelineElementNotFoundエラーを返す。
     pub fn find_following_timeline_element_after_id<'a>(
         &'a self,
         id: TimelineElementId,
-    ) -> impl Iterator<Item = &'a ValidatedTimelineElement> + 'a {
-        self.timeline_elements()
-            .skip_while(move |elem| *elem.id() != id) // idが一致するまでスキップ // moveでidをクロージャー内にキャプチャしている
-            .skip(1) // 一致したら次の要素からイテレートするためにさらに1つスキップ
+    ) -> Result<impl Iterator<Item = &'a ValidatedTimelineElement> + 'a, ScheduleError> {
+        let mut i = self
+            .timeline_elements()
+            .skip_while(move |elem| *elem.id() != id); // idが一致するまでスキップ // moveでidをクロージャー内にキャプチャしている
+
+        // idに対応する要素はスキップするのでnext()で取得。
+        // そして、next()がNoneであれば、idに対応する要素が存在しないことになるのでエラーを返す。
+        if i.next().is_none() {
+            return Err(ScheduleError::TimelineElementNotFound { element_id: id });
+        }
+
+        Ok(i)
     }
 
     /// idの次のtimeline_elementがほしければnth=0としよう。
@@ -223,166 +233,7 @@ impl TryFrom<RawTrainPath> for ValidatedTrainPath {
 }
 
 #[cfg(test)]
-mod tests {
-    use crate::models::validated::{ValidatedBuffer, ValidatedSegment};
-    use chrono::{Datelike, TimeZone};
-    use uuid::Uuid;
+mod validation_tests;
 
-    use super::*;
-
-    #[test]
-    fn train_path_ok_seg_first() {
-        let result = try_new_path(vec![
-            seg_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
-            buf_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
-            seg_on_today(utc_today(10, 20, 0), utc_today(10, 50, 0)),
-            buf_on_today(utc_today(10, 50, 0), utc_today(11, 30, 0)),
-        ]);
-        assert!(result.is_ok());
-    }
-    #[test]
-    fn train_path_ok_buf_first() {
-        let result = try_new_path(vec![
-            buf_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
-            seg_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
-            buf_on_today(utc_today(10, 20, 0), utc_today(10, 50, 0)),
-            seg_on_today(utc_today(10, 50, 0), utc_today(11, 30, 0)),
-        ]);
-        assert!(result.is_ok());
-    }
-    #[test]
-    fn train_path_ok_buffer_adjacent() {
-        let result = try_new_path(vec![
-            seg_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
-            buf_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
-            buf_on_today(utc_today(10, 20, 0), utc_today(10, 50, 0)),
-            seg_on_today(utc_today(10, 50, 0), utc_today(11, 30, 0)),
-        ]);
-        assert!(result.is_ok());
-    }
-
-    #[test]
-    fn train_path_ok_reverse_order() {
-        // 順番がぐちゃぐちゃでも、format_timeline_elements()の中でソートされるから大丈夫なはず。
-        let result_reversed = try_new_path(vec![
-            buf_on_today(utc_today(10, 20, 0), utc_today(10, 50, 0)),
-            buf_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
-            seg_on_today(utc_today(10, 50, 0), utc_today(11, 30, 0)),
-            seg_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
-        ]);
-        assert!(&result_reversed.is_ok());
-
-        let result_sorted = try_new_path(vec![
-            buf_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
-            seg_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
-            buf_on_today(utc_today(10, 20, 0), utc_today(10, 50, 0)),
-            seg_on_today(utc_today(10, 50, 0), utc_today(11, 30, 0)),
-        ]);
-
-        result_reversed
-            .unwrap()
-            .timeline_elements()
-            .zip(result_sorted.unwrap().timeline_elements())
-            .for_each(|(elem_reversed, elem_sorted)| {
-                assert_eq!(
-                    elem_reversed.time_range().start_and_end(),
-                    elem_sorted.time_range().start_and_end()
-                );
-            });
-    }
-
-    #[test]
-    fn train_path_ng_not_consistent() {
-        let result_space_between_elem = try_new_path(vec![
-            seg_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
-            buf_on_today(utc_today(10, 0, 0), utc_today(10, 30, 0)),
-        ]);
-        assert!(matches!(
-            result_space_between_elem,
-            Err(CoreError::ValidationError(
-                ValidationError::NotConsistentTrainPath { .. }
-            ))
-        ));
-
-        let result_next_starts_before_prev_ends = try_new_path(vec![
-            seg_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
-            buf_on_today(utc_today(9, 40, 0), utc_today(10, 30, 0)),
-        ]);
-        assert!(matches!(
-            result_next_starts_before_prev_ends,
-            Err(CoreError::ValidationError(
-                ValidationError::NotConsistentTrainPath { .. }
-            ))
-        ));
-    }
-
-    #[test]
-    fn train_path_ng_empty() {
-        let result = try_new_path(vec![]);
-        assert!(matches!(
-            result,
-            Err(CoreError::ValidationError(
-                ValidationError::EmptyTrainPath { .. }
-            ))
-        ));
-    }
-
-    #[test]
-    fn train_path_ng_buffer_needed() {
-        let result = try_new_path(vec![
-            seg_on_today(utc_today(9, 0, 0), utc_today(9, 50, 0)),
-            seg_on_today(utc_today(9, 50, 0), utc_today(10, 20, 0)),
-        ]);
-        assert!(matches!(
-            result,
-            Err(CoreError::ValidationError(
-                ValidationError::BufferNeededBetweenSegments { .. }
-            ))
-        ));
-    }
-
-    // ================
-    // 以下ヘルパー関数
-    // ================
-
-    fn mock_except_elem() -> (TrainPathId, String, TrainType, Option<DateTime<Utc>>) {
-        let id = TrainPathId::new(Uuid::new_v4());
-        let name = "test_train_path".to_string();
-        let train_type = TrainType::Local;
-        let updated_at = None;
-
-        (id, name, train_type, updated_at)
-    }
-
-    fn utc_today(hh: u32, mm: u32, ss: u32) -> DateTime<Utc> {
-        let today = Utc::now();
-        let (y, m, d) = (today.year(), today.month(), today.day());
-        Utc.with_ymd_and_hms(y, m, d, hh, mm, ss).unwrap()
-    }
-
-    fn seg_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineElement {
-        let time_range = ValidatedTimeRange::new(start, end).unwrap();
-        ValidatedTimelineElement::Segment(ValidatedSegment::new(
-            TimelineElementId::new(Uuid::new_v4()),
-            "s1".to_string(),
-            None,
-            time_range,
-            None,
-        ))
-    }
-
-    fn buf_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineElement {
-        ValidatedTimelineElement::Buffer(ValidatedBuffer::new(
-            TimelineElementId::new(Uuid::new_v4()),
-            None,
-            ValidatedTimeRange::new(start, end).unwrap(),
-        ))
-    }
-
-    fn try_new_path(
-        timeline_elements: Vec<ValidatedTimelineElement>,
-    ) -> Result<ValidatedTrainPath, CoreError> {
-        let (id, name, train_type, updated_at) = mock_except_elem();
-        ValidatedTrainPath::try_new(id, name, train_type, updated_at, timeline_elements)
-    }
-}
+#[cfg(test)]
+mod search_tests;

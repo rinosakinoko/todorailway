@@ -157,6 +157,7 @@ impl RawTrainPathBuilder {
         self.timeline_elements = timeline_elements;
         self
     }
+
     pub fn push_segment_element_from_builder(mut self, builder: RawSegmentElementBuilder) -> Self {
         self.timeline_elements.push(builder.build());
         self

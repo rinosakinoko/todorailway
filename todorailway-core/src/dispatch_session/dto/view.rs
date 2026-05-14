@@ -112,7 +112,7 @@ impl CoreDispatcherView {
                         *elem_start,
                     ),
                     following_timeline_elements: train_path
-                        .find_following_timeline_element_after_id(*elem_id)
+                        .find_following_timeline_element_after_id(*elem_id)?
                         .map(CoreTimelineElementView::from)
                         .collect(),
                     tasks: schedule
