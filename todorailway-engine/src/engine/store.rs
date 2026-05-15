@@ -2,9 +2,8 @@ use std::collections::HashMap;
 
 use todorailway_io::TodorailwayStore;
 use uuid::Uuid;
+mod actor;
+mod handler;
+mod message;
 
-pub(crate) struct Store {
-    io: Box<dyn TodorailwayStore>,
-    finished_notif: Box<dyn Fn(Uuid, String)>,
-    finished_io: HashMap<Uuid, String>,
-}
+pub(crate) struct Store {}
