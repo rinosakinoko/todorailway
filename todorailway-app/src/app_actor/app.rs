@@ -1,15 +1,15 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use todorailway_contracts::{ActionCommand, ApiError, DispatcherInfo, OperationInfo, TaskInfo};
+use todorailway_contracts::{ActionCommand, ApiError, DispatcherView, OperationInfo, TaskView};
 
-use todorailway_core::models::raw::RawSchedule;
+use todorailway_core::models::RawSchedule;
 use todorailway_io::TodorailwayStore;
 use uuid::Uuid;
 
 use crate::{
     app_actor::supporter::IoJobResult,
-    core_dispatcher_info_from_contracts, core_task_info_into_contracts,
+    core_dispatcher_view_from_contracts, core_task_view_into_contracts,
     error::AppError,
     logic::{operation_info_from_core, operation_info_with_not_initialized},
 };

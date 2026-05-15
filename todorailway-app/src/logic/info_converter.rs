@@ -71,7 +71,7 @@ pub(crate) fn core_dispathcer_view_into_contracts(core_view: CoreDispatcherView)
 
 pub(crate) fn core_schedule_view_into_contracts(core_view: CoreSchedueleView) -> ScheduleView {
     ScheduleView {
-        id: core_view.id,
+        key: core_view.key,
         name: core_view.name,
     }
 }
@@ -81,8 +81,8 @@ pub(crate) fn core_train_path_view_into_contracts(core_view: CoreTrainPathView) 
         id: core_view.id,
         name: core_view.name,
         train_type: core_view.train_type,
-        planned_start: core_view.planned_start,
-        planned_end: core_view.planned_end,
+        start: core_view.start,
+        end: core_view.end,
     }
 }
 
@@ -94,27 +94,27 @@ pub(crate) fn core_activated_timeline_element_view_into_contracts(
             id,
             name,
             started,
-            planned_start,
-            planned_end,
+            start,
+            end,
         } => ActivatedTimelineElementView::Segment {
             id,
             name,
             started,
-            planned_start,
-            planned_end,
+            start,
+            end,
         },
         CoreActivatedTimelineElementView::Buffer {
             id,
             name,
             started,
-            planned_start,
-            planned_end,
+            start,
+            end,
         } => ActivatedTimelineElementView::Buffer {
             id,
             name,
             started,
-            planned_start,
-            planned_end,
+            start,
+            end,
         },
     }
 }
@@ -126,24 +126,24 @@ pub(crate) fn core_timeline_element_view_into_contracts(
         CoreTimelineElementView::Segment {
             id,
             name,
-            planned_start,
-            planned_end,
+            start,
+            end,
         } => TimelineElementView::Segment {
             id,
             name,
-            planned_start,
-            planned_end,
+            start,
+            end,
         },
         CoreTimelineElementView::Buffer {
             id,
             name,
-            planned_start,
-            planned_end,
+            start,
+            end,
         } => TimelineElementView::Buffer {
             id,
             name,
-            planned_start,
-            planned_end,
+            start,
+            end,
         },
     }
 }
