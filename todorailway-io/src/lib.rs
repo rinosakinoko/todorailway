@@ -8,12 +8,10 @@
 //!   - 実装の詳細
 //!   - ファイル実装、DB実装、HTTP実装
 
-mod db_raw;
 mod error;
 mod io_trait;
+mod models;
 
-pub use db_raw::{
-    DbRawBuffer, DbRawSchedule, DbRawSegment, DbRawTask, DbRawTimelineElement, DbRawTrainPath,
-};
 pub use error::IoError;
 pub use io_trait::TodorailwayStore;
+pub use models::{DbBuffer, DbSchedule, DbSegment, DbTask, DbTimelineElement, DbTrainPath};
