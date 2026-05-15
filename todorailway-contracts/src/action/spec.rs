@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::TaskInfo;
+use crate::TaskView;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
@@ -38,7 +38,7 @@ pub enum ActionParameterCandidate {
     None,
     #[serde(rename_all = "camelCase")]
     CompleteTask {
-        tasks: Vec<TaskInfo>,
+        tasks: Vec<TaskView>,
     },
     #[serde(rename_all = "camelCase")]
     Delay {

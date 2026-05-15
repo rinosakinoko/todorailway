@@ -1,14 +1,14 @@
 use chrono::{DateTime, Utc};
-use todorailway_types::TaskStatus;
-use uuid::Uuid;
+use todorailway_types::{TaskId, TimelineElementId};
+
+use crate::{models::raw::RawTask, CoreError};
 
 #[derive(Debug, Clone)]
 pub struct ValidatedTask {
-    id: Uuid,
+    id: TaskId,
     title: String,
     note: Option<String>,
-    segment_id: Option<Uuid>,
-    task_status: TaskStatus,
+    segment_id: Option<TimelineElementId>,
     category_tag: Option<i32>, // 準備工事
     updated_at: Option<DateTime<Utc>>,
 }
@@ -17,11 +17,10 @@ impl ValidatedTask {
     // コンストラクター
     // ----------------------
     pub fn new(
-        id: Uuid,
+        id: TaskId,
         title: String,
         note: Option<String>,
-        segment_id: Option<Uuid>,
-        task_status: TaskStatus,
+        segment_id: Option<TimelineElementId>,
         category_tag: Option<i32>, // 準備工事
         updated_at: Option<DateTime<Utc>>,
     ) -> Self {
@@ -30,7 +29,6 @@ impl ValidatedTask {
             title,
             note,
             segment_id,
-            task_status,
             category_tag,
             updated_at,
         }
@@ -39,7 +37,7 @@ impl ValidatedTask {
     // ----------------------
     // ゲッター
     // ----------------------
-    pub fn id(&self) -> &Uuid {
+    pub fn id(&self) -> &TaskId {
         &self.id
     }
     pub fn title(&self) -> &str {
@@ -48,12 +46,10 @@ impl ValidatedTask {
     pub fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub fn segment_id(&self) -> Option<&Uuid> {
+    pub fn segment_id(&self) -> Option<&TimelineElementId> {
         self.segment_id.as_ref()
     }
-    pub fn task_status(&self) -> &TaskStatus {
-        &self.task_status
-    }
+
     pub fn category_tag(&self) -> Option<&i32> {
         self.category_tag.as_ref()
     }
@@ -62,15 +58,19 @@ impl ValidatedTask {
     }
 
     // ----------------------
-    // セッター
-    // ----------------------
-    pub fn set_status_pending(&mut self) {
-        self.task_status = TaskStatus::Pending;
-    }
-    pub fn set_status_completed(&mut self, now: DateTime<Utc>) {
-        self.task_status = TaskStatus::Completed { completed_at: now };
-    }
-    pub fn set_status_canceled(&mut self, now: DateTime<Utc>) {
-        self.task_status = TaskStatus::Canceled { canceled_at: now };
+}
+
+impl TryFrom<RawTask> for ValidatedTask {
+    type Error = CoreError;
+
+    fn try_from(raw: RawTask) -> Result<Self, Self::Error> {
+        Ok(Self::new(
+            raw.id,
+            raw.title,
+            raw.note,
+            raw.segment_id,
+            raw.category_tag,
+            raw.updated_at,
+        ))
     }
 }

@@ -1,8 +1,9 @@
 use todorailway_contracts::{
-    ActionExecutionStatus, ActionForm, ApiError, DispatcherInfo, OperationInfo,
-    PendingTaskCompletionStatus, RawSchedule, TaskInfo,
+    ActionExecutionStatus, ActionForm, ApiError, DispatcherView, OperationInfo,
+    PendingTaskCompletionStatus, TaskView,
 };
 
+use todorailway_core::models::RawSchedule;
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
@@ -30,7 +31,7 @@ pub enum AppMsg {
         reply_tx: oneshot::Sender<Result<OperationInfo, ApiError>>,
     },
     GetPendingTasksInfo {
-        reply_tx: oneshot::Sender<Result<Vec<TaskInfo>, ApiError>>,
+        reply_tx: oneshot::Sender<Result<Vec<TaskView>, ApiError>>,
     },
     Action {
         form: ActionForm,
@@ -57,7 +58,7 @@ pub enum IoJobResult {
     },
     ScheduleWithRecoveryInfoLoaded {
         schedule: RawSchedule,
-        dispatcher_info: Box<DispatcherInfo>,
+        dispatcher_info: Box<DispatcherView>,
     },
     ReplanFetched {
         replan_json: String,

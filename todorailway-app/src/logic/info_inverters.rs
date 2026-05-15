@@ -1,146 +1,146 @@
 use todorailway_contracts::{
-    ActivatedTimelineElementInfo, DispatcherInfo, ScheduleInfo, TaskInfo, TimelineElementInfo,
-    TrainPathInfo,
+    ActivatedTimelineElementView, DispatcherView, ScheduleView, TaskView, TimelineElementView,
+    TrainPathView,
 };
-use todorailway_core::info::{
-    CoreActivatedTimelineElementInfo, CoreDispatcherInfo, CoreSchedueleInfo, CoreTaskInfo,
-    CoreTimelineElementInfo, CoreTrainPathInfo,
+use todorailway_core::dispatch_session::dto::{
+    CoreActivatedTimelineElementView, CoreDispatcherView, CoreSchedueleView, CoreTaskView,
+    CoreTimelineElementView, CoreTrainPathView,
 };
 
 use crate::error::AppError;
 
-pub(crate) fn core_dispatcher_info_from_contracts(
-    info: DispatcherInfo,
-) -> Result<CoreDispatcherInfo, AppError> {
-    match info {
-        DispatcherInfo::NotInitialized => Err(AppError::InfoInvertFailed {
+pub(crate) fn core_dispatcher_view_from_contracts(
+    view: DispatcherView,
+) -> Result<CoreDispatcherView, AppError> {
+    match view {
+        DispatcherView::NotInitialized => Err(AppError::ViewInvertFailed {
             current_state: "NotInitialized".into(),
         }),
-        DispatcherInfo::BeforeDepature {
+        DispatcherView::BeforeDepature {
             schedule,
             next_train_path,
             following_train_paths,
-        } => Ok(CoreDispatcherInfo::BeforeDepature {
-            schedule: core_schedule_info_from_contracts(schedule),
-            next_train_path: core_train_path_info_from_contracts(next_train_path),
+        } => Ok(CoreDispatcherView::BeforeDepature {
+            schedule: core_schedule_view_from_contracts(schedule),
+            next_train_path: core_train_path_view_from_contracts(next_train_path),
             following_train_paths: following_train_paths
                 .into_iter()
-                .map(core_train_path_info_from_contracts)
+                .map(core_train_path_view_from_contracts)
                 .collect(),
         }),
-        DispatcherInfo::Running {
+        DispatcherView::Running {
             schedule,
             train_path,
             following_train_paths,
             timeline_element,
             following_timeline_elements,
             tasks,
-        } => Ok(CoreDispatcherInfo::Running {
-            schedule: core_schedule_info_from_contracts(schedule),
-            train_path: core_train_path_info_from_contracts(train_path),
+        } => Ok(CoreDispatcherView::Running {
+            schedule: core_schedule_view_from_contracts(schedule),
+            train_path: core_train_path_view_from_contracts(train_path),
             following_train_paths: following_train_paths
                 .into_iter()
-                .map(core_train_path_info_from_contracts)
+                .map(core_train_path_view_from_contracts)
                 .collect(),
-            timeline_element: core_activated_timeline_element_info_from_contracts(timeline_element),
+            timeline_element: core_activated_timeline_element_view_from_contracts(timeline_element),
             following_timeline_elements: following_timeline_elements
                 .into_iter()
-                .map(core_timeline_element_info_from_contracts)
+                .map(core_timeline_element_view_from_contracts)
                 .collect(),
             tasks: tasks
                 .into_iter()
-                .map(core_task_info_from_contracts)
+                .map(core_task_view_from_contracts)
                 .collect(),
         }),
-        DispatcherInfo::Finished { schedule } => Ok(CoreDispatcherInfo::Finished {
-            schedule: core_schedule_info_from_contracts(schedule),
+        DispatcherView::Finished { schedule } => Ok(CoreDispatcherView::Finished {
+            schedule: core_schedule_view_from_contracts(schedule),
         }),
     }
 }
 
-fn core_schedule_info_from_contracts(info: ScheduleInfo) -> CoreSchedueleInfo {
-    CoreSchedueleInfo {
-        id: info.id,
-        name: info.name,
+fn core_schedule_view_from_contracts(view: ScheduleView) -> CoreSchedueleView {
+    CoreSchedueleView {
+        key: view.key,
+        name: view.name,
     }
 }
 
-fn core_train_path_info_from_contracts(info: TrainPathInfo) -> CoreTrainPathInfo {
-    CoreTrainPathInfo {
-        id: info.id,
-        name: info.name,
-        train_type: info.train_type,
-        planned_start: info.planned_start,
-        planned_end: info.planned_end,
+fn core_train_path_view_from_contracts(view: TrainPathView) -> CoreTrainPathView {
+    CoreTrainPathView {
+        id: view.id,
+        name: view.name,
+        train_type: view.train_type,
+        start: view.start,
+        end: view.end,
     }
 }
 
-fn core_activated_timeline_element_info_from_contracts(
-    info: ActivatedTimelineElementInfo,
-) -> CoreActivatedTimelineElementInfo {
-    match info {
-        ActivatedTimelineElementInfo::Segment {
+fn core_activated_timeline_element_view_from_contracts(
+    view: ActivatedTimelineElementView,
+) -> CoreActivatedTimelineElementView {
+    match view {
+        ActivatedTimelineElementView::Segment {
             id,
             name,
-            planned_start,
-            planned_end,
+            start,
+            end,
             started,
-        } => CoreActivatedTimelineElementInfo::Segment {
+        } => CoreActivatedTimelineElementView::Segment {
             id,
             name,
-            planned_start,
-            planned_end,
-            started,
-        },
-        ActivatedTimelineElementInfo::Buffer {
-            id,
-            name,
-            planned_start,
-            planned_end,
-            started,
-        } => CoreActivatedTimelineElementInfo::Buffer {
-            id,
-            name,
-            planned_start,
-            planned_end,
+            start,
+            end,
             started,
         },
-    }
-}
-
-fn core_timeline_element_info_from_contracts(info: TimelineElementInfo) -> CoreTimelineElementInfo {
-    match info {
-        TimelineElementInfo::Segment {
+        ActivatedTimelineElementView::Buffer {
             id,
             name,
-            planned_start,
-            planned_end,
-        } => CoreTimelineElementInfo::Segment {
+            start,
+            end,
+            started,
+        } => CoreActivatedTimelineElementView::Buffer {
             id,
             name,
-            planned_start,
-            planned_end,
-        },
-        TimelineElementInfo::Buffer {
-            id,
-            name,
-            planned_start,
-            planned_end,
-        } => CoreTimelineElementInfo::Buffer {
-            id,
-            name,
-            planned_start,
-            planned_end,
+            start,
+            end,
+            started,
         },
     }
 }
 
-fn core_task_info_from_contracts(info: TaskInfo) -> CoreTaskInfo {
-    CoreTaskInfo {
-        id: info.id,
-        title: info.title,
-        note: info.note,
-        segment_id: info.segment_id,
-        status: info.status,
+fn core_timeline_element_view_from_contracts(view: TimelineElementView) -> CoreTimelineElementView {
+    match view {
+        TimelineElementView::Segment {
+            id,
+            name,
+            start,
+            end,
+        } => CoreTimelineElementView::Segment {
+            id,
+            name,
+            start,
+            end,
+        },
+        TimelineElementView::Buffer {
+            id,
+            name,
+            start,
+            end,
+        } => CoreTimelineElementView::Buffer {
+            id,
+            name,
+            start,
+            end,
+        },
+    }
+}
+
+fn core_task_view_from_contracts(view: TaskView) -> CoreTaskView {
+    CoreTaskView {
+        id: view.id,
+        title: view.title,
+        note: view.note,
+        segment_id: view.segment_id,
+        status: view.status,
     }
 }

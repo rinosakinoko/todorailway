@@ -12,7 +12,13 @@
 //!
 
 mod error;
-mod models;
 
 pub use error::CoreError;
-pub use models::*;
+pub mod dispatch_session;
+pub mod models;
+
+// テスト用のfixture。公開NG。
+// テスト時のみのコンパイルのため、allow(dead_code)で警告を消しています。
+#[cfg(test)]
+#[allow(dead_code)]
+mod test_fixture;

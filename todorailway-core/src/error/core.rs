@@ -1,7 +1,10 @@
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::error::{DispatcherError, RunningError, ScheduleError, StatusError, ValidationError};
+use crate::error::{
+    DispatcherError, PersistenceError, RunningError, ScheduleError, SessionError, StatusError,
+    ValidationError,
+};
 
 #[derive(Debug, Serialize, Error)]
 #[serde(
@@ -23,4 +26,10 @@ pub enum CoreError {
 
     #[error(transparent)]
     StatusError(#[from] StatusError),
+
+    #[error(transparent)]
+    PersistenceError(#[from] PersistenceError),
+
+    #[error(transparent)]
+    SessionError(#[from] SessionError),
 }

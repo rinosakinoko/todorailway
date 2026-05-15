@@ -10,7 +10,7 @@ use crate::{
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{
     ActionExecutionStatus, ActionForm, ApiError, OperationInfo, PendingTaskCompletionStatus,
-    TaskInfo,
+    TaskView,
 };
 
 use todorailway_io::TodorailwayStore;
@@ -172,7 +172,7 @@ impl AppActor {
 
     fn handle_get_pending_tasks_info(
         &self,
-        reply_tx: oneshot::Sender<Result<Vec<TaskInfo>, ApiError>>,
+        reply_tx: oneshot::Sender<Result<Vec<TaskView>, ApiError>>,
     ) {
         let result = self.app.get_pending_tasks_info();
         let _ = reply_tx.send(result);
@@ -210,7 +210,7 @@ impl AppActor {
         let Ok(dispatcher_info) = self
             .app
             .get_current_operation_info()
-            .map(|op| op.dispatcher_info)
+            .map(|op| op.dispatcher_view)
         else {
             return Err(ApiError::Internal {
                 message: "現在の操作情報の取得に失敗しました。スナップショットの保存を中止します。"
@@ -219,7 +219,7 @@ impl AppActor {
             });
         };
 
-        let Some(schedule_id) = dispatcher_info.schedule_id() else {
+        let Some(schedule_key) = dispatcher_info.schedule_key() else {
             return Err(ApiError::Internal {
                 message: "現在の状態ではスナップショットを保存できません。".to_string(),
                 details: None,
@@ -227,7 +227,7 @@ impl AppActor {
         };
 
         store
-            .save_snapshot_latest(schedule_id, dispatcher_info)
+            .save_snapshot_latest(*schedule_key.schedule_uuid(), dispatcher_info)
             .await
             .map_err(|e| ApiError::Internal {
                 message: "スナップショットの保存に失敗しました。".to_string(),

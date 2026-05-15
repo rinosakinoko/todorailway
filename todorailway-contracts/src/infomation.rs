@@ -1,6 +1,8 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use todorailway_types::{TaskStatus, TrainType};
+use todorailway_types::{
+    ScheduleKey, TaskId, TaskStatus, TimelineElementId, TrainPathId, TrainType,
+};
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -49,7 +51,7 @@ impl PendingTaskCompletionStatus {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct OperationInfo {
-    pub dispatcher_info: DispatcherInfo,
+    pub dispatcher_view: DispatcherView,
     pub available_actions: Vec<ActionCommandSpec>,
 }
 
@@ -63,35 +65,35 @@ impl OperationInfo {
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "status", rename_all = "camelCase")]
-pub enum DispatcherInfo {
+pub enum DispatcherView {
     NotInitialized,
     #[serde(rename_all = "camelCase")]
     BeforeDepature {
-        schedule: ScheduleInfo,
-        next_train_path: TrainPathInfo,
-        following_train_paths: Vec<TrainPathInfo>,
+        schedule: ScheduleView,
+        next_train_path: TrainPathView,
+        following_train_paths: Vec<TrainPathView>,
     },
     #[serde(rename_all = "camelCase")]
     Running {
-        schedule: ScheduleInfo,
-        train_path: TrainPathInfo,
-        following_train_paths: Vec<TrainPathInfo>,
-        timeline_element: ActivatedTimelineElementInfo,
-        following_timeline_elements: Vec<TimelineElementInfo>,
-        tasks: Vec<TaskInfo>,
+        schedule: ScheduleView,
+        train_path: TrainPathView,
+        following_train_paths: Vec<TrainPathView>,
+        timeline_element: ActivatedTimelineElementView,
+        following_timeline_elements: Vec<TimelineElementView>,
+        tasks: Vec<TaskView>,
     },
     #[serde(rename_all = "camelCase")]
     Finished {
-        schedule: ScheduleInfo,
+        schedule: ScheduleView,
     },
 }
-impl DispatcherInfo {
-    pub fn schedule_id(&self) -> Option<Uuid> {
+impl DispatcherView {
+    pub fn schedule_key(&self) -> Option<ScheduleKey> {
         match self {
-            DispatcherInfo::NotInitialized => None,
-            DispatcherInfo::BeforeDepature { schedule, .. } => Some(schedule.id),
-            DispatcherInfo::Running { schedule, .. } => Some(schedule.id),
-            DispatcherInfo::Finished { schedule, .. } => Some(schedule.id),
+            DispatcherView::NotInitialized => None,
+            DispatcherView::BeforeDepature { schedule, .. } => Some(schedule.key),
+            DispatcherView::Running { schedule, .. } => Some(schedule.key),
+            DispatcherView::Finished { schedule } => Some(schedule.key),
         }
     }
 }
@@ -99,49 +101,49 @@ impl DispatcherInfo {
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct ScheduleInfo {
-    pub id: Uuid,
+pub struct ScheduleView {
+    pub key: ScheduleKey,
     pub name: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct TrainPathInfo {
-    pub id: Uuid,
+pub struct TrainPathView {
+    pub id: TrainPathId,
     pub name: String,
     pub train_type: TrainType,
-    pub planned_start: DateTime<Utc>,
-    pub planned_end: DateTime<Utc>,
+    pub start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
-pub enum ActivatedTimelineElementInfo {
+pub enum ActivatedTimelineElementView {
     #[serde(rename_all = "camelCase")]
     Segment {
-        id: Uuid,
+        id: TimelineElementId,
         name: String,
         started: DateTime<Utc>,
-        planned_start: DateTime<Utc>,
-        planned_end: DateTime<Utc>,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
     },
     #[serde(rename_all = "camelCase")]
     Buffer {
-        id: Uuid,
+        id: TimelineElementId,
         name: Option<String>,
         started: DateTime<Utc>,
-        planned_start: DateTime<Utc>,
-        planned_end: DateTime<Utc>,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
     },
 }
 
-impl ActivatedTimelineElementInfo {
-    pub fn id(&self) -> Uuid {
+impl ActivatedTimelineElementView {
+    pub fn id(&self) -> TimelineElementId {
         match self {
-            ActivatedTimelineElementInfo::Segment { id, .. } => *id,
-            ActivatedTimelineElementInfo::Buffer { id, .. } => *id,
+            ActivatedTimelineElementView::Segment { id, .. } => *id,
+            ActivatedTimelineElementView::Buffer { id, .. } => *id,
         }
     }
 }
@@ -149,28 +151,28 @@ impl ActivatedTimelineElementInfo {
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
-pub enum TimelineElementInfo {
+pub enum TimelineElementView {
     #[serde(rename_all = "camelCase")]
     Segment {
-        id: Uuid,
+        id: TimelineElementId,
         name: String,
-        planned_start: DateTime<Utc>,
-        planned_end: DateTime<Utc>,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
     },
     #[serde(rename_all = "camelCase")]
     Buffer {
-        id: Uuid,
+        id: TimelineElementId,
         name: Option<String>,
-        planned_start: DateTime<Utc>,
-        planned_end: DateTime<Utc>,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
     },
 }
 
-impl TimelineElementInfo {
-    pub fn id(&self) -> Uuid {
+impl TimelineElementView {
+    pub fn id(&self) -> TimelineElementId {
         match self {
-            TimelineElementInfo::Segment { id, .. } => *id,
-            TimelineElementInfo::Buffer { id, .. } => *id,
+            TimelineElementView::Segment { id, .. } => *id,
+            TimelineElementView::Buffer { id, .. } => *id,
         }
     }
 }
@@ -178,11 +180,11 @@ impl TimelineElementInfo {
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct TaskInfo {
-    pub id: Uuid,
+pub struct TaskView {
+    pub id: TaskId,
     pub title: String,
     pub note: Option<String>,
-    pub segment_id: Option<Uuid>,
+    pub segment_id: Option<TimelineElementId>,
     pub status: TaskStatus,
 }
 
