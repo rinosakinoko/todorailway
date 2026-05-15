@@ -1,5 +1,3 @@
-#![cfg(test)]
-
 use crate::models::raw::{
     RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
 };

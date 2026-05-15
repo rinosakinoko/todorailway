@@ -1,5 +1,3 @@
-#![cfg(test)]
-
 use crate::{
     dispatch_session::{CoreDispatchSession, RestoreTriplet},
     models::RawSchedule,

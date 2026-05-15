@@ -17,8 +17,9 @@ pub use error::CoreError;
 pub mod dispatch_session;
 pub mod models;
 
-// テスト用のfixture。公開NG。
+// テスト用のfixture。公開可能だがテスト時のみのコンパイルである点に注意。
 // テスト時のみのコンパイルのため、allow(dead_code)で警告を消しています。
-#[cfg(test)]
+
 #[allow(dead_code)]
-mod test_fixture;
+#[cfg(feature = "test_fixture")]
+pub mod test_fixture;

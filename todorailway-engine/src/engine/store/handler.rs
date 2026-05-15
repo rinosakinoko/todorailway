@@ -1,8 +1,8 @@
-use uuid::Uuid;
+use tokio::sync::mpsc;
 
 use crate::engine::store::message::{StoreJobId, StoreRequest, StoreResponse};
 
 pub struct StoreHandler {
-    tx: tokio::sync::mpsc::Sender<StoreRequest>,
+    tx: mpsc::Sender<StoreRequest>,
     finished_notif: Option<Box<dyn Fn(StoreJobId, StoreResponse)>>,
 }

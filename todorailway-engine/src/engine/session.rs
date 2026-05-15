@@ -50,3 +50,6 @@ impl Session {
         Ok(Session::Dispatch(handler))
     }
 }
+
+#[cfg(test)]
+mod test;

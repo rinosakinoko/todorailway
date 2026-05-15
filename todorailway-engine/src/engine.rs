@@ -8,7 +8,5 @@ pub struct TodorailywayEngine {
 }
 
 pub trait Runtime {
-    fn spawn<F>(&self, future: F)
-    where
-        F: Future<Output = ()> + Send + 'static;
+    fn spawn(&self, future: impl Future<Output = ()> + Send + 'static);
 }

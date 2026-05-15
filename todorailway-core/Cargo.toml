@@ -3,6 +3,10 @@ name = "todorailway-core"
 version = "0.1.0"
 edition = "2021"
 
+[features]
+default = []
+test_fixture = []
+
 [dependencies]
 todorailway-types = { path = "../todorailway-types"}
 chrono = {workspace=true}
@@ -14,3 +18,5 @@ nonempty = "0.12.0"
 ts-rs = {version="12.0.1",features = ["chrono-impl", "uuid-impl"]}
 
 
+[dev-dependencies]
+todorailway-core = { path = ".", features = ["test_fixture"] }
