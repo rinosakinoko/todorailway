@@ -50,17 +50,19 @@ pub struct CoreDispatchSession {
 impl CoreDispatchSession {
     // --------------->
     // コンストラクタ
-    /// ゼロからクリーンな状態で初期化するため整合性チェックは不要。よってエラーは返さない。
-    pub fn new(schedule: ValidatedSchedule) -> Self {
+    /// ## Errors
+    /// - scheduleの内容が不正な場合は、`CoreError::ValidationError`を返す。
+    pub fn new(schedule: RawSchedule) -> Result<Self, CoreError> {
         let session_id = DispatchSessionId::new(uuid::Uuid::new_v4());
+        let schedule = ValidatedSchedule::try_from(schedule)?;
         let dispatcher = TrainDispatcher::new(*schedule.key());
         let actual = ActualData::new(*schedule.key());
-        Self {
+        Ok(Self {
             session_id,
             dispatcher,
             schedule,
             actual,
-        }
+        })
     }
 
     //　整合性チェックはこの関数内に集約。その他の関数では整合性チェックを行わない。ノイズなので。

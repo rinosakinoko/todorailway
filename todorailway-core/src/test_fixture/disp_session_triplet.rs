@@ -5,13 +5,12 @@ use crate::{
         dto::{ActualData, DispatcherSnapshot},
         CoreDispatchSession,
     },
-    models::{RawSchedule, ValidatedSchedule},
+    models::RawSchedule,
     CoreError,
 };
 
 fn setup_session(schedule: RawSchedule) -> CoreDispatchSession {
-    let validated_schedule = ValidatedSchedule::try_from(schedule).unwrap();
-    CoreDispatchSession::new(validated_schedule)
+    CoreDispatchSession::new(schedule).unwrap()
 }
 
 pub fn triplet_after<F, T>(

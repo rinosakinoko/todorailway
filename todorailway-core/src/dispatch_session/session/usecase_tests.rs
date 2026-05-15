@@ -3,7 +3,6 @@ use chrono::{DateTime, Utc};
 use crate::{
     dispatch_session::{dto::PersistOp, CoreDispatchSession},
     error::DispatcherError,
-    models::ValidatedSchedule,
     test_fixture::raw::schedule_1path_2elem_set,
     CoreError,
 };
@@ -12,8 +11,7 @@ fn base_time() -> DateTime<Utc> {
 }
 
 fn setup_session() -> CoreDispatchSession {
-    let schedule = ValidatedSchedule::try_from(schedule_1path_2elem_set(base_time())).unwrap();
-    CoreDispatchSession::new(schedule)
+    CoreDispatchSession::new(schedule_1path_2elem_set(base_time())).unwrap()
 }
 
 #[test]
