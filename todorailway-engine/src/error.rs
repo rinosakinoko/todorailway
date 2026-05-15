@@ -8,16 +8,26 @@ use todorailway_core::CoreError;
     tag = "todorailway_engine_error_type",
     rename_all = "SCREAMING_SNAKE_CASE"
 )]
-pub(crate) enum EngineError {
+pub enum EngineError {
     // TODO: CoreErrorをそのままApiErrorに変換するのはあまり良くない気がする。CoreErrorの内容を見て、適切なApiErrorに変換するようにしたい。この実装はあくまでも仮のもの。
     #[error(transparent)]
     CoreError(#[from] CoreError),
+
+    #[error("Dispatch actor not found. This means the session is already ended.")]
+    DispatchActorNotFound,
 }
 
 impl From<EngineError> for ApiError {
     fn from(error: EngineError) -> Self {
         match error {
             EngineError::CoreError(e) => core_to_api(e),
+            EngineError::DispatchActorNotFound => ApiError::NotFound {
+                message: "指定されたセッションが見つかりません。".to_string(),
+                details: Some(
+                    "Dispatch actor not found. This means the session is already ended."
+                        .to_string(),
+                ),
+            },
         }
     }
 }
