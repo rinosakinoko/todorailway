@@ -8,38 +8,12 @@
 //!   - 実装の詳細
 //!   - ファイル実装、DB実装、HTTP実装
 
-use async_trait::async_trait;
-use chrono::{DateTime, Utc};
-use todorailway_contracts::{ApiError, DispatcherView};
-use uuid::Uuid;
+mod db_raw;
+mod error;
+mod io_trait;
 
-use crate::db_raw::{DbRawSchedule, DbRawTrainPath};
-
-pub mod db_raw;
-/// トレイトだけ定義しておく
-#[async_trait]
-pub trait TodorailwayStore: Send + Sync {
-    async fn save_snapshot_latest(
-        &self,
-        schedule_id: Uuid,
-        dispatcher_info: DispatcherView,
-    ) -> Result<(), ApiError>;
-    async fn load_snapshot_latest(&self, schedule_id: Uuid) -> Result<DispatcherView, ApiError>;
-    async fn delete_snapshot_history(&self, schedule_id: Uuid) -> Result<(), ApiError>;
-
-    async fn save_instance_schedule(&self, schedule: DbRawSchedule) -> Result<(), ApiError>;
-    async fn load_instance_schedule(
-        &self,
-        id: Uuid,
-    ) -> Result<(DbRawSchedule, Option<DispatcherView>), ApiError>;
-
-    async fn load_instance_schedule_latest(
-        &self,
-        now: DateTime<Utc>,
-    ) -> Result<(DbRawSchedule, Option<DispatcherView>), ApiError>;
-
-    async fn save_master_schedule(&self, schedule: DbRawSchedule) -> Result<(), ApiError>;
-    async fn load_master_schedule(&self, id: Uuid) -> Result<DbRawSchedule, ApiError>;
-    async fn save_master_train_path(&self, train_path: DbRawTrainPath) -> Result<(), ApiError>;
-    async fn load_master_train_path(&self, id: Uuid) -> Result<DbRawTrainPath, ApiError>;
-}
+pub use db_raw::{
+    DbRawBuffer, DbRawSchedule, DbRawSegment, DbRawTask, DbRawTimelineElement, DbRawTrainPath,
+};
+pub use error::IoError;
+pub use io_trait::TodorailwayStore;
