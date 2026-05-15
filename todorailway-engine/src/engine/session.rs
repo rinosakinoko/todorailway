@@ -19,7 +19,10 @@ pub(super) enum Session {
 }
 
 impl Session {
-    fn new_dispatch(schedule: RawSchedule, runtime: impl Runtime) -> Result<Self, EngineError> {
+    pub(crate) fn new_dispatch(
+        schedule: RawSchedule,
+        runtime: impl Runtime,
+    ) -> Result<Self, EngineError> {
         // todo: bufferはとりあえず100。必要に応じて調整する。
         let (tx, rx) = mpsc::channel(100);
 
@@ -33,7 +36,7 @@ impl Session {
         Ok(Session::Dispatch(handler))
     }
 
-    fn restore_dispatch(
+    pub(crate) fn restore_dispatch(
         triplet: RestoreTriplet,
         runtime: impl Runtime,
     ) -> Result<Self, EngineError> {

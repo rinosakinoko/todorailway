@@ -16,7 +16,9 @@ pub enum ActionExecutionStatus {
     Pending { job_id: Uuid },
     #[serde(rename_all = "camelCase")]
     // Boxはenumのバリアント同士のサイズ差を吸収するため
-    Ready { operation_info: Box<OperationInfo> },
+    Ready {
+        operation_info: Box<DispatchSessionInfo>,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
@@ -30,7 +32,7 @@ pub enum PendingTaskCompletionStatus {
     #[serde(rename_all = "camelCase")]
     Ready {
         job_id: Uuid,
-        operation_info: Box<OperationInfo>,
+        operation_info: Box<DispatchSessionInfo>,
     },
     #[serde(rename_all = "camelCase")]
     Failed { job_id: Uuid, error: ApiError },
@@ -50,12 +52,12 @@ impl PendingTaskCompletionStatus {
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct OperationInfo {
+pub struct DispatchSessionInfo {
     pub dispatcher_view: DispatcherView,
     pub available_actions: Vec<ActionCommandSpec>,
 }
 
-impl OperationInfo {
+impl DispatchSessionInfo {
     pub fn into_ready(self) -> ActionExecutionStatus {
         ActionExecutionStatus::Ready {
             operation_info: Box::new(self),
@@ -200,5 +202,5 @@ pub enum DatabaseInitStatus {
 #[test]
 fn export_bindings() {
     let conf = ts_rs::Config::new();
-    OperationInfo::export_all(&conf).expect("TS bindings export failed");
+    DispatchSessionInfo::export_all(&conf).expect("TS bindings export failed");
 }

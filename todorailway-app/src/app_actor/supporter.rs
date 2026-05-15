@@ -1,5 +1,5 @@
 use todorailway_contracts::{
-    ActionExecutionStatus, ActionForm, ApiError, DispatcherView, OperationInfo,
+    ActionExecutionStatus, ActionForm, ApiError, DispatchSessionInfo, DispatcherView,
     PendingTaskCompletionStatus, TaskView,
 };
 
@@ -27,8 +27,8 @@ impl AppActorHandle {
 }
 
 pub enum AppMsg {
-    GetOperationInfo {
-        reply_tx: oneshot::Sender<Result<OperationInfo, ApiError>>,
+    GetDispatchSessionInfo {
+        reply_tx: oneshot::Sender<Result<DispatchSessionInfo, ApiError>>,
     },
     GetPendingTasksInfo {
         reply_tx: oneshot::Sender<Result<Vec<TaskView>, ApiError>>,
