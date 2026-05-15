@@ -4147,6 +4147,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "todorailway-engine"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "nonempty",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "todorailway-contracts",
+ "todorailway-core",
+ "todorailway-io",
+ "todorailway-types",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
 name = "todorailway-for-tauri"
 version = "0.1.0"
 dependencies = [
