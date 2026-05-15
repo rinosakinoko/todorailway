@@ -39,6 +39,13 @@ impl DispatchSessionId {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct RestoreTriplet {
+    pub schedule: RawSchedule,
+    pub snapshot: DispatcherSnapshot,
+    pub actual: ActualData,
+}
+
 #[derive(Debug)]
 pub struct CoreDispatchSession {
     session_id: DispatchSessionId,
@@ -70,21 +77,18 @@ impl CoreDispatchSession {
     /// - scheduleのkeyがすべて同じでない場合は正常ではないので、`SessionError::InconsistentScheduleKey.into::<CoreError>()`を返す。
     /// - snapshotがすでに完了済みのelem_idを保持している場合、`SessionError::InconsistentSnapshotAndActual.into::<CoreError>()`を返す。
     /// - その他、snapshotやactualがscheduleに存在しないidを保持している場合もエラー(`ScheduleError::****NotFound.into::<CoreError>()`)。
-    pub fn restore(
-        schedule: ValidatedSchedule,
-        snapshot: DispatcherSnapshot,
-        actual: ActualData,
-    ) -> Result<Self, CoreError> {
-        Self::check_key_consistency(&schedule, &snapshot, &actual)?;
-        Self::check_snapshot_consistency(&schedule, &snapshot)?;
-        Self::check_actual_consistency(&schedule, &actual)?;
-        Self::check_snapshot_and_actual_consistency(&snapshot, &actual)?;
+    pub fn restore(triplet: RestoreTriplet) -> Result<Self, CoreError> {
+        let schedule = ValidatedSchedule::try_from(triplet.schedule)?;
+        Self::check_key_consistency(&schedule, &triplet.snapshot, &triplet.actual)?;
+        Self::check_snapshot_consistency(&schedule, &triplet.snapshot)?;
+        Self::check_actual_consistency(&schedule, &triplet.actual)?;
+        Self::check_snapshot_and_actual_consistency(&triplet.snapshot, &triplet.actual)?;
 
         Ok(Self {
             session_id: DispatchSessionId::new(uuid::Uuid::new_v4()),
-            dispatcher: TrainDispatcher::restore(snapshot),
+            dispatcher: TrainDispatcher::restore(triplet.snapshot),
             schedule,
-            actual,
+            actual: triplet.actual,
         })
     }
 
@@ -262,12 +266,12 @@ impl CoreDispatchSession {
 
     // ---------------->
     // デストラクタ
-    pub fn into_restore_triplet(self) -> (RawSchedule, DispatcherSnapshot, ActualData) {
-        (
-            self.schedule.into(),
-            self.dispatcher.snapshot(),
-            self.actual,
-        )
+    pub fn into_restore_triplet(self) -> RestoreTriplet {
+        RestoreTriplet {
+            schedule: self.schedule.into(),
+            snapshot: self.dispatcher.snapshot(),
+            actual: self.actual,
+        }
     }
     // デストラクタ
     // <----------------

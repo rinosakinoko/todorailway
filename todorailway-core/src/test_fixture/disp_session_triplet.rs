@@ -1,10 +1,7 @@
 #![cfg(test)]
 
 use crate::{
-    dispatch_session::{
-        dto::{ActualData, DispatcherSnapshot},
-        CoreDispatchSession,
-    },
+    dispatch_session::{CoreDispatchSession, RestoreTriplet},
     models::RawSchedule,
     CoreError,
 };
@@ -13,10 +10,7 @@ fn setup_session(schedule: RawSchedule) -> CoreDispatchSession {
     CoreDispatchSession::new(schedule).unwrap()
 }
 
-pub fn triplet_after<F, T>(
-    schedule: RawSchedule,
-    operations: F,
-) -> (RawSchedule, DispatcherSnapshot, ActualData)
+pub fn triplet_after<F, T>(schedule: RawSchedule, operations: F) -> RestoreTriplet
 where
     F: FnOnce(&mut CoreDispatchSession) -> Result<T, CoreError>,
 {
