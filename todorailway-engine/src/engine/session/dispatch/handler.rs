@@ -44,10 +44,21 @@ impl DispatchHandler {
 
         // 送信に失敗する = 受信側がドロップされている = Actorが死んでいる。
         if self.tx.send(request).await.is_err() {
+            tracing::error!(
+                "DispatchHandler: Actorにリクエストを送信できませんでした。Actorが内部でクラッシュしている可能性があります。"
+            );
             return Err(EngineError::DispatchActorNotFound);
         }
 
         // 受信できない = 送信側がドロップされている = Actorが死んでいる。なので、受信できない場合もDispatchActorNotFoundエラーを返す。
-        res_rx.await.map_err(|_| EngineError::DispatchActorNotFound)
+
+        if let Ok(responce) = res_rx.await {
+            Ok(responce)
+        } else {
+            tracing::error!(
+                "DispatchHandler: Actorから応答を受信できませんでした。Actorが内部でクラッシュしている可能性があります。"
+            );
+            Err(EngineError::DispatchActorNotFound)
+        }
     }
 }
