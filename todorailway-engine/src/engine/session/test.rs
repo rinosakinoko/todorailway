@@ -17,6 +17,12 @@ impl Runtime for TestRuntime {
 #[tokio::test]
 async fn test_session_creation() {
     let schedule = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
+    let first_elem_id = schedule.train_paths[0].timeline_elements[0].id();
     let runtime = TestRuntime;
-    assert!(Session::new_dispatch(schedule, runtime).is_ok());
+    let session = Session::new_dispatch(schedule, runtime).unwrap();
+    let Session::Dispatch(handler) = session else {
+        panic!("Sessionの型がDispatchではありません。");
+    };
+    let result = handler.start(Utc::now()).await.unwrap();
+    assert!(result.is_ok())
 }
