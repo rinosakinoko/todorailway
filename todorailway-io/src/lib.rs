@@ -12,4 +12,4 @@ mod error;
 mod store;
 
 pub use error::IoError;
-pub use store::TodorailwayStore;
+pub use store::{DispatchSessionInitData, TodorailwayStore};

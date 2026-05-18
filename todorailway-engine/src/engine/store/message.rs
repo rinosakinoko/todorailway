@@ -1,30 +1,15 @@
 use chrono::{DateTime, Utc};
-use todorailway_core::models::RawSchedule;
-use todorailway_types::ScheduleKey;
+use todorailway_core::dispatch_session::dto::PersistenceRequest;
+use todorailway_io::{DispatchSessionInitData, IoError};
 use tokio::sync::oneshot;
-use uuid::Uuid;
 
-pub struct StoreRequest {
-    pub(crate) res_tx: oneshot::Sender<StoreResponse>,
-    pub(crate) request_category: RequestType,
+pub enum StoreRequest {
+    ApplyPersistenceRequest {
+        persistence_request: PersistenceRequest,
+        res_tx: oneshot::Sender<Result<(), IoError>>,
+    },
+    LoadDispatchSessionInitLatest {
+        now: DateTime<Utc>,
+        res_tx: oneshot::Sender<Result<DispatchSessionInitData, IoError>>,
+    },
 }
-
-pub enum ResponceFunction {
-    Oneshot(Box<dyn Fn(StoreResponse) + Send>),
-}
-
-pub enum RequestType {
-    InstanceScheduleFromKey { schedule_id: ScheduleKey },
-    InstanceScheduleFromNow { now: DateTime<Utc> },
-}
-
-pub struct StoreResponse {
-    pub(crate) response_type: ResponseType,
-}
-
-pub enum ResponseType {
-    LoadInstanceScheduleFromKey { schedule: RawSchedule },
-    LoadInstanceScheduleFromNow { schedule: RawSchedule },
-}
-
-pub struct StoreJobId(Uuid);

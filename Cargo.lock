@@ -3852,6 +3852,7 @@ dependencies = [
 name = "todorailway-engine"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "chrono",
  "nonempty",
  "serde",

@@ -51,6 +51,13 @@ impl Session {
 
         Ok(Session::Dispatch(handler))
     }
+
+    pub(crate) fn dispatch_handler(&self) -> Result<&DispatchHandler, EngineError> {
+        match self {
+            Session::Dispatch(handler) => Ok(handler),
+            _ => Err(EngineError::InvalidSession),
+        }
+    }
 }
 
 #[cfg(test)]

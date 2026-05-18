@@ -17,6 +17,7 @@ nonempty = {workspace=true}
 ts-rs = {workspace=true}
 tokio = { version = "1.50", features = ["time","rt","sync"] }
 tracing = { workspace=true }
+async-trait = {workspace=true}
 
 [dev-dependencies]
 todorailway-core = { path = "../todorailway-core", features = ["test_fixture"] }
