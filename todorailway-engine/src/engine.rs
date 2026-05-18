@@ -1,12 +1,9 @@
+use crate::engine::{session::Session, store::Store};
 use todorailway_io::TodorailwayStore;
-
-use crate::{
-    engine::{session::Session, store::Store},
-    error::EngineError,
-};
 
 mod session;
 mod store;
+
 pub struct TodorailwayEngine {
     session: Option<Session>,
     store: Store,

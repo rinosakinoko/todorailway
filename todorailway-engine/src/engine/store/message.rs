@@ -6,16 +6,14 @@ use uuid::Uuid;
 
 pub struct StoreRequest {
     pub(crate) res_tx: oneshot::Sender<StoreResponse>,
-    pub(crate) request_category: RequestCategory,
-    // ここにリクエストの内容を定義する
+    pub(crate) request_category: RequestType,
 }
 
-pub enum RequestCategory {
-    Save(SaveType),
-    Load(LoadType),
+pub enum ResponceFunction {
+    Oneshot(Box<dyn Fn(StoreResponse) + Send>),
 }
-pub enum SaveType {}
-pub enum LoadType {
+
+pub enum RequestType {
     InstanceScheduleFromKey { schedule_id: ScheduleKey },
     InstanceScheduleFromNow { now: DateTime<Utc> },
 }

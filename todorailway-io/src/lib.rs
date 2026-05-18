@@ -9,9 +9,7 @@
 //!   - ファイル実装、DB実装、HTTP実装
 
 mod error;
-mod io_trait;
-mod models;
+mod store;
 
 pub use error::IoError;
-pub use io_trait::TodorailwayStore;
-pub use models::{DbBuffer, DbSchedule, DbSegment, DbTask, DbTimelineElement, DbTrainPath};
+pub use store::TodorailwayStore;

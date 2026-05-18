@@ -5,11 +5,11 @@ use todorailway_core::{
 use tokio::sync::mpsc;
 
 use crate::{
+    EngineError,
     engine::{
         Runtime,
         session::dispatch::{DispatchActor, DispatchHandler},
     },
-    error::EngineError,
 };
 mod dispatch;
 
@@ -23,8 +23,8 @@ impl Session {
         schedule: RawSchedule,
         runtime: impl Runtime,
     ) -> Result<Self, EngineError> {
-        // todo: bufferはとりあえず100。必要に応じて調整する。
-        let (tx, rx) = mpsc::channel(100);
+        // todo: bufferはとりあえず3。必要に応じて調整する。
+        let (tx, rx) = mpsc::channel(3);
 
         let handler = DispatchHandler::new(tx);
 
@@ -40,8 +40,7 @@ impl Session {
         triplet: RestoreTriplet,
         runtime: impl Runtime,
     ) -> Result<Self, EngineError> {
-        // todo: bufferはとりあえず100。必要に応じて調整する。
-        let (tx, rx) = mpsc::channel(100);
+        let (tx, rx) = mpsc::channel(3);
 
         let handler = DispatchHandler::new(tx);
 
