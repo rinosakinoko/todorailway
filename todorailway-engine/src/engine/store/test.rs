@@ -1,16 +1,19 @@
+use std::{pin::Pin, sync::Arc};
+
 use async_trait::async_trait;
 use chrono::{DateTime, TimeZone, Utc};
 use todorailway_core::dispatch_session::dto::PersistenceRequest;
 use todorailway_io::{DispatchSessionInitData, IoError, TodorailwayStore};
 
-use crate::engine::{Runtime, store::Store};
+use crate::engine::{RuntimeSpawner, store::Store};
 
 fn base_time() -> chrono::DateTime<chrono::Utc> {
     Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
 }
 
+#[derive(Clone)]
 struct TestRuntime;
-impl Runtime for TestRuntime {
+impl RuntimeSpawner for TestRuntime {
     fn spawn(&self, future: impl Future<Output = ()> + Send + 'static) {
         tokio::spawn(future);
     }

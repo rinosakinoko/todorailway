@@ -4,66 +4,17 @@ use todorailway_types::{
     ScheduleKey, TaskId, TaskStatus, TimelineElementId, TrainPathId, TrainType,
 };
 use ts_rs::TS;
-use uuid::Uuid;
 
-use crate::{ApiError, spec::ActionCommandSpec};
-
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(tag = "status", rename_all = "camelCase")]
-pub enum ActionExecutionStatus {
-    #[serde(rename_all = "camelCase")]
-    Pending { job_id: Uuid },
-    #[serde(rename_all = "camelCase")]
-    // Boxはenumのバリアント同士のサイズ差を吸収するため
-    Ready {
-        operation_info: Box<DispatchSessionInfo>,
-    },
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(tag = "status", rename_all = "camelCase")]
-pub enum PendingTaskCompletionStatus {
-    #[serde(rename_all = "camelCase")]
-    NotFound { job_id: Uuid },
-    #[serde(rename_all = "camelCase")]
-    Pending { job_id: Uuid },
-    #[serde(rename_all = "camelCase")]
-    Ready {
-        job_id: Uuid,
-        operation_info: Box<DispatchSessionInfo>,
-    },
-    #[serde(rename_all = "camelCase")]
-    Failed { job_id: Uuid, error: ApiError },
-}
-
-impl PendingTaskCompletionStatus {
-    pub fn job_id(&self) -> Uuid {
-        match self {
-            PendingTaskCompletionStatus::NotFound { job_id } => *job_id,
-            PendingTaskCompletionStatus::Pending { job_id, .. } => *job_id,
-            PendingTaskCompletionStatus::Ready { job_id, .. } => *job_id,
-            PendingTaskCompletionStatus::Failed { job_id, .. } => *job_id,
-        }
-    }
-}
+use crate::{ApiError, DispatchCommandCandidate};
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct DispatchSessionInfo {
     pub dispatcher_view: DispatcherView,
-    pub available_actions: Vec<ActionCommandSpec>,
+    pub available_commands: Vec<DispatchCommandCandidate>,
 }
 
-impl DispatchSessionInfo {
-    pub fn into_ready(self) -> ActionExecutionStatus {
-        ActionExecutionStatus::Ready {
-            operation_info: Box::new(self),
-        }
-    }
-}
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "status", rename_all = "camelCase")]

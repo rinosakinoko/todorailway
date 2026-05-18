@@ -2,59 +2,51 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
+
+use crate::DispatchCommand;
+
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
-pub enum ActionCommand {
+pub enum DispatchCommandForm {
     // Dispatcher
     #[serde(rename_all = "camelCase")]
     InitFromNow {
         now: DateTime<Utc>,
     },
-    Kill,
+    TemporarilyClose,
 
     // 運行系
     #[serde(rename_all = "camelCase")]
     Start {
         now: DateTime<Utc>,
     },
-
     #[serde(rename_all = "camelCase")]
     Next {
         now: DateTime<Utc>,
     },
-
     #[serde(rename_all = "camelCase")]
     Terminate {
         now: DateTime<Utc>,
     },
-
     #[serde(rename_all = "camelCase")]
     CompleteTask {
         task_id: Uuid,
         now: DateTime<Utc>,
     },
-    #[serde(rename_all = "camelCase")]
-    Delay {
-        delay_minutes: u32,
-        now: DateTime<Utc>,
-    },
+}
 
-    // 再計画関連
-    #[serde(rename_all = "camelCase")]
-    RequestReplan {
-        reason: String,
-        now: DateTime<Utc>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    ApplyReplan {
-        now: DateTime<Utc>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    DeclineReplan {
-        reason: String,
-        now: DateTime<Utc>,
-    },
+impl From<DispatchCommandForm> for DispatchCommand {
+    fn from(form: DispatchCommandForm) -> Self {
+        match form {
+            DispatchCommandForm::InitFromNow { now } => Self::InitFromNow { now },
+            DispatchCommandForm::TemporarilyClose => Self::TemporarilyClose,
+            DispatchCommandForm::Start { now } => Self::Start { now },
+            DispatchCommandForm::Next { now } => Self::Next { now },
+            DispatchCommandForm::Terminate { now } => Self::Terminate { now },
+            DispatchCommandForm::CompleteTask { task_id, now } => {
+                Self::CompleteTask { task_id, now }
+            }
+        }
+    }
 }

@@ -1,14 +1,15 @@
 use chrono::{TimeZone, Utc};
 use todorailway_core::test_fixture::raw::schedule_2path_each_1elem_set_2tasks_each_seg;
 
-use crate::engine::{Runtime, Session};
+use crate::{RuntimeSpawner, engine::Session};
 
 fn base_time() -> chrono::DateTime<chrono::Utc> {
     Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
 }
 
+#[derive(Clone)]
 struct TestRuntime;
-impl Runtime for TestRuntime {
+impl RuntimeSpawner for TestRuntime {
     fn spawn(&self, future: impl Future<Output = ()> + Send + 'static) {
         tokio::spawn(future);
     }

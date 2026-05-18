@@ -7,7 +7,7 @@ use tokio::sync::mpsc;
 use crate::{
     EngineError,
     engine::{
-        Runtime,
+        RuntimeSpawner,
         session::dispatch::{DispatchActor, DispatchHandler},
     },
 };
@@ -21,7 +21,7 @@ pub(super) enum Session {
 impl Session {
     pub(crate) fn new_dispatch(
         schedule: RawSchedule,
-        runtime: impl Runtime,
+        runtime: impl RuntimeSpawner,
     ) -> Result<Self, EngineError> {
         // todo: bufferはとりあえず3。必要に応じて調整する。
         let (tx, rx) = mpsc::channel(3);
@@ -38,7 +38,7 @@ impl Session {
 
     pub(crate) fn restore_dispatch(
         triplet: RestoreTriplet,
-        runtime: impl Runtime,
+        runtime: impl RuntimeSpawner,
     ) -> Result<Self, EngineError> {
         let (tx, rx) = mpsc::channel(3);
 

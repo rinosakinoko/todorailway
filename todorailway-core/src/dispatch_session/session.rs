@@ -27,6 +27,8 @@ use crate::{
     CoreError,
 };
 
+pub type CoreDispatchSessionResponse = Result<(CoreDispatcherView, PersistenceRequest), CoreError>;
+
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
 pub struct DispatchSessionId(Uuid);
 impl DispatchSessionId {
@@ -186,10 +188,7 @@ impl CoreDispatchSession {
     /// ## Errors
     /// - BeforeDepature以外の状態で呼び出すと、`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreError>()`を返す。
     /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動
-    pub fn start(
-        &mut self,
-        now: DateTime<Utc>,
-    ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
+    pub fn start(&mut self, now: DateTime<Utc>) -> CoreDispatchSessionResponse {
         let (snapshot, deltas) = self.dispatcher.start(now, &self.schedule)?;
         self.actual.upsert_from_deltas(&deltas);
         self.derive_view_req_tuple(&snapshot, &deltas)
@@ -198,10 +197,7 @@ impl CoreDispatchSession {
     /// ## Errors
     /// - Running以外の状態で呼び出すと、`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreError>()`を返す。
     /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動。
-    pub fn next(
-        &mut self,
-        now: DateTime<Utc>,
-    ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
+    pub fn next(&mut self, now: DateTime<Utc>) -> CoreDispatchSessionResponse {
         let (snapshot, deltas) = self.dispatcher.next(now, &self.schedule)?;
         self.actual.upsert_from_deltas(&deltas);
         self.derive_view_req_tuple(&snapshot, &deltas)
@@ -215,7 +211,7 @@ impl CoreDispatchSession {
         &self,
         snapshot: &DispatcherSnapshot,
         deltas: &[ActualDataDelta],
-    ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
+    ) -> CoreDispatchSessionResponse {
         let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
         req_builder.push_upsert_dispatcher_snapshot(*snapshot);
         req_builder.push_from_actual_data_deltas(deltas);
@@ -228,11 +224,7 @@ impl CoreDispatchSession {
 
     // ## Errors
     // - その他、内部状態が不正になるとエラーを返すことがある。アプリを再起動する必要あり
-    pub fn complete_task(
-        &mut self,
-        id: TaskId,
-        now: DateTime<Utc>,
-    ) -> Result<(CoreDispatcherView, PersistenceRequest), CoreError> {
+    pub fn complete_task(&mut self, id: TaskId, now: DateTime<Utc>) -> CoreDispatchSessionResponse {
         self.actual.upsert_task_completed_at(id, now);
 
         let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
