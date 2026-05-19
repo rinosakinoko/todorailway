@@ -1,6 +1,6 @@
 use thiserror::Error;
 use todorailway_contracts::ApiError;
-use todorailway_core::CoreError;
+use todorailway_core::{CoreError, dispatch_session::DispatchError, models::ValidatedModelError};
 use todorailway_io::IoError;
 
 #[derive(Debug, Error)]
@@ -40,13 +40,27 @@ impl From<EngineError> for ApiError {
 
 fn core_to_api_error(core_error: CoreError) -> ApiError {
     match core_error {
-        CoreError::ValidationError(e) => ApiError::Validation {
-            message: "バリデーションエラーが発生しました。".to_string(),
-            details: Some(e.to_string()),
+        CoreError::ValidatedModelError(e) => match e {
+            ValidatedModelError::NotFoundInScheduleError(e) => ApiError::NotFound {
+                message: "スケジュール内の要素が見つかりませんでした。".to_string(),
+                details: Some(e.to_string()),
+            },
+            ValidatedModelError::ValidationError(e) => ApiError::Validation {
+                message: "バリデーションエラーが発生しました。".to_string(),
+                details: Some(e.to_string()),
+            },
         },
-        e => ApiError::Domain {
-            message: "操作に失敗しました。".to_string(),
-            details: Some(e.to_string()),
+        CoreError::DispatchError(e) => match e {
+            DispatchError::NotSupportedCommand { command, status } => ApiError::UnsupportedInput {
+                message: format!(
+                    "コマンド `{command:?}` は現在のセッションの状態 `{status:?}` ではサポートされていません。"
+                ),
+                details: None,
+            },
+            e => ApiError::Internal {
+                message: "内部エラー".to_string(),
+                details: Some(e.to_string()),
+            },
         },
     }
 }

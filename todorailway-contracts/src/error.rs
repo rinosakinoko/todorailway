@@ -14,7 +14,7 @@ pub enum ApiError {
     },
 
     #[serde(rename_all = "camelCase")]
-    InvalidInput {
+    UnsupportedInput {
         message: String,
         details: Option<String>,
     },
@@ -78,7 +78,7 @@ impl ApiError {
     pub fn tdr_api_error_type(&self) -> &str {
         match self {
             ApiError::NotInitialized { .. } => "NOT_INITIALIZED",
-            ApiError::InvalidInput { .. } => "INVALID_INPUT",
+            ApiError::UnsupportedInput { .. } => "UNSUPPORTED_INPUT",
             ApiError::InvalidState { .. } => "INVALID_STATE",
             ApiError::NotFound { .. } => "NOT_FOUND",
             ApiError::Internal { .. } => "INTERNAL",
@@ -94,7 +94,7 @@ impl ApiError {
     pub fn message(&self) -> &str {
         match self {
             ApiError::NotInitialized { message, .. }
-            | ApiError::InvalidInput { message, .. }
+            | ApiError::UnsupportedInput { message, .. }
             | ApiError::InvalidState { message, .. }
             | ApiError::NotFound { message, .. }
             | ApiError::Internal { message, .. }
@@ -109,7 +109,7 @@ impl ApiError {
     pub fn details(&self) -> Option<&str> {
         match self {
             ApiError::NotInitialized { details, .. }
-            | ApiError::InvalidInput { details, .. }
+            | ApiError::UnsupportedInput { details, .. }
             | ApiError::InvalidState { details, .. }
             | ApiError::NotFound { details, .. }
             | ApiError::Internal { details, .. }
