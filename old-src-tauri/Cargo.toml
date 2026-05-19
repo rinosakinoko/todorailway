@@ -1,0 +1,39 @@
+[package]
+name = "todorailway-for-tauri"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "todo_railway_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+
+[build-dependencies]
+tauri-build = { version = "2.5", features = [] }
+
+[dependencies]
+todorailway-engine = { path = "../todorailway-engine" }
+todorailway-io = { path = "../todorailway-io" }
+todorailway-mock = { path = "../todorailway-mock" }
+
+
+
+# --- Tauri 関連 ---
+tauri = { version = "2.10", features = [] } # node_modulesとそろえること！
+tauri-plugin-opener = "2.5"
+tauri-plugin-window-state = "2.4.1"
+
+# --- その他 --- 
+todorailway-contracts = { path = "../todorailway-contracts" }
+rusqlite = { version = "0.37.0", features = ["bundled"] }
+thiserror = {workspace=true}
+chrono = { workspace=true }
+serde = { workspace = true }
+serde_json = {workspace = true}
+uuid = { workspace=true}
+ts-rs = { workspace=true}
+async-trait  = { workspace=true }
+tokio = { workspace =  true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+tracing-appender = { workspace = true }

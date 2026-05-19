@@ -12,9 +12,11 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.5", features = [] }
 
 [dependencies]
-todorailway-app = { path = "../todorailway-app" }
+todorailway-engine = { path = "../todorailway-engine" }
 todorailway-io = { path = "../todorailway-io" }
 todorailway-mock = { path = "../todorailway-mock" }
+todorailway-core = { path = "../todorailway-core" }
+todorailway-types = { path = "../todorailway-types" }
 
 
 

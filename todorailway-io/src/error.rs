@@ -1,6 +1,8 @@
-use serde::Serialize;
 use thiserror::Error;
 
-#[derive(Debug, Serialize, Error)]
-#[serde(tag = "todorailway_io_error_type", rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum IoError {}
+#[derive(Debug, Error)]
+
+pub enum IoError {
+    #[error("Internal error, details: {details}")]
+    Internal { details: String },
+}

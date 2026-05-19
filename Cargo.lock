@@ -3801,25 +3801,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20"
 
 [[package]]
-name = "todorailway-app"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "nonempty",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
- "todorailway-contracts",
- "todorailway-core",
- "todorailway-io",
- "todorailway-types",
- "tokio",
- "tracing",
- "ts-rs",
- "uuid",
-]
-
-[[package]]
 name = "todorailway-contracts"
 version = "0.1.0"
 dependencies = [
@@ -3882,10 +3863,12 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-window-state",
  "thiserror 2.0.18",
- "todorailway-app",
  "todorailway-contracts",
+ "todorailway-core",
+ "todorailway-engine",
  "todorailway-io",
  "todorailway-mock",
+ "todorailway-types",
  "tokio",
  "tracing",
  "tracing-appender",
