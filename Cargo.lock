@@ -3232,6 +3232,15 @@ version = "0.1.0"
 [[package]]
 name = "src-wasm"
 version = "0.1.0"
+dependencies = [
+ "todorailway-contracts",
+ "todorailway-core",
+ "todorailway-engine",
+ "todorailway-io",
+ "todorailway-mock",
+ "todorailway-types",
+ "wasm-bindgen",
+]
 
 [[package]]
 name = "stable_deref_trait"

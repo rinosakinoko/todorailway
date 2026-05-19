@@ -17,6 +17,7 @@ todorailway-io = { path = "../todorailway-io" }
 todorailway-mock = { path = "../todorailway-mock" }
 todorailway-core = { path = "../todorailway-core" }
 todorailway-types = { path = "../todorailway-types" }
+todorailway-contracts = { path = "../todorailway-contracts" }
 
 
 
@@ -26,7 +27,7 @@ tauri-plugin-opener = "2.5"
 tauri-plugin-window-state = "2.4.1"
 
 # --- その他 --- 
-todorailway-contracts = { path = "../todorailway-contracts" }
+
 rusqlite = { version = "0.37.0", features = ["bundled"] }
 thiserror = {workspace=true}
 chrono = { workspace=true }
