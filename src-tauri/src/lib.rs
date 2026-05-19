@@ -8,6 +8,7 @@ use tauri::Manager;
 
 mod api;
 mod database;
+mod engine;
 mod setups;
 
 use crate::setups::{

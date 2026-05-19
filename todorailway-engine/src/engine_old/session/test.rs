@@ -1,7 +1,7 @@
 use chrono::{TimeZone, Utc};
 use todorailway_core::test_fixture::raw::schedule_2path_each_1elem_set_2tasks_each_seg;
 
-use crate::{RuntimeSpawner, engine::Session};
+use crate::{RuntimeSpawner, engine_old::Session};
 
 fn base_time() -> chrono::DateTime<chrono::Utc> {
     Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()

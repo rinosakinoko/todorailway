@@ -3,7 +3,7 @@ use todorailway_core::dispatch_session::dto::PersistenceRequest;
 use todorailway_io::DispatchSessionInitData;
 use tokio::sync::{mpsc, oneshot};
 
-use crate::{EngineError, engine::store::message::StoreRequest};
+use crate::{EngineError, engine_old::store::message::StoreRequest};
 
 pub struct StoreHandler {
     tx: mpsc::Sender<StoreRequest>,

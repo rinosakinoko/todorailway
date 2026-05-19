@@ -8,12 +8,7 @@ use todorailway_contracts::ApiError;
     rename_all = "SCREAMING_SNAKE_CASE"
 )]
 pub enum EngineError {
-    #[error("Dispatch actor not found. This means the session is already ended.")]
-    DispatchActorNotFound,
-
-    #[error("Store actor not found. This means the session is already ended.")]
-    StoreActorNotFound,
-
+    // todo: edit用にCoreのうちValidationだけ切り出しています。ただし、errorとしてではなく、warningに近い形で返却したほうがいい気がする。まあedit実装時にまた考えること。
     #[error("Validation failed, details: {details}")]
     Validation { details: String },
 
@@ -23,8 +18,8 @@ pub enum EngineError {
     #[error("Internal error, details: {details}")]
     Internal { details: String },
 
-    #[error("Invalid session for the requested operation.")]
-    InvalidSession,
+    #[error("Invalid session for the requested operation, details: {details}")]
+    InvalidSession { details: String },
 }
 
 impl From<EngineError> for ApiError {
@@ -34,13 +29,6 @@ impl From<EngineError> for ApiError {
                 message: "不正な形式です。".to_string(),
                 details: Some(details),
             },
-            EngineError::DispatchActorNotFound => ApiError::Internal {
-                message: "指定されたセッションが見つかりません。".to_string(),
-                details: Some(
-                    "Dispatch actor not found. This means the session is already ended."
-                        .to_string(),
-                ),
-            },
             EngineError::Io { details } => ApiError::Io {
                 message: details.clone(),
                 details: Some(details),
@@ -49,15 +37,9 @@ impl From<EngineError> for ApiError {
                 message: "エンジン内部でエラーが発生しました。".to_string(),
                 details: Some(details),
             },
-            EngineError::StoreActorNotFound => ApiError::Internal {
-                message: "指定されたセッションが見つかりません。".to_string(),
-                details: Some(
-                    "Store actor not found. This means the session is already ended.".to_string(),
-                ),
-            },
-            EngineError::InvalidSession => ApiError::Internal {
+            EngineError::InvalidSession { details } => ApiError::Internal {
                 message: "セッションが無効です。".to_string(),
-                details: Some("Invalid session for the requested operation.".to_string()),
+                details: Some(details),
             },
         }
     }

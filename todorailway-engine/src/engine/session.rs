@@ -1,64 +1,62 @@
+use chrono::{DateTime, Utc};
 use todorailway_core::{
-    dispatch_session::{CoreDispatchSession, RestoreTriplet},
+    dispatch_session::{CoreDispatchSessionResponse, RestoreTriplet},
     models::RawSchedule,
 };
-use tokio::sync::mpsc;
+use todorailway_types::TaskId;
 
-use crate::{
-    EngineError,
-    engine::{
-        RuntimeSpawner,
-        session::dispatch::{DispatchActor, DispatchHandler},
-    },
-};
-mod dispatch;
+use crate::EngineError;
 
-pub(super) enum Session {
-    Dispatch(DispatchHandler),
-    Edit {},
+pub(crate) enum Session {
+    Dispatch(Box<dyn DispatchSession>),
+    Edit(Box<dyn EditSession>),
 }
 
 impl Session {
-    pub(crate) fn new_dispatch(
-        schedule: RawSchedule,
-        runtime: impl RuntimeSpawner,
-    ) -> Result<Self, EngineError> {
-        // todo: bufferはとりあえず3。必要に応じて調整する。
-        let (tx, rx) = mpsc::channel(3);
-
-        let handler = DispatchHandler::new(tx);
-
-        let mut actor = DispatchActor::new(CoreDispatchSession::new(schedule)?, rx);
-        runtime.spawn(async move {
-            actor.run_loop().await;
-        });
-
-        Ok(Session::Dispatch(handler))
-    }
-
-    pub(crate) fn restore_dispatch(
-        triplet: RestoreTriplet,
-        runtime: impl RuntimeSpawner,
-    ) -> Result<Self, EngineError> {
-        let (tx, rx) = mpsc::channel(3);
-
-        let handler = DispatchHandler::new(tx);
-
-        let mut actor = DispatchActor::new(CoreDispatchSession::restore(triplet)?, rx);
-        runtime.spawn(async move {
-            actor.run_loop().await;
-        });
-
-        Ok(Session::Dispatch(handler))
-    }
-
-    pub(crate) fn dispatch_handler(&self) -> Result<&DispatchHandler, EngineError> {
+    pub fn dispatch(&self) -> Result<&dyn DispatchSession, EngineError> {
         match self {
-            Session::Dispatch(handler) => Ok(handler),
+            Session::Dispatch(session) => Ok(session.as_ref()),
+            _ => Err(EngineError::InvalidSession),
+        }
+    }
+
+    pub fn edit(&self) -> Result<&dyn EditSession, EngineError> {
+        match self {
+            Session::Edit(session) => Ok(session.as_ref()),
             _ => Err(EngineError::InvalidSession),
         }
     }
 }
 
-#[cfg(test)]
-mod test;
+pub trait SessionGenerator {
+    fn new_dispatch(&self, schedule: RawSchedule) -> Result<Box<dyn DispatchSession>, EngineError>;
+
+    fn restore_dispatch(
+        &self,
+        triplet: RestoreTriplet,
+    ) -> Result<Box<dyn DispatchSession>, EngineError>;
+
+    fn new_edit(&self) -> Result<Box<dyn EditSession>, EngineError>;
+}
+
+#[async_trait::async_trait]
+pub trait DispatchSession {
+    async fn start(&self, now: DateTime<Utc>) -> Result<CoreDispatchSessionResponse, EngineError>;
+
+    async fn next(&self, now: DateTime<Utc>) -> Result<CoreDispatchSessionResponse, EngineError>;
+
+    async fn complete_task(
+        &self,
+        task_id: TaskId,
+        now: DateTime<Utc>,
+    ) -> Result<CoreDispatchSessionResponse, EngineError>;
+
+    async fn temporarily_close(&self, now: DateTime<Utc>) -> Result<(), EngineError>;
+
+    async fn terminate(&self, now: DateTime<Utc>) -> Result<(), EngineError>;
+}
+
+#[async_trait::async_trait]
+pub trait EditSession {
+    // TODO: EditSessionのAPIはMVPでは未定。必要に応じて追加する。
+}
