@@ -20,9 +20,10 @@ use crate::{
             actual::ActualDataDelta, persistence_request::PersistenceRequestBuilder, ActualData,
             CoreDispatcherView, DispatcherSnapshot, PersistenceRequest,
         },
+        error::SessionSetUpError,
         train_dispatcher::dispatcher::TrainDispatcher,
+        DispatchError,
     },
-    error::{ScheduleError, SessionError},
     models::{validated::ValidatedSchedule, RawSchedule},
     CoreError,
 };
@@ -76,9 +77,9 @@ impl CoreDispatchSession {
 
     //　整合性チェックはこの関数内に集約。その他の関数では整合性チェックを行わない。ノイズなので。
     /// ## Errors
-    /// - scheduleのkeyがすべて同じでない場合は正常ではないので、`SessionError::InconsistentScheduleKey.into::<CoreError>()`を返す。
-    /// - snapshotがすでに完了済みのelem_idを保持している場合、`SessionError::InconsistentSnapshotAndActual.into::<CoreError>()`を返す。
-    /// - その他、snapshotやactualがscheduleに存在しないidを保持している場合もエラー(`ScheduleError::****NotFound.into::<CoreError>()`)。
+    /// - scheduleのkeyがすべて同じでない場合は正常ではないので、`SessionSetUpError::InconsistentScheduleKey.into::<DispatchError>().into::<CoreError>()`を返す。
+    /// - snapshotがすでに完了済みのelem_idを保持している場合、`SessionSetUpError::SnapshotHasAlreadyFinishedTimelineElement.into::<DispatchError>().into::<CoreError>()`を返す。
+    /// - その他、snapshotやactualがscheduleに存在しないidを保持している場合もエラー(`SessionSetUpError::****HasBroken**Ref.into::<DispatchError>().into::<CoreError>()`)。
     pub fn restore(triplet: RestoreTriplet) -> Result<Self, CoreError> {
         let schedule = ValidatedSchedule::try_from(triplet.schedule)?;
         Self::check_key_consistency(&schedule, &triplet.snapshot, &triplet.actual)?;
@@ -98,13 +99,14 @@ impl CoreDispatchSession {
         schedule: &ValidatedSchedule,
         snapshot: &DispatcherSnapshot,
         actual: &ActualData,
-    ) -> Result<(), SessionError> {
+    ) -> Result<(), DispatchError> {
         if schedule.key() != snapshot.schedule_key() || schedule.key() != actual.schedule_key() {
-            return Err(SessionError::InconsistentScheduleKey {
+            return Err(SessionSetUpError::InconsistentScheduleKey {
                 dispatcher_schedule_key: *snapshot.schedule_key(),
                 schedule_schedule_key: *schedule.key(),
                 actual_schedule_key: *actual.schedule_key(),
-            });
+            }
+            .into());
         }
         Ok(())
     }
@@ -112,12 +114,12 @@ impl CoreDispatchSession {
     fn check_snapshot_consistency(
         schedule: &ValidatedSchedule,
         snapshot: &DispatcherSnapshot,
-    ) -> Result<(), CoreError> {
+    ) -> Result<(), DispatchError> {
         match *snapshot {
             DispatcherSnapshot::BeforeDepature { prev_path_id, .. } => {
                 if let Some(prev_path_id) = prev_path_id {
                     if schedule.find_train_path_from_id(prev_path_id).is_none() {
-                        return Err(ScheduleError::TrainPathNotFound {
+                        return Err(SessionSetUpError::SnapshotHasBrokenTrainPathIdRef {
                             path_id: prev_path_id,
                         }
                         .into());
@@ -129,10 +131,10 @@ impl CoreDispatchSession {
             } => {
                 let cur_path = schedule
                     .find_train_path_from_id(path_id)
-                    .ok_or(ScheduleError::TrainPathNotFound { path_id })?;
+                    .ok_or(SessionSetUpError::SnapshotHasBrokenTrainPathIdRef { path_id })?;
 
                 cur_path.find_timeline_element_from_id(elem_id).ok_or(
-                    ScheduleError::TimelineElementNotFound {
+                    SessionSetUpError::SnapshotHasBrokenTimelineElementIdRef {
                         element_id: elem_id,
                     },
                 )?;
@@ -145,15 +147,20 @@ impl CoreDispatchSession {
     fn check_actual_consistency(
         schedule: &ValidatedSchedule,
         actual: &ActualData,
-    ) -> Result<(), CoreError> {
+    ) -> Result<(), DispatchError> {
         for (id, _) in actual.tasks_completed_at() {
             if schedule.find_task_from_id(*id).is_none() {
-                return Err(ScheduleError::TaskNotFound { task_id: *id }.into());
+                return Err(
+                    SessionSetUpError::ActualDataHasBrokenTaskIdRef { task_id: *id }.into(),
+                );
             }
         }
         for (id, _) in actual.timeline_elements() {
             if schedule.find_timeline_element_from_id(*id).is_none() {
-                return Err(ScheduleError::TimelineElementNotFound { element_id: *id }.into());
+                return Err(SessionSetUpError::ActualDataHasBrokenTimelineElementIdRef {
+                    element_id: *id,
+                }
+                .into());
             }
         }
         Ok(())
@@ -162,7 +169,7 @@ impl CoreDispatchSession {
     fn check_snapshot_and_actual_consistency(
         snapshot: &DispatcherSnapshot,
         actual: &ActualData,
-    ) -> Result<(), CoreError> {
+    ) -> Result<(), DispatchError> {
         let DispatcherSnapshot::Running { elem_id, .. } = *snapshot else {
             return Ok(());
         };
@@ -172,9 +179,11 @@ impl CoreDispatchSession {
 
         if snapshot_has_already_finished_elem {
             Err(
-                SessionError::InconsistentSnapshotAndActual {
-                details: "snapshotはRunningでelem_idを保持しているのに、actualはそのelem_idの実績を保持している、つまり完了済みとして記録しています。".to_string(),
-            }.into())
+                SessionSetUpError::SnapshotHasAlreadyFinishedTimelineElement {
+                    element_id: elem_id,
+                }
+                .into(),
+            )
         } else {
             Ok(())
         }

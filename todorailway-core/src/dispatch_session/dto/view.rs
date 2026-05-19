@@ -4,12 +4,15 @@ use todorailway_types::{
 };
 
 use crate::{
-    dispatch_session::dto::{ActualData, DispatcherSnapshot},
-    error::{DispatcherError, ScheduleError},
-    models::validated::{
-        ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
+    dispatch_session::{
+        dto::{ActualData, DispatcherSnapshot},
+        error::InvariantViolatedError,
+        DispatchError,
     },
-    CoreError,
+    models::validated::{
+        ValidatedModelError, ValidatedSchedule, ValidatedTask, ValidatedTimelineElement,
+        ValidatedTrainPath,
+    },
 };
 
 /// App側にもDTOとして露出させる。Dispatcherの状態をUIに表示する際に必要となりそうな情報をまとめておく。
@@ -37,21 +40,30 @@ impl CoreDispatcherView {
     ///
     /// ## Errors
     /// - BeforeDepatureなのにNextPathがない状態では`DispatcherError::InvariantViolated`
-    /// - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、`ScheduleError::TrainPathNotFound`や`ScheduleError::TimelineElementNotFound`
+    /// - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、`ScheduleError::TrainPathRefBroken`や`ScheduleError::TimelineElementRefBroken`
     pub(crate) fn from(
         snapshot: &DispatcherSnapshot,
         schedule: &ValidatedSchedule,
         actual: &ActualData,
-    ) -> Result<Self, CoreError> {
+    ) -> Result<Self, DispatchError> {
         match snapshot {
             DispatcherSnapshot::BeforeDepature {
                 prev_path_id: Some(prev_path_id),
                 ..
             } => {
-                let Some(next_train_path) =
-                    schedule.find_next_train_path_based_on_id(*prev_path_id)?
+                let Some(next_train_path) = schedule
+                    .find_next_train_path_based_on_id(*prev_path_id)
+                    .map_err(|e| {
+                        debug_assert!(
+                            matches!(e, ValidatedModelError::NotFoundInScheduleError(_)),
+                            "unexpected validated model error in CoreDispatcherView::from: {e}"
+                        );
+                        InvariantViolatedError::TrainPathRefBroken {
+                            path_id: *prev_path_id,
+                        }
+                    })?
                 else {
-                    return Err(DispatcherError::InvariantViolated {
+                    return Err(InvariantViolatedError::InvalidDispatcherState {
                         details: "next pathがないにもかかわらず、Finishedに遷移できていません。"
                             .to_string(),
                     }
@@ -62,7 +74,16 @@ impl CoreDispatcherView {
                     schedule: CoreSchedueleView::from(schedule),
                     next_train_path: CoreTrainPathView::from(next_train_path),
                     following_train_paths: schedule
-                        .find_following_train_paths_after_id(*next_train_path.id())?
+                        .find_following_train_paths_after_id(*next_train_path.id())
+                        .map_err(|e| {
+                            debug_assert!(
+                                matches!(e, ValidatedModelError::NotFoundInScheduleError(_)),
+                                "unexpected validated model error in CoreDispatcherView::from: {e}"
+                            );
+                            InvariantViolatedError::TrainPathRefBroken {
+                                path_id: *next_train_path.id(),
+                            }
+                        })?
                         .map(CoreTrainPathView::from)
                         .collect(),
                 })
@@ -76,7 +97,16 @@ impl CoreDispatcherView {
                     schedule: CoreSchedueleView::from(schedule),
                     next_train_path: CoreTrainPathView::from(next_train_path),
                     following_train_paths: schedule
-                        .find_following_train_paths_after_id(*next_train_path.id())?
+                        .find_following_train_paths_after_id(*next_train_path.id())
+                        .map_err(|e| {
+                            debug_assert!(
+                                matches!(e, ValidatedModelError::NotFoundInScheduleError(_)),
+                                "unexpected validated model error in CoreDispatcherView::from: {e}"
+                            );
+                            InvariantViolatedError::TrainPathRefBroken {
+                                path_id: *next_train_path.id(),
+                            }
+                        })?
                         .map(CoreTrainPathView::from)
                         .collect(),
                 })
@@ -88,12 +118,14 @@ impl CoreDispatcherView {
                 ..
             } => {
                 let Some(train_path) = schedule.find_train_path_from_id(*path_id) else {
-                    return Err(ScheduleError::TrainPathNotFound { path_id: *path_id }.into());
+                    return Err(
+                        InvariantViolatedError::TrainPathRefBroken { path_id: *path_id }.into(),
+                    );
                 };
 
                 let Some(timeline_element) = train_path.find_timeline_element_from_id(*elem_id)
                 else {
-                    return Err(ScheduleError::TimelineElementNotFound {
+                    return Err(InvariantViolatedError::TimelineElementRefBroken {
                         element_id: *elem_id,
                     }
                     .into());
@@ -103,7 +135,16 @@ impl CoreDispatcherView {
                     schedule: CoreSchedueleView::from(schedule),
                     train_path: CoreTrainPathView::from(train_path),
                     following_train_paths: schedule
-                        .find_following_train_paths_after_id(*train_path.id())?
+                        .find_following_train_paths_after_id(*train_path.id())
+                        .map_err(|e| {
+                            debug_assert!(
+                                matches!(e, ValidatedModelError::NotFoundInScheduleError(_)),
+                                "unexpected validated model error in CoreDispatcherView::from: {e}"
+                            );
+                            InvariantViolatedError::TrainPathRefBroken {
+                                path_id: *train_path.id(),
+                            }
+                        })?
                         .map(CoreTrainPathView::from)
                         .collect(),
                     timeline_element: CoreActivatedTimelineElementView::from(
@@ -111,7 +152,16 @@ impl CoreDispatcherView {
                         *elem_start,
                     ),
                     following_timeline_elements: train_path
-                        .find_following_timeline_elements_after_id(*elem_id)?
+                        .find_following_timeline_elements_after_id(*elem_id)
+                        .map_err(|e| {
+                            debug_assert!(
+                                matches!(e, ValidatedModelError::NotFoundInScheduleError(_)),
+                                "unexpected validated model error in CoreDispatcherView::from: {e}"
+                            );
+                            InvariantViolatedError::TimelineElementRefBroken {
+                                element_id: *elem_id,
+                            }
+                        })?
                         .map(CoreTimelineElementView::from)
                         .collect(),
                     tasks: schedule

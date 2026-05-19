@@ -63,7 +63,7 @@ fn time_lag_between_elements_fails() {
     ]);
     assert!(matches!(
         result_space_between_elem,
-        Err(CoreError::ValidationError(
+        Err(ValidatedModelError::ValidationError(
             ValidationError::NotConsistentTrainPath { .. }
         ))
     ));
@@ -77,7 +77,7 @@ fn next_starts_before_prev_ends_fails() {
     ]);
     assert!(matches!(
         result_next_starts_before_prev_ends,
-        Err(CoreError::ValidationError(
+        Err(ValidatedModelError::ValidationError(
             ValidationError::NotConsistentTrainPath { .. }
         ))
     ));
@@ -88,7 +88,7 @@ fn empty_path_fails() {
     let result = try_new_path(vec![]);
     assert!(matches!(
         result,
-        Err(CoreError::ValidationError(
+        Err(ValidatedModelError::ValidationError(
             ValidationError::EmptyTrainPath { .. }
         ))
     ));
@@ -102,7 +102,7 @@ fn buffer_needed_fails() {
     ]);
     assert!(matches!(
         result,
-        Err(CoreError::ValidationError(
+        Err(ValidatedModelError::ValidationError(
             ValidationError::BufferNeededBetweenSegments { .. }
         ))
     ));
@@ -158,7 +158,7 @@ fn buf_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineEl
 
 fn try_new_path(
     timeline_elements: Vec<ValidatedTimelineElement>,
-) -> Result<ValidatedTrainPath, CoreError> {
+) -> Result<ValidatedTrainPath, ValidatedModelError> {
     let (id, name, train_type, updated_at) = mock_except_elem();
     ValidatedTrainPath::try_new(id, name, train_type, updated_at, timeline_elements)
 }

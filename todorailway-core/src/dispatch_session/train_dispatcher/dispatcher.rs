@@ -3,13 +3,14 @@ use chrono::{DateTime, Utc};
 use crate::{
     dispatch_session::{
         dto::{actual::ActualDataDelta, dispatcher_snapshot::DispatcherSnapshot},
+        error::InvariantViolatedError,
         train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
+        DispatchError,
     },
-    error::{DispatcherError, ScheduleError},
     models::validated::{
-        ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
+        ValidatedModelError, ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement,
+        ValidatedTrainPath,
     },
-    CoreError,
 };
 use todorailway_types::{ScheduleKey, TimelineElementId, TrainPathId};
 
@@ -49,7 +50,7 @@ impl TrainDispatcher {
         &mut self,
         now: DateTime<Utc>,
         schedule: &ValidatedSchedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
+    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), DispatchError> {
         self.apply(TrainDispatchCommand::Start { now }, schedule)
     }
     /// ## Errors
@@ -59,19 +60,19 @@ impl TrainDispatcher {
         &mut self,
         now: DateTime<Utc>,
         schedule: &ValidatedSchedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
+    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), DispatchError> {
         self.apply(TrainDispatchCommand::Next { now }, schedule)
     }
 
     /// ## Errors
     /// - NextPathが見つからないのにFinishedに遷移していないことが確認されたら`Dispatcher::Error::InvariantViolated`を返す。`next_on_last_elem_on_last_path_moves_to_finished_and_emits_material`でテストしているので、テストが通っているならこのエラーは発生しないとかんがえてもろて。もしこのエラーが発生したら、apply関数以外でstatusを変更している可能性が高いので要注意。
-    /// - その他、scheduleに存在しないpath_idやelement_idを参照している場合はScheduleError::TrainPathNotFoundやScheduleError::TimelineElementNotFoundを返す。ただし、dispatcherSessionの初期化時に整合性チェックをしているのでエラーになることは無いと考えていい。もしエラーが発生したら、DispatcherSessionの初期化時の整合性チェックに問題がある、またはScheduleを途中で書き換えている可能性が高いので要注意。
+    /// - その他、scheduleに存在しないpath_idやelement_idを参照している場合はScheduleError::TrainPathRefBrokenやScheduleError::TimelineElementRefBrokenを返す。ただし、dispatcherSessionの初期化時に整合性チェックをしているのでエラーになることは無いと考えていい。もしエラーが発生したら、DispatcherSessionの初期化時の整合性チェックに問題がある、またはScheduleを途中で書き換えている可能性が高いので要注意。
     /// - コマンドが現在の状態でサポートされていない場合は、DispatcherError::CommandIsNotSupportedInThisStateを返す。
     fn apply(
         &mut self,
         command: TrainDispatchCommand,
         schedule: &ValidatedSchedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
+    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), DispatchError> {
         let mut deltas = Vec::<ActualDataDelta>::new();
 
         match (&self.status, command) {
@@ -83,7 +84,7 @@ impl TrainDispatcher {
                 // ただし、dispatcherSessionの初期化時に整合性チェックをしているのでエラーになることは無いと考えていい。もしエラーが発生したら、DispatcherSessionの初期化時の整合性チェックに問題がある、またはScheduleを途中で書き換えている可能性が高いので要注意。
                 let next_path = Self::find_next_path(schedule, *prev_path_id)?;
                 let Some(next_path) = next_path else {
-                    return Err(DispatcherError::InvariantViolated {
+                    return Err(InvariantViolatedError::InvalidDispatcherState {
                         details:
                             "next_pathが無いにもかかわらず、適切にFinishedに遷移できていません。"
                                 .to_string(),
@@ -110,12 +111,16 @@ impl TrainDispatcher {
             ) => {
                 let cur_path = schedule
                     .find_train_path_from_id(*path_id)
-                    .ok_or(ScheduleError::TrainPathNotFound { path_id: *path_id })?;
+                    .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id: *path_id })?;
                 let next_elem = Self::find_next_elem(cur_path, *elem_id)?;
 
                 deltas.push(ActualDataDelta::TimelineElement {
                     element_id: *elem_id,
-                    range: ValidatedTimeRange::new(*elem_start, now)?,
+                    range: ValidatedTimeRange::new(*elem_start, now).map_err(|e| {
+                        InvariantViolatedError::InvalidActualData {
+                            details: e.to_string(),
+                        }
+                    })?,
                 });
 
                 match next_elem {
@@ -141,7 +146,12 @@ impl TrainDispatcher {
                 }
             }
 
-            _ => return Err(DispatcherError::CommandIsNotSupportedInThisState.into()),
+            (status, command) => {
+                return Err(DispatchError::NotSupportedCommand {
+                    command: format!("{:?}", command),
+                    status: format!("{:?}", status),
+                })
+            }
         };
 
         let snapshot = self.snapshot();
@@ -152,9 +162,15 @@ impl TrainDispatcher {
     fn find_next_path(
         schedule: &ValidatedSchedule,
         prev_path_id: Option<TrainPathId>,
-    ) -> Result<Option<&ValidatedTrainPath>, ScheduleError> {
+    ) -> Result<Option<&ValidatedTrainPath>, InvariantViolatedError> {
         match prev_path_id {
-            Some(id) => schedule.find_next_train_path_based_on_id(id),
+            Some(id) => schedule.find_next_train_path_based_on_id(id).map_err(|e| {
+                debug_assert!(
+                    matches!(e, ValidatedModelError::NotFoundInScheduleError(_)),
+                    "unexpected validated model error in dispatcher::find_next_path: {e}"
+                );
+                InvariantViolatedError::TrainPathRefBroken { path_id: id }
+            }),
             None => Ok(Some(schedule.find_first_train_path())),
         }
     }
@@ -162,8 +178,17 @@ impl TrainDispatcher {
     fn find_next_elem(
         path: &ValidatedTrainPath,
         prev_elem_id: TimelineElementId,
-    ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
+    ) -> Result<Option<&ValidatedTimelineElement>, InvariantViolatedError> {
         path.find_next_timeline_element_based_on_id(prev_elem_id)
+            .map_err(|e| {
+                debug_assert!(
+                    matches!(e, ValidatedModelError::NotFoundInScheduleError(_)),
+                    "unexpected validated model error in dispatcher::find_next_path: {e}"
+                );
+                InvariantViolatedError::TimelineElementRefBroken {
+                    element_id: prev_elem_id,
+                }
+            })
     }
 }
 

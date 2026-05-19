@@ -68,13 +68,15 @@ impl DispatchHandler {
 
         // 送信に失敗する = 受信側がドロップされている = Actorが死んでいる。
         if self.tx.send(request).await.is_err() {
+            let e = TauriError::DispatchActorNotFound {
+                details: "Failed to send request to dispatch actor".into(),
+            };
             tracing::error!(
                 "DispatchHandler: Actorにリクエストを送信できませんでした。Actorが内部でクラッシュしている可能性があります。"
             );
-            return Err(TauriError::DispatchActorNotFound {
-                details: "Failed to send request to dispatch actor".into(),
-            }
-            .into());
+            return Err(EngineError::Internal {
+                details: format!("dispatch actor died:{e}"),
+            });
         }
 
         // 受信できない = 送信側がドロップされている = Actorが死んでいる。なので、受信できない場合もDispatchActorNotFoundエラーを返す。
@@ -82,13 +84,15 @@ impl DispatchHandler {
         if let Ok(responce) = res_rx.await {
             responce.map_err(Into::into)
         } else {
+            let e = TauriError::DispatchActorNotFound {
+                details: "Failed to receive response from dispatch actor".into(),
+            };
             tracing::error!(
                 "DispatchHandler: Actorから応答を受信できませんでした。Actorが内部でクラッシュしている可能性があります。"
             );
-            Err(TauriError::DispatchActorNotFound {
-                details: "Failed to receive response from dispatch actor".into(),
-            }
-            .into())
+            Err(EngineError::Internal {
+                details: format!("dispatch actor died:{e}"),
+            })
         }
     }
 }

@@ -1,8 +1,7 @@
 use chrono::{DateTime, Utc};
 
 use crate::{
-    dispatch_session::{dto::PersistOp, CoreDispatchSession},
-    error::DispatcherError,
+    dispatch_session::{dto::PersistOp, CoreDispatchSession, DispatchError},
     test_fixture::raw::schedule_1path_2elem_set,
     CoreError,
 };
@@ -53,7 +52,7 @@ fn double_start_after_new_fail() {
 
     assert!(matches!(
         err,
-        CoreError::DispatcherError(DispatcherError::CommandIsNotSupportedInThisState)
+        CoreError::DispatchError(DispatchError::NotSupportedCommand { .. })
     ));
 }
 
@@ -64,6 +63,6 @@ fn next_after_new_fail() {
 
     assert!(matches!(
         err,
-        CoreError::DispatcherError(DispatcherError::CommandIsNotSupportedInThisState)
+        CoreError::DispatchError(DispatchError::NotSupportedCommand { .. })
     ));
 }

@@ -4,10 +4,10 @@ use uuid::Uuid;
 use crate::{
     dispatch_session::{
         dto::{ActualData, DispatcherSnapshot},
+        error::SessionSetUpError,
         train_dispatcher::status::DispatcherInternalStatus,
-        CoreDispatchSession,
+        CoreDispatchSession, DispatchError,
     },
-    error::{ScheduleError, SessionError},
     models::ValidatedTimeRange,
     test_fixture::{
         disp_session_triplet::triplet_after,
@@ -68,7 +68,9 @@ fn inconsistent_schedule_key_in_snapshot_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::SessionError(SessionError::InconsistentScheduleKey { .. })
+        CoreError::DispatchError(DispatchError::SessionSetUpError(
+            SessionSetUpError::InconsistentScheduleKey { .. }
+        ))
     ));
 }
 #[test]
@@ -82,7 +84,9 @@ fn inconsistent_schedule_key_in_actual_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::SessionError(SessionError::InconsistentScheduleKey { .. })
+        CoreError::DispatchError(DispatchError::SessionSetUpError(
+            SessionSetUpError::InconsistentScheduleKey { .. }
+        ))
     ));
 }
 
@@ -99,7 +103,9 @@ fn inconsistent_schedule_key_in_both_snapshot_and_actual_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::SessionError(SessionError::InconsistentScheduleKey { .. })
+        CoreError::DispatchError(DispatchError::SessionSetUpError(
+            SessionSetUpError::InconsistentScheduleKey { .. }
+        ))
     ));
 }
 
@@ -184,7 +190,9 @@ fn inconsistent_prev_path_id_in_snapshot_at_before_depature_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::ScheduleError(ScheduleError::TrainPathNotFound { .. })
+        CoreError::DispatchError(DispatchError::SessionSetUpError(
+            SessionSetUpError::SnapshotHasBrokenTrainPathIdRef { .. }
+        ))
     ));
 }
 
@@ -199,7 +207,9 @@ fn inconsistent_path_id_in_snapshot_at_running_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::ScheduleError(ScheduleError::TrainPathNotFound { .. })
+        CoreError::DispatchError(DispatchError::SessionSetUpError(
+            SessionSetUpError::SnapshotHasBrokenTrainPathIdRef { .. }
+        ))
     ));
 }
 
@@ -213,7 +223,9 @@ fn inconsistent_elem_id_in_snapshot_at_running_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::ScheduleError(ScheduleError::TimelineElementNotFound { .. })
+        CoreError::DispatchError(DispatchError::SessionSetUpError(
+            SessionSetUpError::SnapshotHasBrokenTimelineElementIdRef { .. }
+        ))
     ));
 }
 
@@ -230,7 +242,9 @@ fn inconsistent_task_id_in_actual_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::ScheduleError(ScheduleError::TaskNotFound { .. })
+        CoreError::DispatchError(DispatchError::SessionSetUpError(
+            SessionSetUpError::ActualDataHasBrokenTaskIdRef { .. }
+        ))
     ));
 }
 
@@ -248,7 +262,9 @@ fn inconsistent_elem_id_in_actual_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::ScheduleError(ScheduleError::TimelineElementNotFound { .. })
+        CoreError::DispatchError(DispatchError::SessionSetUpError(
+            SessionSetUpError::ActualDataHasBrokenTimelineElementIdRef { .. }
+        ))
     ));
 }
 
@@ -282,6 +298,8 @@ fn already_finished_elem_id_in_snapshot_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::SessionError(SessionError::InconsistentSnapshotAndActual { .. })
+        CoreError::DispatchError(DispatchError::SessionSetUpError(
+            SessionSetUpError::SnapshotHasAlreadyFinishedTimelineElement { .. }
+        ))
     ));
 }

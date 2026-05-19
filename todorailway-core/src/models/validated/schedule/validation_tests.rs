@@ -5,12 +5,13 @@ use todorailway_types::TimelineElementId;
 use uuid::Uuid;
 
 use crate::{
-    error::ValidationError,
-    models::{RawTimelineElement, ValidatedSchedule},
+    models::{
+        validated::{error::ValidationError, ValidatedModelError},
+        RawTimelineElement, ValidatedSchedule,
+    },
     test_fixture::raw::{
         path_25min_seg_5min_buf, schedule_1path_2elem_set_2tasks_each_seg, schedule_from_paths,
     },
-    CoreError,
 };
 
 fn base_time() -> DateTime<Utc> {
@@ -28,7 +29,7 @@ fn next_path_starts_before_prev_path_ends_fails() {
 
     assert!(matches!(
         result,
-        Err(CoreError::ValidationError(
+        Err(ValidatedModelError::ValidationError(
             ValidationError::NotConsistentSchedule { .. }
         ))
     ));
@@ -95,7 +96,7 @@ fn empty_path_fails() {
     let result = ValidatedSchedule::try_from(raw);
     assert!(matches!(
         result,
-        Err(CoreError::ValidationError(
+        Err(ValidatedModelError::ValidationError(
             ValidationError::EmptySchedule { .. }
         ))
     ));
@@ -121,7 +122,7 @@ fn too_long_schedule_fails() {
 
     assert!(matches!(
         result,
-        Err(CoreError::ValidationError(
+        Err(ValidatedModelError::ValidationError(
             ValidationError::TooLongSchedule { .. }
         ))
     ));
@@ -137,7 +138,7 @@ fn task_has_invalid_segment_id_fails() {
 
     assert!(matches!(
         result,
-        Err(CoreError::ValidationError(
+        Err(ValidatedModelError::ValidationError(
             ValidationError::TaskHasInvalidSegmentId { .. }
         ))
     ));
@@ -163,7 +164,7 @@ fn task_has_buffer_id_fails() {
 
     assert!(matches!(
         result,
-        Err(CoreError::ValidationError(
+        Err(ValidatedModelError::ValidationError(
             ValidationError::TaskHasInvalidSegmentId { .. }
         ))
     ));

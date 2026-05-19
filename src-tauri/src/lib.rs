@@ -2,7 +2,10 @@
 
 use tauri::Manager;
 
-use crate::engine::{setup_engine, AppDirInfo};
+use crate::{
+    engine::{setup_engine, AppDirInfo},
+    error::TauriError,
+};
 
 mod commands;
 mod engine;
@@ -13,10 +16,9 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let dir_info = AppDirInfo {
-                app_dir_path: app
-                    .path()
-                    .app_data_dir()
-                    .map_err(|err| format!("Could not get app data dir: {}", err))?,
+                app_dir_path: app.path().app_data_dir().map_err(|err| TauriError::Setup {
+                    details: format!("Couldn't get app data dir. :{err}"),
+                })?,
                 db_file_name: "todorailway.db3".to_string(),
             };
 

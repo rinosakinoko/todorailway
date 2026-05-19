@@ -1,6 +1,5 @@
-use std::{error::Error, fmt::Display};
-
 use serde::{Deserialize, Serialize};
+use std::fmt::Display;
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
