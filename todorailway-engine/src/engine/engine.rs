@@ -1,5 +1,7 @@
+use std::sync::Arc;
+
 use crate::{
-    EngineError, SessionGenerator, engine::session::Session,
+    DispatchSession, EngineError, SessionGenerator, engine::session::Session,
     logic::disp_session_info::dispatch_session_info_from_core,
 };
 use chrono::{DateTime, Utc};
@@ -9,14 +11,14 @@ use todorailway_types::TaskId;
 
 pub struct TodorailwayEngine {
     session: Option<Session>,
-    session_generator: Box<dyn SessionGenerator>,
-    store: Box<dyn TodorailwayStore>,
+    session_generator: Arc<dyn SessionGenerator + Send + Sync>,
+    store: Arc<dyn TodorailwayStore + Send + Sync>,
 }
 
 impl TodorailwayEngine {
     pub fn new(
-        store: Box<dyn TodorailwayStore>,
-        session_generator: Box<dyn SessionGenerator>,
+        store: Arc<dyn TodorailwayStore + Send + Sync>,
+        session_generator: Arc<dyn SessionGenerator + Send + Sync>,
     ) -> Self {
         Self {
             session: None,
@@ -61,18 +63,9 @@ impl TodorailwayEngine {
         Ok(())
     }
 
-    pub async fn apply_dispatch_command(
-        &self,
-        command: DispatchCommand,
-    ) -> Result<DispatchSessionInfo, EngineError> {
+    pub fn engine_dispatch_handler(&self) -> Result<EngineDispatchHandler, EngineError> {
         let session = match &self.session {
-            Some(Session::Dispatch(handler)) => handler,
-            Some(_) => {
-                tracing::error!("現在のセッションはDispatchセッションではありません。");
-                return Err(EngineError::InvalidSession {
-                    details: "現在のセッションはDispatchセッションではありません。".to_string(),
-                });
-            }
+            Some(session) => session.dispatch()?,
             None => {
                 tracing::error!("セッションが初期化されていません。");
                 return Err(EngineError::InvalidSession {
@@ -81,25 +74,48 @@ impl TodorailwayEngine {
             }
         };
 
+        let store = self.store.clone(); // Arcをクローンして渡す。lock中にawaitすることを防いでいる。
+
+        Ok(EngineDispatchHandler::new(session, store))
+    }
+}
+
+// Engineのロック外で使えるハンドラ
+pub struct EngineDispatchHandler {
+    dispatch: Arc<dyn DispatchSession + Send + Sync>,
+    store: Arc<dyn TodorailwayStore + Send + Sync>,
+}
+
+impl EngineDispatchHandler {
+    pub(crate) fn new(
+        dispatch: Arc<dyn DispatchSession + Send + Sync>,
+        store: Arc<dyn TodorailwayStore + Send + Sync>,
+    ) -> Self {
+        Self { dispatch, store }
+    }
+
+    pub async fn apply_dispatch_command(
+        &self,
+        command: DispatchCommand,
+    ) -> Result<DispatchSessionInfo, EngineError> {
         match command {
-            DispatchCommand::InitFromNow { now } => {
-                let schedule = self.store.load_dispatch_session_init_latest(now).await?;
-                unimplemented!()
-            }
             DispatchCommand::Start { now } => {
-                let (view, req) = session.start(now).await?;
+                let (view, req) = self.dispatch.start(now).await?;
                 self.store.apply_persistence_request(req).await?;
                 let info = dispatch_session_info_from_core(view);
                 Ok(info)
             }
             DispatchCommand::Next { now } => {
-                let (view, req) = session.next(now).await?;
+                let (view, req) = self.dispatch.next(now).await?;
                 self.store.apply_persistence_request(req).await?;
                 let info = dispatch_session_info_from_core(view);
                 Ok(info)
             }
             DispatchCommand::CompleteTask { now, task_id } => {
-                let (view, req) = session.complete_task(TaskId::new(task_id), now).await?;
+                let (view, req) = self
+                    .dispatch
+                    .complete_task(TaskId::new(task_id), now)
+                    .await?;
                 self.store.apply_persistence_request(req).await?;
                 let info = dispatch_session_info_from_core(view);
                 Ok(info)

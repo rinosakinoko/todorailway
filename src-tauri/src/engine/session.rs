@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use tauri::async_runtime;
 use todorailway_core::{
     dispatch_session::{CoreDispatchSession, RestoreTriplet},
@@ -13,7 +15,10 @@ mod edit;
 
 pub(crate) struct TauriSessionGenerator;
 impl SessionGenerator for TauriSessionGenerator {
-    fn new_dispatch(&self, schedule: RawSchedule) -> Result<Box<dyn DispatchSession>, EngineError> {
+    fn new_dispatch(
+        &self,
+        schedule: RawSchedule,
+    ) -> Result<Arc<dyn DispatchSession + Send + Sync>, EngineError> {
         let (tx, rx) = mpsc::channel(32);
 
         let handler = DispatchHandler::new(tx);
@@ -24,13 +29,13 @@ impl SessionGenerator for TauriSessionGenerator {
             actor.run_loop().await;
         });
 
-        Ok(Box::new(handler))
+        Ok(Arc::new(handler))
     }
 
     fn restore_dispatch(
         &self,
         triplet: RestoreTriplet,
-    ) -> Result<Box<dyn DispatchSession>, EngineError> {
+    ) -> Result<Arc<dyn DispatchSession + Send + Sync>, EngineError> {
         let (tx, rx) = mpsc::channel(32);
 
         let handler = DispatchHandler::new(tx);
@@ -41,10 +46,10 @@ impl SessionGenerator for TauriSessionGenerator {
             actor.run_loop().await;
         });
 
-        Ok(Box::new(handler))
+        Ok(Arc::new(handler))
     }
 
-    fn new_edit(&self) -> Result<Box<dyn EditSession>, EngineError> {
+    fn new_edit(&self) -> Result<Arc<dyn EditSession + Send + Sync>, EngineError> {
         unimplemented!()
     }
 }

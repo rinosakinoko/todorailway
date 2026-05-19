@@ -10,10 +10,6 @@ use crate::DispatchCommand;
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum DispatchCommandForm {
     // Dispatcher
-    #[serde(rename_all = "camelCase")]
-    InitFromNow {
-        now: DateTime<Utc>,
-    },
     TemporarilyClose,
 
     // 運行系
@@ -39,7 +35,6 @@ pub enum DispatchCommandForm {
 impl From<DispatchCommandForm> for DispatchCommand {
     fn from(form: DispatchCommandForm) -> Self {
         match form {
-            DispatchCommandForm::InitFromNow { now } => Self::InitFromNow { now },
             DispatchCommandForm::TemporarilyClose => Self::TemporarilyClose,
             DispatchCommandForm::Start { now } => Self::Start { now },
             DispatchCommandForm::Next { now } => Self::Next { now },

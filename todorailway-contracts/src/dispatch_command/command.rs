@@ -4,11 +4,6 @@ use ts_rs::TS;
 use uuid::Uuid;
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 pub enum DispatchCommand {
-    #[serde(rename_all = "camelCase")]
-    InitFromNow {
-        now: DateTime<Utc>,
-    },
-
     // 運行系
     #[serde(rename_all = "camelCase")]
     Start {

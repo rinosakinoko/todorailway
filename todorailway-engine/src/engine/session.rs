@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use chrono::{DateTime, Utc};
 use todorailway_core::{
     dispatch_session::{CoreDispatchSessionResponse, RestoreTriplet},
@@ -8,23 +10,23 @@ use todorailway_types::TaskId;
 use crate::EngineError;
 
 pub(crate) enum Session {
-    Dispatch(Box<dyn DispatchSession>),
-    Edit(Box<dyn EditSession>),
+    Dispatch(Arc<dyn DispatchSession + Send + Sync>),
+    Edit(Arc<dyn EditSession + Send + Sync>),
 }
 
 impl Session {
-    pub fn dispatch(&self) -> Result<&dyn DispatchSession, EngineError> {
+    pub fn dispatch(&self) -> Result<Arc<dyn DispatchSession + Send + Sync>, EngineError> {
         match self {
-            Session::Dispatch(session) => Ok(session.as_ref()),
+            Session::Dispatch(session) => Ok(session.clone()),
             _ => Err(EngineError::InvalidSession {
                 details: "現在のセッションは`Edit`です。".to_string(),
             }),
         }
     }
 
-    pub fn edit(&self) -> Result<&dyn EditSession, EngineError> {
+    pub fn edit(&self) -> Result<Arc<dyn EditSession + Send + Sync>, EngineError> {
         match self {
-            Session::Edit(session) => Ok(session.as_ref()),
+            Session::Edit(session) => Ok(session.clone()),
             _ => Err(EngineError::InvalidSession {
                 details: "現在のセッションは`Dispatch`です。".to_string(),
             }),
@@ -33,14 +35,17 @@ impl Session {
 }
 
 pub trait SessionGenerator {
-    fn new_dispatch(&self, schedule: RawSchedule) -> Result<Box<dyn DispatchSession>, EngineError>;
+    fn new_dispatch(
+        &self,
+        schedule: RawSchedule,
+    ) -> Result<Arc<dyn DispatchSession + Send + Sync>, EngineError>;
 
     fn restore_dispatch(
         &self,
         triplet: RestoreTriplet,
-    ) -> Result<Box<dyn DispatchSession>, EngineError>;
+    ) -> Result<Arc<dyn DispatchSession + Send + Sync>, EngineError>;
 
-    fn new_edit(&self) -> Result<Box<dyn EditSession>, EngineError>;
+    fn new_edit(&self) -> Result<Arc<dyn EditSession + Send + Sync>, EngineError>;
 }
 
 #[async_trait::async_trait]

@@ -164,7 +164,7 @@ pub fn derive_available_commands(
     dispatcher_view: &DispatcherView,
 ) -> Vec<DispatchCommandCandidate> {
     match dispatcher_view {
-        DispatcherView::NotInitialized => vec![DispatchCommandCandidate::InitFromNow],
+        DispatcherView::NotInitialized => vec![],
 
         DispatcherView::BeforeDepature { .. } => vec![
             DispatchCommandCandidate::TemporarilyClose,

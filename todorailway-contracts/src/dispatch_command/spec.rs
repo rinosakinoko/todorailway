@@ -7,7 +7,6 @@ use crate::TaskView;
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub enum DispatchCommandCandidate {
-    InitFromNow,
     TemporarilyClose,
     // 運行中
     Start,
