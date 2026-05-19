@@ -16,14 +16,18 @@ impl Session {
     pub fn dispatch(&self) -> Result<&dyn DispatchSession, EngineError> {
         match self {
             Session::Dispatch(session) => Ok(session.as_ref()),
-            _ => Err(EngineError::InvalidSession),
+            _ => Err(EngineError::InvalidSession {
+                details: "現在のセッションは`Edit`です。".to_string(),
+            }),
         }
     }
 
     pub fn edit(&self) -> Result<&dyn EditSession, EngineError> {
         match self {
             Session::Edit(session) => Ok(session.as_ref()),
-            _ => Err(EngineError::InvalidSession),
+            _ => Err(EngineError::InvalidSession {
+                details: "現在のセッションは`Dispatch`です。".to_string(),
+            }),
         }
     }
 }
