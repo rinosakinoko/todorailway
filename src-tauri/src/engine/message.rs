@@ -11,4 +11,7 @@ pub(crate) enum EngineRequest {
         command: OperationCommand,
         reply_tx: oneshot::Sender<Result<OperationInfo, EngineError>>,
     },
+    GetOperationInfo {
+        reply_tx: oneshot::Sender<Result<OperationInfo, EngineError>>,
+    },
 }

@@ -112,6 +112,22 @@ impl TodorailwayEngine {
         Ok(operation_info_with_dispatch_session_info(session_info))
     }
 
+    pub fn get_operation_info(&self) -> Result<OperationInfo, EngineError> {
+        let session = self
+            .session
+            .as_ref()
+            .ok_or(InvalidSequenceError::SessionDoesNotExist)?;
+
+        let session_info = match session {
+            Session::Dispatch(core) => {
+                let view = core.view()?;
+                dispatch_session_info_from_core(view)
+            }
+            _ => unimplemented!(),
+        };
+        Ok(operation_info_with_dispatch_session_info(session_info))
+    }
+
     fn session_mut(&mut self) -> Result<&mut Session, InvalidSequenceError> {
         self.session
             .as_mut()

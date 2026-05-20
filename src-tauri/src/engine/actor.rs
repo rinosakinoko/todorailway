@@ -1,4 +1,5 @@
-use todorailway_engine::TodorailwayEngine;
+use todorailway_contracts::{OperationCommand, OperationInfo};
+use todorailway_engine::{EngineError, TodorailwayEngine};
 use tokio::sync::mpsc;
 
 use crate::engine::message::EngineRequest;
@@ -22,10 +23,27 @@ impl EngineActor {
                     let _ = reply_tx.send(result);
                 }
                 EngineRequest::ApplyOperationCommand { command, reply_tx } => {
-                    unimplemented!()
+                    let result = self.apply_operation_command(command).await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::GetOperationInfo { reply_tx } => {
+                    let result = self.engine.get_operation_info();
+                    let _ = reply_tx.send(result);
                 }
             }
         }
         tracing::info!("EngineActor: rx.recv()がNoneを返したので、ループを終了します。");
+    }
+
+    async fn apply_operation_command(
+        &mut self,
+        command: OperationCommand,
+    ) -> Result<OperationInfo, EngineError> {
+        match command {
+            OperationCommand::InitDispatchSessionLatest { now } => {
+                self.engine.init_dispatch_session_latest(now).await
+            }
+            OperationCommand::KillSession => Ok(self.engine.kill_session()),
+        }
     }
 }

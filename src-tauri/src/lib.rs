@@ -30,7 +30,11 @@ pub fn run() {
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .invoke_handler(tauri::generate_handler![commands::apply_dispatch_command])
+        .invoke_handler(tauri::generate_handler![
+            commands::apply_dispatch_command,
+            commands::apply_operation_command,
+            commands::get_operation_info
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
