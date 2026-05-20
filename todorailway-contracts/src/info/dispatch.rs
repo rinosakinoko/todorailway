@@ -19,7 +19,6 @@ pub struct DispatchSessionInfo {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum DispatcherView {
-    NotInitialized,
     #[serde(rename_all = "camelCase")]
     BeforeDeparture {
         schedule: ScheduleView,
@@ -36,17 +35,14 @@ pub enum DispatcherView {
         tasks: Vec<TaskView>,
     },
     #[serde(rename_all = "camelCase")]
-    Finished {
-        schedule: ScheduleView,
-    },
+    Finished { schedule: ScheduleView },
 }
 impl DispatcherView {
-    pub fn schedule_key(&self) -> Option<ScheduleKey> {
+    pub fn schedule_key(&self) -> ScheduleKey {
         match self {
-            DispatcherView::NotInitialized => None,
-            DispatcherView::BeforeDeparture { schedule, .. } => Some(schedule.key),
-            DispatcherView::Running { schedule, .. } => Some(schedule.key),
-            DispatcherView::Finished { schedule } => Some(schedule.key),
+            DispatcherView::BeforeDeparture { schedule, .. } => schedule.key,
+            DispatcherView::Running { schedule, .. } => schedule.key,
+            DispatcherView::Finished { schedule } => schedule.key,
         }
     }
 }

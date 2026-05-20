@@ -18,15 +18,6 @@ pub(crate) fn dispatch_session_info_from_core(
     }
 }
 
-pub(crate) fn dispatch_session_info_with_not_initialized() -> DispatchSessionInfo {
-    let dispatcher_view = DispatcherView::NotInitialized;
-    let available_commands = derive_available_commands(&dispatcher_view);
-    DispatchSessionInfo {
-        dispatcher_view,
-        available_commands,
-    }
-}
-
 pub(crate) fn core_dispathcer_view_into_contracts(core_view: CoreDispatcherView) -> DispatcherView {
     match core_view {
         CoreDispatcherView::BeforeDeparture {
@@ -164,8 +155,6 @@ pub fn derive_available_commands(
     dispatcher_view: &DispatcherView,
 ) -> Vec<DispatchCommandCandidate> {
     match dispatcher_view {
-        DispatcherView::NotInitialized => vec![],
-
         DispatcherView::BeforeDeparture { .. } => vec![
             DispatchCommandCandidate::TemporarilyClose,
             DispatchCommandCandidate::Start,
