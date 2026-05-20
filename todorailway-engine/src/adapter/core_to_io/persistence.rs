@@ -63,7 +63,7 @@ pub(crate) fn core_dispatcher_snapshot_into_io(core: CoreDispatcherSnapshot) -> 
     }
 }
 
-pub(crate) fn core_persistence_into_io(core: CorePersistenceRequest) -> PersistenceRequest {
+pub(crate) fn core_persistence_request_into_io(core: CorePersistenceRequest) -> PersistenceRequest {
     let (schedule_key, ops) = core.into_parts();
     let ops = ops.into_iter().map(core_persistence_op_into_io).collect();
     PersistenceRequest { schedule_key, ops }

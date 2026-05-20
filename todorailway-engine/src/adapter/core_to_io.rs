@@ -2,8 +2,8 @@ mod persistence;
 mod schedule;
 
 pub(crate) use persistence::{
-    core_actual_data_into_io, core_dispatcher_snapshot_into_io, core_persistence_into_io,
-    core_persistence_op_into_io, core_restore_triplet_into_io,
+    core_actual_data_into_io, core_dispatcher_snapshot_into_io, core_persistence_op_into_io,
+    core_persistence_request_into_io, core_restore_triplet_into_io,
 };
 
 pub(crate) use schedule::{

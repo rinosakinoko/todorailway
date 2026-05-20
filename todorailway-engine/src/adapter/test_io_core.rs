@@ -18,7 +18,7 @@ mod tests {
 
     use crate::adapter::{
         core_to_io::{
-            core_persistence_into_io, core_restore_triplet_into_io, raw_schedule_into_io,
+            core_persistence_request_into_io, core_restore_triplet_into_io, raw_schedule_into_io,
         },
         io_to_core::{
             io_schedule_into_raw, try_io_persistence_op_into_core, try_io_restore_triplet_into_core,
@@ -62,7 +62,7 @@ mod tests {
         let io_reqs: Vec<PersistenceRequest> = core_reqs
             .clone()
             .into_iter()
-            .map(core_persistence_into_io)
+            .map(core_persistence_request_into_io)
             .collect();
 
         for (core_req, io_req) in core_reqs.into_iter().zip(io_reqs.into_iter()) {

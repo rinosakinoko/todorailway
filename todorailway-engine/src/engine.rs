@@ -8,7 +8,7 @@ use todorailway_types::TaskId;
 use crate::{
     EngineError,
     adapter::{
-        core_to_io::core_persistence_into_io,
+        core_to_io::core_persistence_request_into_io,
         disp_session_info::dispatch_session_info_from_core,
         io_to_core::{io_schedule_into_raw, try_io_restore_triplet_into_core},
         operation_info::operation_info_with_dispatch_session_info,
@@ -93,19 +93,19 @@ impl TodorailwayEngine {
         let session_info = match command {
             DispatchCommand::Start { now } => {
                 let (view, req) = disp_core.start(now)?;
-                let req = core_persistence_into_io(req);
+                let req = core_persistence_request_into_io(req);
                 self.store.apply_persistence_request(req).await?;
                 dispatch_session_info_from_core(view)
             }
             DispatchCommand::Next { now } => {
                 let (view, req) = disp_core.next(now)?;
-                let req = core_persistence_into_io(req);
+                let req = core_persistence_request_into_io(req);
                 self.store.apply_persistence_request(req).await?;
                 dispatch_session_info_from_core(view)
             }
             DispatchCommand::CompleteTask { task_id, now } => {
                 let (view, req) = disp_core.complete_task(TaskId::new(task_id), now)?;
-                let req = core_persistence_into_io(req);
+                let req = core_persistence_request_into_io(req);
                 self.store.apply_persistence_request(req).await?;
                 dispatch_session_info_from_core(view)
             }
