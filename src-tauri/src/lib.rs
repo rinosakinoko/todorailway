@@ -1,9 +1,6 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
-use std::sync::Arc;
-
 use tauri::Manager;
-use tokio::sync::Mutex;
 
 use crate::{
     engine::{setup_engine, AppDirInfo},
@@ -33,7 +30,7 @@ pub fn run() {
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .invoke_handler(tauri::generate_handler![])
+        .invoke_handler(tauri::generate_handler![commands::apply_dispatch_command])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

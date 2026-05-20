@@ -63,10 +63,7 @@ impl TodorailwayEngine {
                 let view = core.view()?;
                 dispatch_session_info_from_core(view)
             }
-            _ => debug_assert!(
-                false,
-                "DispatchSessionを初期化しているのに、SessionのvariantがDispatchではありません。"
-            ),
+            _ => unreachable!(),
         };
 
         self.session = Some(session);

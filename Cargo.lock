@@ -3226,10 +3226,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "src-server"
-version = "0.1.0"
-
-[[package]]
 name = "src-wasm"
 version = "0.1.0"
 dependencies = [

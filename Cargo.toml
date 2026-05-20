@@ -1,5 +1,5 @@
 [workspace]
-members = ["src-server",
+members = [
     "src-tauri", "src-wasm", "todorailway-contracts",
     "todorailway-core", "todorailway-engine", "todorailway-io", "todorailway-mock", "todorailway-types",
 

@@ -32,10 +32,10 @@ impl StoreActor {
     }
 
     fn get_connection(&self) -> Result<Connection, IoError> {
-        let conn = Connection::open(&self.dir_info.app_dir_path.join(&self.dir_info.db_file_name))
+        let conn = Connection::open(self.dir_info.app_dir_path.join(&self.dir_info.db_file_name))
             .map_err(|e| IoError::Internal {
-                details: format!("SQL connection failed: {e}"),
-            })?;
+            details: format!("SQL connection failed: {e}"),
+        })?;
         Ok(conn)
     }
 }
