@@ -10,7 +10,7 @@ use crate::models::validated::{
 };
 
 // Raw系の構造体はとりあえずデータを保存しておく器であるから、フィールドはプライベートにしても問題ない。むしろそのほうが使い勝手がいいよ。
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RawSchedule {
     pub id: ScheduleId,
@@ -44,7 +44,7 @@ impl From<ValidatedSchedule> for RawSchedule {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RawTrainPath {
     pub id: TrainPathId,
@@ -69,7 +69,7 @@ impl From<ValidatedTrainPath> for RawTrainPath {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase", tag = "type"/* <-typeというキーにsegmentかbufferかを保存する */)]
 pub enum RawTimelineElement {
     Segment(RawSegment),
@@ -121,7 +121,7 @@ impl From<ValidatedTimelineElement> for RawTimelineElement {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RawSegment {
     pub id: TimelineElementId,
@@ -131,7 +131,7 @@ pub struct RawSegment {
     pub end_time: DateTime<Utc>,
     pub updated_at: Option<DateTime<Utc>>,
 }
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RawBuffer {
     pub id: TimelineElementId,
@@ -139,7 +139,7 @@ pub struct RawBuffer {
     pub start_time: DateTime<Utc>,
     pub end_time: DateTime<Utc>,
 }
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RawTask {
     pub id: TaskId,

@@ -8,10 +8,9 @@ use todorailway_types::TaskId;
 use crate::{
     EngineError,
     adapter::{
-        core_persistence_to_io::core_persistence_into_io,
+        core_to_io::core_persistence_into_io,
         disp_session_info::dispatch_session_info_from_core,
-        io_restore_to_core::try_io_restore_triplet_into_core,
-        io_schedule_to_core::io_schedule_into_raw,
+        io_to_core::{io_schedule_into_raw, try_io_restore_triplet_into_core},
         operation_info::operation_info_with_dispatch_session_info,
     },
     engine::session::Session,

@@ -48,8 +48,8 @@ pub enum DispatcherSnapshot {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct RestoreTriplet {
     pub schedule: IoSchedule,
-    pub dispatcher_snapshot: DispatcherSnapshot,
-    pub actual_data: ActualData,
+    pub snapshot: DispatcherSnapshot,
+    pub actual: ActualData,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
