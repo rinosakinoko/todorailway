@@ -1,7 +1,6 @@
 use chrono::{DateTime, Utc};
-use todorailway_core::dispatch_session::dto::PersistenceRequest;
 
-use todorailway_io::{DispatchSessionInitData, IoError, TodorailwayStore};
+use todorailway_io::{DispatchSessionInitData, IoError, PersistenceRequest, TodorailwayStore};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::{engine::store::message::StoreRequest, error::TauriError};
@@ -44,7 +43,7 @@ impl TodorailwayStore for StoreHandler {
             });
         };
 
-        result.map_err(Into::into)
+        result
     }
 
     async fn apply_persistence_request(
