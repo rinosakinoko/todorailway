@@ -1,5 +1,123 @@
-mod engine;
+use chrono::{DateTime, Utc};
+use todorailway_contracts::{
+    DispatchCommand, OperationCommandCandidate, OperationInfo, SessionInfo,
+};
+use todorailway_io::{DispatchSessionInitData, TodorailwayStore};
+use todorailway_types::TaskId;
+
+use crate::{
+    EngineError,
+    engine::session::Session,
+    error::InvalidSequenceError,
+    logic::{
+        disp_session_info::dispatch_session_info_from_core,
+        operation_info::operation_info_with_dispatch_session_info,
+    },
+};
 mod session;
 
-pub use engine::TodorailwayEngine;
-pub use session::{DispatchSession, EditSession, SessionGenerator};
+pub struct TodorailwayEngine {
+    session: Option<Session>,
+    store: Box<dyn TodorailwayStore>,
+}
+
+impl TodorailwayEngine {
+    pub fn new(store: Box<dyn TodorailwayStore>) -> Self {
+        Self {
+            session: None,
+            store,
+        }
+    }
+
+    pub async fn init_dispatch_session_latest(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Result<OperationInfo, EngineError> {
+        if self.session.is_some() {
+            tracing::error!("セッションはすでに初期化されています。");
+            return Err(InvalidSequenceError::AnotherSessionAlreadyExists.into());
+        }
+
+        let init_data = self.store.load_dispatch_session_init_latest(now).await?;
+
+        let session = match init_data {
+            // todo: これは仮実装
+            DispatchSessionInitData::NoSchedule => {
+                tracing::info!("スケジュールが見つかりませんでした。");
+                return Err(EngineError::Internal {
+                    details: "スケジュールが見つかりませんでした。".to_string(),
+                });
+            }
+            DispatchSessionInitData::ScheduleWithoutRestoration(schedule) => {
+                tracing::info!("最新のスケジュールを読み込んでDispatchセッションを開始します。");
+                Session::new_dispatch(schedule)?
+            }
+            DispatchSessionInitData::Restorable(triplet) => {
+                tracing::info!("復元用トリプレットを読み込んでDispatchセッションを開始します。");
+                // todo: 復元の整合性が取れないときは、警告を返すとともに、rawscheduleから新規セッションを開始するようにする。
+                Session::restore_dispatch(triplet)?
+            }
+        };
+        let session_info = match &session {
+            Session::Dispatch(core) => {
+                let view = core.view()?;
+                dispatch_session_info_from_core(view)
+            }
+            _ => debug_assert!(
+                false,
+                "DispatchSessionを初期化しているのに、SessionのvariantがDispatchではありません。"
+            ),
+        };
+
+        self.session = Some(session);
+
+        Ok(operation_info_with_dispatch_session_info(session_info))
+    }
+
+    pub fn kill_session(&mut self) -> OperationInfo {
+        self.session = None;
+        OperationInfo {
+            session_info: SessionInfo::NotInitialized,
+            available_commands: vec![OperationCommandCandidate::InitDispatchSessionLatest],
+        }
+    }
+
+    pub async fn apply_dispatch_command(
+        &mut self,
+        command: DispatchCommand,
+    ) -> Result<OperationInfo, EngineError> {
+        let session = self.session_mut()?;
+        let disp_core = session.dispatch_core_mut()?;
+
+        let session_info = match command {
+            DispatchCommand::Start { now } => {
+                let (view, req) = disp_core.start(now)?;
+                self.store.apply_persistence_request(req).await?;
+                dispatch_session_info_from_core(view)
+            }
+            DispatchCommand::Next { now } => {
+                let (view, req) = disp_core.next(now)?;
+                self.store.apply_persistence_request(req).await?;
+                dispatch_session_info_from_core(view)
+            }
+            DispatchCommand::CompleteTask { task_id, now } => {
+                let (view, req) = disp_core.complete_task(TaskId::new(task_id), now)?;
+                self.store.apply_persistence_request(req).await?;
+                dispatch_session_info_from_core(view)
+            }
+            DispatchCommand::TemporarilyClose => {
+                unimplemented!()
+            }
+            DispatchCommand::Terminate { now } => {
+                unimplemented!()
+            }
+        };
+        Ok(operation_info_with_dispatch_session_info(session_info))
+    }
+
+    fn session_mut(&mut self) -> Result<&mut Session, InvalidSequenceError> {
+        self.session
+            .as_mut()
+            .ok_or(InvalidSequenceError::SessionDoesNotExist)
+    }
+}

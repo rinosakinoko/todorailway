@@ -4,10 +4,8 @@
 // - ActionCommand（実行）
 //
 // 真実はActionCommand
-mod command;
-mod form;
-mod spec;
 
-pub use command::*;
-pub use form::*;
-pub use spec::*;
+mod dispatch;
+mod operation;
+pub use dispatch::*;
+pub use operation::*;

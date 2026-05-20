@@ -266,6 +266,11 @@ impl CoreDispatchSession {
     pub fn session_id(&self) -> &DispatchSessionId {
         &self.session_id
     }
+    pub fn view(&self) -> Result<CoreDispatcherView, CoreError> {
+        CoreDispatcherView::from(&self.dispatcher.snapshot(), &self.schedule, &self.actual)
+            .map_err(Into::into)
+    }
+
     // ゲッター
     // <---------------
 

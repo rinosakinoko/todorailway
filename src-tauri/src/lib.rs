@@ -1,6 +1,9 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
+use std::sync::Arc;
+
 use tauri::Manager;
+use tokio::sync::Mutex;
 
 use crate::{
     engine::{setup_engine, AppDirInfo},
@@ -22,9 +25,9 @@ pub fn run() {
                 db_file_name: "todorailway.db3".to_string(),
             };
 
-            let engine = setup_engine(dir_info);
+            let engine_handler = setup_engine(dir_info);
 
-            app.manage(engine);
+            app.manage(engine_handler);
 
             Ok(())
         })

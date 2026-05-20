@@ -14,7 +14,19 @@ pub enum EngineError {
     #[error("Internal error, details: {details}")]
     Internal { details: String },
 
-    #[error("Invalid session for the requested operation, details: {details}")]
+    #[error(transparent)]
+    InvalidSequence(#[from] InvalidSequenceError),
+}
+
+#[derive(Debug, Error)]
+pub enum InvalidSequenceError {
+    #[error("Another session already exists")]
+    AnotherSessionAlreadyExists,
+
+    #[error("Session does not exist")]
+    SessionDoesNotExist,
+
+    #[error("Invalid session, details: {details}")]
     InvalidSession { details: String },
 }
 
@@ -30,9 +42,9 @@ impl From<EngineError> for ApiError {
                 message: "エンジン内部でエラーが発生しました。".to_string(),
                 details: Some(details),
             },
-            EngineError::InvalidSession { details } => ApiError::InvalidSession {
-                message: "セッションが無効です。".to_string(),
-                details: Some(details),
+            EngineError::InvalidSequence(e) => ApiError::UnsupportedInput {
+                message: "サポートされていない操作です。".to_string(),
+                details: Some(e.to_string()),
             },
         }
     }

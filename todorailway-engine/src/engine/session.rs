@@ -1,71 +1,35 @@
-use std::sync::Arc;
-
-use chrono::{DateTime, Utc};
 use todorailway_core::{
-    dispatch_session::{CoreDispatchSessionResponse, RestoreTriplet},
+    CoreError,
+    dispatch_session::{CoreDispatchSession, RestoreTriplet},
     models::RawSchedule,
 };
-use todorailway_types::TaskId;
 
-use crate::EngineError;
+use crate::{EngineError, error::InvalidSequenceError};
 
-pub(crate) enum Session {
-    Dispatch(Arc<dyn DispatchSession + Send + Sync>),
-    Edit(Arc<dyn EditSession + Send + Sync>),
+pub enum Session {
+    Dispatch(Box<CoreDispatchSession>),
+    Edit(),
 }
 
+// コンストラクタ系impl
 impl Session {
-    pub fn dispatch(&self) -> Result<Arc<dyn DispatchSession + Send + Sync>, EngineError> {
-        match self {
-            Session::Dispatch(session) => Ok(session.clone()),
-            _ => Err(EngineError::InvalidSession {
-                details: "現在のセッションは`Edit`です。".to_string(),
-            }),
-        }
+    pub(crate) fn new_dispatch(schedule: RawSchedule) -> Result<Self, CoreError> {
+        let session = CoreDispatchSession::new(schedule)?;
+        Ok(Session::Dispatch(Box::new(session)))
     }
 
-    pub fn edit(&self) -> Result<Arc<dyn EditSession + Send + Sync>, EngineError> {
+    pub(crate) fn restore_dispatch(triplet: RestoreTriplet) -> Result<Self, CoreError> {
+        let session = CoreDispatchSession::restore(triplet)?;
+        Ok(Session::Dispatch(Box::new(session)))
+    }
+
+    pub(crate) fn dispatch_core_mut(&mut self) -> Result<&mut CoreDispatchSession, EngineError> {
         match self {
-            Session::Edit(session) => Ok(session.clone()),
-            _ => Err(EngineError::InvalidSession {
-                details: "現在のセッションは`Dispatch`です。".to_string(),
-            }),
+            Session::Dispatch(core) => Ok(core),
+            _ => Err(InvalidSequenceError::InvalidSession {
+                details: "This session is not a Dispatch session.".to_string(),
+            }
+            .into()),
         }
     }
-}
-
-pub trait SessionGenerator {
-    fn new_dispatch(
-        &self,
-        schedule: RawSchedule,
-    ) -> Result<Arc<dyn DispatchSession + Send + Sync>, EngineError>;
-
-    fn restore_dispatch(
-        &self,
-        triplet: RestoreTriplet,
-    ) -> Result<Arc<dyn DispatchSession + Send + Sync>, EngineError>;
-
-    fn new_edit(&self) -> Result<Arc<dyn EditSession + Send + Sync>, EngineError>;
-}
-
-#[async_trait::async_trait]
-pub trait DispatchSession {
-    async fn start(&self, now: DateTime<Utc>) -> Result<CoreDispatchSessionResponse, EngineError>;
-
-    async fn next(&self, now: DateTime<Utc>) -> Result<CoreDispatchSessionResponse, EngineError>;
-
-    async fn complete_task(
-        &self,
-        task_id: TaskId,
-        now: DateTime<Utc>,
-    ) -> Result<CoreDispatchSessionResponse, EngineError>;
-
-    async fn temporarily_close(&self, now: DateTime<Utc>) -> Result<(), EngineError>;
-
-    async fn terminate(&self, now: DateTime<Utc>) -> Result<(), EngineError>;
-}
-
-#[async_trait::async_trait]
-pub trait EditSession {
-    // TODO: EditSessionのAPIはMVPでは未定。必要に応じて追加する。
 }
