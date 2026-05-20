@@ -5,7 +5,7 @@ use todorailway_types::{
 
 use crate::{
     dispatch_session::{
-        dto::{ActualData, DispatcherSnapshot},
+        dto::{CoreActualData, CoreDispatcherSnapshot},
         error::InvariantViolatedError,
         DispatchError,
     },
@@ -18,7 +18,7 @@ use crate::{
 /// App側にもDTOとして露出させる。Dispatcherの状態をUIに表示する際に必要となりそうな情報をまとめておく。
 #[derive(Debug, Clone)]
 pub enum CoreDispatcherView {
-    BeforeDepature {
+    BeforeDeparture {
         schedule: CoreSchedueleView,
         next_train_path: CoreTrainPathView,
         following_train_paths: Vec<CoreTrainPathView>,
@@ -39,15 +39,15 @@ pub enum CoreDispatcherView {
 impl CoreDispatcherView {
     ///
     /// ## Errors
-    /// - BeforeDepatureなのにNextPathがない状態では`DispatcherError::InvariantViolated`
+    /// - BeforeDepartureなのにNextPathがない状態では`DispatcherError::InvariantViolated`
     /// - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、`ScheduleError::TrainPathRefBroken`や`ScheduleError::TimelineElementRefBroken`
     pub(crate) fn from(
-        snapshot: &DispatcherSnapshot,
+        snapshot: &CoreDispatcherSnapshot,
         schedule: &ValidatedSchedule,
-        actual: &ActualData,
+        actual: &CoreActualData,
     ) -> Result<Self, DispatchError> {
         match snapshot {
-            DispatcherSnapshot::BeforeDepature {
+            CoreDispatcherSnapshot::BeforeDeparture {
                 prev_path_id: Some(prev_path_id),
                 ..
             } => {
@@ -70,7 +70,7 @@ impl CoreDispatcherView {
                     .into());
                 };
 
-                Ok(Self::BeforeDepature {
+                Ok(Self::BeforeDeparture {
                     schedule: CoreSchedueleView::from(schedule),
                     next_train_path: CoreTrainPathView::from(next_train_path),
                     following_train_paths: schedule
@@ -88,12 +88,12 @@ impl CoreDispatcherView {
                         .collect(),
                 })
             }
-            DispatcherSnapshot::BeforeDepature {
+            CoreDispatcherSnapshot::BeforeDeparture {
                 prev_path_id: None, ..
             } => {
                 let next_train_path = schedule.find_first_train_path();
 
-                Ok(Self::BeforeDepature {
+                Ok(Self::BeforeDeparture {
                     schedule: CoreSchedueleView::from(schedule),
                     next_train_path: CoreTrainPathView::from(next_train_path),
                     following_train_paths: schedule
@@ -111,7 +111,7 @@ impl CoreDispatcherView {
                         .collect(),
                 })
             }
-            DispatcherSnapshot::Running {
+            CoreDispatcherSnapshot::Running {
                 path_id,
                 elem_id,
                 elem_start,
@@ -170,7 +170,7 @@ impl CoreDispatcherView {
                         .collect(),
                 })
             }
-            DispatcherSnapshot::Finished { .. } => Ok(Self::Finished {
+            CoreDispatcherSnapshot::Finished { .. } => Ok(Self::Finished {
                 schedule: CoreSchedueleView::from(schedule),
             }),
         }
@@ -178,7 +178,7 @@ impl CoreDispatcherView {
 
     pub fn schedule(&self) -> &CoreSchedueleView {
         match self {
-            CoreDispatcherView::BeforeDepature { schedule, .. } => schedule,
+            CoreDispatcherView::BeforeDeparture { schedule, .. } => schedule,
             CoreDispatcherView::Running { schedule, .. } => schedule,
             CoreDispatcherView::Finished { schedule } => schedule,
         }
@@ -319,7 +319,7 @@ pub struct CoreTaskView {
 }
 
 impl CoreTaskView {
-    fn from(validated: &ValidatedTask, actual: &ActualData) -> Self {
+    fn from(validated: &ValidatedTask, actual: &CoreActualData) -> Self {
         let status = actual
             .tasks_completed_at()
             .find(|t| t.0 == validated.id())

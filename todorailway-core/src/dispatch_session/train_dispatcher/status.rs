@@ -4,11 +4,11 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{TimelineElementId, TrainPathId};
 
-use crate::dispatch_session::dto::DispatcherSnapshot;
+use crate::dispatch_session::dto::CoreDispatcherSnapshot;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum DispatcherInternalStatus {
-    BeforeDepature {
+    BeforeDeparture {
         prev_path_id: Option<TrainPathId>,
     },
     Running {
@@ -20,17 +20,17 @@ pub(crate) enum DispatcherInternalStatus {
 }
 
 impl DispatcherInternalStatus {
-    /// 初期状態を生成するためのコンストラクタ。BeforeDepature状態で、prev_pathはNoneに初期化される。
+    /// 初期状態を生成するためのコンストラクタ。BeforeDeparture状態で、prev_pathはNoneに初期化される。
     pub(crate) fn new() -> Self {
-        Self::BeforeDepature { prev_path_id: None }
+        Self::BeforeDeparture { prev_path_id: None }
     }
 
-    pub(crate) fn restore(snapshot: DispatcherSnapshot) -> Self {
+    pub(crate) fn restore(snapshot: CoreDispatcherSnapshot) -> Self {
         match snapshot {
-            DispatcherSnapshot::BeforeDepature { prev_path_id, .. } => {
-                Self::BeforeDepature { prev_path_id }
+            CoreDispatcherSnapshot::BeforeDeparture { prev_path_id, .. } => {
+                Self::BeforeDeparture { prev_path_id }
             }
-            DispatcherSnapshot::Running {
+            CoreDispatcherSnapshot::Running {
                 path_id,
                 elem_id,
                 elem_start,
@@ -40,7 +40,7 @@ impl DispatcherInternalStatus {
                 elem_id,
                 elem_start,
             },
-            DispatcherSnapshot::Finished { .. } => Self::Finished,
+            CoreDispatcherSnapshot::Finished { .. } => Self::Finished,
         }
     }
 }

@@ -1,6 +1,6 @@
 use todorailway_core::{
     CoreError,
-    dispatch_session::{CoreDispatchSession, RestoreTriplet},
+    dispatch_session::{CoreDispatchSession, CoreRestoreTriplet},
     models::RawSchedule,
 };
 
@@ -18,7 +18,7 @@ impl Session {
         Ok(Session::Dispatch(Box::new(session)))
     }
 
-    pub(crate) fn restore_dispatch(triplet: RestoreTriplet) -> Result<Self, CoreError> {
+    pub(crate) fn restore_dispatch(triplet: CoreRestoreTriplet) -> Result<Self, CoreError> {
         let session = CoreDispatchSession::restore(triplet)?;
         Ok(Session::Dispatch(Box::new(session)))
     }

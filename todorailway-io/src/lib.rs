@@ -9,7 +9,9 @@
 //!   - ファイル実装、DB実装、HTTP実装
 
 mod error;
+mod models;
 mod store;
 
 pub use error::IoError;
+pub use models::*;
 pub use store::{DispatchSessionInitData, TodorailwayStore};

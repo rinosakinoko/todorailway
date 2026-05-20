@@ -29,11 +29,11 @@ pub(crate) fn dispatch_session_info_with_not_initialized() -> DispatchSessionInf
 
 pub(crate) fn core_dispathcer_view_into_contracts(core_view: CoreDispatcherView) -> DispatcherView {
     match core_view {
-        CoreDispatcherView::BeforeDepature {
+        CoreDispatcherView::BeforeDeparture {
             schedule,
             next_train_path,
             following_train_paths,
-        } => DispatcherView::BeforeDepature {
+        } => DispatcherView::BeforeDeparture {
             schedule: core_schedule_view_into_contracts(schedule),
             next_train_path: core_train_path_view_into_contracts(next_train_path),
             following_train_paths: following_train_paths
@@ -166,7 +166,7 @@ pub fn derive_available_commands(
     match dispatcher_view {
         DispatcherView::NotInitialized => vec![],
 
-        DispatcherView::BeforeDepature { .. } => vec![
+        DispatcherView::BeforeDeparture { .. } => vec![
             DispatchCommandCandidate::TemporarilyClose,
             DispatchCommandCandidate::Start,
         ],

@@ -3890,7 +3890,6 @@ dependencies = [
  "chrono",
  "serde",
  "thiserror 2.0.18",
- "todorailway-core",
  "todorailway-types",
  "uuid",
 ]

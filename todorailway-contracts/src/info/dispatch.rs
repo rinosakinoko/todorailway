@@ -21,7 +21,7 @@ pub struct DispatchSessionInfo {
 pub enum DispatcherView {
     NotInitialized,
     #[serde(rename_all = "camelCase")]
-    BeforeDepature {
+    BeforeDeparture {
         schedule: ScheduleView,
         next_train_path: TrainPathView,
         following_train_paths: Vec<TrainPathView>,
@@ -44,7 +44,7 @@ impl DispatcherView {
     pub fn schedule_key(&self) -> Option<ScheduleKey> {
         match self {
             DispatcherView::NotInitialized => None,
-            DispatcherView::BeforeDepature { schedule, .. } => Some(schedule.key),
+            DispatcherView::BeforeDeparture { schedule, .. } => Some(schedule.key),
             DispatcherView::Running { schedule, .. } => Some(schedule.key),
             DispatcherView::Finished { schedule } => Some(schedule.key),
         }

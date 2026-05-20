@@ -1,11 +1,10 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use todorailway_core::{
-    dispatch_session::{RestoreTriplet, dto::PersistenceRequest},
-    models::RawSchedule,
-};
 
-use crate::IoError;
+use crate::{
+    IoError,
+    models::{IoSchedule, PersistenceRequest, RestoreTriplet},
+};
 
 #[async_trait]
 pub trait TodorailwayStore: Send + Sync {
@@ -19,6 +18,6 @@ pub trait TodorailwayStore: Send + Sync {
 
 pub enum DispatchSessionInitData {
     NoSchedule,
-    ScheduleWithoutRestoration(RawSchedule),
+    ScheduleWithoutRestoration(IoSchedule),
     Restorable(RestoreTriplet),
 }

@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 
 use crate::{
-    dispatch_session::{dto::PersistOp, CoreDispatchSession, DispatchError},
+    dispatch_session::{dto::CorePersistOp, CoreDispatchSession, DispatchError},
     test_fixture::raw::schedule_1path_2elem_set,
     CoreError,
 };
@@ -22,7 +22,7 @@ fn start_after_new_succeeds() {
     assert_eq!(req.ops().len(), 1);
     assert!(matches!(
         req.ops().first(),
-        Some(PersistOp::UpsertDispatcherSnapshot(_))
+        Some(CorePersistOp::UpsertCoreDispatcherSnapshot(_))
     ));
 }
 
@@ -37,11 +37,11 @@ fn next_after_start_succeeds() {
     assert!(req
         .ops()
         .iter()
-        .any(|op| matches!(op, PersistOp::UpsertDispatcherSnapshot(_))));
+        .any(|op| matches!(op, CorePersistOp::UpsertCoreDispatcherSnapshot(_))));
     assert!(req
         .ops()
         .iter()
-        .any(|op| { matches!(op, PersistOp::UpsertTimelineElementActual { .. }) }));
+        .any(|op| { matches!(op, CorePersistOp::UpsertTimelineElementActual { .. }) }));
 }
 
 #[test]

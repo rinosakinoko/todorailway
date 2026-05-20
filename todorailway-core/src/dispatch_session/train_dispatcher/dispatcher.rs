@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 
 use crate::{
     dispatch_session::{
-        dto::{actual::ActualDataDelta, dispatcher_snapshot::DispatcherSnapshot},
+        dto::{actual::CoreActualDataDelta, dispatcher_snapshot::CoreDispatcherSnapshot},
         error::InvariantViolatedError,
         train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
         DispatchError,
@@ -28,7 +28,7 @@ impl TrainDispatcher {
         }
     }
 
-    pub(crate) fn restore(snapshot: DispatcherSnapshot) -> Self {
+    pub(crate) fn restore(snapshot: CoreDispatcherSnapshot) -> Self {
         Self {
             schedule_key: *snapshot.schedule_key(),
             status: DispatcherInternalStatus::restore(snapshot),
@@ -39,18 +39,18 @@ impl TrainDispatcher {
         &self.schedule_key
     }
 
-    pub(crate) fn snapshot(&self) -> DispatcherSnapshot {
-        DispatcherSnapshot::from(self.schedule_key, self.status.clone())
+    pub(crate) fn snapshot(&self) -> CoreDispatcherSnapshot {
+        CoreDispatcherSnapshot::from(self.schedule_key, self.status.clone())
     }
 
     /// ## Errors
-    /// - BeforeDepature以外の状態で呼び出すと、DispatcherError::CommandIsNotSupportedInThisStateを返す。
+    /// - BeforeDeparture以外の状態で呼び出すと、DispatcherError::CommandIsNotSupportedInThisStateを返す。
     /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動
     pub(crate) fn start(
         &mut self,
         now: DateTime<Utc>,
         schedule: &ValidatedSchedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), DispatchError> {
+    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), DispatchError> {
         self.apply(TrainDispatchCommand::Start { now }, schedule)
     }
     /// ## Errors
@@ -60,7 +60,7 @@ impl TrainDispatcher {
         &mut self,
         now: DateTime<Utc>,
         schedule: &ValidatedSchedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), DispatchError> {
+    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), DispatchError> {
         self.apply(TrainDispatchCommand::Next { now }, schedule)
     }
 
@@ -72,12 +72,12 @@ impl TrainDispatcher {
         &mut self,
         command: TrainDispatchCommand,
         schedule: &ValidatedSchedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), DispatchError> {
-        let mut deltas = Vec::<ActualDataDelta>::new();
+    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), DispatchError> {
+        let mut deltas = Vec::<CoreActualDataDelta>::new();
 
         match (&self.status, command) {
             (
-                DispatcherInternalStatus::BeforeDepature { prev_path_id },
+                DispatcherInternalStatus::BeforeDeparture { prev_path_id },
                 TrainDispatchCommand::Start { now },
             ) => {
                 // find_next_pathは、prev_path_idが孤児であればエラー。
@@ -114,10 +114,10 @@ impl TrainDispatcher {
                     .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id: *path_id })?;
                 let next_elem = Self::find_next_elem(cur_path, *elem_id)?;
 
-                deltas.push(ActualDataDelta::TimelineElement {
+                deltas.push(CoreActualDataDelta::TimelineElement {
                     element_id: *elem_id,
                     range: ValidatedTimeRange::new(*elem_start, now).map_err(|e| {
-                        InvariantViolatedError::InvalidActualData {
+                        InvariantViolatedError::InvalidCoreActualData {
                             details: e.to_string(),
                         }
                     })?,
@@ -136,7 +136,7 @@ impl TrainDispatcher {
                         let next_path = Self::find_next_path(schedule, Some(*path_id))?;
 
                         if next_path.is_some() {
-                            self.status = DispatcherInternalStatus::BeforeDepature {
+                            self.status = DispatcherInternalStatus::BeforeDeparture {
                                 prev_path_id: Some(*path_id),
                             }
                         } else {
@@ -217,7 +217,7 @@ mod tests {
 
         assert!(matches!(
             dispatcher.status,
-            DispatcherInternalStatus::BeforeDepature { prev_path_id: None }
+            DispatcherInternalStatus::BeforeDeparture { prev_path_id: None }
         ));
 
         dispatcher
@@ -281,7 +281,7 @@ mod tests {
 
         assert!(matches!(
             dispatcher.status,
-            DispatcherInternalStatus::BeforeDepature { .. },
+            DispatcherInternalStatus::BeforeDeparture { .. },
         ));
 
         assert!(result.is_ok());

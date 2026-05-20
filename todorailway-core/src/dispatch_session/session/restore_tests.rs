@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::{
     dispatch_session::{
-        dto::{ActualData, DispatcherSnapshot},
+        dto::{CoreActualData, CoreDispatcherSnapshot},
         error::SessionSetUpError,
         train_dispatcher::status::DispatcherInternalStatus,
         CoreDispatchSession, DispatchError,
@@ -23,12 +23,12 @@ fn base_time() -> DateTime<Utc> {
     Utc::now()
 }
 
-fn snapshot_with_wrong_key(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
+fn snapshot_with_wrong_key(snapshot: CoreDispatcherSnapshot) -> CoreDispatcherSnapshot {
     let status = match snapshot {
-        DispatcherSnapshot::BeforeDepature { prev_path_id, .. } => {
-            DispatcherInternalStatus::BeforeDepature { prev_path_id }
+        CoreDispatcherSnapshot::BeforeDeparture { prev_path_id, .. } => {
+            DispatcherInternalStatus::BeforeDeparture { prev_path_id }
         }
-        DispatcherSnapshot::Running {
+        CoreDispatcherSnapshot::Running {
             path_id,
             elem_id,
             elem_start,
@@ -38,16 +38,16 @@ fn snapshot_with_wrong_key(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
             elem_id,
             elem_start,
         },
-        DispatcherSnapshot::Finished { .. } => DispatcherInternalStatus::Finished,
+        CoreDispatcherSnapshot::Finished { .. } => DispatcherInternalStatus::Finished,
     };
 
     let key = ScheduleKey::from_raw_parts(Uuid::new_v4(), 1);
-    DispatcherSnapshot::from(key, status)
+    CoreDispatcherSnapshot::from(key, status)
 }
 
-fn actual_with_wrong_key(actual: ActualData) -> ActualData {
+fn actual_with_wrong_key(actual: CoreActualData) -> CoreActualData {
     let key = ScheduleKey::from_raw_parts(Uuid::new_v4(), 1);
-    let mut wrong_actual = ActualData::new(key);
+    let mut wrong_actual = CoreActualData::new(key);
     actual
         .tasks_completed_at()
         .for_each(|t| wrong_actual.upsert_task_completed_at(*t.0, *t.1));
@@ -119,20 +119,24 @@ fn consistent_schedule_key_restore_succeeds() {
 }
 
 fn snapshot_with_wrong_prev_path_id_at_before_depature(
-    snapshot: DispatcherSnapshot,
-) -> DispatcherSnapshot {
+    snapshot: CoreDispatcherSnapshot,
+) -> CoreDispatcherSnapshot {
     let status = match snapshot {
-        DispatcherSnapshot::BeforeDepature { .. } => DispatcherInternalStatus::BeforeDepature {
-            prev_path_id: Some(TrainPathId::new(Uuid::new_v4())),
-        },
-        _ => panic!("snapshotの状態がBeforeDepatureではありません。"),
+        CoreDispatcherSnapshot::BeforeDeparture { .. } => {
+            DispatcherInternalStatus::BeforeDeparture {
+                prev_path_id: Some(TrainPathId::new(Uuid::new_v4())),
+            }
+        }
+        _ => panic!("snapshotの状態がBeforeDepartureではありません。"),
     };
 
-    DispatcherSnapshot::from(*snapshot.schedule_key(), status)
+    CoreDispatcherSnapshot::from(*snapshot.schedule_key(), status)
 }
-fn snapshot_with_wrong_path_id_at_running(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
+fn snapshot_with_wrong_path_id_at_running(
+    snapshot: CoreDispatcherSnapshot,
+) -> CoreDispatcherSnapshot {
     let status = match snapshot {
-        DispatcherSnapshot::Running {
+        CoreDispatcherSnapshot::Running {
             elem_id,
             elem_start,
             ..
@@ -141,14 +145,16 @@ fn snapshot_with_wrong_path_id_at_running(snapshot: DispatcherSnapshot) -> Dispa
             elem_id,
             elem_start,
         },
-        _ => panic!("snapshotの状態がBeforeDepatureではありません。"),
+        _ => panic!("snapshotの状態がBeforeDepartureではありません。"),
     };
 
-    DispatcherSnapshot::from(*snapshot.schedule_key(), status)
+    CoreDispatcherSnapshot::from(*snapshot.schedule_key(), status)
 }
-fn snapshot_with_wrong_elem_id_at_running(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
+fn snapshot_with_wrong_elem_id_at_running(
+    snapshot: CoreDispatcherSnapshot,
+) -> CoreDispatcherSnapshot {
     let status = match snapshot {
-        DispatcherSnapshot::Running {
+        CoreDispatcherSnapshot::Running {
             path_id,
             elem_start,
             ..
@@ -157,17 +163,17 @@ fn snapshot_with_wrong_elem_id_at_running(snapshot: DispatcherSnapshot) -> Dispa
             elem_id: TimelineElementId::new(Uuid::new_v4()),
             elem_start,
         },
-        _ => panic!("snapshotの状態がBeforeDepatureではありません。"),
+        _ => panic!("snapshotの状態がBeforeDepartureではありません。"),
     };
 
-    DispatcherSnapshot::from(*snapshot.schedule_key(), status)
+    CoreDispatcherSnapshot::from(*snapshot.schedule_key(), status)
 }
 
-fn actual_with_wrong_task_id(actual: &mut ActualData) {
+fn actual_with_wrong_task_id(actual: &mut CoreActualData) {
     actual.upsert_task_completed_at(TaskId::new(Uuid::new_v4()), Utc::now());
 }
 
-fn actual_with_wrong_elem_id(actual: &mut ActualData) {
+fn actual_with_wrong_elem_id(actual: &mut CoreActualData) {
     actual.upsert_timeline_element_actual(
         TimelineElementId::new(Uuid::new_v4()),
         ValidatedTimeRange::new(Utc::now(), Utc::now() + Duration::minutes(5)).unwrap(),
@@ -180,7 +186,7 @@ fn inconsistent_prev_path_id_in_snapshot_at_before_depature_restore_fail() {
     let mut triplet = triplet_after(raw, |session| {
         session.start(chrono::Utc::now())?; // 最初のsegへ
         session.next(chrono::Utc::now())?; // 最初のbufへ
-        session.next(chrono::Utc::now()) // 次のpathのbeforeDepatureへ
+        session.next(chrono::Utc::now()) // 次のpathのbeforeDepartureへ
     });
 
     let wrong_snapshot = snapshot_with_wrong_prev_path_id_at_before_depature(triplet.snapshot);
@@ -235,7 +241,7 @@ fn inconsistent_task_id_in_actual_restore_fail() {
     let mut triplet = triplet_after(raw, |session| {
         session.start(chrono::Utc::now())?; // 最初のsegへ
         session.next(chrono::Utc::now())?; // 最初のbufへ
-        session.next(chrono::Utc::now()) // 次のpathのbeforeDepatureへ
+        session.next(chrono::Utc::now()) // 次のpathのbeforeDepartureへ
     });
     actual_with_wrong_task_id(&mut triplet.actual);
 
@@ -243,7 +249,7 @@ fn inconsistent_task_id_in_actual_restore_fail() {
     assert!(matches!(
         err,
         CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::ActualDataHasBrokenTaskIdRef { .. }
+            SessionSetUpError::CoreActualDataHasBrokenTaskIdRef { .. }
         ))
     ));
 }
@@ -254,7 +260,7 @@ fn inconsistent_elem_id_in_actual_restore_fail() {
     let mut triplet = triplet_after(raw, |session| {
         session.start(chrono::Utc::now())?; // 最初のsegへ
         session.next(chrono::Utc::now())?; // 最初のbufへ
-        session.next(chrono::Utc::now()) // 次のpathのbeforeDepatureへ
+        session.next(chrono::Utc::now()) // 次のpathのbeforeDepartureへ
     });
 
     actual_with_wrong_elem_id(&mut triplet.actual);
@@ -263,7 +269,7 @@ fn inconsistent_elem_id_in_actual_restore_fail() {
     assert!(matches!(
         err,
         CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::ActualDataHasBrokenTimelineElementIdRef { .. }
+            SessionSetUpError::CoreActualDataHasBrokenTimelineElementIdRef { .. }
         ))
     ));
 }
@@ -279,12 +285,12 @@ fn already_finished_elem_id_in_snapshot_restore_fail() {
     let finished_elem_id = triplet.actual.timeline_elements().next().unwrap().0;
 
     triplet.snapshot = match triplet.snapshot {
-        DispatcherSnapshot::Running {
+        CoreDispatcherSnapshot::Running {
             path_id,
             elem_id: _,
             elem_start,
             ..
-        } => DispatcherSnapshot::from(
+        } => CoreDispatcherSnapshot::from(
             *triplet.snapshot.schedule_key(),
             DispatcherInternalStatus::Running {
                 path_id,

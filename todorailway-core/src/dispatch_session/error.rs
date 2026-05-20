@@ -29,7 +29,7 @@ pub enum InvariantViolatedError {
     InvalidDispatcherState { details: String },
 
     #[error("Invalid actual data: {details}")]
-    InvalidActualData { details: String },
+    InvalidCoreActualData { details: String },
 }
 
 #[derive(Debug, Error)]
@@ -45,10 +45,10 @@ pub enum SessionSetUpError {
     InconsistentSnapshotAndActual { details: String },
 
     #[error("Actual data has broken task_id reference: `{task_id}`")]
-    ActualDataHasBrokenTaskIdRef { task_id: TaskId },
+    CoreActualDataHasBrokenTaskIdRef { task_id: TaskId },
 
     #[error("Actual data has broken timeline_element_id reference: `{element_id}`")]
-    ActualDataHasBrokenTimelineElementIdRef { element_id: TimelineElementId },
+    CoreActualDataHasBrokenTimelineElementIdRef { element_id: TimelineElementId },
 
     #[error("Snapshot has broken train_path_id reference: `{path_id}`")]
     SnapshotHasBrokenTrainPathIdRef { path_id: TrainPathId },

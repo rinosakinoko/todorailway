@@ -2,26 +2,29 @@ use chrono::{DateTime, Utc};
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
 use crate::{
-    dispatch_session::dto::actual::ActualDataDelta,
-    dispatch_session::dto::dispatcher_snapshot::DispatcherSnapshot,
+    dispatch_session::dto::actual::CoreActualDataDelta,
+    dispatch_session::dto::dispatcher_snapshot::CoreDispatcherSnapshot,
     models::validated::ValidatedTimeRange,
 };
 
-/// App側にもDTOとして露出させる。永続化のためのリクエスト。DispatcherSnapshotやActualDataDeltaを永続化するための操作を保持する。毎回ActualData全体を保存するのは冗長なので、変更分のみを保存するための構造。
+/// App側にもDTOとして露出させる。永続化のためのリクエスト。CoreDispatcherSnapshotやCoreActualDataDeltaを永続化するための操作を保持する。毎回CoreActualData全体を保存するのは冗長なので、変更分のみを保存するための構造。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PersistenceRequest {
+pub struct CorePersistenceRequest {
     schedule_key: ScheduleKey,
-    ops: Vec<PersistOp>,
+    ops: Vec<CorePersistOp>,
 }
 
-impl PersistenceRequest {
+impl CorePersistenceRequest {
     pub fn schedule_key(&self) -> &ScheduleKey {
         &self.schedule_key
     }
 
-    // 空なら保存しない、件数でログ、先頭だけ確認等の操作を行いやすいようにあえてIteratorではなくスライスで返す。不変参照なので壊れない。
-    pub fn ops(&self) -> &[PersistOp] {
+    pub fn ops(&self) -> &[CorePersistOp] {
         &self.ops
+    }
+
+    pub fn into_parts(self) -> (ScheduleKey, Vec<CorePersistOp>) {
+        (self.schedule_key, self.ops)
     }
 }
 
@@ -29,10 +32,10 @@ impl PersistenceRequest {
 // persist = 永続化する
 // op = operation = 操作
 // persistOp = 永続化のために行う操作
-/// App側にもDTOとして露出させる。永続化のための操作。DispatcherSnapshotやActualDataDeltaを永続化するための操作を保持する。
+/// App側にもDTOとして露出させる。永続化のための操作。CoreDispatcherSnapshotやCoreActualDataDeltaを永続化するための操作を保持する。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PersistOp {
-    UpsertDispatcherSnapshot(DispatcherSnapshot),
+pub enum CorePersistOp {
+    UpsertCoreDispatcherSnapshot(CoreDispatcherSnapshot),
     UpsertTimelineElementActual {
         element_id: TimelineElementId,
         range: ValidatedTimeRange,
@@ -48,13 +51,13 @@ pub enum PersistOp {
 
 /// CoreErrorではなくPersistenceErrorを返す関数を保持しているので、クレート外部に直接公開禁止。
 #[derive(Debug)]
-pub(crate) struct PersistenceRequestBuilder {
+pub(crate) struct CorePersistenceRequestBuilder {
     schedule_key: ScheduleKey,
-    ops: Vec<PersistOp>,
+    ops: Vec<CorePersistOp>,
 }
 
 // builderだが、ループ内で使用しやすいように、メソッドチェーンは採用せず、単純に状態を更新していく形にする。
-impl PersistenceRequestBuilder {
+impl CorePersistenceRequestBuilder {
     pub(crate) fn new(schedule_key: ScheduleKey) -> Self {
         Self {
             schedule_key,
@@ -62,8 +65,9 @@ impl PersistenceRequestBuilder {
         }
     }
 
-    pub(crate) fn push_upsert_dispatcher_snapshot(&mut self, snapshot: DispatcherSnapshot) {
-        self.ops.push(PersistOp::UpsertDispatcherSnapshot(snapshot));
+    pub(crate) fn push_upsert_dispatcher_snapshot(&mut self, snapshot: CoreDispatcherSnapshot) {
+        self.ops
+            .push(CorePersistOp::UpsertCoreDispatcherSnapshot(snapshot));
     }
 
     pub(crate) fn push_upsert_timeline_element_actual(
@@ -72,7 +76,7 @@ impl PersistenceRequestBuilder {
         range: ValidatedTimeRange,
     ) {
         self.ops
-            .push(PersistOp::UpsertTimelineElementActual { element_id, range });
+            .push(CorePersistOp::UpsertTimelineElementActual { element_id, range });
     }
 
     pub(crate) fn push_upsert_task_completion(
@@ -80,31 +84,32 @@ impl PersistenceRequestBuilder {
         task_id: TaskId,
         completed_at: DateTime<Utc>,
     ) {
-        self.ops.push(PersistOp::UpsertTaskCompletion {
+        self.ops.push(CorePersistOp::UpsertTaskCompletion {
             task_id,
             completed_at,
         });
     }
 
     pub(crate) fn push_delete_task_completion(&mut self, task_id: TaskId) {
-        self.ops.push(PersistOp::DeleteTaskCompletion { task_id });
+        self.ops
+            .push(CorePersistOp::DeleteTaskCompletion { task_id });
     }
 
-    pub(crate) fn push_from_actual_data_deltas(&mut self, deltas: &[ActualDataDelta]) {
+    pub(crate) fn push_from_actual_data_deltas(&mut self, deltas: &[CoreActualDataDelta]) {
         for delta in deltas {
             match delta {
-                ActualDataDelta::TimelineElement { element_id, range } => {
+                CoreActualDataDelta::TimelineElement { element_id, range } => {
                     self.push_upsert_timeline_element_actual(*element_id, *range)
                 }
-                ActualDataDelta::TaskCompleted {
+                CoreActualDataDelta::TaskCompleted {
                     task_id,
                     completed_at,
                 } => self.push_upsert_task_completion(*task_id, *completed_at),
             }
         }
     }
-    pub(crate) fn build(self) -> PersistenceRequest {
-        PersistenceRequest {
+    pub(crate) fn build(self) -> CorePersistenceRequest {
+        CorePersistenceRequest {
             schedule_key: self.schedule_key,
             ops: self.ops,
         }
