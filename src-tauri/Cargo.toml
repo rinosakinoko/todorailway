@@ -27,7 +27,7 @@ tauri-plugin-window-state = "2.4.1"
 
 # --- その他 --- 
 
-rusqlite = { version = "0.37.0", features = ["bundled"] }
+rusqlite = { version = "0.39", features = ["bundled"] }
 thiserror = {workspace=true}
 chrono = { workspace=true }
 serde = { workspace = true }
@@ -39,3 +39,4 @@ tokio = { workspace =  true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 tracing-appender = { workspace = true }
+rusqlite_migration = "2.5"

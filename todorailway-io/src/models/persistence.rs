@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 
 use crate::models::io_schedule::IoSchedule;
@@ -28,23 +29,26 @@ pub enum PersistOp {
     }, // MVP外
 }
 
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub enum DispatcherSnapshot {
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DispatcherSnapshot {
+    pub schedule_key: ScheduleKey,
+    pub state: DispatcherState,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum DispatcherState {
     BeforeDeparture {
-        schedule_key: ScheduleKey,
         prev_path_id: Option<TrainPathId>,
     },
     Running {
-        schedule_key: ScheduleKey,
         path_id: TrainPathId,
         elem_id: TimelineElementId,
         elem_start: DateTime<Utc>,
     },
-    Finished {
-        schedule_key: ScheduleKey,
-    },
+    Finished,
 }
-
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct RestoreTriplet {
     pub schedule: IoSchedule,

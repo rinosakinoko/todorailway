@@ -3,7 +3,8 @@ use todorailway_core::dispatch_session::{
     dto::{CoreActualData, CoreDispatcherSnapshot, CorePersistOp, CorePersistenceRequest},
 };
 use todorailway_io::{
-    ActualData, DispatcherSnapshot, PersistOp, PersistenceRequest, RestoreTriplet, TimeRange,
+    ActualData, DispatcherSnapshot, DispatcherState, PersistOp, PersistenceRequest, RestoreTriplet,
+    TimeRange,
 };
 
 use crate::adapter::core_to_io::raw_schedule_into_io;
@@ -42,24 +43,27 @@ pub(crate) fn core_dispatcher_snapshot_into_io(core: CoreDispatcherSnapshot) -> 
         CoreDispatcherSnapshot::BeforeDeparture {
             schedule_key,
             prev_path_id,
-        } => DispatcherSnapshot::BeforeDeparture {
+        } => DispatcherSnapshot {
             schedule_key,
-            prev_path_id,
+            state: DispatcherState::BeforeDeparture { prev_path_id },
         },
         CoreDispatcherSnapshot::Running {
             schedule_key,
             path_id,
             elem_id,
             elem_start,
-        } => DispatcherSnapshot::Running {
+        } => DispatcherSnapshot {
             schedule_key,
-            path_id,
-            elem_id,
-            elem_start,
+            state: DispatcherState::Running {
+                path_id,
+                elem_id,
+                elem_start,
+            },
         },
-        CoreDispatcherSnapshot::Finished { schedule_key } => {
-            DispatcherSnapshot::Finished { schedule_key }
-        }
+        CoreDispatcherSnapshot::Finished { schedule_key } => DispatcherSnapshot {
+            schedule_key,
+            state: DispatcherState::Finished,
+        },
     }
 }
 

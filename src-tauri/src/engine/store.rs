@@ -1,11 +1,17 @@
 use std::path::PathBuf;
 
+use rusqlite::Connection;
+use rusqlite_migration::{Migrations, M};
 use tauri::async_runtime;
 use tokio::sync::mpsc;
 
-use crate::engine::store::{actor::StoreActor, handler::StoreHandler};
+use crate::{
+    engine::store::{actor::StoreActor, handler::StoreHandler},
+    error::TauriError,
+};
 
 mod actor;
+mod db_models;
 mod handler;
 mod message;
 
@@ -15,6 +21,8 @@ pub(crate) struct AppDirInfo {
 }
 
 pub(crate) fn setup_store(dir_info: AppDirInfo) -> StoreHandler {
+    setup_db_only_for_dev(&dir_info.app_dir_path.join(&dir_info.db_file_name));
+
     let (tx, rx) = mpsc::channel(32);
     let handler = StoreHandler::new(tx);
     let mut actor = StoreActor::new(dir_info);
@@ -22,4 +30,31 @@ pub(crate) fn setup_store(dir_info: AppDirInfo) -> StoreHandler {
         actor.run_loop(rx).await;
     });
     handler
+}
+
+fn migrate_database(db_file_path: &PathBuf) -> Result<(), TauriError> {
+    let migrations = Migrations::new(vec![
+        M::up(include_str!(
+            "./store/sql/instance_schedule/migration_v0.sql"
+        )),
+        M::up(include_str!("./store/sql/snapshot/migration_v0.sql")),
+        M::up(include_str!("./store/sql/actual_data/migration_v0.sql")),
+    ]);
+
+    let mut conn = Connection::open(db_file_path).map_err(|e| TauriError::Setup {
+        details: e.to_string(),
+    })?;
+
+    migrations
+        .to_latest(&mut conn)
+        .map_err(|e| TauriError::Setup {
+            details: e.to_string(),
+        })?;
+
+    Ok(())
+}
+
+#[cfg(debug_assertions)]
+fn setup_db_only_for_dev(db_file_path: &PathBuf) {
+    migrate_database(db_file_path).unwrap()
 }

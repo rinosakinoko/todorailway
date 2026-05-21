@@ -2,13 +2,11 @@ use todorailway_core::{
     CoreError,
     dispatch_session::{
         CoreRestoreTriplet,
-        dto::{CoreActualData, CoreDispatcherSnapshot, CorePersistOp, CorePersistenceRequest},
+        dto::{CoreActualData, CoreDispatcherSnapshot, CorePersistOp},
     },
     models::ValidatedTimeRange,
 };
-use todorailway_io::{
-    ActualData, DispatcherSnapshot, PersistOp, PersistenceRequest, RestoreTriplet,
-};
+use todorailway_io::{ActualData, DispatcherSnapshot, DispatcherState, PersistOp, RestoreTriplet};
 
 use crate::adapter::io_to_core::io_schedule_into_raw;
 
@@ -40,16 +38,16 @@ pub(crate) fn try_io_actual_data_into_core(io: ActualData) -> Result<CoreActualD
 }
 
 pub(crate) fn io_dispatcher_snapshot_into_core(io: DispatcherSnapshot) -> CoreDispatcherSnapshot {
-    match io {
-        DispatcherSnapshot::BeforeDeparture {
-            schedule_key,
-            prev_path_id,
-        } => CoreDispatcherSnapshot::BeforeDeparture {
-            schedule_key,
-            prev_path_id,
-        },
-        DispatcherSnapshot::Running {
-            schedule_key,
+    let schedule_key = io.schedule_key;
+    let state = io.state;
+    match state {
+        DispatcherState::BeforeDeparture { prev_path_id } => {
+            CoreDispatcherSnapshot::BeforeDeparture {
+                schedule_key,
+                prev_path_id,
+            }
+        }
+        DispatcherState::Running {
             path_id,
             elem_id,
             elem_start,
@@ -59,9 +57,7 @@ pub(crate) fn io_dispatcher_snapshot_into_core(io: DispatcherSnapshot) -> CoreDi
             elem_id,
             elem_start,
         },
-        DispatcherSnapshot::Finished { schedule_key } => {
-            CoreDispatcherSnapshot::Finished { schedule_key }
-        }
+        DispatcherState::Finished => CoreDispatcherSnapshot::Finished { schedule_key },
     }
 }
 

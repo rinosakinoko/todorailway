@@ -81,7 +81,7 @@ impl TodorailwayStore for StoreHandler {
             });
         };
 
-        result.map_err(Into::into)
+        result
     }
 }
 
