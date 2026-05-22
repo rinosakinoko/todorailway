@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension};
 use todorailway_io::{
     ActualData, DispatchSessionInitData, DispatcherSnapshot, IoError, IoSchedule, RestoreTriplet,
 };
@@ -58,7 +58,7 @@ fn load_schedule_latest(conn: &Connection, now: DateTime<Utc>) -> Result<IoSched
             WHERE 
               is_archived = 0
             ORDER BY
-              abs(start_time - ?) ASC
+              start_time ASC  -- とりあえずは、archiveされていないもののうち、最も過去のものを選ぶ。本日分と明日分とかの運用を想定。暫定。
             LIMIT 1
             ",
             [now.timestamp_millis()],
@@ -75,7 +75,7 @@ fn load_schedule_latest(conn: &Connection, now: DateTime<Utc>) -> Result<IoSched
                 })
             },
         )
-        .map_err(|e| IoError::UnsupportedStorageFormat {
+        .map_err(|e| IoError::Internal {
             details: e.to_string(),
         })?;
 
@@ -92,7 +92,7 @@ fn load_actual_data(
             SELECT 
               timeline_element_id,
               start_time,
-              end_time,
+              end_time
             FROM
               actual_timeline_element
             WHERE 
@@ -105,9 +105,9 @@ fn load_actual_data(
 
     let actual_timeline_elements = elem_stmt
         .query_map(
-            [
+            params![
                 schedule_key.schedule_uuid().to_string(),
-                schedule_key.version_value().to_string(),
+                schedule_key.version_value(),
             ],
             |row| {
                 Ok(DbActualTimelineElementColumns {
@@ -121,7 +121,7 @@ fn load_actual_data(
             details: e.to_string(),
         })?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| IoError::UnsupportedStorageFormat {
+        .map_err(|e| IoError::Internal {
             details: e.to_string(),
         })?;
 
@@ -143,9 +143,9 @@ fn load_actual_data(
 
     let actual_tasks = task_stmt
         .query_map(
-            [
+            params![
                 schedule_key.schedule_uuid().to_string(),
-                schedule_key.version_value().to_string(),
+                schedule_key.version_value(),
             ],
             |row| {
                 Ok(DbActualTaskColumns {
@@ -158,7 +158,7 @@ fn load_actual_data(
             details: e.to_string(),
         })?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| IoError::UnsupportedStorageFormat {
+        .map_err(|e| IoError::Internal {
             details: e.to_string(),
         })?;
 
@@ -179,22 +179,23 @@ fn load_snapshot(
         .query_row(
             "
             SELECT 
-              dispatcher_info_json,
+              dispatcher_info_json
             FROM
               schedule_snapshot
             WHERE 
                 schedule_id = ? AND schedule_version = ?
             ORDER BY
-              schedule_version DESC
+              snapshot_version DESC
             LIMIT 1
             ",
-            [
+            params![
                 schedule_key.schedule_uuid().to_string(),
-                schedule_key.version().to_string(),
+                schedule_key.version_value(),
             ],
-            |row| row.get(0).optional(),
+            |row| row.get(0),
         )
-        .map_err(|e| IoError::UnsupportedStorageFormat {
+        .optional()
+        .map_err(|e| IoError::Internal {
             details: e.to_string(),
         })?;
 
@@ -202,7 +203,7 @@ fn load_snapshot(
         let snapshot = DispatcherSnapshot {
             schedule_key,
             state: serde_json::from_str(&info_json).map_err(|e| IoError::BrokenDataDetected {
-                details: format!("dispatcher_stete couldn't be parsed: {e}"),
+                details: format!("dispatcher_state couldn't be parsed: {e}"),
             })?,
         };
         Ok(Some(snapshot))
