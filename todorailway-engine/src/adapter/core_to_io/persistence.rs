@@ -75,8 +75,8 @@ pub(crate) fn core_persistence_request_into_io(core: CorePersistenceRequest) -> 
 
 pub(crate) fn core_persistence_op_into_io(core: CorePersistOp) -> PersistOp {
     match core {
-        CorePersistOp::UpsertCoreDispatcherSnapshot(core_snapshot) => {
-            PersistOp::UpsertDispatcherSnapshot(core_dispatcher_snapshot_into_io(core_snapshot))
+        CorePersistOp::InsertCoreDispatcherSnapshot(core_snapshot) => {
+            PersistOp::InsertDispatcherSnapshot(core_dispatcher_snapshot_into_io(core_snapshot))
         }
         CorePersistOp::UpsertTimelineElementActual { element_id, range } => {
             PersistOp::UpsertTimelineElementActual {
@@ -92,8 +92,5 @@ pub(crate) fn core_persistence_op_into_io(core: CorePersistOp) -> PersistOp {
             task_id,
             completed_at,
         },
-        CorePersistOp::DeleteTaskCompletion { task_id } => {
-            PersistOp::DeleteTaskCompletion { task_id }
-        }
     }
 }

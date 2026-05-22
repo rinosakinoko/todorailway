@@ -224,7 +224,7 @@ impl CoreDispatchSession {
         deltas: &[CoreActualDataDelta],
     ) -> Result<CoreDispatchSessionResponse, CoreError> {
         let mut req_builder = CorePersistenceRequestBuilder::new(*self.schedule.key());
-        req_builder.push_upsert_dispatcher_snapshot(*snapshot);
+        req_builder.push_insert_dispatcher_snapshot(*snapshot);
         req_builder.push_from_actual_data_deltas(deltas);
         let req = req_builder.build();
 

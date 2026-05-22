@@ -63,8 +63,8 @@ pub(crate) fn io_dispatcher_snapshot_into_core(io: DispatcherSnapshot) -> CoreDi
 
 pub(crate) fn try_io_persistence_op_into_core(io: PersistOp) -> Result<CorePersistOp, CoreError> {
     match io {
-        PersistOp::UpsertDispatcherSnapshot(snapshot) => Ok(
-            CorePersistOp::UpsertCoreDispatcherSnapshot(io_dispatcher_snapshot_into_core(snapshot)),
+        PersistOp::InsertDispatcherSnapshot(snapshot) => Ok(
+            CorePersistOp::InsertCoreDispatcherSnapshot(io_dispatcher_snapshot_into_core(snapshot)),
         ),
         PersistOp::UpsertTimelineElementActual {
             element_id,
@@ -81,8 +81,5 @@ pub(crate) fn try_io_persistence_op_into_core(io: PersistOp) -> Result<CorePersi
             task_id,
             completed_at,
         }),
-        PersistOp::DeleteTaskCompletion { task_id } => {
-            Ok(CorePersistOp::DeleteTaskCompletion { task_id })
-        }
     }
 }

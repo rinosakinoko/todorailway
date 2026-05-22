@@ -1,8 +1,8 @@
 CREATE TABLE
     actual_timeline_element (
-        timeline_element_id TEXT,
         schedule_id TEXT NOT NULL,
         schedule_version INTEGER NOT NULL,
+        timeline_element_id TEXT,
         start_time INTEGER NOT NULL,
         end_time INTEGER NOT NULL,
         saved_at INTEGER NOT NULL,
@@ -18,9 +18,9 @@ CREATE INDEX actual_timeline_element_schedule_id_version_idx ON actual_timeline_
 
 CREATE TABLE
     actual_task (
-        task_id TEXT,
         schedule_id TEXT NOT NULL,
         schedule_version INTEGER NOT NULL,
+        task_id TEXT,
         completed_at INTEGER NOT NULL,
         saved_at INTEGER NOT NULL,
         PRIMARY KEY (task_id, schedule_id, schedule_version),

@@ -22,7 +22,7 @@ fn start_after_new_succeeds() {
     assert_eq!(req.ops().len(), 1);
     assert!(matches!(
         req.ops().first(),
-        Some(CorePersistOp::UpsertCoreDispatcherSnapshot(_))
+        Some(CorePersistOp::InsertCoreDispatcherSnapshot(_))
     ));
 }
 
@@ -37,7 +37,7 @@ fn next_after_start_succeeds() {
     assert!(req
         .ops()
         .iter()
-        .any(|op| matches!(op, CorePersistOp::UpsertCoreDispatcherSnapshot(_))));
+        .any(|op| matches!(op, CorePersistOp::InsertCoreDispatcherSnapshot(_))));
     assert!(req
         .ops()
         .iter()

@@ -175,11 +175,11 @@ fn load_snapshot(
     conn: &Connection,
     schedule_key: ScheduleKey,
 ) -> Result<Option<DispatcherSnapshot>, IoError> {
-    let info_json: Option<String> = conn
+    let state_json: Option<String> = conn
         .query_row(
             "
             SELECT 
-              dispatcher_info_json
+              dispatcher_state_json
             FROM
               schedule_snapshot
             WHERE 
@@ -199,10 +199,10 @@ fn load_snapshot(
             details: e.to_string(),
         })?;
 
-    if let Some(info_json) = info_json {
+    if let Some(state_json) = state_json {
         let snapshot = DispatcherSnapshot {
             schedule_key,
-            state: serde_json::from_str(&info_json).map_err(|e| IoError::BrokenDataDetected {
+            state: serde_json::from_str(&state_json).map_err(|e| IoError::BrokenDataDetected {
                 details: format!("dispatcher_state couldn't be parsed: {e}"),
             })?,
         };

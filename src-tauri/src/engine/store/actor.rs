@@ -1,11 +1,17 @@
+use chrono::Utc;
 use rusqlite::Connection;
 use todorailway_io::IoError;
 use tokio::sync::mpsc;
 
 use crate::engine::store::{
-    actor::load_dispatch_session_init_latest::load_dispatch_session_init_latest,
-    message::StoreRequest, AppDirInfo,
+    actor::{
+        apply_persistence_request::apply_persistence_request,
+        load_dispatch_session_init_latest::load_dispatch_session_init_latest,
+    },
+    message::StoreRequest,
+    AppDirInfo,
 };
+mod apply_persistence_request;
 mod load_dispatch_session_init_latest;
 
 pub(crate) struct StoreActor {
@@ -32,8 +38,7 @@ impl StoreActor {
                     res_tx,
                 } => {
                     let result = self.process_with_connection(|conn| {
-                        // Implement the persistence logic here
-                        Ok(())
+                        apply_persistence_request(conn, persistence_request, now_timestamp_millis())
                     });
                     let _ = res_tx.send(result);
                 }
@@ -44,14 +49,18 @@ impl StoreActor {
 
     fn process_with_connection<T>(
         &self,
-        f: impl FnOnce(&Connection) -> Result<T, IoError>,
+        f: impl FnOnce(&mut Connection) -> Result<T, IoError>,
     ) -> Result<T, IoError> {
         let db_file_path = self.dir_info.app_dir_path.join(&self.dir_info.db_file_name);
 
-        let conn = Connection::open(&db_file_path).map_err(|e| IoError::StoreAccess {
+        let mut conn = Connection::open(&db_file_path).map_err(|e| IoError::StoreAccess {
             details: format!("SQL connection failed: {e}"),
         })?;
 
-        f(&conn)
+        f(&mut conn)
     }
+}
+
+fn now_timestamp_millis() -> i64 {
+    Utc::now().timestamp_millis()
 }

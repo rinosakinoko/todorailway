@@ -14,7 +14,7 @@ pub struct PersistenceRequest {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum PersistOp {
-    UpsertDispatcherSnapshot(DispatcherSnapshot),
+    InsertDispatcherSnapshot(DispatcherSnapshot),
     UpsertTimelineElementActual {
         element_id: TimelineElementId,
         start: DateTime<Utc>,
@@ -24,9 +24,6 @@ pub enum PersistOp {
         task_id: TaskId,
         completed_at: DateTime<Utc>,
     },
-    DeleteTaskCompletion {
-        task_id: TaskId,
-    }, // MVP外
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]

@@ -35,7 +35,7 @@ impl CorePersistenceRequest {
 /// App側にもDTOとして露出させる。永続化のための操作。CoreDispatcherSnapshotやCoreActualDataDeltaを永続化するための操作を保持する。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CorePersistOp {
-    UpsertCoreDispatcherSnapshot(CoreDispatcherSnapshot),
+    InsertCoreDispatcherSnapshot(CoreDispatcherSnapshot),
     UpsertTimelineElementActual {
         element_id: TimelineElementId,
         range: ValidatedTimeRange,
@@ -44,9 +44,6 @@ pub enum CorePersistOp {
         task_id: TaskId,
         completed_at: DateTime<Utc>,
     },
-    DeleteTaskCompletion {
-        task_id: TaskId,
-    }, // MVP外
 }
 
 /// CoreErrorではなくPersistenceErrorを返す関数を保持しているので、クレート外部に直接公開禁止。
@@ -65,9 +62,9 @@ impl CorePersistenceRequestBuilder {
         }
     }
 
-    pub(crate) fn push_upsert_dispatcher_snapshot(&mut self, snapshot: CoreDispatcherSnapshot) {
+    pub(crate) fn push_insert_dispatcher_snapshot(&mut self, snapshot: CoreDispatcherSnapshot) {
         self.ops
-            .push(CorePersistOp::UpsertCoreDispatcherSnapshot(snapshot));
+            .push(CorePersistOp::InsertCoreDispatcherSnapshot(snapshot));
     }
 
     pub(crate) fn push_upsert_timeline_element_actual(
@@ -88,11 +85,6 @@ impl CorePersistenceRequestBuilder {
             task_id,
             completed_at,
         });
-    }
-
-    pub(crate) fn push_delete_task_completion(&mut self, task_id: TaskId) {
-        self.ops
-            .push(CorePersistOp::DeleteTaskCompletion { task_id });
     }
 
     pub(crate) fn push_from_actual_data_deltas(&mut self, deltas: &[CoreActualDataDelta]) {

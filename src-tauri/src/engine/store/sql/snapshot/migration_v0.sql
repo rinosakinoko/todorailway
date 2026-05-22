@@ -1,10 +1,10 @@
 CREATE TABLE
     schedule_snapshot (
-        snapshot_version INTEGER NOT NULL,
-        -- snapshot_versionの採番はトランザクションごとにインクリメントする。
         schedule_id TEXT NOT NULL,
         schedule_version INTEGER NOT NULL,
-        dispatcher_info_json TEXT NOT NULL CHECK (json_valid (dispatcher_info_json)),
+        snapshot_version INTEGER NOT NULL,
+        -- snapshot_versionの採番はトランザクションごとにインクリメントする。
+        dispatcher_state_json TEXT NOT NULL CHECK (json_valid (dispatcher_state_json)),
         saved_at INTEGER NOT NULL,
         -- unixタイムスタンプで保存
         PRIMARY KEY (schedule_id, schedule_version, snapshot_version),
