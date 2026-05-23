@@ -6,7 +6,7 @@ use crate::OperationCommand;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase")]
 pub enum OperationCommandForm {
     InitDispatchSessionLatest { now: DateTime<Utc> },
     KillSession,

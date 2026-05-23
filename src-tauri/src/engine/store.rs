@@ -3,7 +3,6 @@ use std::path::PathBuf;
 use rusqlite::Connection;
 use rusqlite_migration::{Migrations, M};
 use tauri::async_runtime::{self, JoinHandle};
-use todorailway_io::IoError;
 use tokio::sync::mpsc;
 
 use crate::{

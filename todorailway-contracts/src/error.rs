@@ -68,7 +68,7 @@ pub enum ApiError {
     },
 
     #[serde(rename_all = "camelCase")]
-    Client {
+    ApiConnection {
         message: String,
         details: Option<String>,
     },
@@ -87,7 +87,7 @@ impl ApiError {
             ApiError::Validation { .. } => "VALIDATION",
             ApiError::Domain { .. } => "DOMAIN",
             ApiError::Busy { .. } => "BUSY",
-            ApiError::Client { .. } => "CLIENT",
+            ApiError::ApiConnection { .. } => "API_CONNECTION",
         }
     }
 
@@ -103,7 +103,7 @@ impl ApiError {
             | ApiError::Validation { message, .. }
             | ApiError::Domain { message, .. }
             | ApiError::Busy { message, .. }
-            | ApiError::Client { message, .. } => message,
+            | ApiError::ApiConnection { message, .. } => message,
         }
     }
     pub fn details(&self) -> Option<&str> {
@@ -118,7 +118,7 @@ impl ApiError {
             | ApiError::Validation { details, .. }
             | ApiError::Domain { details, .. }
             | ApiError::Busy { details, .. }
-            | ApiError::Client { details, .. } => details.as_deref(),
+            | ApiError::ApiConnection { details, .. } => details.as_deref(),
         }
     }
 }

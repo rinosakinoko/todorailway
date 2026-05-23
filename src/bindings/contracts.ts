@@ -4,21 +4,21 @@ import type { TaskStatus, TrainType } from "./type";
 
 export type ActivatedTimelineElementView = { "type": "segment", id: TimelineElementId, name: string, started: string, start: string, end: string, } | { "type": "buffer", id: TimelineElementId, name: string | null, started: string, start: string, end: string, };
 
-export type ApiError = { "tdr_api_error_type": "NOT_INITIALIZED", message: string, details: string | null, } | { "tdr_api_error_type": "UNSUPPORTED_INPUT", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_STATE", message: string, details: string | null, } | { "tdr_api_error_type": "NOT_FOUND", message: string, details: string | null, } | { "tdr_api_error_type": "INTERNAL", message: string, details: string | null, } | { "tdr_api_error_type": "IO", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_SESSION", message: string, details: string | null, } | { "tdr_api_error_type": "VALIDATION", message: string, details: string | null, } | { "tdr_api_error_type": "DOMAIN", message: string, details: string | null, } | { "tdr_api_error_type": "BUSY", message: string, details: string | null, } | { "tdr_api_error_type": "CLIENT", message: string, details: string | null, };
+export type ApiError = { "tdr_api_error_type": "NOT_INITIALIZED", message: string, details: string | null, } | { "tdr_api_error_type": "UNSUPPORTED_INPUT", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_STATE", message: string, details: string | null, } | { "tdr_api_error_type": "NOT_FOUND", message: string, details: string | null, } | { "tdr_api_error_type": "INTERNAL", message: string, details: string | null, } | { "tdr_api_error_type": "IO", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_SESSION", message: string, details: string | null, } | { "tdr_api_error_type": "VALIDATION", message: string, details: string | null, } | { "tdr_api_error_type": "DOMAIN", message: string, details: string | null, } | { "tdr_api_error_type": "BUSY", message: string, details: string | null, } | { "tdr_api_error_type": "API_CONNECTION", message: string, details: string | null, };
 
 export type DatabaseInitStatus = { "status": "initializing" } | { "status": "ready" } | { "status": "failed", error: ApiError, };
 
-export type DispatchCommandCandidate = "temporarilyClose" | "start" | "next" | "terminate" | { "completeTask": { tasks: Array<TaskView>, } };
+export type DispatchCommandCandidate = { "kind": "temporarilyClose" } | { "kind": "start" } | { "kind": "next" } | { "kind": "terminate" } | { "kind": "completeTask", tasks: Array<TaskView>, };
 
-export type DispatchCommandForm = { "type": "temporarilyClose" } | { "type": "start", now: string, } | { "type": "next", now: string, } | { "type": "terminate", now: string, } | { "type": "completeTask", taskId: string, now: string, };
+export type DispatchCommandForm = { "kind": "temporarilyClose" } | { "kind": "start", now: string, } | { "kind": "next", now: string, } | { "kind": "terminate", now: string, } | { "kind": "completeTask", taskId: string, now: string, };
 
 export type DispatchSessionInfo = { dispatcherView: DispatcherView, availableCommands: Array<DispatchCommandCandidate>, };
 
 export type DispatcherView = { "status": "beforeDeparture", schedule: ScheduleView, nextTrainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, } | { "status": "running", schedule: ScheduleView, trainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, timelineElement: ActivatedTimelineElementView, followingTimelineElements: Array<TimelineElementView>, tasks: Array<TaskView>, } | { "status": "finished", schedule: ScheduleView, };
 
-export type OperationCommandCandidate = "initDispatchSessionLatest" | "killSession";
+export type OperationCommandCandidate = { "kind": "initDispatchSessionLatest" } | { "kind": "killSession" };
 
-export type OperationCommandForm = { "type": "initDispatchSessionLatest", now: string, } | { "type": "killSession" };
+export type OperationCommandForm = { "kind": "initDispatchSessionLatest", now: string, } | { "kind": "killSession" };
 
 export type OperationInfo = { sessionInfo: SessionInfo, availableCommands: Array<OperationCommandCandidate>, };
 

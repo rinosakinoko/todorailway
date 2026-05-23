@@ -1,15 +1,21 @@
-import { OpInfoAndHandler } from "..";
+import { AvailableCommands, BeforeDepartureView } from "..";
 import { TrainType } from "../../../bindings/type";
+import { DispatchMutation } from "../../../logic/useToDoRailway";
+import { nowISOString } from "../../../utils/nowISOString";
 import {
   convertTrainTypeForDisplay,
   deriveTrainTypeColor,
 } from "../../../utils/trainTypes";
 
-export default function BeforeDepiature({
-  dispInfo,
-  availableActions,
-  runAction,
-}: OpInfoAndHandler<"beforeDepature">) {
+export default function BeforeDeparture({
+  view,
+  availableCommands,
+  mutation,
+}: {
+  view: BeforeDepartureView;
+  availableCommands: AvailableCommands;
+  mutation: DispatchMutation;
+}) {
   const calcDelay = (plannedStartISOString: string) => {
     const now = new Date();
     const plannedStart = new Date(plannedStartISOString);
@@ -38,7 +44,7 @@ export default function BeforeDepiature({
               </tr>
             </thead>
             <tbody className="text-center">
-              {[dispInfo.nextTrainPath, ...dispInfo.followingTrainPaths].map(
+              {[view.nextTrainPath, ...view.followingTrainPaths].map(
                 (trainPath, index) => (
                   <tr
                     key={trainPath.id}
@@ -63,8 +69,8 @@ export default function BeforeDepiature({
                       <TrainTypeDisplay trainType={trainPath.trainType} />
                     </td>
                     <td>{trainPath.name}</td>
-                    <td>{trainPath.plannedStart}</td>
-                    <td>{calcDelay(trainPath.plannedStart)}</td>
+                    <td>{trainPath.start}</td>
+                    <td>{calcDelay(trainPath.start)}</td>
                   </tr>
                 ),
               )}
@@ -74,16 +80,22 @@ export default function BeforeDepiature({
 
         <div className="buttons flex flex-row justify-center gap-4">
           <button
-            disabled={!availableActions.has("start")}
-            onClick={() => runAction({ kind: "start", params: {} })}
+            disabled={!availableCommands.includes({ kind: "start" })}
+            onClick={() =>
+              mutation.mutate({ kind: "start", now: nowISOString() })
+            }
           >
             出発！
           </button>
           <button
-            disabled={!availableActions.has("kill")}
-            onClick={() => runAction({ kind: "kill", params: {} })}
+            disabled={!availableCommands.includes({ kind: "temporarilyClose" })}
+            onClick={() =>
+              mutation.mutate({
+                kind: "temporarilyClose",
+              })
+            }
           >
-            kill
+            一時停止
           </button>
         </div>
       </div>

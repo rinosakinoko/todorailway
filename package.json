@@ -18,8 +18,7 @@
     "i18next": "^26.0.8",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-modal": "^3.16.3",
-    "react-router": "^7.14.2"
+    "react-modal": "^3.16.3"
   },
   "devDependencies": {
     "@eslint/css": "^1.1.0",
