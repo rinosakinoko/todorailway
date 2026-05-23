@@ -47,6 +47,9 @@ impl StoreActor {
         tracing::info!("StoreActor: rx.recv()がNoneを返したので、ループを終了します。");
     }
 
+    // todo: 毎度connectionは重いので、なるべくactorのフィールドとして持っておいて、必要に応じてトランザクションを切る形に変更すべし。
+    // たぶん連打したらカクつくと思われる。
+    // ただmvpはこれで行く。
     fn process_with_connection<T>(
         &self,
         f: impl FnOnce(&mut Connection) -> Result<T, IoError>,
@@ -56,6 +59,11 @@ impl StoreActor {
         let mut conn = Connection::open(&db_file_path).map_err(|e| IoError::StoreAccess {
             details: format!("SQL connection failed: {e}"),
         })?;
+
+        conn.execute("PRAGMA foreign_keys = ON;", [])
+            .map_err(|e| IoError::Internal {
+                details: format!("Failed to enable foreign keys: {e}"),
+            })?;
 
         f(&mut conn)
     }

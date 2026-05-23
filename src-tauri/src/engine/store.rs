@@ -2,7 +2,8 @@ use std::path::PathBuf;
 
 use rusqlite::Connection;
 use rusqlite_migration::{Migrations, M};
-use tauri::async_runtime;
+use tauri::async_runtime::{self, JoinHandle};
+use todorailway_io::IoError;
 use tokio::sync::mpsc;
 
 use crate::{
@@ -20,16 +21,21 @@ pub(crate) struct AppDirInfo {
     pub db_file_name: String,
 }
 
-pub(crate) fn setup_store(dir_info: AppDirInfo) -> StoreHandler {
+pub(crate) fn setup_store(
+    dir_info: AppDirInfo,
+) -> Result<(StoreHandler, JoinHandle<()>), TauriError> {
     setup_db_only_for_dev(&dir_info.app_dir_path.join(&dir_info.db_file_name));
 
     let (tx, rx) = mpsc::channel(32);
     let handler = StoreHandler::new(tx);
+
     let mut actor = StoreActor::new(dir_info);
-    async_runtime::spawn(async move {
+
+    let join_handle = async_runtime::spawn(async move {
         actor.run_loop(rx).await;
     });
-    handler
+
+    Ok((handler, join_handle))
 }
 
 fn migrate_database(db_file_path: &PathBuf) -> Result<(), TauriError> {
@@ -44,6 +50,11 @@ fn migrate_database(db_file_path: &PathBuf) -> Result<(), TauriError> {
     let mut conn = Connection::open(db_file_path).map_err(|e| TauriError::Setup {
         details: e.to_string(),
     })?;
+
+    conn.execute("PRAGMA foreign_keys = ON;", [])
+        .map_err(|e| TauriError::Setup {
+            details: e.to_string(),
+        })?;
 
     migrations
         .to_latest(&mut conn)

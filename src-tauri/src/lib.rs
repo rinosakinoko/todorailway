@@ -22,7 +22,7 @@ pub fn run() {
                 db_file_name: "todorailway.db3".to_string(),
             };
 
-            let engine_handler = setup_engine(dir_info);
+            let engine_handler = setup_engine(dir_info)?;
 
             app.manage(engine_handler);
 

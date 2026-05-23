@@ -61,7 +61,7 @@ fn load_schedule_latest(conn: &Connection, now: DateTime<Utc>) -> Result<IoSched
               start_time ASC  -- とりあえずは、archiveされていないもののうち、最も過去のものを選ぶ。本日分と明日分とかの運用を想定。暫定。
             LIMIT 1
             ",
-            [now.timestamp_millis()],
+            [],
             |row| {
                 Ok(DbScheduleColumns {
                     id: row.get(0)?,
