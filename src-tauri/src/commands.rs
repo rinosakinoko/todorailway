@@ -1,23 +1,23 @@
 use crate::engine::EngineHandler;
 use tauri::{AppHandle, Manager};
-use todorailway_contracts::{ApiError, DispatchCommand, OperationCommand, OperationInfo};
+use todorailway_contracts::{ApiError, DispatchCommandForm, OperationCommandForm, OperationInfo};
 
 #[tauri::command]
 pub async fn apply_dispatch_command(
     app_handle: AppHandle,
-    command: DispatchCommand,
+    command: DispatchCommandForm,
 ) -> Result<OperationInfo, ApiError> {
     let engine_handler = get_engine_handler(&app_handle);
-    engine_handler.apply_dispatch_command(command).await
+    engine_handler.apply_dispatch_command(command.into()).await
 }
 
 #[tauri::command]
 pub async fn apply_operation_command(
     app_handle: AppHandle,
-    command: OperationCommand,
+    command: OperationCommandForm,
 ) -> Result<OperationInfo, ApiError> {
     let engine_handler = get_engine_handler(&app_handle);
-    engine_handler.apply_operation_command(command).await
+    engine_handler.apply_operation_command(command.into()).await
 }
 
 #[tauri::command]

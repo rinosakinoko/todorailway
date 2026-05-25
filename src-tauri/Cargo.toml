@@ -7,6 +7,9 @@ edition = "2021"
 name = "todo_railway_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+default = []
+dev_fixtures = ["todorailway-engine/test_fixture"]
 
 [build-dependencies]
 tauri-build = { version = "2.5", features = [] }
@@ -40,3 +43,7 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 tracing-appender = { workspace = true }
 rusqlite_migration = "2.5"
+
+[dev-dependencies]
+todorailway-engine = { path = "../todorailway-engine", features = ["test_fixture"] }
+todorailway-for-tauri = { path = ".", features = ["dev_fixtures"] }

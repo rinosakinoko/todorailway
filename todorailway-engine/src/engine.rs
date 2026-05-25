@@ -45,9 +45,9 @@ impl TodorailwayEngine {
         let session = match init_data {
             // todo: これは仮実装
             DispatchSessionInitData::NoSchedule => {
-                tracing::info!("スケジュールが見つかりませんでした。");
+                tracing::info!("Scheduleが存在しない場合の処理が未実装です。");
                 return Err(EngineError::Internal {
-                    details: "スケジュールが見つかりませんでした。".to_string(),
+                    details: "スケジュールが見つからない場合の処理は未実装です。".to_string(),
                 });
             }
             DispatchSessionInitData::ScheduleWithoutRestoration(schedule) => {
@@ -120,10 +120,12 @@ impl TodorailwayEngine {
     }
 
     pub fn get_operation_info(&self) -> Result<OperationInfo, EngineError> {
-        let session = self
-            .session
-            .as_ref()
-            .ok_or(InvalidSequenceError::SessionDoesNotExist)?;
+        let Some(session) = self.session.as_ref() else {
+            return Ok(OperationInfo {
+                session_info: SessionInfo::NotInitialized,
+                available_commands: vec![OperationCommandCandidate::InitDispatchSessionLatest],
+            });
+        };
 
         let session_info = match session {
             Session::Dispatch(core) => {

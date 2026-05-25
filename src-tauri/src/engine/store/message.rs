@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use todorailway_io::{DispatchSessionInitData, IoError, PersistenceRequest};
+use todorailway_io::{DispatchSessionInitData, IoError, IoSchedule, PersistenceRequest};
 use tokio::sync::oneshot;
 
 pub enum StoreRequest {
@@ -10,5 +10,9 @@ pub enum StoreRequest {
     LoadDispatchSessionInitLatest {
         now: DateTime<Utc>,
         res_tx: oneshot::Sender<Result<DispatchSessionInitData, IoError>>,
+    },
+    SaveInstanceSchedule {
+        schedule: IoSchedule,
+        res_tx: oneshot::Sender<Result<(), IoError>>,
     },
 }

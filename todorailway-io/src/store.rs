@@ -14,6 +14,8 @@ pub trait TodorailwayStore: Send + Sync {
         &self,
         now: DateTime<Utc>,
     ) -> Result<DispatchSessionInitData, IoError>;
+
+    async fn save_instance_schedule(&self, schedule: IoSchedule) -> Result<(), IoError>;
 }
 
 pub enum DispatchSessionInitData {

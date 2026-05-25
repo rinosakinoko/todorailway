@@ -14,7 +14,9 @@ pub(super) fn load_dispatch_session_init_latest(
     conn: &Connection,
     now: DateTime<Utc>,
 ) -> Result<DispatchSessionInitData, IoError> {
-    let io_schedule = load_schedule_latest(conn, now)?;
+    let Some(io_schedule) = load_schedule_latest(conn, now)? else {
+        return Ok(DispatchSessionInitData::NoSchedule);
+    };
 
     let schedule_key = ScheduleKey::new(io_schedule.id, io_schedule.version);
 
@@ -40,7 +42,10 @@ pub(super) fn load_dispatch_session_init_latest(
     }
 }
 
-fn load_schedule_latest(conn: &Connection, now: DateTime<Utc>) -> Result<IoSchedule, IoError> {
+fn load_schedule_latest(
+    conn: &Connection,
+    now: DateTime<Utc>,
+) -> Result<Option<IoSchedule>, IoError> {
     let schedule_columns = conn
         .query_row(
             "
@@ -74,12 +79,12 @@ fn load_schedule_latest(conn: &Connection, now: DateTime<Utc>) -> Result<IoSched
                     tasks_json: row.get(7)?,
                 })
             },
-        )
+        ).optional()
         .map_err(|e| IoError::Internal {
             details: e.to_string(),
         })?;
 
-    IoSchedule::try_from(schedule_columns)
+    schedule_columns.map(IoSchedule::try_from).transpose()
 }
 
 fn load_actual_data(

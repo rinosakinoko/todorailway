@@ -1,10 +1,13 @@
 use chrono::{DateTime, Utc};
 
-use todorailway_io::{DispatchSessionInitData, IoError, PersistenceRequest, TodorailwayStore};
+use todorailway_io::{
+    DispatchSessionInitData, IoError, IoSchedule, PersistenceRequest, TodorailwayStore,
+};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::{engine::store::message::StoreRequest, error::TauriError};
 
+#[derive(Clone)]
 pub struct StoreHandler {
     tx: mpsc::Sender<StoreRequest>,
 }
@@ -56,6 +59,38 @@ impl TodorailwayStore for StoreHandler {
             persistence_request,
             res_tx,
         };
+
+        if self.tx.send(request).await.is_err() {
+            let e = TauriError::StoreActorNotFound {
+                details: "Failed to send request to store actor".into(),
+            };
+            tracing::error!(
+                "StoreHandler: Actorにリクエストを送信できませんでした。Actorが内部でクラッシュしている可能性があります。"
+            );
+            return Err(IoError::Internal {
+                details: format!("store actor died: {e}"),
+            });
+        }
+
+        let Ok(result) = res_rx.await else {
+            let e = TauriError::StoreActorNotFound {
+                details: "Failed to receive response from store actor".into(),
+            };
+            tracing::error!(
+                "StoreHandler: Actorから応答を受信できませんでした。Actorが内部でクラッシュしている可能性があります。"
+            );
+            return Err(IoError::Internal {
+                details: format!("store actor died: {e}"),
+            });
+        };
+
+        result
+    }
+
+    async fn save_instance_schedule(&self, schedule: IoSchedule) -> Result<(), IoError> {
+        let (res_tx, res_rx) = oneshot::channel();
+
+        let request = StoreRequest::SaveInstanceSchedule { schedule, res_tx };
 
         if self.tx.send(request).await.is_err() {
             let e = TauriError::StoreActorNotFound {

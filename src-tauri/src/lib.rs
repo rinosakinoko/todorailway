@@ -5,11 +5,13 @@ use tauri::Manager;
 use crate::{
     engine::{setup_engine, AppDirInfo},
     error::TauriError,
+    log::init_log_to_dir,
 };
 
 mod commands;
 mod engine;
 mod error;
+mod log;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -21,6 +23,16 @@ pub fn run() {
                 })?,
                 db_file_name: "todorailway.db3".to_string(),
             };
+
+            //  ログの初期化
+            let traceing_guard = init_log_to_dir(
+                dir_info.app_dir_path.join("logs"),
+                "todorailway.log".to_string(),
+            );
+            app.manage(traceing_guard);
+            // ガードをアプリの状態として管理して、アプリのライフタイムに合わせてログファイルがクローズされるようにする。set_upクロージャ終了後にdropされないようにapp.manageとして保存しているってわけさ。
+
+            // todo: panic_hookもここにいれるべき
 
             let engine_handler = setup_engine(dir_info)?;
 

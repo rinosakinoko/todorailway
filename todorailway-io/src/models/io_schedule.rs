@@ -36,10 +36,10 @@ pub enum IoTimelineElement {
 
 /// ヘルパー関数の導入によるミス予防
 impl IoTimelineElement {
-    pub fn get_planned(&self) -> (DateTime<Utc>, DateTime<Utc>) {
+    pub fn start_time(&self) -> DateTime<Utc> {
         match self {
-            IoTimelineElement::Segment(s) => (s.start_time, s.end_time),
-            IoTimelineElement::Buffer(b) => (b.start_time, b.end_time),
+            IoTimelineElement::Segment(s) => s.start_time,
+            IoTimelineElement::Buffer(b) => b.start_time,
         }
     }
     pub fn id(&self) -> TimelineElementId {

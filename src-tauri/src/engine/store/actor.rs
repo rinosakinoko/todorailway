@@ -7,12 +7,14 @@ use crate::engine::store::{
     actor::{
         apply_persistence_request::apply_persistence_request,
         load_dispatch_session_init_latest::load_dispatch_session_init_latest,
+        save_instance_schedule::save_instance_schedule,
     },
     message::StoreRequest,
     AppDirInfo,
 };
 mod apply_persistence_request;
 mod load_dispatch_session_init_latest;
+mod save_instance_schedule;
 
 pub(crate) struct StoreActor {
     dir_info: AppDirInfo,
@@ -40,6 +42,11 @@ impl StoreActor {
                     let result = self.process_with_connection(|conn| {
                         apply_persistence_request(conn, persistence_request, now_timestamp_millis())
                     });
+                    let _ = res_tx.send(result);
+                }
+                StoreRequest::SaveInstanceSchedule { schedule, res_tx } => {
+                    let result =
+                        self.process_with_connection(|conn| save_instance_schedule(conn, schedule));
                     let _ = res_tx.send(result);
                 }
             };

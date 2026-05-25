@@ -13,42 +13,44 @@ pub(super) fn apply_persistence_request(
         details: format!("Failed to start transaction: {e}"),
     })?;
 
-    let schedule_key = persistence_request.schedule_key;
+    {
+        let schedule_key = persistence_request.schedule_key;
 
-    persistence_request
-        .ops
-        .into_iter()
-        .try_for_each(|op| match op {
-            PersistOp::InsertDispatcherSnapshot(snapshot) => {
-                insert_dispatcher_snapshot(&tx, snapshot, saved_at_millis)
-            }
-            PersistOp::UpsertTimelineElementActual {
-                element_id,
-                start,
-                end,
-            } => upsert_timeline_element_actual(
-                &tx,
-                UpsertTimelineElementActualParams {
-                    schedule_key,
+        persistence_request
+            .ops
+            .into_iter()
+            .try_for_each(|op| match op {
+                PersistOp::InsertDispatcherSnapshot(snapshot) => {
+                    insert_dispatcher_snapshot(&tx, snapshot, saved_at_millis)
+                }
+                PersistOp::UpsertTimelineElementActual {
                     element_id,
                     start,
                     end,
-                    saved_at_millis,
-                },
-            ),
-            PersistOp::UpsertTaskCompletion {
-                task_id,
-                completed_at,
-            } => upsert_task_completion(
-                &tx,
-                UpsertTaskCompletionParams {
-                    schedule_key,
+                } => upsert_timeline_element_actual(
+                    &tx,
+                    UpsertTimelineElementActualParams {
+                        schedule_key,
+                        element_id,
+                        start,
+                        end,
+                        saved_at_millis,
+                    },
+                ),
+                PersistOp::UpsertTaskCompletion {
                     task_id,
                     completed_at,
-                    saved_at_millis,
-                },
-            ),
-        })?;
+                } => upsert_task_completion(
+                    &tx,
+                    UpsertTaskCompletionParams {
+                        schedule_key,
+                        task_id,
+                        completed_at,
+                        saved_at_millis,
+                    },
+                ),
+            })?;
+    }
 
     tx.commit().map_err(|e| IoError::Internal {
         details: format!("Failed to commit transaction: {e}"),

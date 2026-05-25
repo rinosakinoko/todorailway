@@ -24,6 +24,7 @@ export default function Finished({
       <div className="run-display-main-section">
         <h2>ふぃにっしゅ</h2>
         <p>おつかれさん</p>
+        <p>{view.status}</p>
         <button
           disabled={!availableCommands.includes({ kind: "terminate" })}
           onClick={() =>

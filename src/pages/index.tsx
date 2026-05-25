@@ -1,5 +1,6 @@
 import useToDoRailway from "../logic/useToDoRailway";
 import Dispatch from "./dispatch";
+import MainMenu from "./mainMenu";
 
 export default function Pages() {
   const {
@@ -35,10 +36,8 @@ export default function Pages() {
             );
           case "edit":
             return <p>Edit mode is unimplemented</p>;
-          case "notInitialized":
-            return <p>Not initialized</p>;
           default:
-            return <p>Unknown status</p>;
+            return <MainMenu info={opInfo} mutation={operationMutation} />;
         }
       })()}
     </main>
