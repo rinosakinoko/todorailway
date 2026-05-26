@@ -21,10 +21,8 @@ pub enum DispatchCommandForm {
     Next {
         now: DateTime<Utc>,
     },
-    #[serde(rename_all = "camelCase")]
-    Terminate {
-        now: DateTime<Utc>,
-    },
+
+    Terminate,
     #[serde(rename_all = "camelCase")]
     CompleteTask {
         task_id: Uuid,
@@ -38,7 +36,7 @@ impl From<DispatchCommandForm> for DispatchCommand {
             DispatchCommandForm::TemporarilyClose => Self::TemporarilyClose,
             DispatchCommandForm::Start { now } => Self::Start { now },
             DispatchCommandForm::Next { now } => Self::Next { now },
-            DispatchCommandForm::Terminate { now } => Self::Terminate { now },
+            DispatchCommandForm::Terminate => Self::Terminate,
             DispatchCommandForm::CompleteTask { task_id, now } => {
                 Self::CompleteTask { task_id, now }
             }

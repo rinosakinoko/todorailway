@@ -1,4 +1,4 @@
-mod builders;
+pub mod builders;
 
 use chrono::{DateTime, Duration, Utc};
 use todorailway_types::{TimelineElementId, TrainType};

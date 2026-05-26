@@ -21,10 +21,6 @@ pub enum DispatchCommand {
         now: DateTime<Utc>,
     },
 
-    #[serde(rename_all = "camelCase")]
-    Terminate {
-        now: DateTime<Utc>,
-    },
-
+    Terminate,
     TemporarilyClose,
 }

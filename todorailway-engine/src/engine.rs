@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use todorailway_contracts::{
     DispatchCommand, OperationCommandCandidate, OperationInfo, SessionInfo,
 };
-use todorailway_io::{DispatchSessionInitData, TodorailwayStore};
+use todorailway_io::{DispatchSessionInitData, PersistenceRequest, TodorailwayStore};
 use todorailway_types::TaskId;
 
 use crate::{
@@ -90,33 +90,55 @@ impl TodorailwayEngine {
         let session = self.session_mut()?;
         let disp_core = session.dispatch_core_mut()?;
 
-        let session_info = match command {
+        match command {
             DispatchCommand::Start { now } => {
                 let (view, req) = disp_core.start(now)?;
                 let req = core_persistence_request_into_io(req);
                 self.store.apply_persistence_request(req).await?;
-                dispatch_session_info_from_core(view)
+                let session_info = dispatch_session_info_from_core(view);
+                Ok(operation_info_with_dispatch_session_info(session_info))
             }
             DispatchCommand::Next { now } => {
                 let (view, req) = disp_core.next(now)?;
                 let req = core_persistence_request_into_io(req);
                 self.store.apply_persistence_request(req).await?;
-                dispatch_session_info_from_core(view)
+                let session_info = dispatch_session_info_from_core(view);
+                Ok(operation_info_with_dispatch_session_info(session_info))
             }
             DispatchCommand::CompleteTask { task_id, now } => {
                 let (view, req) = disp_core.complete_task(TaskId::new(task_id), now)?;
                 let req = core_persistence_request_into_io(req);
                 self.store.apply_persistence_request(req).await?;
-                dispatch_session_info_from_core(view)
+                let session_info = dispatch_session_info_from_core(view);
+                Ok(operation_info_with_dispatch_session_info(session_info))
             }
             DispatchCommand::TemporarilyClose => {
-                unimplemented!()
+                let session = self.close_session()?;
+                let disp_core = session.into_dispatch_core()?;
+                let req = disp_core.close();
+                let req = core_persistence_request_into_io(req);
+                self.store.apply_persistence_request(req).await?;
+
+                Ok(OperationInfo {
+                    session_info: SessionInfo::NotInitialized,
+                    available_commands: vec![OperationCommandCandidate::InitDispatchSessionLatest],
+                })
             }
-            DispatchCommand::Terminate { now } => {
-                unimplemented!()
+            DispatchCommand::Terminate => {
+                let session = self.close_session()?;
+                let disp_core = session.into_dispatch_core()?;
+                let schedule_key = disp_core.schedule_key();
+                let req = disp_core.close();
+                let req = core_persistence_request_into_io(req);
+                self.store.apply_persistence_request(req).await?;
+                self.store.archive_instance_schedule(schedule_key).await?;
+
+                Ok(OperationInfo {
+                    session_info: SessionInfo::NotInitialized,
+                    available_commands: vec![OperationCommandCandidate::InitDispatchSessionLatest],
+                })
             }
-        };
-        Ok(operation_info_with_dispatch_session_info(session_info))
+        }
     }
 
     pub fn get_operation_info(&self) -> Result<OperationInfo, EngineError> {
@@ -141,5 +163,9 @@ impl TodorailwayEngine {
         self.session
             .as_mut()
             .ok_or(InvalidSequenceError::SessionDoesNotExist)
+    }
+
+    fn close_session(&mut self) -> Result<Session, InvalidSequenceError> {
+        std::mem::take(&mut self.session).ok_or(InvalidSequenceError::SessionDoesNotExist)
     }
 }

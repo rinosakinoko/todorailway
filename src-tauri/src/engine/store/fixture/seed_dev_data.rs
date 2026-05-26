@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use tauri::async_runtime;
-use todorailway_engine::test_fixture::io_schedule::schedule_2path_each_1elem_set_2tasks_each_seg;
+use todorailway_engine::test_fixture::seed_1_fixture::seed_1_fixture;
 use todorailway_io::TodorailwayStore;
 
 use crate::engine::store::handler::StoreHandler;
@@ -17,9 +17,9 @@ pub(crate) fn seed_dev_data(handler: StoreHandler) {
     };
 
     match mode {
-        SeedMode::InsertIfEmpty => {}
-        SeedMode::ForceInsert => {
-            let schedule = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
+        SeedMode::InsertIfEmpty { seed_number: _ } => {}
+        SeedMode::ForceInsert { seed_number: 1 } => {
+            let schedule = seed_1_fixture(base_time());
             async_runtime::spawn(async move {
                 let result = handler.save_instance_schedule(schedule).await;
 
@@ -29,26 +29,27 @@ pub(crate) fn seed_dev_data(handler: StoreHandler) {
                         e
                     );
                 } else {
-                    tracing::info!("DEV SEED: ダミーデータの投入に成功しました。");
+                    tracing::info!("DEV SEED: ダミーデータ(seed_1)の投入に成功しました。");
                 }
             });
         }
         SeedMode::Reset => {
             unimplemented!()
         }
+        _ => {
+            unimplemented!()
+        }
     }
 }
 
 fn base_time() -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339("2024-01-01T00:00:00Z")
-        .unwrap()
-        .with_timezone(&Utc)
+    Utc::now()
 }
 
 #[derive(Debug, Clone, Copy)]
 enum SeedMode {
-    InsertIfEmpty,
-    ForceInsert,
+    InsertIfEmpty { seed_number: i64 },
+    ForceInsert { seed_number: i64 },
     Reset,
 }
 
@@ -65,7 +66,7 @@ fn seed_mode() -> Option<SeedMode> {
 
     match std::env::var("TODORAILWAY_SEED_MODE").as_deref() {
         Ok("reset") => Some(SeedMode::Reset),
-        Ok("force") => Some(SeedMode::ForceInsert),
-        _ => Some(SeedMode::InsertIfEmpty),
+        Ok("force") => Some(SeedMode::ForceInsert { seed_number: 1 }),
+        _ => Some(SeedMode::InsertIfEmpty { seed_number: 1 }),
     }
 }

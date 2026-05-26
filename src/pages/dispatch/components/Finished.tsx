@@ -1,7 +1,6 @@
 import { AvailableCommands, FinishedView } from "..";
 import { DispatchMutation } from "../../../logic/useToDoRailway";
 import { hasKind } from "../../../utils/commands";
-import { nowISOString } from "../../../utils/nowISOString";
 
 export default function Finished({
   view,
@@ -17,9 +16,7 @@ export default function Finished({
       <header className="run-display-header">
         <button
           disabled={!hasKind(availableCommands, "terminate")}
-          onClick={() =>
-            mutation.mutate({ kind: "terminate", now: nowISOString() })
-          }
+          onClick={() => mutation.mutate({ kind: "terminate" })}
         >
           終了する
         </button>
@@ -30,9 +27,7 @@ export default function Finished({
         <p>{view.status}</p>
         <button
           disabled={!hasKind(availableCommands, "terminate")}
-          onClick={() =>
-            mutation.mutate({ kind: "terminate", now: nowISOString() })
-          }
+          onClick={() => mutation.mutate({ kind: "terminate" })}
         >
           終了する
         </button>

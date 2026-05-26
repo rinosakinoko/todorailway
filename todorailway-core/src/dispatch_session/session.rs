@@ -11,7 +11,7 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use todorailway_types::TaskId;
+use todorailway_types::{ScheduleKey, TaskId};
 use uuid::Uuid;
 
 use crate::{
@@ -273,11 +273,24 @@ impl CoreDispatchSession {
             .map_err(Into::into)
     }
 
+    pub fn schedule_key(&self) -> ScheduleKey {
+        *self.schedule.key()
+    }
+
     // ゲッター
     // <---------------
 
     // ---------------->
     // デストラクタ
+    pub fn close(self) -> CorePersistenceRequest {
+        let schedule_key = *self.schedule.key();
+        let triplet = self.into_restore_triplet();
+
+        let mut builder = CorePersistenceRequestBuilder::new(schedule_key);
+        builder.push_full(triplet.snapshot, triplet.actual);
+        builder.build()
+    }
+
     pub fn into_restore_triplet(self) -> CoreRestoreTriplet {
         CoreRestoreTriplet {
             schedule: self.schedule.into(),

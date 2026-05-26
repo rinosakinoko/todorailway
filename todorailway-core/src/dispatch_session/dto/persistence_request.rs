@@ -2,8 +2,9 @@ use chrono::{DateTime, Utc};
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
 use crate::{
-    dispatch_session::dto::actual::CoreActualDataDelta,
-    dispatch_session::dto::dispatcher_snapshot::CoreDispatcherSnapshot,
+    dispatch_session::dto::{
+        actual::CoreActualDataDelta, dispatcher_snapshot::CoreDispatcherSnapshot, CoreActualData,
+    },
     models::validated::ValidatedTimeRange,
 };
 
@@ -43,6 +44,10 @@ pub enum CorePersistOp {
     UpsertTaskCompletion {
         task_id: TaskId,
         completed_at: DateTime<Utc>,
+    },
+    Full {
+        snapshot: CoreDispatcherSnapshot,
+        actual: CoreActualData,
     },
 }
 
@@ -99,6 +104,10 @@ impl CorePersistenceRequestBuilder {
                 } => self.push_upsert_task_completion(*task_id, *completed_at),
             }
         }
+    }
+
+    pub(crate) fn push_full(&mut self, snapshot: CoreDispatcherSnapshot, actual: CoreActualData) {
+        self.ops.push(CorePersistOp::Full { snapshot, actual });
     }
     pub(crate) fn build(self) -> CorePersistenceRequest {
         CorePersistenceRequest {

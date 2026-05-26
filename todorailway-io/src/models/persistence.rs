@@ -24,6 +24,10 @@ pub enum PersistOp {
         task_id: TaskId,
         completed_at: DateTime<Utc>,
     },
+    Full {
+        snapshot: DispatcherSnapshot,
+        actual: ActualData,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]

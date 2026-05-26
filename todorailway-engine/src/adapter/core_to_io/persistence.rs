@@ -92,5 +92,9 @@ pub(crate) fn core_persistence_op_into_io(core: CorePersistOp) -> PersistOp {
             task_id,
             completed_at,
         },
+        CorePersistOp::Full { snapshot, actual } => PersistOp::Full {
+            actual: core_actual_data_into_io(actual),
+            snapshot: core_dispatcher_snapshot_into_io(snapshot),
+        },
     }
 }

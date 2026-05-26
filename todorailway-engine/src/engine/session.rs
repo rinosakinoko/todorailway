@@ -32,4 +32,14 @@ impl Session {
             .into()),
         }
     }
+
+    pub(crate) fn into_dispatch_core(self) -> Result<CoreDispatchSession, EngineError> {
+        match self {
+            Session::Dispatch(core) => Ok(*core),
+            _ => Err(InvalidSequenceError::InvalidSession {
+                details: "This session is not a Dispatch session.".to_string(),
+            }
+            .into()),
+        }
+    }
 }

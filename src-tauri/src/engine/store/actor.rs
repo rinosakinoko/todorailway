@@ -6,6 +6,7 @@ use tokio::sync::mpsc;
 use crate::engine::store::{
     actor::{
         apply_persistence_request::apply_persistence_request,
+        archive_instance_schedule::archive_instance_schedule,
         load_dispatch_session_init_latest::load_dispatch_session_init_latest,
         save_instance_schedule::save_instance_schedule,
     },
@@ -13,6 +14,7 @@ use crate::engine::store::{
     AppDirInfo,
 };
 mod apply_persistence_request;
+mod archive_instance_schedule;
 mod load_dispatch_session_init_latest;
 mod save_instance_schedule;
 
@@ -47,6 +49,15 @@ impl StoreActor {
                 StoreRequest::SaveInstanceSchedule { schedule, res_tx } => {
                     let result =
                         self.process_with_connection(|conn| save_instance_schedule(conn, schedule));
+                    let _ = res_tx.send(result);
+                }
+                StoreRequest::ArchiveInstanceSchedule {
+                    schedule_key,
+                    res_tx,
+                } => {
+                    let result = self.process_with_connection(|conn| {
+                        archive_instance_schedule(conn, schedule_key, now_timestamp_millis())
+                    });
                     let _ = res_tx.send(result);
                 }
             };

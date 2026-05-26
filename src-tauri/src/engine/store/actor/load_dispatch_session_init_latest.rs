@@ -30,14 +30,11 @@ pub(super) fn load_dispatch_session_init_latest(
             snapshot,
             actual,
         })),
-        (None, None) => Ok(DispatchSessionInitData::ScheduleWithoutRestoration(
+        (_, None) => Ok(DispatchSessionInitData::ScheduleWithoutRestoration(
             io_schedule,
-        )),
+        )), // (Some,None)になるのは、初回起動はしたけど、すぐに一次保存した場合とみなす。
         (None, Some(_)) => Err(IoError::BrokenDataDetected {
             details: "Actual data exists without snapshot".to_string(),
-        }),
-        (Some(_), None) => Err(IoError::BrokenDataDetected {
-            details: "Snapshot exists without actual data".to_string(),
         }),
     }
 }

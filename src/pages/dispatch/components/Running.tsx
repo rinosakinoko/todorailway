@@ -21,6 +21,7 @@ export default function Running({
   const isLastElement = view.followingTimelineElements.length === 0;
   const [closeModalIsOpen, setCloseModalIsOpen] = useState(false);
 
+  console.table(availableCommands);
   return (
     <section className="run-section flex min-h-full flex-col gap-20">
       <header className="run-header glass glass-top-edge flex flex-row items-center justify-between gap-4 px-4 pt-2 pb-4">
@@ -97,38 +98,32 @@ export default function Running({
 
             <div className="task-list basis-1/3 rounded-xl bg-white/50 p-5">
               <ul>
-                {view.tasks.map((task) => (
-                  <li key={task.id}>
-                    <button
-                      className="text-xl"
-                      onClick={() =>
-                        mutation.mutate({
-                          kind: "completeTask",
-                          taskId: task.id,
-                          now: nowISOString(),
-                        })
-                      }
-                      disabled={(() => {
-                        const action = findByKind(
-                          availableCommands,
-                          "completeTask",
-                        );
-                        if (task.status.status === "completed") {
-                          return true;
-                        }
-                        if (action?.kind === "completeTask") {
-                          return !action.tasks
-                            .map((t) => t.id)
-                            .includes(task.id);
-                        }
-                        return true;
-                      })()}
-                    >
-                      {task.title}
-                      {task.status.status === "completed" ? "✅️" : ""}
-                    </button>
-                  </li>
-                ))}
+                {(() => {
+                  const action = findByKind(availableCommands, "completeTask");
+                  if (!action) return;
+
+                  return (
+                    <>
+                      {action.tasks.map((task) => (
+                        <li key={task.id}>
+                          <button
+                            onClick={() => {
+                              mutation.mutate({
+                                kind: "completeTask",
+                                taskId: task.id,
+                                now: nowISOString(),
+                              });
+                            }}
+                            disabled={task.status.status === "completed"}
+                          >
+                            {task.title}
+                            {task.status.status === "completed" ? "✅️" : ""}
+                          </button>
+                        </li>
+                      ))}
+                    </>
+                  );
+                })()}
               </ul>
             </div>
           </div>

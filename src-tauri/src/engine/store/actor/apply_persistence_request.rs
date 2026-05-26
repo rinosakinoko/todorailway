@@ -49,6 +49,32 @@ pub(super) fn apply_persistence_request(
                         saved_at_millis,
                     },
                 ),
+                PersistOp::Full { snapshot, actual } => {
+                    insert_dispatcher_snapshot(&tx, snapshot, saved_at_millis)?;
+                    actual.timeline_elements.into_iter().try_for_each(|elem| {
+                        upsert_timeline_element_actual(
+                            &tx,
+                            UpsertTimelineElementActualParams {
+                                schedule_key,
+                                element_id: elem.0,
+                                start: elem.1.start,
+                                end: elem.1.end,
+                                saved_at_millis,
+                            },
+                        )
+                    })?;
+                    actual.tasks_completed_at.into_iter().try_for_each(|task| {
+                        upsert_task_completion(
+                            &tx,
+                            UpsertTaskCompletionParams {
+                                schedule_key,
+                                task_id: task.0,
+                                completed_at: task.1,
+                                saved_at_millis,
+                            },
+                        )
+                    })
+                }
             })?;
     }
 

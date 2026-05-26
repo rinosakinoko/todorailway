@@ -1,5 +1,6 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use todorailway_types::ScheduleKey;
 
 use crate::{
     IoError,
@@ -16,6 +17,8 @@ pub trait TodorailwayStore: Send + Sync {
     ) -> Result<DispatchSessionInitData, IoError>;
 
     async fn save_instance_schedule(&self, schedule: IoSchedule) -> Result<(), IoError>;
+
+    async fn archive_instance_schedule(&self, schedule_key: ScheduleKey) -> Result<(), IoError>;
 }
 
 pub enum DispatchSessionInitData {
