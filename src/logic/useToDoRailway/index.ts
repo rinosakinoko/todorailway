@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useBackend } from "../api/BackendContext";
+import { useBackend } from "../../api/BackendContext";
 import {
   DispatchCommandForm,
   OperationCommandForm,
-} from "../bindings/contracts";
-import { toApiError } from "../api/todorailwayBackend";
+} from "../../bindings/contracts";
+import { toApiError } from "../../api/todorailwayBackend";
 
-export default function useToDoRailway() {
+export const useToDoRailway = () => {
   const backend = useBackend();
   const queryClient = useQueryClient();
 
@@ -40,7 +40,7 @@ export default function useToDoRailway() {
     isError: opInfoQuery.isError,
     error: opInfoQuery.error ? toApiError(opInfoQuery.error) : null,
   };
-}
+};
 
 export type DispatchMutation = ReturnType<
   typeof useToDoRailway

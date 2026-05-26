@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AvailableCommands, RunningView } from "..";
 import { DispatchMutation } from "../../../logic/useToDoRailway";
 import { nowISOString } from "../../../utils/nowISOString";
+import { findByKind, hasKind } from "../../../utils/commands";
 
 export default function Running({
   view,
@@ -29,7 +30,7 @@ export default function Running({
         <div className="h-10 w-10 bg-black md:bg-white lg:bg-amber-400 xl:bg-fuchsia-700 2xl:bg-red-600"></div>
         <div className="kill-button">
           <button
-            disabled={!availableCommands.includes({ kind: "temporarilyClose" })}
+            disabled={!hasKind(availableCommands, "temporarilyClose")}
             onClick={() => setCloseModalIsOpen(true)}
           >
             ✕
@@ -83,7 +84,7 @@ export default function Running({
 
           <div className="timer-and-task-list flex flex-row gap-4">
             <div className="timer basis-2/3 rounded-xl bg-white/50 p-5">
-              {availableCommands.includes({ kind: "next" }) && (
+              {hasKind(availableCommands, "next") && (
                 <button
                   onClick={() =>
                     mutation.mutate({ kind: "next", now: nowISOString() })
@@ -108,8 +109,9 @@ export default function Running({
                         })
                       }
                       disabled={(() => {
-                        const action = availableCommands.find(
-                          (cmd) => cmd.kind === "completeTask",
+                        const action = findByKind(
+                          availableCommands,
+                          "completeTask",
                         );
                         if (task.status.status === "completed") {
                           return true;

@@ -32,11 +32,11 @@ export function TodorailwayBackendProvider({
   );
 }
 
-export function useBackend(): DeepReadonly<TodorailwayBackend> {
+export const useBackend = (): DeepReadonly<TodorailwayBackend> => {
   const backend = useContext(BackendContext);
   if (!backend)
     throw new Error(
       "useBackend must be used within TodorailwayBackendProvider",
     );
   return backend;
-}
+};

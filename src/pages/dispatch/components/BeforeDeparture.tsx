@@ -1,6 +1,7 @@
 import { AvailableCommands, BeforeDepartureView } from "..";
 import { TrainType } from "../../../bindings/type";
 import { DispatchMutation } from "../../../logic/useToDoRailway";
+import { hasKind } from "../../../utils/commands";
 import { nowISOString } from "../../../utils/nowISOString";
 import {
   convertTrainTypeForDisplay,
@@ -80,7 +81,7 @@ export default function BeforeDeparture({
 
         <div className="buttons flex flex-row justify-center gap-4">
           <button
-            disabled={!availableCommands.includes({ kind: "start" })}
+            disabled={!hasKind(availableCommands, "start")}
             onClick={() =>
               mutation.mutate({ kind: "start", now: nowISOString() })
             }
@@ -88,7 +89,7 @@ export default function BeforeDeparture({
             出発！
           </button>
           <button
-            disabled={!availableCommands.includes({ kind: "temporarilyClose" })}
+            disabled={!hasKind(availableCommands, "temporarilyClose")}
             onClick={() =>
               mutation.mutate({
                 kind: "temporarilyClose",

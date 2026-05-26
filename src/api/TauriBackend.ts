@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import {
-  ApiError,
   DispatchCommandForm,
   OperationCommandForm,
   OperationInfo,
@@ -31,13 +30,13 @@ export class TauriBackend implements TodorailwayBackend {
   }
 }
 
-async function invokeWithApiErrorHandling<T>(
+const invokeWithApiErrorHandling = async <T>(
   command: string,
   args?: any,
-): Promise<T> {
+): Promise<T> => {
   return invoke<T>(command, args).catch((e) => {
     const apiError = toApiError(e);
     debugPrinter?.error(`Error invoking command "${command}":`, apiError);
     throw apiError;
   });
-}
+};

@@ -1,6 +1,6 @@
 import { TrainType } from "../bindings/type";
 
-export function deriveTrainTypeColor(trainType: TrainType) {
+export const deriveTrainTypeColor = (trainType: TrainType) => {
   let className: string;
   switch (trainType) {
     case "local":
@@ -25,9 +25,9 @@ export function deriveTrainTypeColor(trainType: TrainType) {
       className = "bg-linear-to-br from-gray-500 to-black";
       return className;
   }
-}
+};
 
-export function convertTrainTypeForDisplay(trainType: TrainType) {
+export const convertTrainTypeForDisplay = (trainType: TrainType) => {
   switch (trainType) {
     case "local":
       return "普通";
@@ -44,4 +44,4 @@ export function convertTrainTypeForDisplay(trainType: TrainType) {
     default:
       return trainType;
   }
-}
+};

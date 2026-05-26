@@ -26,11 +26,11 @@ export function toApiError(err: unknown): ApiError {
   };
 }
 
-function isApiError(err: unknown): err is ApiError {
+const isApiError = (err: unknown): err is ApiError => {
   if (typeof err !== "object") return false;
   if (err === null) return false;
   return (
     "tdr_api_error_type" in err &&
     typeof (err as any).tdr_api_error_type === "string"
   );
-}
+};
