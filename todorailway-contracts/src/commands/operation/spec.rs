@@ -6,5 +6,4 @@ use ts_rs::TS;
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum OperationCommandCandidate {
     InitDispatchSessionLatest,
-    KillSession,
 }

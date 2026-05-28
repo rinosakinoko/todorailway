@@ -151,7 +151,7 @@ pub(crate) fn core_task_view_into_contracts(core_view: CoreTaskView) -> TaskView
 }
 
 /// TODO: ここのだいぶ肥大化しているし、ネストも深いので、もう少し分割してもいいかも
-pub fn derive_available_commands(
+pub(crate) fn derive_available_commands(
     dispatcher_view: &DispatcherView,
 ) -> Vec<DispatchCommandCandidate> {
     match dispatcher_view {

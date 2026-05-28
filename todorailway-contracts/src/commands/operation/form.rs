@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+use uuid::Uuid;
 
 use crate::OperationCommand;
 
@@ -8,17 +9,15 @@ use crate::OperationCommand;
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum OperationCommandForm {
-    InitDispatchSessionLatest { now: DateTime<Utc> },
-    KillSession,
+    InitDispatchSessionLatest { trace_id: Uuid, now: DateTime<Utc> },
 }
 
 impl From<OperationCommandForm> for OperationCommand {
     fn from(form: OperationCommandForm) -> Self {
         match form {
-            OperationCommandForm::InitDispatchSessionLatest { now } => {
+            OperationCommandForm::InitDispatchSessionLatest { now, .. } => {
                 Self::InitDispatchSessionLatest { now }
             }
-            OperationCommandForm::KillSession => Self::KillSession,
         }
     }
 }

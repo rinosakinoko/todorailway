@@ -43,6 +43,7 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 tracing-appender = { workspace = true }
 rusqlite_migration = "2.5"
+json-subscriber = "0.2.8"
 
 [dev-dependencies]
 todorailway-engine = { path = "../todorailway-engine", features = ["test_fixture"] }

@@ -46,13 +46,7 @@ pub(crate) fn setup_store(
 }
 
 fn migrate_database(db_file_path: &PathBuf) -> Result<(), TauriError> {
-    let migrations = Migrations::new(vec![
-        M::up(include_str!(
-            "./store/sql/instance_schedule/migration_v0.sql"
-        )),
-        M::up(include_str!("./store/sql/actual_data/migration_v0.sql")),
-        M::up(include_str!("./store/sql/snapshot/migration_v0.sql")),
-    ]);
+    let migrations = Migrations::new(vec![M::up(include_str!("./store/sql/migration/v1.sql"))]);
 
     let mut conn = Connection::open(db_file_path).map_err(|e| TauriError::Setup {
         details: e.to_string(),

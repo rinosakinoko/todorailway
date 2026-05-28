@@ -23,7 +23,7 @@ impl EngineActor {
                     let _ = reply_tx.send(result);
                 }
                 EngineRequest::ApplyOperationCommand { command, reply_tx } => {
-                    let result = self.apply_operation_command(command).await;
+                    let result = self.engine.apply_operation_command(command).await;
                     let _ = reply_tx.send(result);
                 }
                 EngineRequest::GetOperationInfo { reply_tx } => {
@@ -33,17 +33,5 @@ impl EngineActor {
             }
         }
         tracing::info!("EngineActor: rx.recv()がNoneを返したので、ループを終了します。");
-    }
-
-    async fn apply_operation_command(
-        &mut self,
-        command: OperationCommand,
-    ) -> Result<OperationInfo, EngineError> {
-        match command {
-            OperationCommand::InitDispatchSessionLatest { now } => {
-                self.engine.init_dispatch_session_latest(now).await
-            }
-            OperationCommand::KillSession => Ok(self.engine.kill_session()),
-        }
     }
 }

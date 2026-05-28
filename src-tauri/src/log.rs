@@ -10,20 +10,29 @@ pub(crate) fn init_log_to_dir(log_dir: PathBuf, log_file_name: String) -> Worker
     // 非同期の書き込みのガードを作成(Drop時のバッファをフラシュするために必要)
     let (non_blocking, tracing_guard) = tracing_appender::non_blocking(file_appender);
 
-    tracing_subscriber::fmt()
+    let init_res = json_subscriber::fmt()
         .with_writer(non_blocking)
+        .flatten_event(true)
+        .with_current_span(true)
+        .with_span_list(true)
+        .with_target(true)
         .with_file(true)
         .with_line_number(true)
         .with_thread_names(true)
-        .with_ansi(false) // Windowsのcmd.exeで見やすくするため
-        .init();
+        .with_thread_ids(true)
+        .try_init();
+
+    if init_res.is_err() {
+        tracing::warn!(
+            "Failed to initialize file logging to {:?}, log may already be initialized. Error: {:?}",
+            log_dir,
+            init_res.err()
+        );
+    }
 
     delete_old_logs(log_dir.clone());
 
-    tracing::info!(
-        "<<<<<<< [ Todorailway started ] >>>>>>> Logs will be written to: {:?}",
-        log_dir
-    );
+    tracing::info!(event = "todorailway.started", log_dir = %log_dir.display());
     tracing_guard
 }
 
@@ -32,15 +41,25 @@ fn delete_old_logs(log_dir: PathBuf) {
         return;
     };
     for entry in entries.flatten() {
-        let Ok(created) = entry.metadata().and_then(|m| m.created()) else {
+        let Ok(modified) = entry.metadata().and_then(|m| m.modified()) else {
             continue;
         };
-        let Ok(elapsaed) = created.elapsed() else {
+        let Ok(elapsaed) = modified.elapsed() else {
             continue;
         };
         if elapsaed.as_secs() > LOG_RETENTION_SECS {
-            let _ = std::fs::remove_file(entry.path());
-            tracing::info!("Deleted old log file: {:?}", entry.path());
+            match std::fs::remove_file(entry.path()) {
+                Ok(_) => {
+                    tracing::info!(event = "log.deleted", path = %entry.path().display(),);
+                }
+                Err(e) => {
+                    tracing::error!(
+                        event = "log.delete_failed",
+                        path = %entry.path().display(),
+                        error = %e
+                    );
+                }
+            }
         }
     }
 }
