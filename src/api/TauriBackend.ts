@@ -9,7 +9,10 @@ import { debugPrinter } from "../devtools/debugPrinter";
 
 // TODO: エラーハンドリングをちゃんとする。トースト通知とか検討して。
 export class TauriBackend implements TodorailwayBackend {
-  constructor() {}
+  private traceId: string;
+  constructor() {
+    this.traceId = crypto.randomUUID();
+  }
   async applyOperationCommand(
     cmd: OperationCommandForm,
   ): Promise<OperationInfo> {
@@ -17,16 +20,23 @@ export class TauriBackend implements TodorailwayBackend {
       "apply_operation_command",
       {
         command: cmd,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
       },
     );
   }
   async applyDispatchCommand(cmd: DispatchCommandForm): Promise<OperationInfo> {
     return invokeWithApiErrorHandling<OperationInfo>("apply_dispatch_command", {
       command: cmd,
+      commandId: crypto.randomUUID(),
+      traceId: this.traceId,
     });
   }
   async getOperationInfo(): Promise<OperationInfo> {
-    return invokeWithApiErrorHandling<OperationInfo>("get_operation_info");
+    return invokeWithApiErrorHandling<OperationInfo>("get_operation_info", {
+      commandId: crypto.randomUUID(),
+      traceId: this.traceId,
+    });
   }
 }
 

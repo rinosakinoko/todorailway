@@ -1,8 +1,9 @@
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 
-#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DispatchError {
     #[error(transparent)]
     InvariantViolatedError(#[from] InvariantViolatedError),
@@ -14,7 +15,7 @@ pub enum DispatchError {
     NotSupportedCommand { command: String, status: String },
 }
 
-#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum InvariantViolatedError {
     #[error("No train_path with the id `{path_id}` found.")]
     TrainPathRefBroken { path_id: TrainPathId },
@@ -32,7 +33,7 @@ pub enum InvariantViolatedError {
     InvalidCoreActualData { details: String },
 }
 
-#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SessionSetUpError {
     #[error("Schedule key inconsistency detected. Dispatcher schedule key: `{}`, Schedule schedule key: `{}`, Actual data schedule key: `{}`", dispatcher_schedule_key, schedule_schedule_key, actual_schedule_key)]
     InconsistentScheduleKey {

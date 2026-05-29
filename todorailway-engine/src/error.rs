@@ -1,9 +1,10 @@
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use todorailway_contracts::ApiError;
 use todorailway_core::{CoreError, dispatch_session::DispatchError, models::ValidatedModelError};
 use todorailway_io::IoError;
 
-#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EngineError {
     #[error(transparent)]
     Core(#[from] CoreError),
@@ -18,7 +19,7 @@ pub enum EngineError {
     InvalidSequence(#[from] InvalidSequenceError),
 }
 
-#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum InvalidSequenceError {
     #[error("Another session already exists")]
     AnotherSessionAlreadyExists,

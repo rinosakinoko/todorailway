@@ -8,7 +8,7 @@ use tokio::sync::mpsc;
 
 use crate::{
     engine::store::{actor::StoreActor, fixture::seed_dev_data, handler::StoreHandler},
-    error::TauriError,
+    error::BackendError,
 };
 
 mod actor;
@@ -26,7 +26,7 @@ pub(crate) struct AppDirInfo {
 
 pub(crate) fn setup_store(
     dir_info: AppDirInfo,
-) -> Result<(StoreHandler, JoinHandle<()>), TauriError> {
+) -> Result<(StoreHandler, JoinHandle<()>), BackendError> {
     migrate_database(&dir_info.app_dir_path.join(&dir_info.db_file_name))?;
 
     let (tx, rx) = mpsc::channel(32);
@@ -45,21 +45,21 @@ pub(crate) fn setup_store(
     Ok((handler, join_handle))
 }
 
-fn migrate_database(db_file_path: &PathBuf) -> Result<(), TauriError> {
+fn migrate_database(db_file_path: &PathBuf) -> Result<(), BackendError> {
     let migrations = Migrations::new(vec![M::up(include_str!("./store/sql/migration/v1.sql"))]);
 
-    let mut conn = Connection::open(db_file_path).map_err(|e| TauriError::Setup {
+    let mut conn = Connection::open(db_file_path).map_err(|e| BackendError::Setup {
         details: e.to_string(),
     })?;
 
     conn.execute("PRAGMA foreign_keys = ON;", [])
-        .map_err(|e| TauriError::Setup {
+        .map_err(|e| BackendError::Setup {
             details: e.to_string(),
         })?;
 
     migrations
         .to_latest(&mut conn)
-        .map_err(|e| TauriError::Setup {
+        .map_err(|e| BackendError::Setup {
             details: e.to_string(),
         })?;
 

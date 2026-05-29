@@ -10,14 +10,14 @@ pub(crate) use store::AppDirInfo;
 use tokio::sync::mpsc;
 
 pub(crate) use crate::engine::{handler::EngineHandler, store::setup_store};
-use crate::{engine::actor::EngineActor, error::TauriError};
+use crate::{engine::actor::EngineActor, error::BackendError};
 
 #[tracing::instrument(level = tracing::Level::INFO, name = "engine.setup", fields(dir_info))]
-pub(crate) fn setup_engine(dir_info: AppDirInfo) -> Result<EngineHandler, TauriError> {
+pub(crate) fn setup_engine(dir_info: AppDirInfo) -> Result<EngineHandler, BackendError> {
     let (store_handler, _store_join_handle) = match setup_store(dir_info) {
         Ok(result) => result,
         Err(e) => {
-            tracing::error!(event = "engine.setup.completed", status = "error", error = ?e,);
+            tracing::error!(event = "engine.setup.failed", status = "error", error = ?e,);
             return Err(e);
         }
     };

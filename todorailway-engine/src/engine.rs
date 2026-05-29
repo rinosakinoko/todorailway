@@ -8,6 +8,7 @@ use todorailway_core::{
 };
 use todorailway_io::{DispatchSessionInitData, TodorailwayStore};
 use todorailway_types::TaskId;
+use tracing::instrument;
 use uuid::Uuid;
 
 use crate::{
@@ -30,6 +31,7 @@ pub struct TodorailwayEngine {
     session: Option<Session>,
     store: Box<dyn TodorailwayStore>,
     // todo: 肥大化時の対策をすべし。
+    // また、同一command_idで“別コマンド内容”が来たらエラーで返す。
     processed_commands: HashMap<Uuid, Result<OperationInfo, EngineError>>,
 }
 
@@ -42,6 +44,7 @@ impl TodorailwayEngine {
         }
     }
 
+    #[instrument(level = tracing::Level::INFO, name = "engine.get_operation_info.requested", skip(self))]
     pub fn get_operation_info(&self) -> Result<OperationInfo, EngineError> {
         let Some(session) = self.session.as_ref() else {
             return Ok(operation_info_with_no_session());
@@ -57,6 +60,7 @@ impl TodorailwayEngine {
         }
     }
 
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_operation_command.requested", skip(self), fields(%command_id, command = %command.kind(),))]
     pub async fn apply_operation_command(
         &mut self,
         command: OperationCommand,
@@ -64,8 +68,8 @@ impl TodorailwayEngine {
     ) -> Result<OperationInfo, EngineError> {
         if let Some(result) = self.processed_commands.get(&command_id) {
             tracing::warn!(
-                "コマンドID {} はすでに処理されているため、保存された結果を返します。",
-                command_id
+                event = "engine.apply_operation_command.duplicate_command",
+                 %command_id,
             );
             return result.clone();
         }
@@ -85,7 +89,6 @@ impl TodorailwayEngine {
         now: DateTime<Utc>,
     ) -> Result<OperationInfo, EngineError> {
         if self.session.is_some() {
-            tracing::error!("セッションはすでに初期化されています。");
             return Err(InvalidSequenceError::AnotherSessionAlreadyExists.into());
         }
 
@@ -94,18 +97,23 @@ impl TodorailwayEngine {
         let session = match init_data {
             // todo: これは仮実装
             DispatchSessionInitData::NoSchedule => {
-                tracing::error!("Scheduleが存在しない場合の処理が未実装です。");
                 return Err(EngineError::Internal {
                     details: "スケジュールが見つからない場合の処理は未実装です。".to_string(),
                 });
             }
             DispatchSessionInitData::ScheduleWithoutRestoration(schedule) => {
-                tracing::info!("最新のスケジュールを読み込んでDispatchセッションを開始します。");
+                tracing::info!(
+                    event = "engine.init_dispatch_session_latest.completed",
+                    status = "new_session_started"
+                );
                 let schedule = io_schedule_into_raw(schedule);
                 Session::new_dispatch(schedule)?
             }
             DispatchSessionInitData::Restorable(triplet) => {
-                tracing::info!("復元用トリプレットを読み込んでDispatchセッションを開始します。");
+                tracing::info!(
+                    event = "engine.init_dispatch_session_latest.completed",
+                    status = "restored_session_started"
+                );
                 // todo: 復元の整合性が取れないときは、警告を返すとともに、rawscheduleから新規セッションを開始するようにする。
                 let triplet = try_io_restore_triplet_into_core(triplet)?;
                 Session::restore_dispatch(triplet)?
@@ -124,6 +132,7 @@ impl TodorailwayEngine {
         Ok(operation_info_with_dispatch_session(session_info))
     }
 
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_dispatch_command.requested", skip(self), fields(%command_id, command = %command.kind(),))]
     pub async fn apply_dispatch_command(
         &mut self,
         command: DispatchCommand,
@@ -131,8 +140,9 @@ impl TodorailwayEngine {
     ) -> Result<OperationInfo, EngineError> {
         if let Some(result) = self.processed_commands.get(&command_id) {
             tracing::warn!(
-                "コマンドID {} はすでに処理されているため、保存された結果を返します。",
-                command_id
+                event = "apply_dispatch_command.duplicate_command.detected",
+                 %command_id,
+                 command = %command.kind(),
             );
             return result.clone();
         }

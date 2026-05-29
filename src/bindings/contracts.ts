@@ -10,15 +10,15 @@ export type DatabaseInitStatus = { "status": "initializing" } | { "status": "rea
 
 export type DispatchCommandCandidate = { "kind": "temporarilyClose" } | { "kind": "start" } | { "kind": "next" } | { "kind": "terminate" } | { "kind": "completeTask", tasks: Array<TaskView>, };
 
-export type DispatchCommandForm = { "kind": "temporarilyClose" } | { "kind": "start", now: string, } | { "kind": "next", now: string, } | { "kind": "terminate" } | { "kind": "completeTask", taskId: string, now: string, };
+export type DispatchCommandForm = { "kind": "temporarilyClose", } | { "kind": "start", now: string, } | { "kind": "next", now: string, } | { "kind": "terminate", } | { "kind": "completeTask", taskId: string, now: string, };
 
 export type DispatchSessionInfo = { dispatcherView: DispatcherView, availableCommands: Array<DispatchCommandCandidate>, };
 
 export type DispatcherView = { "status": "beforeDeparture", schedule: ScheduleView, nextTrainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, } | { "status": "running", schedule: ScheduleView, trainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, timelineElement: ActivatedTimelineElementView, followingTimelineElements: Array<TimelineElementView>, tasks: Array<TaskView>, } | { "status": "finished", schedule: ScheduleView, };
 
-export type OperationCommandCandidate = { "kind": "initDispatchSessionLatest" } | { "kind": "killSession" };
+export type OperationCommandCandidate = { "kind": "initDispatchSessionLatest" };
 
-export type OperationCommandForm = { "kind": "initDispatchSessionLatest", now: string, } | { "kind": "killSession" };
+export type OperationCommandForm = { "kind": "initDispatchSessionLatest", now: string, };
 
 export type OperationInfo = { sessionInfo: SessionInfo, availableCommands: Array<OperationCommandCandidate>, };
 

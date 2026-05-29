@@ -12,6 +12,14 @@ pub enum OperationCommandForm {
     InitDispatchSessionLatest { now: DateTime<Utc> },
 }
 
+impl OperationCommandForm {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            OperationCommandForm::InitDispatchSessionLatest { .. } => "initDispatchSessionLatest",
+        }
+    }
+}
+
 impl From<OperationCommandForm> for OperationCommand {
     fn from(form: OperationCommandForm) -> Self {
         match form {

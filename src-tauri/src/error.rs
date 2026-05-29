@@ -1,8 +1,10 @@
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
+use todorailway_contracts::ApiError;
+use todorailway_engine::EngineError;
 
-#[derive(Debug, Error)]
-
-pub(crate) enum TauriError {
+#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) enum BackendError {
     #[error("Store Actor not found, details. Store Actor might be crashed. details: {details}")]
     StoreActorNotFound { details: String },
 
@@ -11,4 +13,28 @@ pub(crate) enum TauriError {
 
     #[error("Internal error during setup, details: {details}")]
     Setup { details: String },
+
+    #[error(transparent)]
+    Engine(#[from] EngineError),
+}
+
+// ガチの仮実装。
+impl From<BackendError> for ApiError {
+    fn from(error: BackendError) -> Self {
+        match error {
+            BackendError::StoreActorNotFound { details } => ApiError::Internal {
+                message: "Store Actor not found. Store Actor might be crashed.".to_string(),
+                details: Some(details),
+            },
+            BackendError::EngineActorNotFound { details } => ApiError::Internal {
+                message: "Engine Actor not found. Engine Actor might be crashed.".to_string(),
+                details: Some(details),
+            },
+            BackendError::Setup { details } => ApiError::Internal {
+                message: "Internal error during setup.".to_string(),
+                details: Some(details),
+            },
+            BackendError::Engine(e) => e.into(),
+        }
+    }
 }

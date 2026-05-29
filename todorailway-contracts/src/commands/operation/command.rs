@@ -5,3 +5,11 @@ use ts_rs::TS;
 pub enum OperationCommand {
     InitDispatchSessionLatest { now: DateTime<Utc> },
 }
+
+impl OperationCommand {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            OperationCommand::InitDispatchSessionLatest { .. } => "initDispatchSessionLatest",
+        }
+    }
+}

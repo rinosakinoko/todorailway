@@ -6,7 +6,7 @@ use todorailway_io::{
 use todorailway_types::ScheduleKey;
 use tokio::sync::{mpsc, oneshot};
 
-use crate::{engine::store::message::StoreRequest, error::TauriError};
+use crate::{engine::store::message::StoreRequest, error::BackendError};
 
 #[derive(Clone)]
 pub struct StoreHandler {
@@ -24,7 +24,7 @@ impl TodorailwayStore for StoreHandler {
         let request = StoreRequest::LoadDispatchSessionInitLatest { now, res_tx };
 
         if self.tx.send(request).await.is_err() {
-            let e = TauriError::StoreActorNotFound {
+            let e = BackendError::StoreActorNotFound {
                 details: "Failed to send request to store actor".into(),
             };
 
@@ -34,7 +34,7 @@ impl TodorailwayStore for StoreHandler {
         }
 
         let Ok(result) = res_rx.await else {
-            let e = TauriError::StoreActorNotFound {
+            let e = BackendError::StoreActorNotFound {
                 details: "Failed to receive response from store actor".into(),
             };
             return Err(IoError::Internal {
@@ -57,7 +57,7 @@ impl TodorailwayStore for StoreHandler {
         };
 
         if self.tx.send(request).await.is_err() {
-            let e = TauriError::StoreActorNotFound {
+            let e = BackendError::StoreActorNotFound {
                 details: "Failed to send request to store actor".into(),
             };
             return Err(IoError::Internal {
@@ -66,7 +66,7 @@ impl TodorailwayStore for StoreHandler {
         }
 
         let Ok(result) = res_rx.await else {
-            let e = TauriError::StoreActorNotFound {
+            let e = BackendError::StoreActorNotFound {
                 details: "Failed to receive response from store actor".into(),
             };
             return Err(IoError::Internal {
@@ -83,7 +83,7 @@ impl TodorailwayStore for StoreHandler {
         let request = StoreRequest::SaveInstanceSchedule { schedule, res_tx };
 
         if self.tx.send(request).await.is_err() {
-            let e = TauriError::StoreActorNotFound {
+            let e = BackendError::StoreActorNotFound {
                 details: "Failed to send request to store actor".into(),
             };
             return Err(IoError::Internal {
@@ -92,7 +92,7 @@ impl TodorailwayStore for StoreHandler {
         }
 
         let Ok(result) = res_rx.await else {
-            let e = TauriError::StoreActorNotFound {
+            let e = BackendError::StoreActorNotFound {
                 details: "Failed to receive response from store actor".into(),
             };
             return Err(IoError::Internal {
@@ -112,7 +112,7 @@ impl TodorailwayStore for StoreHandler {
         };
 
         if self.tx.send(request).await.is_err() {
-            let e = TauriError::StoreActorNotFound {
+            let e = BackendError::StoreActorNotFound {
                 details: "Failed to send request to store actor".into(),
             };
             return Err(IoError::Internal {
@@ -121,7 +121,7 @@ impl TodorailwayStore for StoreHandler {
         }
 
         let Ok(result) = res_rx.await else {
-            let e = TauriError::StoreActorNotFound {
+            let e = BackendError::StoreActorNotFound {
                 details: "Failed to receive response from store actor".into(),
             };
             return Err(IoError::Internal {

@@ -30,6 +30,18 @@ pub enum DispatchCommandForm {
     },
 }
 
+impl DispatchCommandForm {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            DispatchCommandForm::TemporarilyClose { .. } => "temporarilyClose",
+            DispatchCommandForm::Start { .. } => "start",
+            DispatchCommandForm::Next { .. } => "next",
+            DispatchCommandForm::Terminate { .. } => "terminate",
+            DispatchCommandForm::CompleteTask { .. } => "completeTask",
+        }
+    }
+}
+
 impl From<DispatchCommandForm> for DispatchCommand {
     fn from(form: DispatchCommandForm) -> Self {
         match form {

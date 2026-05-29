@@ -24,3 +24,15 @@ pub enum DispatchCommand {
     Terminate,
     TemporarilyClose,
 }
+
+impl DispatchCommand {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            DispatchCommand::Start { .. } => "start",
+            DispatchCommand::Next { .. } => "next",
+            DispatchCommand::CompleteTask { .. } => "completeTask",
+            DispatchCommand::Terminate => "terminate",
+            DispatchCommand::TemporarilyClose => "temporarilyClose",
+        }
+    }
+}
