@@ -8,7 +8,6 @@ use crate::{DispatchSessionInfo, OperationCommandCandidate};
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct OperationInfo {
-    // pub operation_id: Uuid,
     pub session_info: SessionInfo,
     pub available_commands: Vec<OperationCommandCandidate>,
 }

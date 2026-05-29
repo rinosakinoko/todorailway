@@ -3,7 +3,7 @@ use todorailway_contracts::ApiError;
 use todorailway_core::{CoreError, dispatch_session::DispatchError, models::ValidatedModelError};
 use todorailway_io::IoError;
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum EngineError {
     #[error(transparent)]
     Core(#[from] CoreError),
@@ -18,7 +18,7 @@ pub enum EngineError {
     InvalidSequence(#[from] InvalidSequenceError),
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum InvalidSequenceError {
     #[error("Another session already exists")]
     AnotherSessionAlreadyExists,

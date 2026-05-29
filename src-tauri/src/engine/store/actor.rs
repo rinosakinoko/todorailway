@@ -28,7 +28,7 @@ impl StoreActor {
     }
 
     pub(crate) async fn run_loop(&mut self, mut rx: mpsc::Receiver<StoreRequest>) {
-        tracing::info!("StoreActor: run_loopを開始します。");
+        tracing::info!(event = "store.actor.started");
         while let Some(request) = rx.recv().await {
             match request {
                 StoreRequest::LoadDispatchSessionInitLatest { now, res_tx } => {
@@ -62,7 +62,7 @@ impl StoreActor {
                 }
             };
         }
-        tracing::info!("StoreActor: rx.recv()がNoneを返したので、ループを終了します。");
+        tracing::info!(event = "store.actor.ended", status = "success",);
     }
 
     // todo: 毎度connectionは重いので、なるべくactorのフィールドとして持っておいて、必要に応じてトランザクションを切る形に変更すべし。

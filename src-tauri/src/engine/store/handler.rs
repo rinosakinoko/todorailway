@@ -27,9 +27,7 @@ impl TodorailwayStore for StoreHandler {
             let e = TauriError::StoreActorNotFound {
                 details: "Failed to send request to store actor".into(),
             };
-            tracing::error!(
-                "StoreHandler: Actorにリクエストを送信できませんでした。Actorが内部でクラッシュしている可能性があります。"
-            );
+
             return Err(IoError::Internal {
                 details: format!("store actor died: {e}"),
             });
@@ -39,9 +37,6 @@ impl TodorailwayStore for StoreHandler {
             let e = TauriError::StoreActorNotFound {
                 details: "Failed to receive response from store actor".into(),
             };
-            tracing::error!(
-                "StoreHandler: Actorから応答を受信できませんでした。Actorが内部でクラッシュしている可能性があります。"
-            );
             return Err(IoError::Internal {
                 details: format!("store actor died: {e}"),
             });
@@ -65,9 +60,6 @@ impl TodorailwayStore for StoreHandler {
             let e = TauriError::StoreActorNotFound {
                 details: "Failed to send request to store actor".into(),
             };
-            tracing::error!(
-                "StoreHandler: Actorにリクエストを送信できませんでした。Actorが内部でクラッシュしている可能性があります。"
-            );
             return Err(IoError::Internal {
                 details: format!("store actor died: {e}"),
             });
@@ -77,9 +69,6 @@ impl TodorailwayStore for StoreHandler {
             let e = TauriError::StoreActorNotFound {
                 details: "Failed to receive response from store actor".into(),
             };
-            tracing::error!(
-                "StoreHandler: Actorから応答を受信できませんでした。Actorが内部でクラッシュしている可能性があります。"
-            );
             return Err(IoError::Internal {
                 details: format!("store actor died: {e}"),
             });
@@ -97,9 +86,6 @@ impl TodorailwayStore for StoreHandler {
             let e = TauriError::StoreActorNotFound {
                 details: "Failed to send request to store actor".into(),
             };
-            tracing::error!(
-                "StoreHandler: Actorにリクエストを送信できませんでした。Actorが内部でクラッシュしている可能性があります。"
-            );
             return Err(IoError::Internal {
                 details: format!("store actor died: {e}"),
             });
@@ -109,9 +95,6 @@ impl TodorailwayStore for StoreHandler {
             let e = TauriError::StoreActorNotFound {
                 details: "Failed to receive response from store actor".into(),
             };
-            tracing::error!(
-                "StoreHandler: Actorから応答を受信できませんでした。Actorが内部でクラッシュしている可能性があります。"
-            );
             return Err(IoError::Internal {
                 details: format!("store actor died: {e}"),
             });
@@ -132,9 +115,6 @@ impl TodorailwayStore for StoreHandler {
             let e = TauriError::StoreActorNotFound {
                 details: "Failed to send request to store actor".into(),
             };
-            tracing::error!(
-                "StoreHandler: Actorにリクエストを送信できませんでした。Actorが内部でクラッシュしている可能性があります。"
-            );
             return Err(IoError::Internal {
                 details: format!("store actor died: {e}"),
             });
@@ -144,9 +124,6 @@ impl TodorailwayStore for StoreHandler {
             let e = TauriError::StoreActorNotFound {
                 details: "Failed to receive response from store actor".into(),
             };
-            tracing::error!(
-                "StoreHandler: Actorから応答を受信できませんでした。Actorが内部でクラッシュしている可能性があります。"
-            );
             return Err(IoError::Internal {
                 details: format!("store actor died: {e}"),
             });

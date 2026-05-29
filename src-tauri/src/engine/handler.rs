@@ -2,6 +2,7 @@ use todorailway_contracts::{ApiError, DispatchCommand, OperationCommand, Operati
 
 use todorailway_engine::EngineError;
 use tokio::sync::{mpsc, oneshot};
+use uuid::Uuid;
 
 use crate::{engine::message::EngineRequest, error::TauriError};
 
@@ -16,18 +17,28 @@ impl EngineHandler {
     pub(crate) async fn apply_dispatch_command(
         &self,
         command: DispatchCommand,
+        command_id: Uuid,
     ) -> Result<OperationInfo, ApiError> {
         let (reply_tx, reply_rx) = oneshot::channel();
-        let request = EngineRequest::ApplyDispatchCommand { command, reply_tx };
+        let request = EngineRequest::ApplyDispatchCommand {
+            command,
+            command_id,
+            reply_tx,
+        };
         self.request_engine_actor(request, reply_rx).await
     }
 
     pub(crate) async fn apply_operation_command(
         &self,
         command: OperationCommand,
+        command_id: Uuid,
     ) -> Result<OperationInfo, ApiError> {
         let (reply_tx, reply_rx) = oneshot::channel();
-        let request = EngineRequest::ApplyOperationCommand { command, reply_tx };
+        let request = EngineRequest::ApplyOperationCommand {
+            command,
+            command_id,
+            reply_tx,
+        };
         self.request_engine_actor(request, reply_rx).await
     }
 
@@ -46,10 +57,6 @@ impl EngineHandler {
             let e = TauriError::EngineActorNotFound {
                 details: e.to_string(),
             };
-            tracing::error!(
-                "EngineHandler: EngineActorとの通信チャネルへの送信に失敗しました。詳細: {:?}",
-                e
-            );
             return Err(ApiError::Internal {
                 message: "Engine Actor not found. Engine Actor might be crashed.".to_string(),
                 details: Some(e.to_string()),
@@ -61,10 +68,6 @@ impl EngineHandler {
                 let e = TauriError::EngineActorNotFound {
                     details: e.to_string(),
                 };
-                tracing::error!(
-                    "EngineHandler: EngineActorからの返信チャネルの受信に失敗しました。詳細: {:?}",
-                    e
-                );
                 Err(ApiError::Internal {
                     message: "Engine Actor not found. Engine Actor might be crashed.".to_string(),
                     details: Some(e.to_string()),

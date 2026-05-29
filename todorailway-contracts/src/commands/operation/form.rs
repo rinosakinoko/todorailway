@@ -9,13 +9,13 @@ use crate::OperationCommand;
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum OperationCommandForm {
-    InitDispatchSessionLatest { trace_id: Uuid, now: DateTime<Utc> },
+    InitDispatchSessionLatest { now: DateTime<Utc> },
 }
 
 impl From<OperationCommandForm> for OperationCommand {
     fn from(form: OperationCommandForm) -> Self {
         match form {
-            OperationCommandForm::InitDispatchSessionLatest { now, .. } => {
+            OperationCommandForm::InitDispatchSessionLatest { now } => {
                 Self::InitDispatchSessionLatest { now }
             }
         }

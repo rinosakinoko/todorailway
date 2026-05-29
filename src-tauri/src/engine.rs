@@ -12,8 +12,16 @@ use tokio::sync::mpsc;
 pub(crate) use crate::engine::{handler::EngineHandler, store::setup_store};
 use crate::{engine::actor::EngineActor, error::TauriError};
 
+#[tracing::instrument(level = tracing::Level::INFO, name = "engine.setup", fields(dir_info))]
 pub(crate) fn setup_engine(dir_info: AppDirInfo) -> Result<EngineHandler, TauriError> {
-    let (store_handler, _store_join_handle) = setup_store(dir_info)?;
+    let (store_handler, _store_join_handle) = match setup_store(dir_info) {
+        Ok(result) => result,
+        Err(e) => {
+            tracing::error!(event = "engine.setup.completed", status = "error", error = ?e,);
+            return Err(e);
+        }
+    };
+
     let store = Box::new(store_handler);
 
     let engine = TodorailwayEngine::new(store);
@@ -24,5 +32,6 @@ pub(crate) fn setup_engine(dir_info: AppDirInfo) -> Result<EngineHandler, TauriE
         actor.run_loop().await;
     });
 
+    tracing::info!(event = "engine.setup.completed", status = "success",);
     Ok(EngineHandler::new(tx))
 }

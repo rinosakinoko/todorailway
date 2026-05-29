@@ -1,5 +1,4 @@
-use todorailway_contracts::{OperationCommand, OperationInfo};
-use todorailway_engine::{EngineError, TodorailwayEngine};
+use todorailway_engine::TodorailwayEngine;
 use tokio::sync::mpsc;
 
 use crate::engine::message::EngineRequest;
@@ -15,15 +14,29 @@ impl EngineActor {
     }
 
     pub(crate) async fn run_loop(&mut self) {
-        tracing::info!("EngineActor: run_loopを開始します。");
+        tracing::info!(event = "engine.actor.started");
         while let Some(request) = self.rx.recv().await {
             match request {
-                EngineRequest::ApplyDispatchCommand { command, reply_tx } => {
-                    let result = self.engine.apply_dispatch_command(command).await;
+                EngineRequest::ApplyDispatchCommand {
+                    command,
+                    command_id,
+                    reply_tx,
+                } => {
+                    let result = self
+                        .engine
+                        .apply_dispatch_command(command, command_id)
+                        .await;
                     let _ = reply_tx.send(result);
                 }
-                EngineRequest::ApplyOperationCommand { command, reply_tx } => {
-                    let result = self.engine.apply_operation_command(command).await;
+                EngineRequest::ApplyOperationCommand {
+                    command,
+                    command_id,
+                    reply_tx,
+                } => {
+                    let result = self
+                        .engine
+                        .apply_operation_command(command, command_id)
+                        .await;
                     let _ = reply_tx.send(result);
                 }
                 EngineRequest::GetOperationInfo { reply_tx } => {
@@ -32,6 +45,6 @@ impl EngineActor {
                 }
             }
         }
-        tracing::info!("EngineActor: rx.recv()がNoneを返したので、ループを終了します。");
+        tracing::info!(event = "engine.actor.ended", status = "success",);
     }
 }

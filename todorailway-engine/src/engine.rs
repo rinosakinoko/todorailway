@@ -8,6 +8,7 @@ use todorailway_core::{
 };
 use todorailway_io::{DispatchSessionInitData, TodorailwayStore};
 use todorailway_types::TaskId;
+use uuid::Uuid;
 
 use crate::{
     EngineError,
@@ -15,20 +16,21 @@ use crate::{
         core_to_io::core_persistence_request_into_io,
         io_to_core::{io_schedule_into_raw, try_io_restore_triplet_into_core},
     },
-    engine::{processed::CommandReceptionId, session::Session},
+    engine::session::Session,
     error::InvalidSequenceError,
     info::{
         dispatch_session_info_from_core, operation_info_with_dispatch_session,
         operation_info_with_no_session,
     },
 };
-mod processed;
+
 mod session;
 
 pub struct TodorailwayEngine {
     session: Option<Session>,
     store: Box<dyn TodorailwayStore>,
-    processed_commands: HashMap<CommandReceptionId, Option<Result<OperationInfo, EngineError>>>,
+    // todo: 肥大化時の対策をすべし。
+    processed_commands: HashMap<Uuid, Result<OperationInfo, EngineError>>,
 }
 
 impl TodorailwayEngine {
@@ -58,13 +60,24 @@ impl TodorailwayEngine {
     pub async fn apply_operation_command(
         &mut self,
         command: OperationCommand,
+        command_id: Uuid,
     ) -> Result<OperationInfo, EngineError> {
-        let result = match command {
+        if let Some(result) = self.processed_commands.get(&command_id) {
+            tracing::warn!(
+                "コマンドID {} はすでに処理されているため、保存された結果を返します。",
+                command_id
+            );
+            return result.clone();
+        }
+
+        let op_info = match command {
             OperationCommand::InitDispatchSessionLatest { now } => {
                 self.init_dispatch_session_latest(now).await
             }
         };
-        result
+
+        self.processed_commands.insert(command_id, op_info.clone());
+        op_info
     }
 
     async fn init_dispatch_session_latest(
@@ -114,8 +127,16 @@ impl TodorailwayEngine {
     pub async fn apply_dispatch_command(
         &mut self,
         command: DispatchCommand,
+        command_id: Uuid,
     ) -> Result<OperationInfo, EngineError> {
-        match command {
+        if let Some(result) = self.processed_commands.get(&command_id) {
+            tracing::warn!(
+                "コマンドID {} はすでに処理されているため、保存された結果を返します。",
+                command_id
+            );
+            return result.clone();
+        }
+        let op_info = match command {
             DispatchCommand::Start { now } => {
                 self.apply_dispatch_mutation(|core| core.start(now)).await
             }
@@ -139,7 +160,9 @@ impl TodorailwayEngine {
 
                 Ok(operation_info_with_no_session())
             }
-        }
+        };
+        self.processed_commands.insert(command_id, op_info.clone());
+        op_info
     }
 
     async fn apply_dispatch_mutation(

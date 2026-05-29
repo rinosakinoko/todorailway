@@ -10,9 +10,12 @@ use crate::engine::store::handler::StoreHandler;
 /// - 「明示的にONにした時だけ」
 /// - 「一度入れたら分かる」
 pub(crate) fn seed_dev_data(handler: StoreHandler) {
-    tracing::warn!("DEV SEED: 開発用のダミーデータを投入します。");
+    tracing::warn!(event = "dev.fixture_injection.requested");
     let Some(mode) = seed_mode() else {
-        tracing::warn!("DEV SEED: 条件を満たさないため、ダミーデータの投入をスキップします。");
+        tracing::warn!(
+            event = "dev.fixture_injection.skipped",
+            reason = "conditions_not_met"
+        );
         return;
     };
 
@@ -25,11 +28,11 @@ pub(crate) fn seed_dev_data(handler: StoreHandler) {
 
                 if let Err(e) = result {
                     tracing::error!(
-                        "DEV SEED: ダミーデータの投入に失敗しました。エラー: {:?}",
-                        e
+                        event = "dev.fixture_injection.failed",
+                        error = ?e
                     );
                 } else {
-                    tracing::info!("DEV SEED: ダミーデータ(seed_1)の投入に成功しました。");
+                    tracing::info!(event = "dev.fixture_injection.succeeded", seed = "seed_1");
                 }
             });
         }
