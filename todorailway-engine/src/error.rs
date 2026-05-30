@@ -1,10 +1,9 @@
-use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use todorailway_contracts::ApiError;
 use todorailway_core::{CoreError, dispatch_session::DispatchError, models::ValidatedModelError};
 use todorailway_io::IoError;
 
-#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum EngineError {
     #[error(transparent)]
     Core(#[from] CoreError),
@@ -12,14 +11,14 @@ pub enum EngineError {
     #[error(transparent)]
     Io(#[from] IoError),
 
-    #[error("Internal error, details: {details}")]
-    Internal { details: String },
-
     #[error(transparent)]
     InvalidSequence(#[from] InvalidSequenceError),
+
+    #[error("Unimplemented feature, details: {details}")]
+    Unimplemented { details: String },
 }
 
-#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum InvalidSequenceError {
     #[error("Another session already exists")]
     AnotherSessionAlreadyExists,
@@ -39,8 +38,8 @@ impl From<EngineError> for ApiError {
                 message: "I/O error occurred".to_string(),
                 details: Some(e.to_string()),
             },
-            EngineError::Internal { details } => ApiError::Internal {
-                message: "エンジン内部でエラーが発生しました。".to_string(),
+            EngineError::Unimplemented { details } => ApiError::Internal {
+                message: "未実装の機能です。".to_string(),
                 details: Some(details),
             },
             EngineError::InvalidSequence(e) => ApiError::UnsupportedInput {

@@ -1,9 +1,8 @@
 use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 
-#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum ValidatedModelError {
     #[error(transparent)]
     ValidationError(#[from] ValidationError),
@@ -12,7 +11,7 @@ pub enum ValidatedModelError {
     NotFoundInScheduleError(#[from] NotFoundInScheduleError),
 }
 
-#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
 
 pub enum ValidationError {
     #[error("Schedule `{key}` has no train_paths.")]
@@ -85,7 +84,7 @@ pub enum ValidationError {
     },
 }
 
-#[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum NotFoundInScheduleError {
     #[error("train_path with id `{path_id}` is not found in the schedule.")]
     TrainPath { path_id: TrainPathId },

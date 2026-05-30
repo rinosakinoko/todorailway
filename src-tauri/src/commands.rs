@@ -6,7 +6,7 @@ use tracing::{instrument, Span};
 use uuid::Uuid;
 
 #[tauri::command]
-#[instrument(level = tracing::Level::INFO, name = "cmd.apply_dispatch_command", skip_all, fields(%trace_id, command = %command.kind(),), ret(level=tracing::Level::DEBUG))]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_dispatch_command", skip_all, fields(%trace_id, command = %command.kind(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn apply_dispatch_command(
     app_handle: AppHandle,
     command: DispatchCommandForm,
@@ -20,14 +20,14 @@ pub async fn apply_dispatch_command(
         .inspect_err(|e| {
             tracing::error!(
                 event = "request.failed",
-                error = ?serde_json::to_value(e).unwrap_or(serde_json::Value::Null)
+                error = ?e
             )
         })
         .map_err(Into::into)
 }
 
 #[tauri::command]
-#[instrument(level = tracing::Level::INFO, name = "cmd.apply_operation_command", skip_all, fields(%trace_id, command = %command.kind(),), ret(level=tracing::Level::DEBUG))]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_operation_command", skip_all, fields(%trace_id, command = %command.kind(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn apply_operation_command(
     app_handle: AppHandle,
     command: OperationCommandForm,
@@ -38,12 +38,12 @@ pub async fn apply_operation_command(
     engine_handler
         .apply_operation_command(command.into(), command_id, Span::current())
         .await
-        .inspect_err(|e| tracing::error!(event = "request.failed",   error = ?serde_json::to_value(e).unwrap_or(serde_json::Value::Null)))
+        .inspect_err(|e| tracing::error!(event = "request.failed",   error = ?e))
         .map_err(Into::into)
 }
 
 #[tauri::command]
-#[instrument(level = tracing::Level::INFO, name = "cmd.get_operation_info", skip_all, fields(%trace_id), ret(level=tracing::Level::DEBUG))]
+#[instrument(level = tracing::Level::INFO, name = "cmd.get_operation_info", skip_all, fields(%trace_id, layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn get_operation_info(
     app_handle: AppHandle,
     trace_id: Uuid,
@@ -55,7 +55,7 @@ pub async fn get_operation_info(
         .inspect_err(|e| {
             tracing::error!(
                 event = "request.failed",
-                error = ?serde_json::to_value(e).unwrap_or(serde_json::Value::Null)
+                error = ?e
             )
         })
         .map_err(Into::into)

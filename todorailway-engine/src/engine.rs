@@ -44,7 +44,7 @@ impl TodorailwayEngine {
         }
     }
 
-    #[instrument(level = tracing::Level::INFO, name = "engine.get_operation_info.requested", skip(self))]
+    #[instrument(level = tracing::Level::INFO, name = "engine.get_operation_info.requested", skip(self),fields(layer = "engine"))]
     pub fn get_operation_info(&self) -> Result<OperationInfo, EngineError> {
         let Some(session) = self.session.as_ref() else {
             return Ok(operation_info_with_no_session());
@@ -60,7 +60,7 @@ impl TodorailwayEngine {
         }
     }
 
-    #[instrument(level = tracing::Level::INFO, name = "engine.apply_operation_command.requested", skip(self), fields(%command_id, command = %command.kind(),))]
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_operation_command.requested", skip(self), fields(%command_id, command = %command.kind(), layer = "engine"))]
     pub async fn apply_operation_command(
         &mut self,
         command: OperationCommand,
@@ -97,7 +97,7 @@ impl TodorailwayEngine {
         let session = match init_data {
             // todo: これは仮実装
             DispatchSessionInitData::NoSchedule => {
-                return Err(EngineError::Internal {
+                return Err(EngineError::Unimplemented {
                     details: "スケジュールが見つからない場合の処理は未実装です。".to_string(),
                 });
             }
@@ -132,7 +132,7 @@ impl TodorailwayEngine {
         Ok(operation_info_with_dispatch_session(session_info))
     }
 
-    #[instrument(level = tracing::Level::INFO, name = "engine.apply_dispatch_command.requested", skip(self), fields(%command_id, command = %command.kind(),))]
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_dispatch_command.requested", skip(self), fields(%command_id, command = %command.kind(), layer = "engine"))]
     pub async fn apply_dispatch_command(
         &mut self,
         command: DispatchCommand,

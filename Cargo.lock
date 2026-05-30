@@ -3944,6 +3944,7 @@ dependencies = [
  "serde",
  "thiserror 2.0.18",
  "todorailway-types",
+ "tracing",
  "uuid",
 ]
 
