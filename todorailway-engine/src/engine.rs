@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use chrono::{DateTime, Utc};
 use todorailway_contracts::{DispatchCommand, OperationCommand, OperationInfo};
 use todorailway_core::{
@@ -9,7 +7,6 @@ use todorailway_core::{
 use todorailway_io::{DispatchSessionInitData, TodorailwayStore};
 use todorailway_types::TaskId;
 use tracing::instrument;
-use uuid::Uuid;
 
 use crate::{
     EngineError,
@@ -30,9 +27,6 @@ mod session;
 pub struct TodorailwayEngine {
     session: Option<Session>,
     store: Box<dyn TodorailwayStore>,
-    // todo: 肥大化時の対策をすべし。
-    // また、同一command_idで“別コマンド内容”が来たらエラーで返す。
-    processed_commands: HashMap<Uuid, Result<OperationInfo, EngineError>>,
 }
 
 impl TodorailwayEngine {
@@ -40,7 +34,6 @@ impl TodorailwayEngine {
         Self {
             session: None,
             store,
-            processed_commands: HashMap::new(),
         }
     }
 
@@ -60,28 +53,16 @@ impl TodorailwayEngine {
         }
     }
 
-    #[instrument(level = tracing::Level::INFO, name = "engine.apply_operation_command.requested", skip(self), fields(%command_id, command = %command.kind(), layer = "engine"))]
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_operation_command.requested", skip(self), fields(command = %command.kind(), layer = "engine"))]
     pub async fn apply_operation_command(
         &mut self,
         command: OperationCommand,
-        command_id: Uuid,
     ) -> Result<OperationInfo, EngineError> {
-        if let Some(result) = self.processed_commands.get(&command_id) {
-            tracing::warn!(
-                event = "engine.apply_operation_command.duplicate_command",
-                 %command_id,
-            );
-            return result.clone();
-        }
-
-        let op_info = match command {
+        match command {
             OperationCommand::InitDispatchSessionLatest { now } => {
                 self.init_dispatch_session_latest(now).await
             }
-        };
-
-        self.processed_commands.insert(command_id, op_info.clone());
-        op_info
+        }
     }
 
     async fn init_dispatch_session_latest(
@@ -132,21 +113,12 @@ impl TodorailwayEngine {
         Ok(operation_info_with_dispatch_session(session_info))
     }
 
-    #[instrument(level = tracing::Level::INFO, name = "engine.apply_dispatch_command.requested", skip(self), fields(%command_id, command = %command.kind(), layer = "engine"))]
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_dispatch_command.requested", skip(self), fields( command = %command.kind(), layer = "engine"))]
     pub async fn apply_dispatch_command(
         &mut self,
         command: DispatchCommand,
-        command_id: Uuid,
     ) -> Result<OperationInfo, EngineError> {
-        if let Some(result) = self.processed_commands.get(&command_id) {
-            tracing::warn!(
-                event = "apply_dispatch_command.duplicate_command.detected",
-                 %command_id,
-                 command = %command.kind(),
-            );
-            return result.clone();
-        }
-        let op_info = match command {
+        match command {
             DispatchCommand::Start { now } => {
                 self.apply_dispatch_mutation(|core| core.start(now)).await
             }
@@ -170,9 +142,7 @@ impl TodorailwayEngine {
 
                 Ok(operation_info_with_no_session())
             }
-        };
-        self.processed_commands.insert(command_id, op_info.clone());
-        op_info
+        }
     }
 
     async fn apply_dispatch_mutation(

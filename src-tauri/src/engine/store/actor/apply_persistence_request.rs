@@ -10,7 +10,7 @@ pub(super) fn apply_persistence_request(
 ) -> Result<(), IoError> {
     // 永続化リクエストは、一度にすべてを正しく処理できないとデータが破損するので、全体を一つのトランザクションで処理する。
     let tx = conn.transaction().map_err(|e| IoError::Internal {
-        details: format!("Failed to start transaction: {e}"),
+        source: Box::new(e),
     })?;
 
     {
@@ -79,7 +79,7 @@ pub(super) fn apply_persistence_request(
     }
 
     tx.commit().map_err(|e| IoError::Internal {
-        details: format!("Failed to commit transaction: {e}"),
+        source: Box::new(e),
     })?;
 
     Ok(())
@@ -121,7 +121,7 @@ fn insert_dispatcher_snapshot(
         )
         .optional()
         .map_err(|e| IoError::Internal {
-            details: e.to_string(),
+            source: Box::new(e),
         })?;
 
     let new_snapshot_version = latest_snapshot_version.unwrap_or(0) + 1;
@@ -142,12 +142,13 @@ fn insert_dispatcher_snapshot(
             new_snapshot_version,
             serde_json::to_string(&state).map_err(|e| IoError::BrokenDataDetected {
                 details: format!("Failed to serialize dispatcher state: {e}"),
+                source: Some(Box::new(e)),
             })?,
             saved_at_millis,
         ],
     )
     .map_err(|e| IoError::Internal {
-        details: format!("Failed to insert snapshot: {e}"),
+        source: Box::new(e),
     })?;
 
     Ok(())
@@ -189,7 +190,7 @@ fn upsert_timeline_element_actual(
         ],
     )
     .map_err(|e| IoError::Internal {
-        details: e.to_string(),
+        source: Box::new(e),
     })?;
 
     Ok(())
@@ -224,7 +225,7 @@ fn upsert_task_completion(
         ],
     )
     .map_err(|e| IoError::Internal {
-        details: e.to_string(),
+        source: Box::new(e),
     })?;
     Ok(())
 }

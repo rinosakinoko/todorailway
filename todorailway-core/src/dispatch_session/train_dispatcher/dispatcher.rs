@@ -119,6 +119,7 @@ impl TrainDispatcher {
                     range: ValidatedTimeRange::new(*elem_start, now).map_err(|e| {
                         InvariantViolatedError::InvalidCoreActualData {
                             details: e.to_string(),
+                            source: Some(Box::new(e)),
                         }
                     })?,
                 });

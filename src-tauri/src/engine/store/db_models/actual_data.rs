@@ -38,6 +38,7 @@ pub(crate) fn try_db_actual_data_into_io(
                     "Duplicate timeline_element_id found in actual_timeline_element: {}",
                     elem_id
                 ),
+                source: None,
             });
         }
         elem_map.insert(
@@ -58,6 +59,7 @@ pub(crate) fn try_db_actual_data_into_io(
         if task_map.contains_key(&task_id) {
             return Err(IoError::BrokenDataDetected {
                 details: format!("Duplicate task_id found in actual_task: {}", task_id),
+                source: None,
             });
         }
         task_map.insert(

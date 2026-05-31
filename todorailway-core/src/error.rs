@@ -2,7 +2,7 @@ use thiserror::Error;
 
 use crate::{dispatch_session::DispatchError, models::validated::ValidatedModelError};
 
-#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[derive(Debug, Error)]
 pub enum CoreError {
     #[error(transparent)]
     ValidatedModelError(#[from] ValidatedModelError),

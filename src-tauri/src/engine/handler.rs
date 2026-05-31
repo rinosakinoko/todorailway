@@ -21,15 +21,10 @@ impl EngineHandler {
     pub(crate) async fn apply_dispatch_command(
         &self,
         command: DispatchCommand,
-        command_id: Uuid,
         span: Span,
     ) -> Result<OperationInfo, BackendError> {
         let (reply_tx, reply_rx) = oneshot::channel();
-        let request = EngineRequest::ApplyDispatchCommand {
-            command,
-            command_id,
-            reply_tx,
-        };
+        let request = EngineRequest::ApplyDispatchCommand { command, reply_tx };
         let with_context = EngineRequestWithContext { request, span };
         self.request_engine_actor(with_context, reply_rx).await
     }
@@ -37,15 +32,10 @@ impl EngineHandler {
     pub(crate) async fn apply_operation_command(
         &self,
         command: OperationCommand,
-        command_id: Uuid,
         span: Span,
     ) -> Result<OperationInfo, BackendError> {
         let (reply_tx, reply_rx) = oneshot::channel();
-        let request = EngineRequest::ApplyOperationCommand {
-            command,
-            command_id,
-            reply_tx,
-        };
+        let request = EngineRequest::ApplyOperationCommand { command, reply_tx };
         let with_context = EngineRequestWithContext { request, span };
         self.request_engine_actor(with_context, reply_rx).await
     }

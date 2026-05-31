@@ -32,12 +32,14 @@ impl TryFrom<DbScheduleColumns> for IoSchedule {
                 .transpose()?,
             train_paths: serde_json::from_str(&db.train_paths_json).map_err(|e| {
                 IoError::BrokenDataDetected {
-                    details: format!("Failed to parse train_paths_json: {e}"),
+                    details: "Failed to parse train_paths_json".to_string(),
+                    source: Some(Box::new(e)),
                 }
             })?,
             tasks: serde_json::from_str(&db.tasks_json).map_err(|e| {
                 IoError::BrokenDataDetected {
-                    details: format!("Failed to parse tasks_json: {e}"),
+                    details: "Failed to parse tasks_json".to_string(),
+                    source: Some(Box::new(e)),
                 }
             })?,
         })

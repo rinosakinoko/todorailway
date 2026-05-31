@@ -8,7 +8,7 @@ pub(crate) fn archive_instance_schedule(
     now: i64,
 ) -> Result<(), IoError> {
     let tx = conn.transaction().map_err(|e| IoError::Internal {
-        details: format!("Failed to start transaction: {e}"),
+        source: Box::new(e),
     })?;
 
     {
@@ -28,7 +28,7 @@ pub(crate) fn archive_instance_schedule(
             ],
         )
         .map_err(|e| IoError::Internal {
-            details: format!("Failed to archive instance schedule: {e}"),
+            source: Box::new(e),
         })?;
 
         tx.execute(
@@ -44,12 +44,12 @@ pub(crate) fn archive_instance_schedule(
             ],
         )
         .map_err(|e| IoError::Internal {
-            details: format!("Failed to delete archived snapshot: {e}"),
+            source: Box::new(e),
         })?;
     }
 
     tx.commit().map_err(|e| IoError::Internal {
-        details: format!("Failed to commit transaction: {e}"),
+        source: Box::new(e),
     })?;
 
     Ok(())

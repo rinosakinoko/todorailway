@@ -21,26 +21,18 @@ impl EngineActor {
         tracing::info!(event = "engine.actor.started");
         while let Some(EngineRequestWithContext { request, span }) = self.rx.recv().await {
             match request {
-                EngineRequest::ApplyDispatchCommand {
-                    command,
-                    command_id,
-                    reply_tx,
-                } => {
+                EngineRequest::ApplyDispatchCommand { command, reply_tx } => {
                     let result = self
                         .engine
-                        .apply_dispatch_command(command, command_id)
+                        .apply_dispatch_command(command)
                         .instrument(span)
                         .await;
                     let _ = reply_tx.send(result);
                 }
-                EngineRequest::ApplyOperationCommand {
-                    command,
-                    command_id,
-                    reply_tx,
-                } => {
+                EngineRequest::ApplyOperationCommand { command, reply_tx } => {
                     let result = self
                         .engine
-                        .apply_operation_command(command, command_id)
+                        .apply_operation_command(command)
                         .instrument(span)
                         .await;
                     let _ = reply_tx.send(result);

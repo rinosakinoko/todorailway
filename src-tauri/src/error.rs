@@ -2,7 +2,7 @@ use thiserror::Error;
 use todorailway_contracts::ApiError;
 use todorailway_engine::EngineError;
 
-#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[derive(Debug, Error)]
 pub(crate) enum BackendError {
     #[error("Store Actor not found, details. Store Actor might be crashed. details: {details}")]
     StoreActorNotFound { details: String },
@@ -33,13 +33,7 @@ impl From<BackendError> for ApiError {
                 message: "Internal error during setup.".to_string(),
                 details: Some(details),
             },
-            BackendError::Engine(e) => match e {
-                EngineError::Core(e) => {}
-                EngineError::InvalidSequence(e) => {}
-                EngineError::Io(e) => {}
-                EngineError::InvalidSequence(e) => {}
-                EngineError::Unimplemented { details } => {}
-            },
+            BackendError::Engine(e) => unimplemented!("Engine error: {:?}", e),
         }
     }
 }

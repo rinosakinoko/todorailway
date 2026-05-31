@@ -6,7 +6,8 @@ use uuid::Uuid;
 
 pub(crate) fn try_string_into_uuid(field_name: &str, s: String) -> Result<Uuid, IoError> {
     Uuid::from_str(&s).map_err(|e| IoError::BrokenDataDetected {
-        details: format!("Invalid UUID format in {}: {e}", field_name),
+        details: format!("Invalid UUID format in {}", field_name),
+        source: Some(Box::new(e)),
     })
 }
 
@@ -19,5 +20,6 @@ pub(crate) fn try_timestamp_millis_into_datetime(
             "Invalid timestamp format in {}: timestamp `{}` is invalid. ",
             field_name, millis
         ),
+        source: None,
     })
 }

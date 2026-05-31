@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 
 use tracing_appender::non_blocking::WorkerGuard;
-use tracing_subscriber::fmt::format::FmtSpan;
 
 const LOG_RETENTION_SECS: u64 = 7 * 24 * 60 * 60; // 7日
 
@@ -22,7 +21,7 @@ pub(crate) fn init_log_to_dir(log_dir: PathBuf, log_file_name: String) -> Worker
         .with_line_number(true)
         .with_thread_names(true)
         .with_thread_ids(true)
-        .with_span_events(FmtSpan::CLOSE)
+        // .with_span_events(FmtSpan::CLOSE)
         .try_init();
 
     if init_res.is_err() {

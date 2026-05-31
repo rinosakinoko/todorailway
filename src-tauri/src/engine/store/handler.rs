@@ -29,7 +29,7 @@ impl TodorailwayStore for StoreHandler {
             };
 
             return Err(IoError::Internal {
-                details: format!("store actor died: {e}"),
+                source: Box::new(e),
             });
         }
 
@@ -38,7 +38,7 @@ impl TodorailwayStore for StoreHandler {
                 details: "Failed to receive response from store actor".into(),
             };
             return Err(IoError::Internal {
-                details: format!("store actor died: {e}"),
+                source: Box::new(e),
             });
         };
 
@@ -61,7 +61,7 @@ impl TodorailwayStore for StoreHandler {
                 details: "Failed to send request to store actor".into(),
             };
             return Err(IoError::Internal {
-                details: format!("store actor died: {e}"),
+                source: Box::new(e),
             });
         }
 
@@ -70,7 +70,7 @@ impl TodorailwayStore for StoreHandler {
                 details: "Failed to receive response from store actor".into(),
             };
             return Err(IoError::Internal {
-                details: format!("store actor died: {e}"),
+                source: Box::new(e),
             });
         };
 
@@ -87,7 +87,7 @@ impl TodorailwayStore for StoreHandler {
                 details: "Failed to send request to store actor".into(),
             };
             return Err(IoError::Internal {
-                details: format!("store actor died: {e}"),
+                source: Box::new(e),
             });
         }
 
@@ -96,7 +96,7 @@ impl TodorailwayStore for StoreHandler {
                 details: "Failed to receive response from store actor".into(),
             };
             return Err(IoError::Internal {
-                details: format!("store actor died: {e}"),
+                source: Box::new(e),
             });
         };
 
@@ -116,7 +116,7 @@ impl TodorailwayStore for StoreHandler {
                 details: "Failed to send request to store actor".into(),
             };
             return Err(IoError::Internal {
-                details: format!("store actor died: {e}"),
+                source: Box::new(e),
             });
         }
 
@@ -125,7 +125,7 @@ impl TodorailwayStore for StoreHandler {
                 details: "Failed to receive response from store actor".into(),
             };
             return Err(IoError::Internal {
-                details: format!("store actor died: {e}"),
+                source: Box::new(e),
             });
         };
 

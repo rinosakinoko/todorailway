@@ -35,6 +35,7 @@ pub(super) fn load_dispatch_session_init_latest(
         )), // (Some,None)になるのは、初回起動はしたけど、すぐに一次保存した場合とみなす。
         (None, Some(_)) => Err(IoError::BrokenDataDetected {
             details: "Actual data exists without snapshot".to_string(),
+            source: None,
         }),
     }
 }
@@ -78,7 +79,7 @@ fn load_schedule_latest(
             },
         ).optional()
         .map_err(|e| IoError::Internal {
-            details: e.to_string(),
+            source: Box::new(e),
         })?;
 
     schedule_columns.map(IoSchedule::try_from).transpose()
@@ -102,7 +103,7 @@ fn load_actual_data(
             ",
         )
         .map_err(|e| IoError::Internal {
-            details: format!("Failed to prepare timeline element query: {e}"),
+            source: Box::new(e),
         })?;
 
     let actual_timeline_elements = elem_stmt
@@ -120,11 +121,11 @@ fn load_actual_data(
             },
         )
         .map_err(|e| IoError::UnsupportedStorageFormat {
-            details: e.to_string(),
+            source: Box::new(e),
         })?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| IoError::Internal {
-            details: e.to_string(),
+            source: Box::new(e),
         })?;
 
     let mut task_stmt = conn
@@ -140,7 +141,7 @@ fn load_actual_data(
             ",
         )
         .map_err(|e| IoError::Internal {
-            details: format!("Failed to prepare task query: {e}"),
+            source: Box::new(e),
         })?;
 
     let actual_tasks = task_stmt
@@ -157,11 +158,11 @@ fn load_actual_data(
             },
         )
         .map_err(|e| IoError::UnsupportedStorageFormat {
-            details: e.to_string(),
+            source: Box::new(e),
         })?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| IoError::Internal {
-            details: e.to_string(),
+            source: Box::new(e),
         })?;
 
     if actual_timeline_elements.is_empty() && actual_tasks.is_empty() {
@@ -198,7 +199,7 @@ fn load_snapshot(
         )
         .optional()
         .map_err(|e| IoError::Internal {
-            details: e.to_string(),
+            source: Box::new(e),
         })?;
 
     if let Some(state_json) = state_json {
@@ -206,6 +207,7 @@ fn load_snapshot(
             schedule_key,
             state: serde_json::from_str(&state_json).map_err(|e| IoError::BrokenDataDetected {
                 details: format!("dispatcher_state couldn't be parsed: {e}"),
+                source: Some(Box::new(e)),
             })?,
         };
         Ok(Some(snapshot))

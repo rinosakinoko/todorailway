@@ -26,8 +26,9 @@ impl Session {
     pub(crate) fn dispatch_core_mut(&mut self) -> Result<&mut CoreDispatchSession, EngineError> {
         match self {
             Session::Dispatch(core) => Ok(core),
-            _ => Err(InvalidSequenceError::InvalidSession {
-                details: "This session is not a Dispatch session.".to_string(),
+            _ => Err(InvalidSequenceError::UnexpectedSession {
+                expected: "Dispatch",
+                found: self.current_session_kind(),
             }
             .into()),
         }
@@ -36,10 +37,18 @@ impl Session {
     pub(crate) fn into_dispatch_core(self) -> Result<CoreDispatchSession, EngineError> {
         match self {
             Session::Dispatch(core) => Ok(*core),
-            _ => Err(InvalidSequenceError::InvalidSession {
-                details: "This session is not a Dispatch session.".to_string(),
+            _ => Err(InvalidSequenceError::UnexpectedSession {
+                expected: "Dispatch",
+                found: self.current_session_kind(),
             }
             .into()),
+        }
+    }
+
+    fn current_session_kind(&self) -> &'static str {
+        match self {
+            Session::Dispatch(_) => "Dispatch",
+            Session::Edit() => "Edit",
         }
     }
 }

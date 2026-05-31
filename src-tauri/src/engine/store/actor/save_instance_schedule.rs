@@ -8,7 +8,7 @@ pub(super) fn save_instance_schedule(
 ) -> Result<(), IoError> {
     // バージョンアップ処理なども行うので、準備工事
     let tx = conn.transaction().map_err(|e| IoError::Internal {
-        details: format!("Failed to start transaction: {e}"),
+        source: Box::new(e),
     })?;
 
     let start_time = schedule
@@ -20,17 +20,20 @@ pub(super) fn save_instance_schedule(
         .ok_or(IoError::BrokenDataDetected {
             details: "the Schedule has no TrainPaths or a TrainPath has no TimelineElements"
                 .to_string(),
+            source: None,
         })?
         .timestamp_millis();
 
     let train_paths_json =
         serde_json::to_string(&schedule.train_paths).map_err(|e| IoError::BrokenDataDetected {
-            details: format!("Failed to serialize train paths: {e}"),
+            details: format!("Failed to serialize train paths"),
+            source: Some(Box::new(e)),
         })?;
 
     let tasks_json =
         serde_json::to_string(&schedule.tasks).map_err(|e| IoError::BrokenDataDetected {
-            details: format!("Failed to serialize tasks: {e}"),
+            details: format!("Failed to serialize tasks"),
+            source: Some(Box::new(e)),
         })?;
 
     tx.execute(
@@ -61,11 +64,11 @@ pub(super) fn save_instance_schedule(
         ],
     )
     .map_err(|e| IoError::Internal {
-        details: format!("Failed to save instance schedule: {e}"),
+        source: Box::new(e),
     })?;
 
     tx.commit().map_err(|e| IoError::Internal {
-        details: format!("Failed to commit transaction: {e}"),
+        source: Box::new(e),
     })?;
     Ok(())
 }
