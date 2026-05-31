@@ -32,7 +32,7 @@ pub(crate) fn seed_dev_data(handler: StoreHandler) {
                         error = ?e
                     );
                 } else {
-                    tracing::info!(event = "dev.fixture_injection.succeeded", seed = "seed_1");
+                    tracing::warn!(event = "dev.fixture_injection.succeeded", seed = "seed_1");
                 }
             });
         }

@@ -32,6 +32,6 @@ pub(crate) fn setup_engine(dir_info: AppDirInfo) -> Result<EngineHandler, Backen
         actor.run_loop().await;
     });
 
-    tracing::info!(event = "engine.setup.completed", status = "success",);
+    tracing::debug!(event = "engine.setup.completed", status = "success",);
     Ok(EngineHandler::new(tx))
 }
