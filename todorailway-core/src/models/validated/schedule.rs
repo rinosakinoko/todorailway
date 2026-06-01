@@ -5,7 +5,7 @@ use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 use crate::models::{
     raw::RawSchedule,
     validated::{
-        error::{NotFoundInScheduleError, ValidationError},
+        error::{InvalidIdError, ValidationError},
         ValidatedModelError, ValidatedTask, ValidatedTimeRange, ValidatedTimelineElement,
         ValidatedTrainPath,
     },
@@ -146,7 +146,7 @@ impl ValidatedSchedule {
 
     ///
     /// ## Errors
-    ///  - `id`に対応するtrain_pathが存在しない場合は、NotFoundInScheduleError::TrainPathエラーを返す。
+    ///  - `id`に対応するtrain_pathが存在しない場合は、InvalidIdError::TrainPathエラーを返す。
     /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_next_train_path_based_on_id(
         &self,
@@ -156,14 +156,14 @@ impl ValidatedSchedule {
 
         paths
             .find(|path| path.id() == &id)
-            .ok_or(NotFoundInScheduleError::TrainPath { path_id: id })?;
+            .ok_or(InvalidIdError::TrainPath { path_id: id })?;
 
         Ok(paths.next())
     }
 
     /// `id`に対応するtrain_pathの次のtrain_path以降の要素を返すイテレータを返す。最後の要素のidが渡された場合、空のイテレータを返す。
     /// ## Errors
-    ///  - `id`に対応するtrain_pathが存在しない場合は、NotFoundInScheduleError::TrainPathエラーを返す。
+    ///  - `id`に対応するtrain_pathが存在しない場合は、InvalidIdError::TrainPathエラーを返す。
     pub fn find_following_train_paths_after_id<'a>(
         &'a self,
         id: TrainPathId,
@@ -171,7 +171,7 @@ impl ValidatedSchedule {
         let mut paths = self.train_paths();
         paths
             .find(|path| path.id() == &id)
-            .ok_or(NotFoundInScheduleError::TrainPath { path_id: id })?;
+            .ok_or(InvalidIdError::TrainPath { path_id: id })?;
 
         Ok(paths)
     }

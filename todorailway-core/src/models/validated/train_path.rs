@@ -7,7 +7,7 @@ use crate::{
     models::{
         raw::RawTrainPath,
         validated::{
-            error::{NotFoundInScheduleError, ValidationError},
+            error::{InvalidIdError, ValidationError},
             ValidatedModelError, ValidatedTimeRange, ValidatedTimelineElement,
         },
     },
@@ -106,7 +106,7 @@ impl ValidatedTrainPath {
 
     ///
     /// ## Errors
-    /// - `id`に対応するtimeline_elementが存在しない場合は、NotFoundInScheduleError::TimelineElementエラーを返す。
+    /// - `id`に対応するtimeline_elementが存在しない場合は、InvalidIdError::TimelineElementエラーを返す。
     /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_next_timeline_element_based_on_id(
         &self,
@@ -116,14 +116,14 @@ impl ValidatedTrainPath {
 
         elems
             .find(|elem| elem.id() == &id)
-            .ok_or(NotFoundInScheduleError::TimelineElement { element_id: id })?;
+            .ok_or(InvalidIdError::TimelineElement { element_id: id })?;
 
         Ok(elems.next())
     }
 
     /// `id`に対応するtimeline_elementの次のtimeline_element以降の要素を返すイテレータを返す。最後の要素のidが渡された場合、空のイテレータを返す。
     /// ## Errors
-    /// - `id`に対応するtimeline_elementが存在しない場合は、NotFoundInScheduleError::TimelineElementエラーを返す。
+    /// - `id`に対応するtimeline_elementが存在しない場合は、InvalidIdError::TimelineElementエラーを返す。
     pub fn find_following_timeline_elements_after_id<'a>(
         &'a self,
         id: TimelineElementId,
@@ -132,7 +132,7 @@ impl ValidatedTrainPath {
 
         elems
             .find(|elem| elem.id() == &id)
-            .ok_or(NotFoundInScheduleError::TimelineElement { element_id: id })?;
+            .ok_or(InvalidIdError::TimelineElement { element_id: id })?;
 
         Ok(elems)
     }
@@ -143,7 +143,7 @@ impl ValidatedTrainPath {
     /// - 現状O(n)+O(n)の実装なので余力があれば改善しよう
     ///
     /// ## Errors
-    /// - `id`に対応するtimeline_elementが存在しない場合は、NotFoundInScheduleError::TimelineElementエラーを返す。
+    /// - `id`に対応するtimeline_elementが存在しない場合は、InvalidIdError::TimelineElementエラーを返す。
     /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_nth_timeline_element_based_on_id(
         &self,
@@ -153,7 +153,7 @@ impl ValidatedTrainPath {
         let current_index = self
             .timeline_elements()
             .position(|elem| *elem.id() == id)
-            .ok_or(NotFoundInScheduleError::TimelineElement { element_id: id })?;
+            .ok_or(InvalidIdError::TimelineElement { element_id: id })?;
         // 1 は、idの次からカウントするため
         Ok(self.timeline_elements().nth(current_index + 1 + nth))
     }

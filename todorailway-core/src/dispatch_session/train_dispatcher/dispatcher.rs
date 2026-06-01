@@ -167,7 +167,7 @@ impl TrainDispatcher {
         match prev_path_id {
             Some(id) => schedule.find_next_train_path_based_on_id(id).map_err(|e| {
                 debug_assert!(
-                    matches!(e, ValidatedModelError::NotFoundInScheduleError(_)),
+                    matches!(e, ValidatedModelError::InvalidIdError(_)),
                     "unexpected validated model error in dispatcher::find_next_path: {e}"
                 );
                 InvariantViolatedError::TrainPathRefBroken { path_id: id }
@@ -183,7 +183,7 @@ impl TrainDispatcher {
         path.find_next_timeline_element_based_on_id(prev_elem_id)
             .map_err(|e| {
                 debug_assert!(
-                    matches!(e, ValidatedModelError::NotFoundInScheduleError(_)),
+                    matches!(e, ValidatedModelError::InvalidIdError(_)),
                     "unexpected validated model error in dispatcher::find_next_path: {e}"
                 );
                 InvariantViolatedError::TimelineElementRefBroken {

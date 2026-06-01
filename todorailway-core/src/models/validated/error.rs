@@ -8,7 +8,7 @@ pub enum ValidatedModelError {
     ValidationError(#[from] ValidationError),
 
     #[error(transparent)]
-    NotFoundInScheduleError(#[from] NotFoundInScheduleError),
+    InvalidIdError(#[from] InvalidIdError),
 }
 
 #[derive(Debug, Error)]
@@ -85,7 +85,7 @@ pub enum ValidationError {
 }
 
 #[derive(Debug, Error)]
-pub enum NotFoundInScheduleError {
+pub enum InvalidIdError {
     #[error("train_path with id `{path_id}` is not found in the schedule.")]
     TrainPath { path_id: TrainPathId },
 

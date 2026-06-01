@@ -8,7 +8,7 @@ pub enum DispatchError {
     InvariantViolatedError(#[from] InvariantViolatedError),
 
     #[error(transparent)]
-    SessionSetUpError(#[from] SessionSetUpError),
+    BrokenRestoreTripletError(#[from] BrokenRestoreTripletError),
 
     #[error("Command `{}` is not supported in this state: `{}`.", command, status)]
     NotSupportedCommand { command: String, status: String },
@@ -37,7 +37,7 @@ pub enum InvariantViolatedError {
 }
 
 #[derive(Debug, Error)]
-pub enum SessionSetUpError {
+pub enum BrokenRestoreTripletError {
     #[error("Schedule key inconsistency detected. Dispatcher schedule key: `{}`, Schedule schedule key: `{}`, Actual data schedule key: `{}`", dispatcher_schedule_key, schedule_schedule_key, actual_schedule_key)]
     InconsistentScheduleKey {
         dispatcher_schedule_key: ScheduleKey,

@@ -4,7 +4,7 @@ use uuid::Uuid;
 use crate::{
     dispatch_session::{
         dto::{CoreActualData, CoreDispatcherSnapshot},
-        error::SessionSetUpError,
+        error::BrokenRestoreTripletError,
         train_dispatcher::status::DispatcherInternalStatus,
         CoreDispatchSession, DispatchError,
     },
@@ -68,8 +68,8 @@ fn inconsistent_schedule_key_in_snapshot_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::InconsistentScheduleKey { .. }
+        CoreError::DispatchError(DispatchError::BrokenRestoreTripletError(
+            BrokenRestoreTripletError::InconsistentScheduleKey { .. }
         ))
     ));
 }
@@ -84,8 +84,8 @@ fn inconsistent_schedule_key_in_actual_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::InconsistentScheduleKey { .. }
+        CoreError::DispatchError(DispatchError::BrokenRestoreTripletError(
+            BrokenRestoreTripletError::InconsistentScheduleKey { .. }
         ))
     ));
 }
@@ -103,8 +103,8 @@ fn inconsistent_schedule_key_in_both_snapshot_and_actual_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::InconsistentScheduleKey { .. }
+        CoreError::DispatchError(DispatchError::BrokenRestoreTripletError(
+            BrokenRestoreTripletError::InconsistentScheduleKey { .. }
         ))
     ));
 }
@@ -196,8 +196,8 @@ fn inconsistent_prev_path_id_in_snapshot_at_before_depature_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::SnapshotHasBrokenTrainPathIdRef { .. }
+        CoreError::DispatchError(DispatchError::BrokenRestoreTripletError(
+            BrokenRestoreTripletError::SnapshotHasBrokenTrainPathIdRef { .. }
         ))
     ));
 }
@@ -213,8 +213,8 @@ fn inconsistent_path_id_in_snapshot_at_running_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::SnapshotHasBrokenTrainPathIdRef { .. }
+        CoreError::DispatchError(DispatchError::BrokenRestoreTripletError(
+            BrokenRestoreTripletError::SnapshotHasBrokenTrainPathIdRef { .. }
         ))
     ));
 }
@@ -229,8 +229,8 @@ fn inconsistent_elem_id_in_snapshot_at_running_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::SnapshotHasBrokenTimelineElementIdRef { .. }
+        CoreError::DispatchError(DispatchError::BrokenRestoreTripletError(
+            BrokenRestoreTripletError::SnapshotHasBrokenTimelineElementIdRef { .. }
         ))
     ));
 }
@@ -248,8 +248,8 @@ fn inconsistent_task_id_in_actual_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::CoreActualDataHasBrokenTaskIdRef { .. }
+        CoreError::DispatchError(DispatchError::BrokenRestoreTripletError(
+            BrokenRestoreTripletError::CoreActualDataHasBrokenTaskIdRef { .. }
         ))
     ));
 }
@@ -268,8 +268,8 @@ fn inconsistent_elem_id_in_actual_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::CoreActualDataHasBrokenTimelineElementIdRef { .. }
+        CoreError::DispatchError(DispatchError::BrokenRestoreTripletError(
+            BrokenRestoreTripletError::CoreActualDataHasBrokenTimelineElementIdRef { .. }
         ))
     ));
 }
@@ -304,8 +304,8 @@ fn already_finished_elem_id_in_snapshot_restore_fail() {
     let err = CoreDispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::SessionSetUpError(
-            SessionSetUpError::SnapshotHasAlreadyFinishedTimelineElement { .. }
+        CoreError::DispatchError(DispatchError::BrokenRestoreTripletError(
+            BrokenRestoreTripletError::SnapshotHasAlreadyFinishedTimelineElement { .. }
         ))
     ));
 }

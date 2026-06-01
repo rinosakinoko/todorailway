@@ -52,8 +52,7 @@ mod find_next_train_path_based_on_id {
     use todorailway_types::TrainPathId;
 
     use crate::models::validated::{
-        error::NotFoundInScheduleError, schedule::search_tests::set_up_schedule,
-        ValidatedModelError,
+        error::InvalidIdError, schedule::search_tests::set_up_schedule, ValidatedModelError,
     };
 
     #[test]
@@ -82,7 +81,7 @@ mod find_next_train_path_based_on_id {
         let result = schedule.find_next_train_path_based_on_id(invalid_id);
 
         assert!(
-            matches!(result, Err(ValidatedModelError::NotFoundInScheduleError(NotFoundInScheduleError::TrainPath { path_id })) if path_id == invalid_id)
+            matches!(result, Err(ValidatedModelError::InvalidIdError(InvalidIdError::TrainPath { path_id })) if path_id == invalid_id)
         );
     }
 }
@@ -92,8 +91,7 @@ mod find_following_train_paths_after_id {
     use todorailway_types::TrainPathId;
 
     use crate::models::validated::{
-        error::NotFoundInScheduleError, schedule::search_tests::set_up_schedule,
-        ValidatedModelError,
+        error::InvalidIdError, schedule::search_tests::set_up_schedule, ValidatedModelError,
     };
 
     #[test]
@@ -121,7 +119,7 @@ mod find_following_train_paths_after_id {
         let result = schedule.find_following_train_paths_after_id(invalid_id);
 
         assert!(
-            matches!(result, Err(ValidatedModelError::NotFoundInScheduleError(NotFoundInScheduleError::TrainPath { path_id })) if path_id == invalid_id)
+            matches!(result, Err(ValidatedModelError::InvalidIdError(InvalidIdError::TrainPath { path_id })) if path_id == invalid_id)
         );
     }
 }

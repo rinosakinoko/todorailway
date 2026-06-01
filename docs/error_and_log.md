@@ -1,5 +1,89 @@
 # エラーとログの実装改善
 
+## エラーの発生原因と文脈を混同するな
+
+エラーの伝播させ方の注意点。やたらめったら#[from]を書きまくると、色んな要因を一つのバリアントに括りすぎてしまって、後から分析が地獄になる。
+
+エラーの発生場所(または要因となった操作)とエラーの内容は別で扱うべき。
+
+回復可能か否かは上流が決定すべきこと。下流はユースケースの事情など知らないので、回復可否の決定権を持つのは不適切。
+
+Core/Ioはエラー型だけ。Engine以上はsource(エラー)とop(文脈)両方持たせるとかでどうかな？
+回復可能かどうかの判断とかはEngineがsourceとopを見て判断。
+source(Core/IoError)を何らかの構造体/enumなどに変換してopとともにアダプタ層へ伝播させる。
+
+んで、CoreErrorに関しては、DispatchErrorとEditErrorと両方を露出さる。無理にCoreErrorに統一していたのが悪さをして今まで分岐がむずかったりしていた。
+1クレート1エラー型っていう思い込みは捨てよう。
+
+### 参考コード
+
+```rust
+
+use std::thread::sleep;
+use std::time::Duration;
+
+// 1. 下流（インフラ層など）の具体的な原因
+#[derive(Debug, Clone)]
+pub enum DbError {
+    ConnectionTimeout, // ⏳ 回復可能（リトライすれば直るかも）
+    TableNotFound,     // ❌ 回復不可能（コードやDB構造のバグなのでリトライしても無駄）
+    UniqueViolation,   // ⚠️ 文脈によって回復可能（ユーザーに「別名にしてください」と言える）
+}
+
+// 2. 上位の業務文脈
+#[derive(Debug, Clone, Copy)]
+pub enum UserOp {
+    Register,
+    UploadAvatar,
+}
+
+// 3. 【合成型】文脈 ＋ 下流の原因
+#[derive(Debug, thiserror::Error)]
+#[error("Failed to {op:?}: {source:?}")]
+pub struct UserServiceError {
+    pub op: UserOp,
+    pub source: DbError,
+}
+
+// --- 上流（呼び出し元）でのハンドリング ---
+
+fn execute_user_op(err: UserServiceError) {
+    // 💡 ここがポイント！
+    // 「文脈」と「原因」の組み合わせを match することで、
+    // どれが回復可能かを1箇所で完璧にコントロールできます。
+    match (err.op, err.source) {
+        // 例1: どの文脈であれ、コネクションタイムアウトは3回までリトライ可能（回復可能）
+        (_, DbError::ConnectionTimeout) => {
+            println!("🔄 一時的な接続エラーです。リトライします...");
+            // retry_logic();
+        }
+
+        // 例2: 「登録時」の「ユニーク制約違反」は、ユーザーに入力を促せば回復可能
+        (UserOp::Register, DbError::UniqueViolation) => {
+            println!("👤 そのユーザー名は既に使われています。別の名前を入力してください。");
+        }
+
+        // 例3: テーブルが見つからないのは開発者のバグ（回復不可能）なのでシステムエラーへ
+        (_, DbError::TableNotFound) => {
+            println!("🚨 致命的なシステムエラーが発生しました。管理者へ連絡してください。");
+            // panic_or_log();
+        }
+
+        // その他、個別に定義していないものは安全に一括で回復不可能として扱う
+        _ => {
+            println!("❌ 予期せぬエラーのため、処理を中断しました。");
+        }
+    }
+}
+
+```
+
+## Coreの`ValidatedModelError`の`InvalidIdError`を外に分離したい。
+
+- validated系構造体の検索系関数を利用するのはdispatch sessionのみ。
+- edit sessionはvalidated系構造体は純粋にバリデーションにのみ用いるため検索系関数は用いない
+- validated系構造体からはもっぱら`validation error`、検索系関数からは`invalid id error`を出す
+
 ## Backend側のエラーはすべて`BackendError`に集約する
 
 ### 現状と改善
@@ -123,6 +207,18 @@ tracing::error!(
   - `message`: ユーザー向け
   - `details`: 開発者向け(ただし、本番で出すかは設定で切る👈️この切り方について未定だが早急に決めること⚠️)
   - `source`: `ApiError`に入れない。情報漏洩のリスク
+
+`#[cfg_attr]`つかえるかも。
+
+```rust
+#[derive(Error, Debug, PartialEq)]
+pub enum ApiError {
+    #[cfg_attr(test, error("permission denied; user_id={0}, role={1}"))]
+    #[cfg_attr(not(test), error("permission denied"))]
+    PermissionDenied(UserId, UserRole),
+}
+
+```
 
 ## 各階層のエラー
 
