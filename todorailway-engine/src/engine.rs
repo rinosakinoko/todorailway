@@ -15,7 +15,7 @@ use crate::{
         io_to_core::{io_schedule_into_raw, try_io_restore_triplet_into_core},
     },
     engine::session::Session,
-    error::InvalidSequenceError,
+    error::{EngineOp, InvalidSequenceError, MapErrIntoEngine, UnimplementedError},
     info::{
         dispatch_session_info_from_core, operation_info_with_dispatch_session,
         operation_info_with_no_session,
@@ -45,7 +45,9 @@ impl TodorailwayEngine {
 
         match session {
             Session::Dispatch(core) => {
-                let view = core.view()?;
+                let view = core
+                    .view()
+                    .map_err_into_engine(EngineOp::GetOperationInfo)?;
                 let disp_info = dispatch_session_info_from_core(view);
                 Ok(operation_info_with_dispatch_session(disp_info))
             }
@@ -69,18 +71,24 @@ impl TodorailwayEngine {
         &mut self,
         now: DateTime<Utc>,
     ) -> Result<OperationInfo, EngineError> {
+        let op = EngineOp::DispatchInit;
         if self.session.is_some() {
-            return Err(InvalidSequenceError::AnotherSessionAlreadyExists.into());
+            return Err(InvalidSequenceError::AnotherSessionAlreadyExists.into_engine_error(op));
         }
 
-        let init_data = self.store.load_dispatch_session_init_latest(now).await?;
+        let init_data = self
+            .store
+            .load_dispatch_session_init_latest(now)
+            .await
+            .map_err_into_engine(op)?;
 
         let session = match init_data {
             // todo: これは仮実装
             DispatchSessionInitData::NoSchedule => {
-                return Err(EngineError::Unimplemented {
+                return Err(UnimplementedError {
                     details: "スケジュールが見つからない場合の処理は未実装です。".to_string(),
-                });
+                }
+                .into_engine_error(op));
             }
             DispatchSessionInitData::ScheduleWithoutRestoration(schedule) => {
                 tracing::info!(
@@ -88,7 +96,7 @@ impl TodorailwayEngine {
                     status = "new_session_started"
                 );
                 let schedule = io_schedule_into_raw(schedule);
-                Session::new_dispatch(schedule)?
+                Session::new_dispatch(schedule).map_err_into_engine(op)?
             }
             DispatchSessionInitData::Restorable(triplet) => {
                 tracing::info!(
@@ -96,13 +104,13 @@ impl TodorailwayEngine {
                     status = "restored_session_started"
                 );
                 // todo: 復元の整合性が取れないときは、警告を返すとともに、rawscheduleから新規セッションを開始するようにする。
-                let triplet = try_io_restore_triplet_into_core(triplet)?;
-                Session::restore_dispatch(triplet)?
+                let triplet = try_io_restore_triplet_into_core(triplet).map_err_into_engine(op)?;
+                Session::restore_dispatch(triplet).map_err_into_engine(op)?
             }
         };
         let session_info = match &session {
             Session::Dispatch(core) => {
-                let view = core.view()?;
+                let view = core.view().map_err_into_engine(op)?;
                 dispatch_session_info_from_core(view)
             }
             _ => unreachable!(),
@@ -118,6 +126,7 @@ impl TodorailwayEngine {
         &mut self,
         command: DispatchCommand,
     ) -> Result<OperationInfo, EngineError> {
+        let op = EngineOp::DispatchCommand;
         match command {
             DispatchCommand::Start { now } => {
                 self.apply_dispatch_mutation(|core| core.start(now)).await
@@ -132,13 +141,24 @@ impl TodorailwayEngine {
             DispatchCommand::TemporarilyClose => self.close_dispatch_session().await,
 
             DispatchCommand::Terminate => {
-                let session = self.close_session()?;
-                let disp_core = session.into_dispatch_core()?;
+                let session = self.close_session().map_err_into_engine(op)?;
+
+                let disp_core = session.into_dispatch_core().map_err_into_engine(op)?;
+
                 let schedule_key = disp_core.schedule_key();
+
                 let req = disp_core.close();
+
                 let req = core_persistence_request_into_io(req);
-                self.store.apply_persistence_request(req).await?;
-                self.store.archive_instance_schedule(schedule_key).await?;
+
+                self.store
+                    .apply_persistence_request(req)
+                    .await
+                    .map_err_into_engine(op)?;
+                self.store
+                    .archive_instance_schedule(schedule_key)
+                    .await
+                    .map_err_into_engine(op)?;
 
                 Ok(operation_info_with_no_session())
             }
@@ -149,22 +169,38 @@ impl TodorailwayEngine {
         &mut self,
         f: impl FnOnce(&mut CoreDispatchSession) -> Result<CoreDispatchSessionResponse, CoreError>,
     ) -> Result<OperationInfo, EngineError> {
-        let disp_core = self.session_mut()?.dispatch_core_mut()?;
-        let (view, req) = f(disp_core)?;
+        let op = EngineOp::DispatchCommand;
+
+        let disp_core = self
+            .session_mut()
+            .map_err_into_engine(op)?
+            .dispatch_core_mut()
+            .map_err_into_engine(op)?;
+
+        let (view, req) = f(disp_core).map_err_into_engine(op)?;
 
         let req = core_persistence_request_into_io(req);
-        self.store.apply_persistence_request(req).await?;
+
+        self.store
+            .apply_persistence_request(req)
+            .await
+            .map_err_into_engine(op)?;
 
         let session_info = dispatch_session_info_from_core(view);
         Ok(operation_info_with_dispatch_session(session_info))
     }
 
     async fn close_dispatch_session(&mut self) -> Result<OperationInfo, EngineError> {
-        let session = self.close_session()?;
-        let disp_core = session.into_dispatch_core()?;
+        let op = EngineOp::DispatchCommand;
+        let session = self.close_session().map_err_into_engine(op)?;
+        let disp_core = session.into_dispatch_core().map_err_into_engine(op)?;
+
         let req = disp_core.close();
         let req = core_persistence_request_into_io(req);
-        self.store.apply_persistence_request(req).await?;
+        self.store
+            .apply_persistence_request(req)
+            .await
+            .map_err_into_engine(op)?;
 
         Ok(operation_info_with_no_session())
     }

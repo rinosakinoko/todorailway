@@ -4,7 +4,7 @@ use todorailway_core::{
     models::RawSchedule,
 };
 
-use crate::{EngineError, error::InvalidSequenceError};
+use crate::error::InvalidSequenceError;
 
 pub enum Session {
     Dispatch(Box<CoreDispatchSession>),
@@ -23,25 +23,25 @@ impl Session {
         Ok(Session::Dispatch(Box::new(session)))
     }
 
-    pub(crate) fn dispatch_core_mut(&mut self) -> Result<&mut CoreDispatchSession, EngineError> {
+    pub(crate) fn dispatch_core_mut(
+        &mut self,
+    ) -> Result<&mut CoreDispatchSession, InvalidSequenceError> {
         match self {
             Session::Dispatch(core) => Ok(core),
             _ => Err(InvalidSequenceError::UnexpectedSession {
                 expected: "Dispatch",
                 found: self.current_session_kind(),
-            }
-            .into()),
+            }),
         }
     }
 
-    pub(crate) fn into_dispatch_core(self) -> Result<CoreDispatchSession, EngineError> {
+    pub(crate) fn into_dispatch_core(self) -> Result<CoreDispatchSession, InvalidSequenceError> {
         match self {
             Session::Dispatch(core) => Ok(*core),
             _ => Err(InvalidSequenceError::UnexpectedSession {
                 expected: "Dispatch",
                 found: self.current_session_kind(),
-            }
-            .into()),
+            }),
         }
     }
 

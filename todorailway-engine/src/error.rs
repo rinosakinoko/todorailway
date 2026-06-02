@@ -1,25 +1,134 @@
-use thiserror::Error;
+use std::fmt::Display;
 
-use todorailway_core::CoreError;
+use thiserror::Error;
+use todorailway_core::{CoreError, dispatch_session::DispatchError};
 use todorailway_io::IoError;
 
 #[derive(Debug, Error)]
-pub enum EngineError {
-    #[error(transparent)]
-    Core(#[from] CoreError),
+#[error("engine error occurred. kind: {kind}, op: {op}")]
+pub struct EngineError {
+    pub op: EngineOp,
+    pub kind: EngineErrorKind,
+    #[source]
+    pub source: Box<dyn std::error::Error + Send + Sync + 'static>,
+}
 
-    #[error(transparent)]
-    Io(#[from] IoError),
+// ログのラベルなのでこれは増えて大丈夫。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EngineOp {
+    GetOperationInfo,
+    DispatchInit,
+    DispatchCommand,
+    EditInit,
+    EditCommand,
+    DispatchSaveActual,
+    DispatchLoadLatest,
+    // 必要に応じて増やす。粒度は細かくてOk.
+}
 
-    #[error(transparent)]
-    InvalidSequence(#[from] InvalidSequenceError),
+impl EngineOp {
+    // 変換を一箇所にまとめて表記ブレを防ぐ
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::GetOperationInfo => "get_operation_info",
+            Self::DispatchInit => "dispatch_init",
+            Self::DispatchCommand => "dispatch_command",
+            Self::EditInit => "edit_init",
+            Self::EditCommand => "edit_command",
+            Self::DispatchSaveActual => "dispatch_save_actual",
+            Self::DispatchLoadLatest => "dispatch_load_latest",
+        }
+    }
+}
+impl Display for EngineOp {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.as_str().fmt(f)
+    }
+}
 
-    #[error("Unimplemented feature, details: {details}")]
-    Unimplemented { details: String },
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EngineErrorKind {
+    Validation,
+    CorruptedData,
+    InvalidSequence,
+    InvariantViolated,
+    Unimplemented,
+    Io,
+    Unexpected,
+}
+
+impl EngineErrorKind {
+    // 変換を一箇所にまとめて表記ブレを防ぐ
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Validation => "validation",
+            Self::CorruptedData => "corrupted_data",
+            Self::InvalidSequence => "invalid_sequence",
+            Self::InvariantViolated => "invariant_violated",
+            Self::Unimplemented => "unimplemented",
+            Self::Io => "io",
+            Self::Unexpected => "unexpected",
+        }
+    }
+}
+
+impl Display for EngineErrorKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.as_str().fmt(f)
+    }
+}
+
+pub trait MapErrIntoEngine<T> {
+    fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError>;
+}
+
+// kindはerrorから自動で分類するようにしておく。
+impl<T> MapErrIntoEngine<T> for Result<T, CoreError> {
+    fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
+        self.map_err(|e| {
+            let kind = match &e {
+                CoreError::InvariantViolated(_) => EngineErrorKind::InvariantViolated,
+
+                CoreError::Validation(_) => EngineErrorKind::Validation,
+
+                CoreError::Dispatch(e) => match e {
+                    DispatchError::BrokenRestoreTriplet(_) => EngineErrorKind::CorruptedData,
+
+                    DispatchError::NotSupportedCommand { .. } => EngineErrorKind::InvalidSequence,
+
+                    DispatchError::InvariantViolated(_) => EngineErrorKind::InvariantViolated,
+                },
+            };
+            EngineError {
+                op,
+                kind,
+                source: Box::new(e),
+            }
+        })
+    }
+}
+impl<T> MapErrIntoEngine<T> for Result<T, IoError> {
+    fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
+        self.map_err(|e| EngineError {
+            op,
+            kind: EngineErrorKind::Io,
+            source: Box::new(e),
+        })
+    }
+}
+
+impl<T> MapErrIntoEngine<T> for Result<T, InvalidSequenceError> {
+    fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
+        self.map_err(|e| EngineError {
+            op,
+            kind: EngineErrorKind::InvalidSequence,
+            source: Box::new(e),
+        })
+    }
 }
 
 #[derive(Debug, Error)]
-pub enum InvalidSequenceError {
+pub(crate) enum InvalidSequenceError {
     #[error("Another session already exists")]
     AnotherSessionAlreadyExists,
 
@@ -31,4 +140,30 @@ pub enum InvalidSequenceError {
         expected: &'static str,
         found: &'static str,
     },
+}
+
+impl InvalidSequenceError {
+    pub(crate) fn into_engine_error(self, op: EngineOp) -> EngineError {
+        EngineError {
+            op,
+            kind: EngineErrorKind::InvalidSequence,
+            source: Box::new(self),
+        }
+    }
+}
+
+#[derive(Debug, Error)]
+#[error("unimplemented error. details: {details}")]
+pub(crate) struct UnimplementedError {
+    pub details: String,
+}
+
+impl UnimplementedError {
+    pub(crate) fn into_engine_error(self, op: EngineOp) -> EngineError {
+        EngineError {
+            op,
+            kind: EngineErrorKind::Unimplemented,
+            source: Box::new(self),
+        }
+    }
 }

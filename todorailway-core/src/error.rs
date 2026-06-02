@@ -11,7 +11,7 @@ pub enum CoreError {
     Validation(#[from] ValidationError),
 
     #[error("Invariant violated")]
-    InvariantViolated(#[source] Box<dyn std::error::Error + Send + Sync>),
+    InvariantViolated(#[source] Box<dyn std::error::Error + Send + Sync + 'static>),
 }
 
 impl From<DispatchError> for CoreError {

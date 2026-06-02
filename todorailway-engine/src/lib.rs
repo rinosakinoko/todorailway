@@ -5,7 +5,7 @@ mod info;
 mod warning;
 
 pub use engine::TodorailwayEngine;
-pub use error::EngineError;
+pub use error::{EngineError, EngineErrorKind, EngineOp};
 
 #[allow(dead_code)]
 #[cfg(feature = "test_fixture")]
