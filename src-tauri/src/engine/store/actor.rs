@@ -74,14 +74,11 @@ impl StoreActor {
     ) -> Result<T, IoError> {
         let db_file_path = self.dir_info.app_dir_path.join(&self.dir_info.db_file_name);
 
-        let mut conn = Connection::open(&db_file_path).map_err(|e| IoError::Internal {
-            source: Box::new(e),
-        })?;
+        let mut conn =
+            Connection::open(&db_file_path).map_err(|e| IoError::Internal(Box::new(e)))?;
 
         conn.execute("PRAGMA foreign_keys = ON;", [])
-            .map_err(|e| IoError::Internal {
-                source: Box::new(e),
-            })?;
+            .map_err(|e| IoError::Internal(Box::new(e)))?;
 
         f(&mut conn)
     }

@@ -1,5 +1,7 @@
 use thiserror::Error;
 
+type SourceError = dyn std::error::Error + Send + Sync + 'static;
+
 #[derive(Debug, Error)]
 
 pub enum IoError {
@@ -7,17 +9,18 @@ pub enum IoError {
     BrokenDataDetected {
         details: String,
         #[source]
-        source: Option<Box<dyn std::error::Error + Send + Sync>>,
+        source: Option<Box<SourceError>>,
     },
 
     #[error("Storage format is not supported.")]
-    UnsupportedStorageFormat {
-        #[source]
-        source: Box<dyn std::error::Error + Send + Sync>,
-    },
-    #[error("Internal error, source: {source}")]
-    Internal {
-        #[source]
-        source: Box<dyn std::error::Error + Send + Sync>,
-    },
+    UnsupportedStorageFormat(#[source] Box<SourceError>),
+
+    #[error("save failed")]
+    SaveFailed(#[source] Box<SourceError>),
+
+    #[error("load failed")]
+    LoadFailed(#[source] Box<SourceError>),
+
+    #[error("Internal error")]
+    Internal(#[source] Box<SourceError>),
 }

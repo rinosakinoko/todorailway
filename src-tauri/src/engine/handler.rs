@@ -3,7 +3,6 @@ use todorailway_contracts::{DispatchCommand, OperationCommand, OperationInfo};
 use todorailway_engine::EngineError;
 use tokio::sync::{mpsc, oneshot};
 use tracing::Span;
-use uuid::Uuid;
 
 use crate::{
     engine::message::{EngineRequest, EngineRequestWithContext},
@@ -56,23 +55,11 @@ impl EngineHandler {
         reply_rx: oneshot::Receiver<Result<OperationInfo, EngineError>>,
     ) -> Result<OperationInfo, BackendError> {
         if let Err(e) = self.tx.send(request).await {
-            let e = BackendError::EngineActorNotFound {
-                details: e.to_string(),
-            };
-            return Err(BackendError::EngineActorNotFound {
-                details: e.to_string(),
-            });
+            return Err(BackendError::EngineUnavailable(Box::new(e)));
         }
         match reply_rx.await {
             Ok(result) => result.map_err(Into::into),
-            Err(e) => {
-                let e = BackendError::EngineActorNotFound {
-                    details: e.to_string(),
-                };
-                Err(BackendError::EngineActorNotFound {
-                    details: e.to_string(),
-                })
-            }
+            Err(e) => Err(BackendError::EngineUnavailable(Box::new(e))),
         }
     }
 }

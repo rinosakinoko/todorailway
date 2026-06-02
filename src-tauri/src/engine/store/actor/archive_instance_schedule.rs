@@ -7,9 +7,9 @@ pub(crate) fn archive_instance_schedule(
     schedule_key: ScheduleKey,
     now: i64,
 ) -> Result<(), IoError> {
-    let tx = conn.transaction().map_err(|e| IoError::Internal {
-        source: Box::new(e),
-    })?;
+    let tx = conn
+        .transaction()
+        .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
     {
         tx.execute(
@@ -27,9 +27,7 @@ pub(crate) fn archive_instance_schedule(
                 schedule_key.version_value(),
             ],
         )
-        .map_err(|e| IoError::Internal {
-            source: Box::new(e),
-        })?;
+        .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
         tx.execute(
             "
@@ -43,14 +41,10 @@ pub(crate) fn archive_instance_schedule(
                 schedule_key.version_value(),
             ],
         )
-        .map_err(|e| IoError::Internal {
-            source: Box::new(e),
-        })?;
+        .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
     }
 
-    tx.commit().map_err(|e| IoError::Internal {
-        source: Box::new(e),
-    })?;
+    tx.commit().map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
     Ok(())
 }

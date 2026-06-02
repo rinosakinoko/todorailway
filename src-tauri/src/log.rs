@@ -13,15 +13,11 @@ pub(crate) fn init_log_to_dir(log_dir: PathBuf, log_file_name: String) -> Worker
     let init_res = tracing_subscriber::fmt()
         .json()
         .with_writer(non_blocking)
-        .flatten_event(true)
+        // .flatten_event(true)
         .with_current_span(true)
         .with_span_list(true)
-        .with_target(true)
-        .with_file(true)
-        .with_line_number(true)
         .with_thread_names(true)
         .with_thread_ids(true)
-        // .with_span_events(FmtSpan::CLOSE)
         .try_init();
 
     if init_res.is_err() {

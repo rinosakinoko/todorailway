@@ -8,31 +8,7 @@ use ts_rs::TS;
 pub enum ApiError {
     // あまり粒度を細かくしすぎないこと。細かすぎるとフロントエンドが死ぬ。
     #[serde(rename_all = "camelCase")]
-    NotInitialized {
-        message: String,
-        details: Option<String>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    UnsupportedInput {
-        message: String,
-        details: Option<String>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    InvalidState {
-        message: String,
-        details: Option<String>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    NotFound {
-        message: String,
-        details: Option<String>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    Internal {
+    SetupFailed {
         message: String,
         details: Option<String>,
     },
@@ -44,7 +20,7 @@ pub enum ApiError {
     },
 
     #[serde(rename_all = "camelCase")]
-    InvalidSession {
+    InvalidSequence {
         message: String,
         details: Option<String>,
     },
@@ -56,13 +32,7 @@ pub enum ApiError {
     },
 
     #[serde(rename_all = "camelCase")]
-    Domain {
-        message: String,
-        details: Option<String>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    Busy {
+    Internal {
         message: String,
         details: Option<String>,
     },
@@ -77,47 +47,32 @@ pub enum ApiError {
 impl ApiError {
     pub fn tdr_api_error_type(&self) -> &str {
         match self {
-            ApiError::NotInitialized { .. } => "NOT_INITIALIZED",
-            ApiError::UnsupportedInput { .. } => "UNSUPPORTED_INPUT",
-            ApiError::InvalidState { .. } => "INVALID_STATE",
-            ApiError::NotFound { .. } => "NOT_FOUND",
-            ApiError::Internal { .. } => "INTERNAL",
+            ApiError::SetupFailed { .. } => "SETUP_FAILED",
             ApiError::Io { .. } => "IO",
-            ApiError::InvalidSession { .. } => "INVALID_SESSION",
+            ApiError::InvalidSequence { .. } => "INVALID_SEQUENCE",
             ApiError::Validation { .. } => "VALIDATION",
-            ApiError::Domain { .. } => "DOMAIN",
-            ApiError::Busy { .. } => "BUSY",
+            ApiError::Internal { .. } => "INTERNAL",
             ApiError::ApiConnection { .. } => "API_CONNECTION",
         }
     }
 
     pub fn message(&self) -> &str {
         match self {
-            ApiError::NotInitialized { message, .. }
-            | ApiError::UnsupportedInput { message, .. }
-            | ApiError::InvalidState { message, .. }
-            | ApiError::NotFound { message, .. }
-            | ApiError::Internal { message, .. }
+            ApiError::SetupFailed { message, .. }
             | ApiError::Io { message, .. }
-            | ApiError::InvalidSession { message, .. }
+            | ApiError::InvalidSequence { message, .. }
             | ApiError::Validation { message, .. }
-            | ApiError::Domain { message, .. }
-            | ApiError::Busy { message, .. }
-            | ApiError::ApiConnection { message, .. } => message,
+            | ApiError::Internal { message, .. }
+            | ApiError::ApiConnection { message, .. } => message.as_str(),
         }
     }
     pub fn details(&self) -> Option<&str> {
         match self {
-            ApiError::NotInitialized { details, .. }
-            | ApiError::UnsupportedInput { details, .. }
-            | ApiError::InvalidState { details, .. }
-            | ApiError::NotFound { details, .. }
-            | ApiError::Internal { details, .. }
+            ApiError::SetupFailed { details, .. }
             | ApiError::Io { details, .. }
-            | ApiError::InvalidSession { details, .. }
+            | ApiError::InvalidSequence { details, .. }
             | ApiError::Validation { details, .. }
-            | ApiError::Domain { details, .. }
-            | ApiError::Busy { details, .. }
+            | ApiError::Internal { details, .. }
             | ApiError::ApiConnection { details, .. } => details.as_deref(),
         }
     }

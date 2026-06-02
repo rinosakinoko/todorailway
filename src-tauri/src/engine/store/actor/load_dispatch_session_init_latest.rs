@@ -78,9 +78,7 @@ fn load_schedule_latest(
                 })
             },
         ).optional()
-        .map_err(|e| IoError::Internal {
-            source: Box::new(e),
-        })?;
+        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     schedule_columns.map(IoSchedule::try_from).transpose()
 }
@@ -102,9 +100,7 @@ fn load_actual_data(
               schedule_id = ? AND schedule_version = ?
             ",
         )
-        .map_err(|e| IoError::Internal {
-            source: Box::new(e),
-        })?;
+        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     let actual_timeline_elements = elem_stmt
         .query_map(
@@ -120,13 +116,9 @@ fn load_actual_data(
                 })
             },
         )
-        .map_err(|e| IoError::UnsupportedStorageFormat {
-            source: Box::new(e),
-        })?
+        .map_err(|e| IoError::UnsupportedStorageFormat(Box::new(e)))?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| IoError::Internal {
-            source: Box::new(e),
-        })?;
+        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     let mut task_stmt = conn
         .prepare(
@@ -140,9 +132,7 @@ fn load_actual_data(
               schedule_id = ? AND schedule_version = ?
             ",
         )
-        .map_err(|e| IoError::Internal {
-            source: Box::new(e),
-        })?;
+        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     let actual_tasks = task_stmt
         .query_map(
@@ -157,13 +147,9 @@ fn load_actual_data(
                 })
             },
         )
-        .map_err(|e| IoError::UnsupportedStorageFormat {
-            source: Box::new(e),
-        })?
+        .map_err(|e| IoError::UnsupportedStorageFormat(Box::new(e)))?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| IoError::Internal {
-            source: Box::new(e),
-        })?;
+        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     if actual_timeline_elements.is_empty() && actual_tasks.is_empty() {
         return Ok(None);
@@ -198,9 +184,7 @@ fn load_snapshot(
             |row| row.get(0),
         )
         .optional()
-        .map_err(|e| IoError::Internal {
-            source: Box::new(e),
-        })?;
+        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     if let Some(state_json) = state_json {
         let snapshot = DispatcherSnapshot {

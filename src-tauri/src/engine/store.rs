@@ -13,6 +13,7 @@ use crate::{
 
 mod actor;
 mod db_models;
+mod error;
 mod handler;
 mod message;
 
@@ -48,20 +49,14 @@ pub(crate) fn setup_store(
 fn migrate_database(db_file_path: &PathBuf) -> Result<(), BackendError> {
     let migrations = Migrations::new(vec![M::up(include_str!("./store/sql/migration/v1.sql"))]);
 
-    let mut conn = Connection::open(db_file_path).map_err(|e| BackendError::Setup {
-        details: e.to_string(),
-    })?;
+    let mut conn = Connection::open(db_file_path).map_err(|e| BackendError::Setup(Box::new(e)))?;
 
     conn.execute("PRAGMA foreign_keys = ON;", [])
-        .map_err(|e| BackendError::Setup {
-            details: e.to_string(),
-        })?;
+        .map_err(|e| BackendError::Setup(Box::new(e)))?;
 
     migrations
         .to_latest(&mut conn)
-        .map_err(|e| BackendError::Setup {
-            details: e.to_string(),
-        })?;
+        .map_err(|e| BackendError::Setup(Box::new(e)))?;
 
     Ok(())
 }

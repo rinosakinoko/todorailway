@@ -172,7 +172,7 @@ pub enum ApiError {
 ## 各階層のエラー
 
 - `#[source]`で下位のエラーを吸収する
-  - sourceは `Box<dyn Error + Send + Sync>`にしておくことで、異なるIO形式のエラーもまとめられるようにしておく。
+  - sourceは `Box<dyn Error + Send + Sync + 'static>`にしておくことで、異なるIO形式のエラーもまとめられるようにしておく。
   - source内でrusqliteやその他のクレートのエラーを保持する関係上、`Serialize`のderiveは外しておくこと。
 - `details`にねじ込むのではなく、`op`/`key`などで構造化する => `details: String`で誤魔化してるやつは、最低でも`source`で下位エラー参照できるようにする。
 

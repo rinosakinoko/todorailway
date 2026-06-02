@@ -6,7 +6,7 @@ use todorailway_io::{
 use todorailway_types::ScheduleKey;
 use tokio::sync::{mpsc, oneshot};
 
-use crate::{engine::store::message::StoreRequest, error::BackendError};
+use crate::engine::store::{error::BackendStoreError, message::StoreRequest};
 
 #[derive(Clone)]
 pub struct StoreHandler {
@@ -23,26 +23,7 @@ impl TodorailwayStore for StoreHandler {
 
         let request = StoreRequest::LoadDispatchSessionInitLatest { now, res_tx };
 
-        if self.tx.send(request).await.is_err() {
-            let e = BackendError::StoreActorNotFound {
-                details: "Failed to send request to store actor".into(),
-            };
-
-            return Err(IoError::Internal {
-                source: Box::new(e),
-            });
-        }
-
-        let Ok(result) = res_rx.await else {
-            let e = BackendError::StoreActorNotFound {
-                details: "Failed to receive response from store actor".into(),
-            };
-            return Err(IoError::Internal {
-                source: Box::new(e),
-            });
-        };
-
-        result
+        request_store_actor(self.tx.clone(), request, res_rx).await
     }
 
     async fn apply_persistence_request(
@@ -55,26 +36,7 @@ impl TodorailwayStore for StoreHandler {
             persistence_request,
             res_tx,
         };
-
-        if self.tx.send(request).await.is_err() {
-            let e = BackendError::StoreActorNotFound {
-                details: "Failed to send request to store actor".into(),
-            };
-            return Err(IoError::Internal {
-                source: Box::new(e),
-            });
-        }
-
-        let Ok(result) = res_rx.await else {
-            let e = BackendError::StoreActorNotFound {
-                details: "Failed to receive response from store actor".into(),
-            };
-            return Err(IoError::Internal {
-                source: Box::new(e),
-            });
-        };
-
-        result
+        request_store_actor(self.tx.clone(), request, res_rx).await
     }
 
     async fn save_instance_schedule(&self, schedule: IoSchedule) -> Result<(), IoError> {
@@ -82,25 +44,7 @@ impl TodorailwayStore for StoreHandler {
 
         let request = StoreRequest::SaveInstanceSchedule { schedule, res_tx };
 
-        if self.tx.send(request).await.is_err() {
-            let e = BackendError::StoreActorNotFound {
-                details: "Failed to send request to store actor".into(),
-            };
-            return Err(IoError::Internal {
-                source: Box::new(e),
-            });
-        }
-
-        let Ok(result) = res_rx.await else {
-            let e = BackendError::StoreActorNotFound {
-                details: "Failed to receive response from store actor".into(),
-            };
-            return Err(IoError::Internal {
-                source: Box::new(e),
-            });
-        };
-
-        result
+        request_store_actor(self.tx.clone(), request, res_rx).await
     }
 
     async fn archive_instance_schedule(&self, schedule_key: ScheduleKey) -> Result<(), IoError> {
@@ -111,30 +55,32 @@ impl TodorailwayStore for StoreHandler {
             res_tx,
         };
 
-        if self.tx.send(request).await.is_err() {
-            let e = BackendError::StoreActorNotFound {
-                details: "Failed to send request to store actor".into(),
-            };
-            return Err(IoError::Internal {
-                source: Box::new(e),
-            });
-        }
-
-        let Ok(result) = res_rx.await else {
-            let e = BackendError::StoreActorNotFound {
-                details: "Failed to receive response from store actor".into(),
-            };
-            return Err(IoError::Internal {
-                source: Box::new(e),
-            });
-        };
-
-        result
+        request_store_actor(self.tx.clone(), request, res_rx).await
     }
 }
 
 impl StoreHandler {
     pub(crate) fn new(tx: mpsc::Sender<StoreRequest>) -> Self {
         Self { tx }
+    }
+}
+
+async fn request_store_actor<T>(
+    req_tx: mpsc::Sender<StoreRequest>,
+    request: StoreRequest,
+    res_rx: oneshot::Receiver<Result<T, IoError>>,
+) -> Result<T, IoError> {
+    if let Err(e) = req_tx.send(request).await {
+        let e = BackendStoreError::StoreUnavailable(Box::new(e));
+
+        return Err(IoError::Internal(Box::new(e)));
+    }
+
+    match res_rx.await {
+        Ok(result) => result,
+        Err(e) => {
+            let e = BackendStoreError::StoreUnavailable(Box::new(e));
+            Err(IoError::Internal(Box::new(e)))
+        }
     }
 }

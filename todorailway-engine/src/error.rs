@@ -5,12 +5,17 @@ use todorailway_core::{CoreError, dispatch_session::DispatchError};
 use todorailway_io::IoError;
 
 #[derive(Debug, Error)]
-#[error("engine error occurred. kind: {kind}, op: {op}")]
 pub struct EngineError {
     pub op: EngineOp,
     pub kind: EngineErrorKind,
     #[source]
     pub source: Box<dyn std::error::Error + Send + Sync + 'static>,
+}
+
+impl Display for EngineError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "engine error during {}: {}", self.op, self.source)
+    }
 }
 
 // ログのラベルなのでこれは増えて大丈夫。
@@ -135,7 +140,7 @@ pub(crate) enum InvalidSequenceError {
     #[error("Session does not exist")]
     SessionDoesNotExist,
 
-    #[error("unexpected session expected: {expected}, found: {found}")]
+    #[error("unexpected session")]
     UnexpectedSession {
         expected: &'static str,
         found: &'static str,

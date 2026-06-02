@@ -1,4 +1,7 @@
-use crate::engine::EngineHandler;
+use std::error::Error;
+
+use crate::{engine::EngineHandler, error::BackendError};
+use serde_json::json;
 use tauri::{AppHandle, Manager};
 use todorailway_contracts::{ApiError, DispatchCommandForm, OperationCommandForm, OperationInfo};
 use tracing::{instrument, Span};
@@ -20,13 +23,7 @@ pub async fn apply_dispatch_command(
     engine_handler
         .apply_dispatch_command(command.into(), Span::current())
         .await
-        .inspect_err(|e| {
-            tracing::error!(
-                event = "request.failed",
-                error_message = %e,
-                error_chain = ?error_chain_strings(&e),
-            )
-        })
+        .inspect_err(output_error_log)
         .map_err(Into::into)
 }
 
@@ -42,13 +39,7 @@ pub async fn apply_operation_command(
     engine_handler
         .apply_operation_command(command.into(), Span::current())
         .await
-        .inspect_err(|e| {
-            tracing::error!(
-                event = "request.failed",
-                error_message = %e,
-                error_chain = ?error_chain_strings(&e),
-            )
-        })
+        .inspect_err(output_error_log)
         .map_err(Into::into)
 }
 
@@ -62,13 +53,7 @@ pub async fn get_operation_info(
     engine_handler
         .get_operation_info(Span::current())
         .await
-        .inspect_err(|e| {
-            tracing::error!(
-                event = "request.failed",
-                error_message = %e,
-                error_chain = ?error_chain_strings(&e),
-            )
-        })
+        .inspect_err(output_error_log)
         .map_err(Into::into)
 }
 
@@ -76,9 +61,19 @@ fn get_engine_handler(app_handle: &AppHandle) -> &EngineHandler {
     app_handle.state::<EngineHandler>().inner()
 }
 
-pub fn error_chain_strings(e: &dyn std::error::Error) -> Vec<String> {
-    let mut chain_strings = vec![e.to_string()];
-    let mut cur_err: Option<&dyn std::error::Error> = Some(e);
+fn output_error_log(e: &BackendError) {
+    tracing::error!(
+        event = "request.failed",
+        error_op = e.op(),
+        error_kind = e.kind(),
+        error_message = %e,
+        error_chain_json = %json!(error_chain_strings(e.source())),
+    )
+}
+
+pub fn error_chain_strings(e: Option<&dyn std::error::Error>) -> Vec<String> {
+    let mut chain_strings = vec![e.map(|e| e.to_string()).unwrap_or_default()];
+    let mut cur_err = e;
 
     while let Some(err) = cur_err {
         cur_err = err.source();

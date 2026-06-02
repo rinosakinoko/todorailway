@@ -21,9 +21,7 @@ pub fn run() {
                 app_dir_path: app
                     .path()
                     .app_data_dir()
-                    .map_err(|err| BackendError::Setup {
-                        details: format!("Couldn't get app data dir. :{err}"),
-                    })?,
+                    .map_err(|e| BackendError::Setup(Box::new(e)))?,
                 db_file_name: "todorailway.db3".to_string(),
             };
 

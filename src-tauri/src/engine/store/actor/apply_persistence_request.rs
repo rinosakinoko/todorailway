@@ -9,9 +9,9 @@ pub(super) fn apply_persistence_request(
     saved_at_millis: i64,
 ) -> Result<(), IoError> {
     // 永続化リクエストは、一度にすべてを正しく処理できないとデータが破損するので、全体を一つのトランザクションで処理する。
-    let tx = conn.transaction().map_err(|e| IoError::Internal {
-        source: Box::new(e),
-    })?;
+    let tx = conn
+        .transaction()
+        .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
     {
         let schedule_key = persistence_request.schedule_key;
@@ -78,9 +78,7 @@ pub(super) fn apply_persistence_request(
             })?;
     }
 
-    tx.commit().map_err(|e| IoError::Internal {
-        source: Box::new(e),
-    })?;
+    tx.commit().map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
     Ok(())
 }
@@ -120,9 +118,7 @@ fn insert_dispatcher_snapshot(
             |row| row.get(0),
         )
         .optional()
-        .map_err(|e| IoError::Internal {
-            source: Box::new(e),
-        })?;
+        .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
     let new_snapshot_version = latest_snapshot_version.unwrap_or(0) + 1;
 
@@ -147,9 +143,7 @@ fn insert_dispatcher_snapshot(
             saved_at_millis,
         ],
     )
-    .map_err(|e| IoError::Internal {
-        source: Box::new(e),
-    })?;
+    .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
     Ok(())
 }
@@ -189,9 +183,7 @@ fn upsert_timeline_element_actual(
             params.saved_at_millis,
         ],
     )
-    .map_err(|e| IoError::Internal {
-        source: Box::new(e),
-    })?;
+    .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
     Ok(())
 }
@@ -224,8 +216,6 @@ fn upsert_task_completion(
             params.saved_at_millis,
         ],
     )
-    .map_err(|e| IoError::Internal {
-        source: Box::new(e),
-    })?;
+    .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
     Ok(())
 }

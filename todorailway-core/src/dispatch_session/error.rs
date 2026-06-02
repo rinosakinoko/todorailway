@@ -12,19 +12,19 @@ pub enum DispatchError {
     #[error(transparent)]
     BrokenRestoreTriplet(#[from] BrokenRestoreTripletError),
 
-    #[error("Command `{}` is not supported in this state: `{}`.", command, status)]
+    #[error("the given command is not supported in current state")]
     NotSupportedCommand { command: String, status: String },
 }
 
 #[derive(Debug, Error)]
 pub enum InvariantViolatedError {
-    #[error("No train_path with the id `{path_id}` found.")]
+    #[error("train path reference is broken")]
     TrainPathRefBroken { path_id: TrainPathId },
 
-    #[error("No timeline_element with the id `{element_id}` found.")]
+    #[error("timeline element reference is broken")]
     TimelineElementRefBroken { element_id: TimelineElementId },
 
-    #[error(" `{}` is not found", task_id)]
+    #[error("task reference is broken")]
     TaskRefBroken { task_id: TaskId },
 
     #[error("Invalid dispatcher state: {details}")]
@@ -40,7 +40,7 @@ pub enum InvariantViolatedError {
 
 #[derive(Debug, Error)]
 pub enum BrokenRestoreTripletError {
-    #[error("Schedule key inconsistency detected. Dispatcher schedule key: `{}`, Schedule schedule key: `{}`, Actual data schedule key: `{}`", dispatcher_schedule_key, schedule_schedule_key, actual_schedule_key)]
+    #[error("schedule key inconsistency detected")]
     InconsistentScheduleKey {
         dispatcher_schedule_key: ScheduleKey,
         schedule_schedule_key: ScheduleKey,
@@ -50,18 +50,18 @@ pub enum BrokenRestoreTripletError {
     #[error("Snapshot and actual data inconsistency detected. {details}")]
     InconsistentSnapshotAndActual { details: String },
 
-    #[error("Actual data has broken task_id reference: `{task_id}`")]
+    #[error("Actual data has broken task_id reference")]
     CoreActualDataHasBrokenTaskIdRef { task_id: TaskId },
 
-    #[error("Actual data has broken timeline_element_id reference: `{element_id}`")]
+    #[error("Actual data has broken timeline_element_id reference")]
     CoreActualDataHasBrokenTimelineElementIdRef { element_id: TimelineElementId },
 
-    #[error("Snapshot has broken train_path_id reference: `{path_id}`")]
+    #[error("Snapshot has broken train_path_id reference")]
     SnapshotHasBrokenTrainPathIdRef { path_id: TrainPathId },
 
-    #[error("Snapshot has broken timeline_element_id reference: `{element_id}`")]
+    #[error("Snapshot has broken timeline_element_id reference")]
     SnapshotHasBrokenTimelineElementIdRef { element_id: TimelineElementId },
 
-    #[error("Snapshot has already finished timeline element: `{element_id}`")]
+    #[error("Snapshot has already finished timeline element")]
     SnapshotHasAlreadyFinishedTimelineElement { element_id: TimelineElementId },
 }
