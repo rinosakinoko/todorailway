@@ -5,10 +5,10 @@ use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 #[derive(Debug, Error)]
 pub enum DispatchError {
     #[error(transparent)]
-    InvariantViolatedError(#[from] InvariantViolatedError),
+    InvariantViolated(#[from] InvariantViolatedError),
 
     #[error(transparent)]
-    BrokenRestoreTripletError(#[from] BrokenRestoreTripletError),
+    BrokenRestoreTriplet(#[from] BrokenRestoreTripletError),
 
     #[error("Command `{}` is not supported in this state: `{}`.", command, status)]
     NotSupportedCommand { command: String, status: String },
