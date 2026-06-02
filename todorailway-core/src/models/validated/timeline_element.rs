@@ -3,7 +3,7 @@ use todorailway_types::TimelineElementId;
 
 use crate::models::{
     raw::{RawBuffer, RawSegment, RawTimelineElement},
-    validated::{ValidatedModelError, ValidatedTimeRange},
+    validated::{ValidatedTimeRange, ValidationError},
 };
 
 #[derive(Debug, Clone)]
@@ -37,7 +37,7 @@ impl ValidatedTimelineElement {
 }
 
 impl TryFrom<RawTimelineElement> for ValidatedTimelineElement {
-    type Error = ValidatedModelError;
+    type Error = ValidationError;
     fn try_from(raw_element: RawTimelineElement) -> Result<Self, Self::Error> {
         let validated = match raw_element {
             RawTimelineElement::Segment(s) => {
@@ -102,7 +102,7 @@ impl ValidatedSegment {
     }
 }
 impl TryFrom<RawSegment> for ValidatedSegment {
-    type Error = ValidatedModelError;
+    type Error = ValidationError;
 
     /// ## Errors
     /// - time_rangeが不正な場合、ValidatedTimeRange::newからのエラーを返す。
@@ -157,7 +157,7 @@ impl ValidatedBuffer {
 }
 
 impl TryFrom<RawBuffer> for ValidatedBuffer {
-    type Error = ValidatedModelError;
+    type Error = ValidationError;
     fn try_from(raw_buffer: RawBuffer) -> Result<Self, Self::Error> {
         let planned = ValidatedTimeRange::new(raw_buffer.start_time, raw_buffer.end_time)?;
         Ok(Self::new(raw_buffer.id, raw_buffer.name, planned))

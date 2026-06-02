@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use todorailway_types::{TaskId, TimelineElementId};
 
-use crate::models::{raw::RawTask, validated::ValidatedModelError};
+use crate::models::{raw::RawTask, validated::ValidationError};
 
 #[derive(Debug, Clone)]
 pub struct ValidatedTask {
@@ -61,7 +61,7 @@ impl ValidatedTask {
 }
 
 impl TryFrom<RawTask> for ValidatedTask {
-    type Error = ValidatedModelError;
+    type Error = ValidationError;
 
     fn try_from(raw: RawTask) -> Result<Self, Self::Error> {
         Ok(Self::new(

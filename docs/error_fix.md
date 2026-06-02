@@ -33,8 +33,7 @@
   - validated系構造体からはもっぱら`validation error`、検索系関数からは`invalid id error`を出す
 - ~~`CoreError`という大枠を廃止して、`CoreDispatchError`と`CoreEditError`の両方を露出させる。~~
   - ~~`ValidationError`は上記それぞれ`Error`のバリアントに含め、単体では露出しない。~~
-- `CoreError`の直下には、`DispatchError`、`EditError`、`InvariantViolated`のみ。
-  - `ValidationError`は上記`DispatchError`または`EditError`のバリアントにそれぞれ含め、単体では露出しない。
+- `CoreError`の直下には、`DispatchError`、`EditError`、`InvariantViolated`、`ValidationError`のみ。
 
 ## `EngineError`改造
 

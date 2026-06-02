@@ -4,6 +4,6 @@ pub(crate) mod validated;
 pub use raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath};
 
 pub use validated::{
-    ValidatedBuffer, ValidatedModelError, ValidatedSchedule, ValidatedSegment, ValidatedTask,
-    ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
+    ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedTask, ValidatedTimeRange,
+    ValidatedTimelineElement, ValidatedTrainPath,
 };

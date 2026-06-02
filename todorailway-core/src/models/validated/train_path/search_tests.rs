@@ -47,9 +47,7 @@ mod find_timeline_element_from_id {
 mod find_next_timeline_element_based_on_id {
     use todorailway_types::TimelineElementId;
 
-    use crate::models::validated::{
-        error::InvalidIdError, train_path::search_tests::set_up_path, ValidatedModelError,
-    };
+    use crate::models::validated::{error::InvalidIdError, train_path::search_tests::set_up_path};
 
     #[test]
     fn correctly_works() {
@@ -77,9 +75,7 @@ mod find_next_timeline_element_based_on_id {
         let result = path.find_next_timeline_element_based_on_id(invalid_id);
 
         assert!(
-            matches!(result, Err(ValidatedModelError::InvalidIdError(InvalidIdError
-
-                ::TimelineElement { element_id })) if element_id == invalid_id)
+            matches!(result, Err(InvalidIdError::TimelineElement { element_id }) if element_id == invalid_id)
         );
     }
 }
@@ -88,9 +84,7 @@ mod find_next_timeline_element_based_on_id {
 mod find_following_timeline_elements_after_id {
     use todorailway_types::TimelineElementId;
 
-    use crate::models::validated::{
-        error::InvalidIdError, train_path::search_tests::set_up_path, ValidatedModelError,
-    };
+    use crate::models::validated::{error::InvalidIdError, train_path::search_tests::set_up_path};
 
     #[test]
     fn correctly_works() {
@@ -117,7 +111,7 @@ mod find_following_timeline_elements_after_id {
         let result = path.find_following_timeline_elements_after_id(invalid_id);
 
         assert!(
-            matches!(result, Err(ValidatedModelError::InvalidIdError(InvalidIdError::TimelineElement { element_id })) if element_id == invalid_id)
+            matches!(result, Err(InvalidIdError::TimelineElement { element_id }) if element_id == invalid_id)
         );
     }
 }

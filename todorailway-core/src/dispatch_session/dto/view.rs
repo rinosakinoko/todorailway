@@ -10,8 +10,8 @@ use crate::{
         DispatchError,
     },
     models::validated::{
-        ValidatedModelError, ValidatedSchedule, ValidatedTask, ValidatedTimelineElement,
-        ValidatedTrainPath,
+        ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
+        ValidationError,
     },
 };
 
@@ -53,14 +53,8 @@ impl CoreDispatcherView {
             } => {
                 let Some(next_train_path) = schedule
                     .find_next_train_path_based_on_id(*prev_path_id)
-                    .map_err(|e| {
-                        debug_assert!(
-                            matches!(e, ValidatedModelError::InvalidIdError(_)),
-                            "unexpected validated model error in CoreDispatcherView::from: {e}"
-                        );
-                        InvariantViolatedError::TrainPathRefBroken {
-                            path_id: *prev_path_id,
-                        }
+                    .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
+                        path_id: *prev_path_id,
                     })?
                 else {
                     return Err(InvariantViolatedError::InvalidDispatcherState {
@@ -75,14 +69,8 @@ impl CoreDispatcherView {
                     next_train_path: CoreTrainPathView::from(next_train_path),
                     following_train_paths: schedule
                         .find_following_train_paths_after_id(*next_train_path.id())
-                        .map_err(|e| {
-                            debug_assert!(
-                                matches!(e, ValidatedModelError::InvalidIdError(_)),
-                                "unexpected validated model error in CoreDispatcherView::from: {e}"
-                            );
-                            InvariantViolatedError::TrainPathRefBroken {
-                                path_id: *next_train_path.id(),
-                            }
+                        .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
+                            path_id: *next_train_path.id(),
                         })?
                         .map(CoreTrainPathView::from)
                         .collect(),
@@ -98,14 +86,8 @@ impl CoreDispatcherView {
                     next_train_path: CoreTrainPathView::from(next_train_path),
                     following_train_paths: schedule
                         .find_following_train_paths_after_id(*next_train_path.id())
-                        .map_err(|e| {
-                            debug_assert!(
-                                matches!(e, ValidatedModelError::InvalidIdError(_)),
-                                "unexpected validated model error in CoreDispatcherView::from: {e}"
-                            );
-                            InvariantViolatedError::TrainPathRefBroken {
-                                path_id: *next_train_path.id(),
-                            }
+                        .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
+                            path_id: *next_train_path.id(),
                         })?
                         .map(CoreTrainPathView::from)
                         .collect(),
@@ -136,14 +118,8 @@ impl CoreDispatcherView {
                     train_path: CoreTrainPathView::from(train_path),
                     following_train_paths: schedule
                         .find_following_train_paths_after_id(*train_path.id())
-                        .map_err(|e| {
-                            debug_assert!(
-                                matches!(e, ValidatedModelError::InvalidIdError(_)),
-                                "unexpected validated model error in CoreDispatcherView::from: {e}"
-                            );
-                            InvariantViolatedError::TrainPathRefBroken {
-                                path_id: *train_path.id(),
-                            }
+                        .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
+                            path_id: *train_path.id(),
                         })?
                         .map(CoreTrainPathView::from)
                         .collect(),
@@ -153,14 +129,8 @@ impl CoreDispatcherView {
                     ),
                     following_timeline_elements: train_path
                         .find_following_timeline_elements_after_id(*elem_id)
-                        .map_err(|e| {
-                            debug_assert!(
-                                matches!(e, ValidatedModelError::InvalidIdError(_)),
-                                "unexpected validated model error in CoreDispatcherView::from: {e}"
-                            );
-                            InvariantViolatedError::TimelineElementRefBroken {
-                                element_id: *elem_id,
-                            }
+                        .map_err(|_| InvariantViolatedError::TimelineElementRefBroken {
+                            element_id: *elem_id,
                         })?
                         .map(CoreTimelineElementView::from)
                         .collect(),

@@ -3,15 +3,6 @@ use thiserror::Error;
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 
 #[derive(Debug, Error)]
-pub enum ValidatedModelError {
-    #[error(transparent)]
-    ValidationError(#[from] ValidationError),
-
-    #[error(transparent)]
-    InvalidIdError(#[from] InvalidIdError),
-}
-
-#[derive(Debug, Error)]
 
 pub enum ValidationError {
     #[error("Schedule `{key}` has no train_paths.")]

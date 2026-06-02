@@ -8,8 +8,8 @@ use crate::{
         DispatchError,
     },
     models::validated::{
-        ValidatedModelError, ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement,
-        ValidatedTrainPath,
+        ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
+        ValidationError,
     },
 };
 use todorailway_types::{ScheduleKey, TimelineElementId, TrainPathId};
@@ -165,13 +165,9 @@ impl TrainDispatcher {
         prev_path_id: Option<TrainPathId>,
     ) -> Result<Option<&ValidatedTrainPath>, InvariantViolatedError> {
         match prev_path_id {
-            Some(id) => schedule.find_next_train_path_based_on_id(id).map_err(|e| {
-                debug_assert!(
-                    matches!(e, ValidatedModelError::InvalidIdError(_)),
-                    "unexpected validated model error in dispatcher::find_next_path: {e}"
-                );
-                InvariantViolatedError::TrainPathRefBroken { path_id: id }
-            }),
+            Some(id) => schedule
+                .find_next_train_path_based_on_id(id)
+                .map_err(|_| InvariantViolatedError::TrainPathRefBroken { path_id: id }),
             None => Ok(Some(schedule.find_first_train_path())),
         }
     }
@@ -181,14 +177,8 @@ impl TrainDispatcher {
         prev_elem_id: TimelineElementId,
     ) -> Result<Option<&ValidatedTimelineElement>, InvariantViolatedError> {
         path.find_next_timeline_element_based_on_id(prev_elem_id)
-            .map_err(|e| {
-                debug_assert!(
-                    matches!(e, ValidatedModelError::InvalidIdError(_)),
-                    "unexpected validated model error in dispatcher::find_next_path: {e}"
-                );
-                InvariantViolatedError::TimelineElementRefBroken {
-                    element_id: prev_elem_id,
-                }
+            .map_err(|_| InvariantViolatedError::TimelineElementRefBroken {
+                element_id: prev_elem_id,
             })
     }
 }

@@ -5,10 +5,7 @@ use todorailway_types::TimelineElementId;
 use uuid::Uuid;
 
 use crate::{
-    models::{
-        validated::{error::ValidationError, ValidatedModelError},
-        RawTimelineElement, ValidatedSchedule,
-    },
+    models::{validated::error::ValidationError, RawTimelineElement, ValidatedSchedule},
     test_fixture::raw::{
         path_25min_seg_5min_buf, schedule_1path_2elem_set_2tasks_each_seg, schedule_from_paths,
     },
@@ -29,9 +26,7 @@ fn next_path_starts_before_prev_path_ends_fails() {
 
     assert!(matches!(
         result,
-        Err(ValidatedModelError::ValidationError(
-            ValidationError::NotConsistentSchedule { .. }
-        ))
+        Err(ValidationError::NotConsistentSchedule { .. })
     ));
 }
 
@@ -94,12 +89,7 @@ fn time_lag_between_paths_succeeds() {
 fn empty_path_fails() {
     let raw = schedule_from_paths(vec![]);
     let result = ValidatedSchedule::try_from(raw);
-    assert!(matches!(
-        result,
-        Err(ValidatedModelError::ValidationError(
-            ValidationError::EmptySchedule { .. }
-        ))
-    ));
+    assert!(matches!(result, Err(ValidationError::EmptySchedule { .. })));
 }
 
 #[test]
@@ -122,9 +112,7 @@ fn too_long_schedule_fails() {
 
     assert!(matches!(
         result,
-        Err(ValidatedModelError::ValidationError(
-            ValidationError::TooLongSchedule { .. }
-        ))
+        Err(ValidationError::TooLongSchedule { .. })
     ));
 }
 
@@ -138,9 +126,7 @@ fn task_has_invalid_segment_id_fails() {
 
     assert!(matches!(
         result,
-        Err(ValidatedModelError::ValidationError(
-            ValidationError::TaskHasInvalidSegmentId { .. }
-        ))
+        Err(ValidationError::TaskHasInvalidSegmentId { .. })
     ));
 }
 
@@ -164,8 +150,6 @@ fn task_has_buffer_id_fails() {
 
     assert!(matches!(
         result,
-        Err(ValidatedModelError::ValidationError(
-            ValidationError::TaskHasInvalidSegmentId { .. }
-        ))
+        Err(ValidationError::TaskHasInvalidSegmentId { .. })
     ));
 }

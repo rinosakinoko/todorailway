@@ -2,14 +2,11 @@ use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
 use todorailway_types::{TimelineElementId, TrainPathId, TrainType};
 
-use crate::{
-    error::CoreError,
-    models::{
-        raw::RawTrainPath,
-        validated::{
-            error::{InvalidIdError, ValidationError},
-            ValidatedModelError, ValidatedTimeRange, ValidatedTimelineElement,
-        },
+use crate::models::{
+    raw::RawTrainPath,
+    validated::{
+        error::{InvalidIdError, ValidationError},
+        ValidatedTimeRange, ValidatedTimelineElement,
     },
 };
 
@@ -39,7 +36,7 @@ impl ValidatedTrainPath {
         train_type: TrainType,
         updated_at: Option<DateTime<Utc>>,
         mut timeline_elements: Vec<ValidatedTimelineElement>,
-    ) -> Result<Self, ValidatedModelError> {
+    ) -> Result<Self, ValidationError> {
         Self::format_timeline_elements(&mut timeline_elements)?;
         let timeline_elements =
             NonEmpty::from_vec(timeline_elements).ok_or(ValidationError::EmptyTrainPath {
@@ -111,7 +108,7 @@ impl ValidatedTrainPath {
     pub fn find_next_timeline_element_based_on_id(
         &self,
         id: TimelineElementId,
-    ) -> Result<Option<&ValidatedTimelineElement>, ValidatedModelError> {
+    ) -> Result<Option<&ValidatedTimelineElement>, InvalidIdError> {
         let mut elems = self.timeline_elements();
 
         elems
@@ -127,7 +124,7 @@ impl ValidatedTrainPath {
     pub fn find_following_timeline_elements_after_id<'a>(
         &'a self,
         id: TimelineElementId,
-    ) -> Result<impl Iterator<Item = &'a ValidatedTimelineElement> + 'a, ValidatedModelError> {
+    ) -> Result<impl Iterator<Item = &'a ValidatedTimelineElement> + 'a, InvalidIdError> {
         let mut elems = self.timeline_elements();
 
         elems
@@ -149,7 +146,7 @@ impl ValidatedTrainPath {
         &self,
         id: TimelineElementId,
         nth: usize,
-    ) -> Result<Option<&ValidatedTimelineElement>, ValidatedModelError> {
+    ) -> Result<Option<&ValidatedTimelineElement>, InvalidIdError> {
         let current_index = self
             .timeline_elements()
             .position(|elem| *elem.id() == id)
@@ -177,7 +174,7 @@ impl ValidatedTrainPath {
     ///   - なお、Buffer同士が隣接していることは問題ない。
     fn format_timeline_elements(
         timeline_elements: &mut [ValidatedTimelineElement],
-    ) -> Result<(), ValidatedModelError> {
+    ) -> Result<(), ValidationError> {
         // start_timeが同一なものが複数生成されることは論理的にありえない理由
         // 1. TimeRangeでstartとendが同一でないことを保証。
         // 2. prev_end == next_startでない場合はすべてエラーになる。
@@ -195,8 +192,7 @@ impl ValidatedTrainPath {
                 return Err(ValidationError::BufferNeededBetweenSegments {
                     prev_id: *prev.id(),
                     next_id: *next.id(),
-                }
-                .into());
+                });
             };
 
             let (prev_end, next_start) = (prev.time_range().end(), next.time_range().start());
@@ -207,8 +203,7 @@ impl ValidatedTrainPath {
                     next_id: *next.id(),
                     prev_end,
                     next_start,
-                }
-                .into());
+                });
             }
         }
         Ok(())
@@ -216,7 +211,7 @@ impl ValidatedTrainPath {
 }
 
 impl TryFrom<RawTrainPath> for ValidatedTrainPath {
-    type Error = ValidatedModelError;
+    type Error = ValidationError;
     fn try_from(raw: RawTrainPath) -> Result<Self, Self::Error> {
         let id = raw.id;
         let name = raw.name;
@@ -228,7 +223,7 @@ impl TryFrom<RawTrainPath> for ValidatedTrainPath {
             .timeline_elements
             .into_iter()
             .map(ValidatedTimelineElement::try_from)
-            .collect::<Result<Vec<ValidatedTimelineElement>, ValidatedModelError>>()?;
+            .collect::<Result<Vec<ValidatedTimelineElement>, ValidationError>>()?;
 
         Self::try_new(id, name, train_type, updated_at, timeline_elements)
     }

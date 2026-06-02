@@ -6,8 +6,7 @@ use crate::models::{
     raw::RawSchedule,
     validated::{
         error::{InvalidIdError, ValidationError},
-        ValidatedModelError, ValidatedTask, ValidatedTimeRange, ValidatedTimelineElement,
-        ValidatedTrainPath,
+        ValidatedTask, ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
     },
 };
 #[derive(Debug, Clone)]
@@ -39,7 +38,7 @@ impl ValidatedSchedule {
         updated_at: Option<DateTime<Utc>>,
         mut train_paths: Vec<ValidatedTrainPath>,
         tasks: Vec<ValidatedTask>,
-    ) -> Result<Self, ValidatedModelError> {
+    ) -> Result<Self, ValidationError> {
         // 1. Path同士の整合性をチェク
         Self::format_train_paths(&mut train_paths)?;
         let train_paths =
@@ -54,7 +53,7 @@ impl ValidatedSchedule {
 
         // TODO: サマータイムの切り替わり日をまたぐとバグが発生する可能性。修正しよう。
         if (end - start).num_hours() > 24 {
-            return Err(ValidationError::TooLongSchedule { start, end, key }.into());
+            return Err(ValidationError::TooLongSchedule { start, end, key });
         }
 
         // 2. segment_idを持っているなら、そのIDを持つSegmentが存在するかチェック。BufferのIDを保持している場合もエラー。
@@ -71,8 +70,7 @@ impl ValidatedSchedule {
                     return Err(ValidationError::TaskHasInvalidSegmentId {
                         id: *task.id(),
                         segment_id,
-                    }
-                    .into());
+                    });
                 }
             };
         }
@@ -151,7 +149,7 @@ impl ValidatedSchedule {
     pub fn find_next_train_path_based_on_id(
         &self,
         id: TrainPathId,
-    ) -> Result<Option<&ValidatedTrainPath>, ValidatedModelError> {
+    ) -> Result<Option<&ValidatedTrainPath>, InvalidIdError> {
         let mut paths = self.train_paths();
 
         paths
@@ -167,7 +165,7 @@ impl ValidatedSchedule {
     pub fn find_following_train_paths_after_id<'a>(
         &'a self,
         id: TrainPathId,
-    ) -> Result<impl Iterator<Item = &'a ValidatedTrainPath> + 'a, ValidatedModelError> {
+    ) -> Result<impl Iterator<Item = &'a ValidatedTrainPath> + 'a, InvalidIdError> {
         let mut paths = self.train_paths();
         paths
             .find(|path| path.id() == &id)
@@ -206,9 +204,7 @@ impl ValidatedSchedule {
     /// 与えられたTrainPathのリストを適切にフォーマットする。
     /// ## Errors
     /// - 隣接するtrain_path同士のうち、前のtrain_pathの終了時間が次のtrain_pathの開始時間よりも未来の日時であれば、`ValidationError::NotConsistentSchedule`エラーを返す。隣接するtrain_path同士の空白時間は許容する。ここはtimeline_element同士の整合性チェックと異なる部分。
-    fn format_train_paths(
-        train_paths: &mut [ValidatedTrainPath],
-    ) -> Result<(), ValidatedModelError> {
+    fn format_train_paths(train_paths: &mut [ValidatedTrainPath]) -> Result<(), ValidationError> {
         train_paths.sort_by_key(|s| s.time_range().start());
 
         for w in train_paths.windows(2) {
@@ -227,15 +223,14 @@ impl ValidatedSchedule {
                 next_path_id: *next.id(),
                 prev_end,
                 next_start,
-            }
-            .into());
+            });
         }
         Ok(())
     }
 }
 
 impl TryFrom<RawSchedule> for ValidatedSchedule {
-    type Error = ValidatedModelError;
+    type Error = ValidationError;
 
     fn try_from(raw: RawSchedule) -> Result<Self, Self::Error> {
         let train_paths = raw

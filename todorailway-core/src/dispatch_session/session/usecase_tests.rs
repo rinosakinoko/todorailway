@@ -52,7 +52,7 @@ fn double_start_after_new_fail() {
 
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::NotSupportedCommand { .. })
+        CoreError::Dispatch(DispatchError::NotSupportedCommand { .. })
     ));
 }
 
@@ -63,6 +63,6 @@ fn next_after_new_fail() {
 
     assert!(matches!(
         err,
-        CoreError::DispatchError(DispatchError::NotSupportedCommand { .. })
+        CoreError::Dispatch(DispatchError::NotSupportedCommand { .. })
     ));
 }

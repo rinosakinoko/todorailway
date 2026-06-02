@@ -1,12 +1,24 @@
 use thiserror::Error;
 
-use crate::{dispatch_session::DispatchError, models::validated::ValidatedModelError};
+use crate::{dispatch_session::DispatchError, models::validated::ValidationError};
 
 #[derive(Debug, Error)]
 pub enum CoreError {
-    #[error(transparent)]
-    ValidatedModelError(#[from] ValidatedModelError),
+    #[error("dispatch session error")]
+    Dispatch(#[source] DispatchError),
 
     #[error(transparent)]
-    DispatchError(#[from] DispatchError),
+    Validation(#[from] ValidationError),
+
+    #[error("Invariant violated")]
+    InvariantViolated(#[source] Box<dyn std::error::Error + Send + Sync>),
+}
+
+impl From<DispatchError> for CoreError {
+    fn from(error: DispatchError) -> Self {
+        match error {
+            DispatchError::InvariantViolated(e) => CoreError::InvariantViolated(Box::new(e)),
+            e => CoreError::Dispatch(e),
+        }
+    }
 }

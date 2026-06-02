@@ -1,4 +1,4 @@
-use crate::models::validated::{error::ValidationError, ValidatedModelError};
+use crate::models::validated::error::ValidationError;
 use chrono::{DateTime, Utc};
 /// 学習メモ: フィールドが多すぎるならそれは複数の責任を負っている証拠かも？構造体の分割を検討しよう。
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
@@ -15,9 +15,9 @@ impl ValidatedTimeRange {
     ## Errors
     - `start`が`end`と同じかそれよりも未来の日時であれば、`ValidationError::InvalidTimeRange`エラーを返す。
         */
-    pub fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, ValidatedModelError> {
+    pub fn new(start: DateTime<Utc>, end: DateTime<Utc>) -> Result<Self, ValidationError> {
         if start >= end {
-            return Err(ValidationError::InvalidTimeRange { start, end }.into());
+            return Err(ValidationError::InvalidTimeRange { start, end });
         }
         Ok(Self { start, end })
     }
@@ -69,9 +69,7 @@ mod tests {
         );
         assert!(matches!(
             validated_time_range,
-            Err(ValidatedModelError::ValidationError(
-                ValidationError::InvalidTimeRange { .. }
-            ))
+            Err(ValidationError::InvalidTimeRange { .. })
         ));
     }
 
@@ -84,9 +82,7 @@ mod tests {
 
         assert!(matches!(
             not_consistent_time_range,
-            Err(ValidatedModelError::ValidationError(
-                ValidationError::InvalidTimeRange { .. }
-            ))
+            Err(ValidationError::InvalidTimeRange { .. })
         ));
     }
 
