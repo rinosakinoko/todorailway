@@ -2,14 +2,15 @@ use chrono::{DateTime, Utc};
 
 use crate::{
     dispatch_session::{
-        dto::{actual::ActualDataDelta, dispatcher_snapshot::DispatcherSnapshot},
+        dto::{actual::CoreActualDataDelta, dispatcher_snapshot::CoreDispatcherSnapshot},
+        error::InvariantViolatedError,
         train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
+        DispatchError,
     },
-    error::{DispatcherError, ScheduleError},
     models::validated::{
         ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
+        ValidationError,
     },
-    CoreError,
 };
 use todorailway_types::{ScheduleKey, TimelineElementId, TrainPathId};
 
@@ -27,7 +28,7 @@ impl TrainDispatcher {
         }
     }
 
-    pub(crate) fn restore(snapshot: DispatcherSnapshot) -> Self {
+    pub(crate) fn restore(snapshot: CoreDispatcherSnapshot) -> Self {
         Self {
             schedule_key: *snapshot.schedule_key(),
             status: DispatcherInternalStatus::restore(snapshot),
@@ -38,18 +39,18 @@ impl TrainDispatcher {
         &self.schedule_key
     }
 
-    pub(crate) fn snapshot(&self) -> DispatcherSnapshot {
-        DispatcherSnapshot::from(self.schedule_key, self.status.clone())
+    pub(crate) fn snapshot(&self) -> CoreDispatcherSnapshot {
+        CoreDispatcherSnapshot::from(self.schedule_key, self.status.clone())
     }
 
     /// ## Errors
-    /// - BeforeDepature以外の状態で呼び出すと、DispatcherError::CommandIsNotSupportedInThisStateを返す。
+    /// - BeforeDeparture以外の状態で呼び出すと、DispatcherError::CommandIsNotSupportedInThisStateを返す。
     /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動
     pub(crate) fn start(
         &mut self,
         now: DateTime<Utc>,
         schedule: &ValidatedSchedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
+    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), DispatchError> {
         self.apply(TrainDispatchCommand::Start { now }, schedule)
     }
     /// ## Errors
@@ -59,31 +60,31 @@ impl TrainDispatcher {
         &mut self,
         now: DateTime<Utc>,
         schedule: &ValidatedSchedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
+    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), DispatchError> {
         self.apply(TrainDispatchCommand::Next { now }, schedule)
     }
 
     /// ## Errors
     /// - NextPathが見つからないのにFinishedに遷移していないことが確認されたら`Dispatcher::Error::InvariantViolated`を返す。`next_on_last_elem_on_last_path_moves_to_finished_and_emits_material`でテストしているので、テストが通っているならこのエラーは発生しないとかんがえてもろて。もしこのエラーが発生したら、apply関数以外でstatusを変更している可能性が高いので要注意。
-    /// - その他、scheduleに存在しないpath_idやelement_idを参照している場合はScheduleError::TrainPathNotFoundやScheduleError::TimelineElementNotFoundを返す。ただし、dispatcherSessionの初期化時に整合性チェックをしているのでエラーになることは無いと考えていい。もしエラーが発生したら、DispatcherSessionの初期化時の整合性チェックに問題がある、またはScheduleを途中で書き換えている可能性が高いので要注意。
+    /// - その他、scheduleに存在しないpath_idやelement_idを参照している場合はScheduleError::TrainPathRefBrokenやScheduleError::TimelineElementRefBrokenを返す。ただし、dispatcherSessionの初期化時に整合性チェックをしているのでエラーになることは無いと考えていい。もしエラーが発生したら、DispatcherSessionの初期化時の整合性チェックに問題がある、またはScheduleを途中で書き換えている可能性が高いので要注意。
     /// - コマンドが現在の状態でサポートされていない場合は、DispatcherError::CommandIsNotSupportedInThisStateを返す。
     fn apply(
         &mut self,
         command: TrainDispatchCommand,
         schedule: &ValidatedSchedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreError> {
-        let mut deltas = Vec::<ActualDataDelta>::new();
+    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), DispatchError> {
+        let mut deltas = Vec::<CoreActualDataDelta>::new();
 
         match (&self.status, command) {
             (
-                DispatcherInternalStatus::BeforeDepature { prev_path_id },
+                DispatcherInternalStatus::BeforeDeparture { prev_path_id },
                 TrainDispatchCommand::Start { now },
             ) => {
                 // find_next_pathは、prev_path_idが孤児であればエラー。
                 // ただし、dispatcherSessionの初期化時に整合性チェックをしているのでエラーになることは無いと考えていい。もしエラーが発生したら、DispatcherSessionの初期化時の整合性チェックに問題がある、またはScheduleを途中で書き換えている可能性が高いので要注意。
                 let next_path = Self::find_next_path(schedule, *prev_path_id)?;
                 let Some(next_path) = next_path else {
-                    return Err(DispatcherError::InvariantViolated {
+                    return Err(InvariantViolatedError::InvalidDispatcherState {
                         details:
                             "next_pathが無いにもかかわらず、適切にFinishedに遷移できていません。"
                                 .to_string(),
@@ -110,12 +111,17 @@ impl TrainDispatcher {
             ) => {
                 let cur_path = schedule
                     .find_train_path_from_id(*path_id)
-                    .ok_or(ScheduleError::TrainPathNotFound { path_id: *path_id })?;
+                    .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id: *path_id })?;
                 let next_elem = Self::find_next_elem(cur_path, *elem_id)?;
 
-                deltas.push(ActualDataDelta::TimelineElement {
+                deltas.push(CoreActualDataDelta::TimelineElement {
                     element_id: *elem_id,
-                    range: ValidatedTimeRange::new(*elem_start, now)?,
+                    range: ValidatedTimeRange::new(*elem_start, now).map_err(|e| {
+                        InvariantViolatedError::InvalidCoreActualData {
+                            details: e.to_string(),
+                            source: Some(Box::new(e)),
+                        }
+                    })?,
                 });
 
                 match next_elem {
@@ -131,7 +137,7 @@ impl TrainDispatcher {
                         let next_path = Self::find_next_path(schedule, Some(*path_id))?;
 
                         if next_path.is_some() {
-                            self.status = DispatcherInternalStatus::BeforeDepature {
+                            self.status = DispatcherInternalStatus::BeforeDeparture {
                                 prev_path_id: Some(*path_id),
                             }
                         } else {
@@ -141,7 +147,12 @@ impl TrainDispatcher {
                 }
             }
 
-            _ => return Err(DispatcherError::CommandIsNotSupportedInThisState.into()),
+            (status, command) => {
+                return Err(DispatchError::NotSupportedCommand {
+                    command: format!("{:?}", command),
+                    status: format!("{:?}", status),
+                })
+            }
         };
 
         let snapshot = self.snapshot();
@@ -152,9 +163,11 @@ impl TrainDispatcher {
     fn find_next_path(
         schedule: &ValidatedSchedule,
         prev_path_id: Option<TrainPathId>,
-    ) -> Result<Option<&ValidatedTrainPath>, ScheduleError> {
+    ) -> Result<Option<&ValidatedTrainPath>, InvariantViolatedError> {
         match prev_path_id {
-            Some(id) => schedule.find_next_train_path_based_on_id(id),
+            Some(id) => schedule
+                .find_next_train_path_based_on_id(id)
+                .map_err(|_| InvariantViolatedError::TrainPathRefBroken { path_id: id }),
             None => Ok(Some(schedule.find_first_train_path())),
         }
     }
@@ -162,8 +175,11 @@ impl TrainDispatcher {
     fn find_next_elem(
         path: &ValidatedTrainPath,
         prev_elem_id: TimelineElementId,
-    ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
+    ) -> Result<Option<&ValidatedTimelineElement>, InvariantViolatedError> {
         path.find_next_timeline_element_based_on_id(prev_elem_id)
+            .map_err(|_| InvariantViolatedError::TimelineElementRefBroken {
+                element_id: prev_elem_id,
+            })
     }
 }
 
@@ -192,7 +208,7 @@ mod tests {
 
         assert!(matches!(
             dispatcher.status,
-            DispatcherInternalStatus::BeforeDepature { prev_path_id: None }
+            DispatcherInternalStatus::BeforeDeparture { prev_path_id: None }
         ));
 
         dispatcher
@@ -256,7 +272,7 @@ mod tests {
 
         assert!(matches!(
             dispatcher.status,
-            DispatcherInternalStatus::BeforeDepature { .. },
+            DispatcherInternalStatus::BeforeDeparture { .. },
         ));
 
         assert!(result.is_ok());

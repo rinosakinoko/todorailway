@@ -1,6 +1,5 @@
-use std::{error::Error, fmt::Display};
-
 use serde::{Deserialize, Serialize};
+use std::fmt::Display;
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -9,31 +8,7 @@ use ts_rs::TS;
 pub enum ApiError {
     // あまり粒度を細かくしすぎないこと。細かすぎるとフロントエンドが死ぬ。
     #[serde(rename_all = "camelCase")]
-    NotInitialized {
-        message: String,
-        details: Option<String>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    InvalidInput {
-        message: String,
-        details: Option<String>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    InvalidState {
-        message: String,
-        details: Option<String>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    NotFound {
-        message: String,
-        details: Option<String>,
-    },
-
-    #[serde(rename_all = "camelCase")]
-    Internal {
+    SetupFailed {
         message: String,
         details: Option<String>,
     },
@@ -45,13 +20,25 @@ pub enum ApiError {
     },
 
     #[serde(rename_all = "camelCase")]
-    Busy {
+    InvalidSequence {
         message: String,
         details: Option<String>,
     },
 
     #[serde(rename_all = "camelCase")]
-    Client {
+    Validation {
+        message: String,
+        details: Option<String>,
+    },
+
+    #[serde(rename_all = "camelCase")]
+    Internal {
+        message: String,
+        details: Option<String>,
+    },
+
+    #[serde(rename_all = "camelCase")]
+    ApiConnection {
         message: String,
         details: Option<String>,
     },
@@ -60,39 +47,33 @@ pub enum ApiError {
 impl ApiError {
     pub fn tdr_api_error_type(&self) -> &str {
         match self {
-            ApiError::NotInitialized { .. } => "NOT_INITIALIZED",
-            ApiError::InvalidInput { .. } => "INVALID_INPUT",
-            ApiError::InvalidState { .. } => "INVALID_STATE",
-            ApiError::NotFound { .. } => "NOT_FOUND",
-            ApiError::Internal { .. } => "INTERNAL",
+            ApiError::SetupFailed { .. } => "SETUP_FAILED",
             ApiError::Io { .. } => "IO",
-            ApiError::Busy { .. } => "BUSY",
-            ApiError::Client { .. } => "CLIENT",
+            ApiError::InvalidSequence { .. } => "INVALID_SEQUENCE",
+            ApiError::Validation { .. } => "VALIDATION",
+            ApiError::Internal { .. } => "INTERNAL",
+            ApiError::ApiConnection { .. } => "API_CONNECTION",
         }
     }
 
     pub fn message(&self) -> &str {
         match self {
-            ApiError::NotInitialized { message, .. }
-            | ApiError::InvalidInput { message, .. }
-            | ApiError::InvalidState { message, .. }
-            | ApiError::NotFound { message, .. }
-            | ApiError::Internal { message, .. }
+            ApiError::SetupFailed { message, .. }
             | ApiError::Io { message, .. }
-            | ApiError::Busy { message, .. }
-            | ApiError::Client { message, .. } => message,
+            | ApiError::InvalidSequence { message, .. }
+            | ApiError::Validation { message, .. }
+            | ApiError::Internal { message, .. }
+            | ApiError::ApiConnection { message, .. } => message.as_str(),
         }
     }
     pub fn details(&self) -> Option<&str> {
         match self {
-            ApiError::NotInitialized { details, .. }
-            | ApiError::InvalidInput { details, .. }
-            | ApiError::InvalidState { details, .. }
-            | ApiError::NotFound { details, .. }
-            | ApiError::Internal { details, .. }
+            ApiError::SetupFailed { details, .. }
             | ApiError::Io { details, .. }
-            | ApiError::Busy { details, .. }
-            | ApiError::Client { details, .. } => details.as_deref(),
+            | ApiError::InvalidSequence { details, .. }
+            | ApiError::Validation { details, .. }
+            | ApiError::Internal { details, .. }
+            | ApiError::ApiConnection { details, .. } => details.as_deref(),
         }
     }
 }
@@ -106,62 +87,6 @@ impl Display for ApiError {
             self.message(),
             self.details().unwrap_or("詳細情報なし")
         )
-    }
-}
-
-pub fn to_api_err_not_initialized(err: impl Error, message: impl Into<String>) -> ApiError {
-    ApiError::NotInitialized {
-        message: message.into(),
-        details: Some(err.to_string()),
-    }
-}
-
-pub fn to_api_err_invalid_input(err: impl Error, message: impl Into<String>) -> ApiError {
-    ApiError::InvalidInput {
-        message: message.into(),
-        details: Some(err.to_string()),
-    }
-}
-
-pub fn to_api_err_invalid_state(err: impl Error, message: impl Into<String>) -> ApiError {
-    ApiError::InvalidState {
-        message: message.into(),
-        details: Some(err.to_string()),
-    }
-}
-
-pub fn to_api_err_not_found(err: impl Error, message: impl Into<String>) -> ApiError {
-    ApiError::NotFound {
-        message: message.into(),
-        details: Some(err.to_string()),
-    }
-}
-
-pub fn to_api_err_internal(err: impl Error, message: impl Into<String>) -> ApiError {
-    ApiError::Internal {
-        message: message.into(),
-        details: Some(err.to_string()),
-    }
-}
-
-pub fn to_api_err_io(err: impl Error, message: impl Into<String>) -> ApiError {
-    ApiError::Io {
-        message: message.into(),
-        details: Some(err.to_string()),
-    }
-}
-
-pub fn to_api_err_busy(err: impl Error, message: impl Into<String>) -> ApiError {
-    ApiError::Busy {
-        message: message.into(),
-        details: Some(err.to_string()),
-    }
-}
-
-pub fn to_api_err_client(err: impl Error, message: impl Into<String>) -> ApiError {
-    ApiError::Client {
-        message: message.into(),
-        details: Some(err.to_string()),
     }
 }
 

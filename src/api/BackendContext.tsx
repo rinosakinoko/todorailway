@@ -11,30 +11,32 @@ const BackendContext = createContext<DeepReadonly<TodorailwayBackend> | null>(
 
 export function TodorailwayBackendProvider({
   children,
-  backend,
+  customBackend,
 }: {
   children: React.ReactNode;
-  backend?: TodorailwayBackend; // テストやStorybook用に外から注入可能
+  customBackend?: TodorailwayBackend; // テストやStorybook用に外から注入可能
 }) {
-  const value = useMemo(() => {
-    if (backend) return backend;
+  const backend = useMemo(() => {
+    if (customBackend) return customBackend;
 
     // 環境判定して差し替え（いったんTauri固定でOK）
     // const isTauri = !!(window as any).__TAURI_INTERNALS__;
     // return isTauri ? new TauriBackend() : new WebBackend();
     return new TauriBackend();
-  }, [backend]);
+  }, [customBackend]);
 
   return (
-    <BackendContext.Provider value={value}>{children}</BackendContext.Provider>
+    <BackendContext.Provider value={backend}>
+      {children}
+    </BackendContext.Provider>
   );
 }
 
-export function useBackend(): DeepReadonly<TodorailwayBackend> {
+export const useBackend = (): DeepReadonly<TodorailwayBackend> => {
   const backend = useContext(BackendContext);
   if (!backend)
     throw new Error(
       "useBackend must be used within TodorailwayBackendProvider",
     );
   return backend;
-}
+};

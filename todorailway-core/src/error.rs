@@ -1,18 +1,24 @@
-pub mod core;
-pub mod dispatcher;
-pub mod persistence;
-pub mod running;
-pub mod schedule;
-pub mod session;
-pub mod status;
-pub mod validation;
+use thiserror::Error;
 
-pub use core::*;
-pub use dispatcher::*;
-pub use persistence::*;
-pub use running::*;
-pub use schedule::*;
-pub use session::*;
-pub use status::*;
-pub use validation::*;
-// 「エラーの性質（種類）」と「エラーの発生源（モジュール）」を混同しないように整理しよう！
+use crate::{dispatch_session::DispatchError, models::validated::ValidationError};
+
+#[derive(Debug, Error)]
+pub enum CoreError {
+    #[error("dispatch session error")]
+    Dispatch(#[source] DispatchError),
+
+    #[error(transparent)]
+    Validation(#[from] ValidationError),
+
+    #[error("Invariant violated")]
+    InvariantViolated(#[source] Box<dyn std::error::Error + Send + Sync + 'static>),
+}
+
+impl From<DispatchError> for CoreError {
+    fn from(error: DispatchError) -> Self {
+        match error {
+            DispatchError::InvariantViolated(e) => CoreError::InvariantViolated(Box::new(e)),
+            e => CoreError::Dispatch(e),
+        }
+    }
+}

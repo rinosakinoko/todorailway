@@ -5,18 +5,18 @@ use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
 use crate::models::validated::ValidatedTimeRange;
 
-// Running,Finishedなどの状態は、DispatcherSnapshotの責任。ActualDataは確定事項のみを保存する。
+// Running,Finishedなどの状態は、DispatcherSnapshotの責任。CoreActualDataは確定事項のみを保存する。
 // timeline_elementがどのpathに所属しているかの把握はscheduleの責任。
 /// App側にもDTOとして露出させる。実績入出力に使用する。
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct ActualData {
+pub struct CoreActualData {
     schedule_key: ScheduleKey,
     timeline_elements: HashMap<TimelineElementId, ValidatedTimeRange>,
     tasks_completed_at: HashMap<TaskId, DateTime<Utc>>,
 }
 
-impl ActualData {
-    pub(crate) fn new(schedule_key: ScheduleKey) -> Self {
+impl CoreActualData {
+    pub fn new(schedule_key: ScheduleKey) -> Self {
         Self {
             schedule_key,
             timeline_elements: HashMap::new(),
@@ -38,7 +38,21 @@ impl ActualData {
         self.tasks_completed_at.iter()
     }
 
-    pub(crate) fn upsert_timeline_element_actual(
+    pub fn into_parts(
+        self,
+    ) -> (
+        ScheduleKey,
+        HashMap<TimelineElementId, ValidatedTimeRange>,
+        HashMap<TaskId, DateTime<Utc>>,
+    ) {
+        (
+            self.schedule_key,
+            self.timeline_elements,
+            self.tasks_completed_at,
+        )
+    }
+
+    pub fn upsert_timeline_element_actual(
         &mut self,
         element_id: TimelineElementId,
         range: ValidatedTimeRange,
@@ -46,21 +60,17 @@ impl ActualData {
         self.timeline_elements.insert(element_id, range);
     }
 
-    pub(crate) fn upsert_task_completed_at(
-        &mut self,
-        task_id: TaskId,
-        completed_at: DateTime<Utc>,
-    ) {
+    pub fn upsert_task_completed_at(&mut self, task_id: TaskId, completed_at: DateTime<Utc>) {
         self.tasks_completed_at.insert(task_id, completed_at);
     }
 
-    pub(crate) fn upsert_from_deltas(&mut self, deltas: &[ActualDataDelta]) {
+    pub(crate) fn upsert_from_deltas(&mut self, deltas: &[CoreActualDataDelta]) {
         for delta in deltas {
             match delta {
-                ActualDataDelta::TimelineElement { element_id, range } => {
+                CoreActualDataDelta::TimelineElement { element_id, range } => {
                     self.upsert_timeline_element_actual(*element_id, *range)
                 }
-                ActualDataDelta::TaskCompleted {
+                CoreActualDataDelta::TaskCompleted {
                     task_id,
                     completed_at,
                 } => self.upsert_task_completed_at(*task_id, *completed_at),
@@ -70,7 +80,7 @@ impl ActualData {
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) enum ActualDataDelta {
+pub(crate) enum CoreActualDataDelta {
     TimelineElement {
         element_id: TimelineElementId,
         range: ValidatedTimeRange,

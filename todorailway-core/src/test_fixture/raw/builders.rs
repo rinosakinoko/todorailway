@@ -1,5 +1,3 @@
-#![cfg(test)]
-
 use crate::models::raw::{
     RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath,
 };
@@ -197,7 +195,7 @@ impl RawTimelineElementVecGenerator {
         }
     }
 
-    // segmentとbufferを交互に生成する。segmentが先。train_typeによってdurationが変わる。
+    /// segmentとbufferを交互に生成する。segmentが先。train_typeによってdurationが変わる。
     pub fn generate_element_vec_from_train_type(
         &mut self,
         train_type: TrainType,

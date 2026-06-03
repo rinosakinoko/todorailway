@@ -4,18 +4,21 @@ use todorailway_types::{
 };
 
 use crate::{
-    dispatch_session::dto::{ActualData, DispatcherSnapshot},
-    error::{DispatcherError, ScheduleError},
+    dispatch_session::{
+        dto::{CoreActualData, CoreDispatcherSnapshot},
+        error::InvariantViolatedError,
+        DispatchError,
+    },
     models::validated::{
         ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
+        ValidationError,
     },
-    CoreError,
 };
 
 /// App側にもDTOとして露出させる。Dispatcherの状態をUIに表示する際に必要となりそうな情報をまとめておく。
 #[derive(Debug, Clone)]
 pub enum CoreDispatcherView {
-    BeforeDepature {
+    BeforeDeparture {
         schedule: CoreSchedueleView,
         next_train_path: CoreTrainPathView,
         following_train_paths: Vec<CoreTrainPathView>,
@@ -36,64 +39,75 @@ pub enum CoreDispatcherView {
 impl CoreDispatcherView {
     ///
     /// ## Errors
-    /// - BeforeDepatureなのにNextPathがない状態では`DispatcherError::InvariantViolated`
-    /// - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、`ScheduleError::TrainPathNotFound`や`ScheduleError::TimelineElementNotFound`
+    /// - BeforeDepartureなのにNextPathがない状態では`DispatcherError::InvariantViolated`
+    /// - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、`ScheduleError::TrainPathRefBroken`や`ScheduleError::TimelineElementRefBroken`
     pub(crate) fn from(
-        snapshot: &DispatcherSnapshot,
+        snapshot: &CoreDispatcherSnapshot,
         schedule: &ValidatedSchedule,
-        actual: &ActualData,
-    ) -> Result<Self, CoreError> {
+        actual: &CoreActualData,
+    ) -> Result<Self, DispatchError> {
         match snapshot {
-            DispatcherSnapshot::BeforeDepature {
+            CoreDispatcherSnapshot::BeforeDeparture {
                 prev_path_id: Some(prev_path_id),
                 ..
             } => {
-                let Some(next_train_path) =
-                    schedule.find_next_train_path_based_on_id(*prev_path_id)?
+                let Some(next_train_path) = schedule
+                    .find_next_train_path_based_on_id(*prev_path_id)
+                    .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
+                        path_id: *prev_path_id,
+                    })?
                 else {
-                    return Err(DispatcherError::InvariantViolated {
+                    return Err(InvariantViolatedError::InvalidDispatcherState {
                         details: "next pathがないにもかかわらず、Finishedに遷移できていません。"
                             .to_string(),
                     }
                     .into());
                 };
 
-                Ok(Self::BeforeDepature {
+                Ok(Self::BeforeDeparture {
                     schedule: CoreSchedueleView::from(schedule),
                     next_train_path: CoreTrainPathView::from(next_train_path),
                     following_train_paths: schedule
-                        .find_following_train_paths_after_id(*next_train_path.id())?
+                        .find_following_train_paths_after_id(*next_train_path.id())
+                        .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
+                            path_id: *next_train_path.id(),
+                        })?
                         .map(CoreTrainPathView::from)
                         .collect(),
                 })
             }
-            DispatcherSnapshot::BeforeDepature {
+            CoreDispatcherSnapshot::BeforeDeparture {
                 prev_path_id: None, ..
             } => {
                 let next_train_path = schedule.find_first_train_path();
 
-                Ok(Self::BeforeDepature {
+                Ok(Self::BeforeDeparture {
                     schedule: CoreSchedueleView::from(schedule),
                     next_train_path: CoreTrainPathView::from(next_train_path),
                     following_train_paths: schedule
-                        .find_following_train_paths_after_id(*next_train_path.id())?
+                        .find_following_train_paths_after_id(*next_train_path.id())
+                        .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
+                            path_id: *next_train_path.id(),
+                        })?
                         .map(CoreTrainPathView::from)
                         .collect(),
                 })
             }
-            DispatcherSnapshot::Running {
+            CoreDispatcherSnapshot::Running {
                 path_id,
                 elem_id,
                 elem_start,
                 ..
             } => {
                 let Some(train_path) = schedule.find_train_path_from_id(*path_id) else {
-                    return Err(ScheduleError::TrainPathNotFound { path_id: *path_id }.into());
+                    return Err(
+                        InvariantViolatedError::TrainPathRefBroken { path_id: *path_id }.into(),
+                    );
                 };
 
                 let Some(timeline_element) = train_path.find_timeline_element_from_id(*elem_id)
                 else {
-                    return Err(ScheduleError::TimelineElementNotFound {
+                    return Err(InvariantViolatedError::TimelineElementRefBroken {
                         element_id: *elem_id,
                     }
                     .into());
@@ -103,7 +117,10 @@ impl CoreDispatcherView {
                     schedule: CoreSchedueleView::from(schedule),
                     train_path: CoreTrainPathView::from(train_path),
                     following_train_paths: schedule
-                        .find_following_train_paths_after_id(*train_path.id())?
+                        .find_following_train_paths_after_id(*train_path.id())
+                        .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
+                            path_id: *train_path.id(),
+                        })?
                         .map(CoreTrainPathView::from)
                         .collect(),
                     timeline_element: CoreActivatedTimelineElementView::from(
@@ -111,7 +128,10 @@ impl CoreDispatcherView {
                         *elem_start,
                     ),
                     following_timeline_elements: train_path
-                        .find_following_timeline_elements_after_id(*elem_id)?
+                        .find_following_timeline_elements_after_id(*elem_id)
+                        .map_err(|_| InvariantViolatedError::TimelineElementRefBroken {
+                            element_id: *elem_id,
+                        })?
                         .map(CoreTimelineElementView::from)
                         .collect(),
                     tasks: schedule
@@ -120,7 +140,7 @@ impl CoreDispatcherView {
                         .collect(),
                 })
             }
-            DispatcherSnapshot::Finished { .. } => Ok(Self::Finished {
+            CoreDispatcherSnapshot::Finished { .. } => Ok(Self::Finished {
                 schedule: CoreSchedueleView::from(schedule),
             }),
         }
@@ -128,7 +148,7 @@ impl CoreDispatcherView {
 
     pub fn schedule(&self) -> &CoreSchedueleView {
         match self {
-            CoreDispatcherView::BeforeDepature { schedule, .. } => schedule,
+            CoreDispatcherView::BeforeDeparture { schedule, .. } => schedule,
             CoreDispatcherView::Running { schedule, .. } => schedule,
             CoreDispatcherView::Finished { schedule } => schedule,
         }
@@ -269,7 +289,7 @@ pub struct CoreTaskView {
 }
 
 impl CoreTaskView {
-    fn from(validated: &ValidatedTask, actual: &ActualData) -> Self {
+    fn from(validated: &ValidatedTask, actual: &CoreActualData) -> Self {
         let status = actual
             .tasks_completed_at()
             .find(|t| t.0 == validated.id())

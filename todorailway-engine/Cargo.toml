@@ -1,0 +1,29 @@
+[package]
+name = "todorailway-engine"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+default = []
+test_fixture = ["todorailway-core/test_fixture"]
+
+[dependencies]
+todorailway-contracts = { path = "../todorailway-contracts" }
+todorailway-core = { path = "../todorailway-core" }
+todorailway-types = { path = "../todorailway-types"}
+todorailway-io = { path = "../todorailway-io"}
+chrono = {workspace=true}
+serde = { workspace=true}
+thiserror = {workspace=true}
+uuid = { workspace=true}
+serde_json= {workspace=true}
+nonempty = {workspace=true}
+ts-rs = {workspace=true}
+tokio = { version = "1.50", features = ["time","rt","sync"] }
+tracing = { workspace=true }
+async-trait = {workspace=true}
+
+[dev-dependencies]
+todorailway-core = { path = "../todorailway-core", features = ["test_fixture"] }
+todorailway-engine = { path = ".", features = ["test_fixture"] }
+tokio = {features = ["full"], version = "1.50"}

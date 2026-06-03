@@ -2,11 +2,11 @@ use chrono::{DateTime, Utc};
 use nonempty::NonEmpty;
 use todorailway_types::{TimelineElementId, TrainPathId, TrainType};
 
-use crate::{
-    error::{CoreError, ScheduleError, ValidationError},
-    models::{
-        raw::RawTrainPath,
-        validated::{ValidatedTimeRange, ValidatedTimelineElement},
+use crate::models::{
+    raw::RawTrainPath,
+    validated::{
+        error::{InvalidIdError, ValidationError},
+        ValidatedTimeRange, ValidatedTimelineElement,
     },
 };
 
@@ -36,10 +36,13 @@ impl ValidatedTrainPath {
         train_type: TrainType,
         updated_at: Option<DateTime<Utc>>,
         mut timeline_elements: Vec<ValidatedTimelineElement>,
-    ) -> Result<Self, CoreError> {
+    ) -> Result<Self, ValidationError> {
         Self::format_timeline_elements(&mut timeline_elements)?;
-        let timeline_elements = NonEmpty::from_vec(timeline_elements)
-            .ok_or(ValidationError::EmptyTrainPath { name: name.clone() })?;
+        let timeline_elements =
+            NonEmpty::from_vec(timeline_elements).ok_or(ValidationError::EmptyTrainPath {
+                name: name.clone(),
+                id,
+            })?;
 
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
         let start = timeline_elements.first().time_range().start_and_end().0;
@@ -100,33 +103,33 @@ impl ValidatedTrainPath {
 
     ///
     /// ## Errors
-    /// - `id`に対応するtimeline_elementが存在しない場合は、ScheduleError::TimelineElementNotFoundエラーを返す。
+    /// - `id`に対応するtimeline_elementが存在しない場合は、InvalidIdError::TimelineElementエラーを返す。
     /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_next_timeline_element_based_on_id(
         &self,
         id: TimelineElementId,
-    ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
+    ) -> Result<Option<&ValidatedTimelineElement>, InvalidIdError> {
         let mut elems = self.timeline_elements();
 
         elems
             .find(|elem| elem.id() == &id)
-            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
+            .ok_or(InvalidIdError::TimelineElement { element_id: id })?;
 
         Ok(elems.next())
     }
 
     /// `id`に対応するtimeline_elementの次のtimeline_element以降の要素を返すイテレータを返す。最後の要素のidが渡された場合、空のイテレータを返す。
     /// ## Errors
-    /// - `id`に対応するtimeline_elementが存在しない場合は、ScheduleError::TimelineElementNotFoundエラーを返す。
+    /// - `id`に対応するtimeline_elementが存在しない場合は、InvalidIdError::TimelineElementエラーを返す。
     pub fn find_following_timeline_elements_after_id<'a>(
         &'a self,
         id: TimelineElementId,
-    ) -> Result<impl Iterator<Item = &'a ValidatedTimelineElement> + 'a, ScheduleError> {
+    ) -> Result<impl Iterator<Item = &'a ValidatedTimelineElement> + 'a, InvalidIdError> {
         let mut elems = self.timeline_elements();
 
         elems
             .find(|elem| elem.id() == &id)
-            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
+            .ok_or(InvalidIdError::TimelineElement { element_id: id })?;
 
         Ok(elems)
     }
@@ -137,17 +140,17 @@ impl ValidatedTrainPath {
     /// - 現状O(n)+O(n)の実装なので余力があれば改善しよう
     ///
     /// ## Errors
-    /// - `id`に対応するtimeline_elementが存在しない場合は、ScheduleError::TimelineElementNotFoundエラーを返す。
+    /// - `id`に対応するtimeline_elementが存在しない場合は、InvalidIdError::TimelineElementエラーを返す。
     /// - 次の要素が存在しない場合は、Noneを返す。
     pub fn find_nth_timeline_element_based_on_id(
         &self,
         id: TimelineElementId,
         nth: usize,
-    ) -> Result<Option<&ValidatedTimelineElement>, ScheduleError> {
+    ) -> Result<Option<&ValidatedTimelineElement>, InvalidIdError> {
         let current_index = self
             .timeline_elements()
             .position(|elem| *elem.id() == id)
-            .ok_or(ScheduleError::TimelineElementNotFound { element_id: id })?;
+            .ok_or(InvalidIdError::TimelineElement { element_id: id })?;
         // 1 は、idの次からカウントするため
         Ok(self.timeline_elements().nth(current_index + 1 + nth))
     }
@@ -171,7 +174,7 @@ impl ValidatedTrainPath {
     ///   - なお、Buffer同士が隣接していることは問題ない。
     fn format_timeline_elements(
         timeline_elements: &mut [ValidatedTimelineElement],
-    ) -> Result<(), CoreError> {
+    ) -> Result<(), ValidationError> {
         // start_timeが同一なものが複数生成されることは論理的にありえない理由
         // 1. TimeRangeでstartとendが同一でないことを保証。
         // 2. prev_end == next_startでない場合はすべてエラーになる。
@@ -189,18 +192,18 @@ impl ValidatedTrainPath {
                 return Err(ValidationError::BufferNeededBetweenSegments {
                     prev_id: *prev.id(),
                     next_id: *next.id(),
-                }
-                .into());
+                });
             };
 
             let (prev_end, next_start) = (prev.time_range().end(), next.time_range().start());
 
             if prev_end != next_start {
                 return Err(ValidationError::NotConsistentTrainPath {
+                    prev_id: *prev.id(),
+                    next_id: *next.id(),
                     prev_end,
                     next_start,
-                }
-                .into());
+                });
             }
         }
         Ok(())
@@ -208,7 +211,7 @@ impl ValidatedTrainPath {
 }
 
 impl TryFrom<RawTrainPath> for ValidatedTrainPath {
-    type Error = CoreError;
+    type Error = ValidationError;
     fn try_from(raw: RawTrainPath) -> Result<Self, Self::Error> {
         let id = raw.id;
         let name = raw.name;
@@ -220,7 +223,7 @@ impl TryFrom<RawTrainPath> for ValidatedTrainPath {
             .timeline_elements
             .into_iter()
             .map(ValidatedTimelineElement::try_from)
-            .collect::<Result<Vec<ValidatedTimelineElement>, CoreError>>()?;
+            .collect::<Result<Vec<ValidatedTimelineElement>, ValidationError>>()?;
 
         Self::try_new(id, name, train_type, updated_at, timeline_elements)
     }

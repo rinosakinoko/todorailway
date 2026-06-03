@@ -1,23 +1,14 @@
-#![cfg(test)]
-
 use crate::{
-    dispatch_session::{
-        dto::{ActualData, DispatcherSnapshot},
-        CoreDispatchSession,
-    },
-    models::{RawSchedule, ValidatedSchedule},
+    dispatch_session::{CoreDispatchSession, CoreRestoreTriplet},
+    models::RawSchedule,
     CoreError,
 };
 
 fn setup_session(schedule: RawSchedule) -> CoreDispatchSession {
-    let validated_schedule = ValidatedSchedule::try_from(schedule).unwrap();
-    CoreDispatchSession::new(validated_schedule)
+    CoreDispatchSession::new(schedule).unwrap()
 }
 
-pub fn triplet_after<F, T>(
-    schedule: RawSchedule,
-    operations: F,
-) -> (RawSchedule, DispatcherSnapshot, ActualData)
+pub fn triplet_after<F, T>(schedule: RawSchedule, operations: F) -> CoreRestoreTriplet
 where
     F: FnOnce(&mut CoreDispatchSession) -> Result<T, CoreError>,
 {

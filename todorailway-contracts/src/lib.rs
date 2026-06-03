@@ -1,9 +1,9 @@
 // appとフロントエンド(及びadopter層)の通信で使用するDTO
 
-pub mod action;
-pub mod error;
-pub mod infomation;
+mod commands;
+mod error;
+mod info;
 
-pub use action::*;
+pub use commands::*;
 pub use error::*;
-pub use infomation::*;
+pub use info::*;
