@@ -14,7 +14,9 @@ pub(crate) fn init_log_to_dir(log_dir: PathBuf, log_file_name: String) -> Worker
     let init_res = tracing_subscriber::fmt()
         .json()
         .with_writer(non_blocking)
-        // .with_env_filter(EnvFilter::)
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
         .flatten_event(true)
         .with_current_span(true)
         .with_span_list(true)
@@ -24,9 +26,10 @@ pub(crate) fn init_log_to_dir(log_dir: PathBuf, log_file_name: String) -> Worker
 
     if init_res.is_err() {
         tracing::warn!(
-            "Failed to initialize file logging to {:?}, log may already be initialized. Error: {:?}",
-            log_dir,
-            init_res.err()
+            event = "log.init.failed",
+            message = "log may already be initialized",
+            log_dir = %log_dir.display(),
+            error = init_res.err().map(|e| e.to_string()).unwrap_or_default()
         );
     }
 
@@ -54,7 +57,7 @@ fn delete_old_logs(log_dir: PathBuf) {
                 }
                 Err(e) => {
                     tracing::error!(
-                        event = "log.delete_failed",
+                        event = "log.delete.failed",
                         path = %entry.path().display(),
                         error = %e
                     );
