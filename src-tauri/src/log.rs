@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use tracing_appender::non_blocking::WorkerGuard;
+use tracing_subscriber::EnvFilter;
 
 const LOG_RETENTION_SECS: u64 = 7 * 24 * 60 * 60; // 7日
 
@@ -13,7 +14,8 @@ pub(crate) fn init_log_to_dir(log_dir: PathBuf, log_file_name: String) -> Worker
     let init_res = tracing_subscriber::fmt()
         .json()
         .with_writer(non_blocking)
-        // .flatten_event(true)
+        // .with_env_filter(EnvFilter::)
+        .flatten_event(true)
         .with_current_span(true)
         .with_span_list(true)
         .with_thread_names(true)

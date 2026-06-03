@@ -1,0 +1,159 @@
+[
+  {
+    "timestamp": "2026-06-02T08:35:44.406778Z",
+    "level": "ERROR",
+    "fields": {
+      "event": "request.failed",
+      "error_context": "dispatch_init",
+      "error_kind": "validation",
+      "error_message": "engine error during dispatch_init: Schedule `強制エラーを起こしています` has no train_paths.",
+      "error_chain_json": "[\"engine error during dispatch_init: Schedule `強制エラーを起こしています` has no train_paths.\",\"Schedule `強制エラーを起こしています` has no train_paths.\"]"
+    },
+    "target": "todo_railway_lib::commands",
+    "filename": "src-tauri\\src\\commands.rs",
+    "line_number": 63,
+    "span": {
+      "command": "initDispatchSessionLatest",
+      "command_id": "3731c9ae-2f9f-4ea8-a923-6a1a8b58921c",
+      "layer": "cmd",
+      "trace_id": "8bd012fc-1ae6-4d7a-9e33-15d31dfc66b6",
+      "name": "cmd.apply_operation_command"
+    },
+    "spans": [
+      {
+        "command": "initDispatchSessionLatest",
+        "command_id": "3731c9ae-2f9f-4ea8-a923-6a1a8b58921c",
+        "layer": "cmd",
+        "trace_id": "8bd012fc-1ae6-4d7a-9e33-15d31dfc66b6",
+        "name": "cmd.apply_operation_command"
+      }
+    ],
+    "threadName": "tokio-rt-worker",
+    "threadId": "ThreadId(15)"
+  },
+  {
+    "timestamp": "2026-06-03T05:44:12.382278Z",
+    "level": "ERROR",
+    "fields": {
+      "event": "request.failed",
+      "error_op": "dispatch_init",
+      "error_kind": "unimplemented",
+      "error_message": "engine error during dispatch_init: unimplemented error. details: スケジュールが見つからない場合の処理は未実装です。",
+      "error_chain_json": "[\"unimplemented error. details: スケジュールが見つからない場合の処理は未実装です。\"]"
+    },
+    "target": "todo_railway_lib::commands",
+    "span": {
+      "command": "initDispatchSessionLatest",
+      "command_id": "2f9c14ad-cb16-4b30-afde-2b3e68330532",
+      "trace_id": "d1226d80-a9bf-4d29-82a3-a5827c666700",
+      "name": "cmd.apply_operation_command"
+    },
+    "spans": [
+      {
+        "command": "initDispatchSessionLatest",
+        "command_id": "2f9c14ad-cb16-4b30-afde-2b3e68330532",
+        "trace_id": "d1226d80-a9bf-4d29-82a3-a5827c666700",
+        "name": "cmd.apply_operation_command"
+      }
+    ],
+    "threadName": "tokio-rt-worker",
+    "threadId": "ThreadId(20)"
+  },
+  {
+    "timestamp": "2026-06-03T05:45:48.992507Z",
+    "level": "ERROR",
+    "event": "request.failed",
+    "error_op": "dispatch_init",
+    "error_kind": "unimplemented",
+    "error_message": "engine error during dispatch_init: unimplemented error. details: スケジュールが見つからない場合の処理は未実装です。",
+    "error_chain_json": "[\"unimplemented error. details: スケジュールが見つからない場合の処理は未実装です。\"]",
+    "target": "todo_railway_lib::commands",
+    "span": {
+      "command": "initDispatchSessionLatest",
+      "command_id": "c4df204c-d194-473a-ad06-186b5aed785b",
+      "trace_id": "03fb4e0b-fa3d-443f-a163-887761f8bc63",
+      "name": "cmd.apply_operation_command"
+    },
+    "spans": [
+      {
+        "command": "initDispatchSessionLatest",
+        "command_id": "c4df204c-d194-473a-ad06-186b5aed785b",
+        "trace_id": "03fb4e0b-fa3d-443f-a163-887761f8bc63",
+        "name": "cmd.apply_operation_command"
+      }
+    ],
+    "threadName": "tokio-rt-worker",
+    "threadId": "ThreadId(14)"
+  },
+  {
+    "timestamp": "2026-06-03T05:45:32.764866Z",
+    "level": "INFO",
+    "event": "todorailway.started",
+    "log_dir": "C:\\Users\\rinos\\AppData\\Roaming\\com.rinos.todorailway\\logs",
+    "target": "todo_railway_lib::log",
+    "threadName": "main",
+    "threadId": "ThreadId(1)"
+  },
+  {
+    "timestamp": "2026-06-03T05:45:32.766899Z",
+    "level": "WARN",
+    "event": "dev.fixture_injection.requested",
+    "target": "todo_railway_lib::engine::store::fixture::seed_dev_data",
+    "span": { "name": "engine.setup" },
+    "spans": [{ "name": "engine.setup" }],
+    "threadName": "main",
+    "threadId": "ThreadId(1)"
+  },
+  {
+    "timestamp": "2026-06-03T05:45:32.766947Z",
+    "level": "INFO",
+    "event": "store.actor.started",
+    "target": "todo_railway_lib::engine::store::actor",
+    "threadName": "tokio-rt-worker",
+    "threadId": "ThreadId(8)"
+  },
+  {
+    "timestamp": "2026-06-03T05:45:32.767199Z",
+    "level": "INFO",
+    "event": "engine.actor.started",
+    "target": "todo_railway_lib::engine::actor",
+    "threadName": "tokio-rt-worker",
+    "threadId": "ThreadId(13)"
+  },
+  {
+    "timestamp": "2026-06-03T05:45:32.774191Z",
+    "level": "WARN",
+    "event": "dev.fixture_injection.succeeded",
+    "seed": "seed_1",
+    "target": "todo_railway_lib::engine::store::fixture::seed_dev_data",
+    "threadName": "tokio-rt-worker",
+    "threadId": "ThreadId(14)"
+  },
+  {
+    "timestamp": "2026-06-03T05:45:38.689506Z",
+    "level": "INFO",
+    "event": "engine.init_dispatch_session_latest.completed",
+    "status": "new_session_started",
+    "target": "todorailway_engine::engine",
+    "span": {
+      "command": "initDispatchSessionLatest",
+      "layer": "engine",
+      "name": "engine.apply_operation_command.requested"
+    },
+    "spans": [
+      {
+        "command": "initDispatchSessionLatest",
+        "command_id": "d4ae2de0-405e-4635-871c-a84aa0350bb6",
+        "trace_id": "03fb4e0b-fa3d-443f-a163-887761f8bc63",
+        "name": "cmd.apply_operation_command"
+      },
+      {
+        "command": "initDispatchSessionLatest",
+        "layer": "engine",
+        "name": "engine.apply_operation_command.requested"
+      }
+    ],
+    "threadName": "tokio-rt-worker",
+    "threadId": "ThreadId(14)"
+  }
+]
