@@ -15,3 +15,6 @@ mod store;
 pub use error::IoError;
 pub use models::*;
 pub use store::{DispatchSessionInitData, TodorailwayStore};
+
+#[cfg(feature = "tentative_store")]
+pub mod tentative;

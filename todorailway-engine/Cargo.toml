@@ -26,4 +26,5 @@ async-trait = {workspace=true}
 [dev-dependencies]
 todorailway-core = { path = "../todorailway-core", features = ["test_fixture"] }
 todorailway-engine = { path = ".", features = ["test_fixture"] }
+todorailway-io ={ path = "../todorailway-io", features = ["tentative_store"] }
 tokio = {features = ["full"], version = "1.50"}

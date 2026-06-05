@@ -3,6 +3,10 @@ name = "todorailway-io"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = []
+tentative_store = ["tokio"]
+
 [dependencies]
 todorailway-types = { path = "../todorailway-types" }
 async-trait = {workspace=true}
@@ -11,3 +15,7 @@ thiserror = {workspace=true}
 chrono = {workspace=true}
 uuid = { workspace=true}
 tracing = { workspace=true }
+tokio = { version = "1.50", features = ["time","rt","sync"],optional = true }
+
+[dev-dependencies]
+todorailway-io ={ path = ".", features = ["tentative_store"] }
