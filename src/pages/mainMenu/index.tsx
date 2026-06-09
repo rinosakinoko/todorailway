@@ -1,5 +1,5 @@
 import { OperationInfo } from "../../bindings/contracts";
-import { OperationMutation } from "../../logic/useToDoRailway";
+import { OperationMutation } from "../../backend/useToDoRailway";
 import { nowISOString } from "../../utils/nowISOString";
 
 export default function MainMenu({
