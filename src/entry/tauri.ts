@@ -4,11 +4,12 @@ import {
   OperationCommandForm,
   OperationInfo,
 } from "../bindings/contracts";
-import { toApiError, TodorailwayBackend } from "./todorailwayBackend";
+import { bootstrapApp } from ".";
 import { debugPrinter } from "../devtools/debugPrinter";
+import { toApiError } from "../utils/error";
+import { TodorailwayBackend } from "../backend";
 
-// TODO: エラーハンドリングをちゃんとする。トースト通知とか検討して。
-export class TauriBackend implements TodorailwayBackend {
+class TauriBackend implements TodorailwayBackend {
   private traceId: string;
   constructor() {
     this.traceId = crypto.randomUUID();
@@ -50,3 +51,5 @@ const invokeWithApiErrorHandling = async <T>(
     throw apiError;
   });
 };
+
+bootstrapApp({ backend: new TauriBackend() });

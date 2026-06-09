@@ -2,7 +2,7 @@ import TrainTypeAndName from "./Running/TrainTypeAndName";
 import Modal from "react-modal";
 import { useState } from "react";
 import { AvailableCommands, RunningView } from "..";
-import { DispatchMutation } from "../../../logic/useToDoRailway";
+import { DispatchMutation } from "../../../backend/useToDoRailway";
 import { nowISOString } from "../../../utils/nowISOString";
 import { findByKind, hasKind } from "../../../utils/commands";
 

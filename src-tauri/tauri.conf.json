@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "com.rinos.todorailway",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm run dev:tauri",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "cargo test && npm run build",
+    "beforeBuildCommand": "cargo test && npm run build:tauri",
     "frontendDist": "../dist"
   },
   "app": {
