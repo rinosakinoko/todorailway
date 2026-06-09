@@ -1,6 +1,6 @@
 import { AvailableCommands, BeforeDepartureView } from "..";
 import { TrainType } from "../../../bindings/type";
-import { DispatchMutation } from "../../../logic/useToDoRailway";
+import { DispatchMutation } from "../../../backend/useToDoRailway";
 import { hasKind } from "../../../utils/commands";
 import { nowISOString } from "../../../utils/nowISOString";
 import {

@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:tauri": "cross-env VITE_TARGET_PLATFORM=tauri vite",
+    "dev:wasm": "cross-env VITE_TARGET_PLATFORM=wasm vite",
     "build": "tsc && vite build",
+    "build:tauri": "cross-env VITE_TARGET_PLATFORM=tauri tsc && vite build",
+    "build:wasm": "cross-env VITE_TARGET_PLATFORM=wasm tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri"
   },
@@ -41,6 +45,7 @@
     "tailwindcss": "^4.2.2",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.58.1",
-    "vite": "^7.0.4"
+    "vite": "^7.0.4",
+    "cross-env": "^7.0.3"
   }
 }

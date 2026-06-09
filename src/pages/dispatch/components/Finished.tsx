@@ -1,5 +1,5 @@
 import { AvailableCommands, FinishedView } from "..";
-import { DispatchMutation } from "../../../logic/useToDoRailway";
+import { DispatchMutation } from "../../../backend/useToDoRailway";
 import { hasKind } from "../../../utils/commands";
 
 export default function Finished({

@@ -1,5 +1,5 @@
 import { DispatcherView, DispatchSessionInfo } from "../../bindings/contracts";
-import { DispatchMutation } from "../../logic/useToDoRailway";
+import { DispatchMutation } from "../../backend/useToDoRailway";
 import BeforeDeparture from "./components/BeforeDeparture";
 import Finished from "./components/Finished";
 import Running from "./components/Running";

@@ -1,20 +1,5 @@
-import {
-  ApiError,
-  DispatchCommandForm,
-  OperationCommandForm,
-  OperationInfo,
-} from "../bindings/contracts";
+import { ApiError } from "../bindings/contracts";
 import { debugPrinter } from "../devtools/debugPrinter";
-
-export type TodorailwayBackend = {
-  applyOperationCommand: (
-    command: OperationCommandForm,
-  ) => Promise<OperationInfo>;
-  applyDispatchCommand: (
-    command: DispatchCommandForm,
-  ) => Promise<OperationInfo>;
-  getOperationInfo: () => Promise<OperationInfo>;
-};
 
 export function toApiError(err: unknown): ApiError {
   if (isApiError(err)) return err;
