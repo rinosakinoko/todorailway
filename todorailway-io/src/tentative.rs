@@ -15,6 +15,11 @@ pub struct TentativeStore {
     snapshot: Arc<Mutex<HashMap<ScheduleKey, Vec<DispatcherSnapshot>>>>,
     actual: Arc<Mutex<HashMap<ScheduleKey, ActualData>>>,
 }
+impl TentativeStore {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
 
 #[async_trait::async_trait]
 impl TodorailwayStore for TentativeStore {

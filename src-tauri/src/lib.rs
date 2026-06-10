@@ -39,7 +39,14 @@ pub fn run() {
 
             app.manage(engine_handler);
 
+            tracing::info!(event = "todorailway.started");
+
             Ok(())
+        })
+        .on_window_event(|_window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                tracing::info!(event = "todorailway.closing");
+            }
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())

@@ -33,7 +33,6 @@ pub enum TaskStatus {
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/bindings/id.ts")]
-#[serde(transparent)]
 pub struct ScheduleId(Uuid);
 impl ScheduleId {
     pub fn new(id: Uuid) -> Self {
@@ -52,7 +51,6 @@ impl Display for ScheduleId {
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/bindings/id.ts")]
-#[serde(transparent)]
 pub struct ScheduleVersionId(i64);
 impl ScheduleVersionId {
     pub fn new(id: i64) -> Self {
@@ -116,7 +114,6 @@ impl Display for ScheduleKey {
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/bindings/id.ts")]
-#[serde(transparent)]
 pub struct TrainPathId(Uuid);
 impl TrainPathId {
     pub fn new(id: Uuid) -> Self {
@@ -136,7 +133,6 @@ impl Display for TrainPathId {
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/bindings/id.ts")]
-#[serde(transparent)]
 pub struct TimelineElementId(Uuid);
 impl TimelineElementId {
     pub fn new(id: Uuid) -> Self {
@@ -156,7 +152,6 @@ impl Display for TimelineElementId {
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/bindings/id.ts")]
-#[serde(transparent)]
 pub struct TaskId(Uuid);
 impl TaskId {
     pub fn new(id: Uuid) -> Self {
