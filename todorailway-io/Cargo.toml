@@ -6,6 +6,7 @@ edition = "2024"
 [features]
 default = []
 tentative_store = ["tokio"]
+test_cases = []
 
 [dependencies]
 todorailway-types = { path = "../todorailway-types" }
@@ -18,4 +19,4 @@ tracing = { workspace=true }
 tokio = { version = "1.50", features = ["time","rt","sync"],optional = true }
 
 [dev-dependencies]
-todorailway-io ={ path = ".", features = ["tentative_store"] }
+todorailway-io ={ path = ".", features = ["tentative_store","test_cases"] }
