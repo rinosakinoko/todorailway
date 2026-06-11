@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
-// @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
@@ -10,17 +10,18 @@ export default defineConfig(async ({ mode }) => ({
     react(),
     {
       name: "html-transform",
-      transformIndexHtml(html) {
+      transformIndexHtml(html: string) {
         // 開発モード（development）かつ、特定の条件の時だけスクリプトを挿入
         if (mode === "development") {
           return html.replace(
             "</head>",
-            `  <script src="http://localhost:8097"></script>\n</head>`
+            `  <script src="http://localhost:8097"></script>\n</head>`,
           );
         }
         return html;
       },
     },
+    tailwindcss(),
   ],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
@@ -29,9 +30,9 @@ export default defineConfig(async ({ mode }) => ({
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
-    port: 1420,
+    port: 5173,
     strictPort: true,
-    host: host || false,
+    host: host || false, // 起動しないときは、tauri.conf.jsonと、ここにlocalhostではなく、127.0.0.1と記述しよう
     hmr: host
       ? {
           protocol: "ws",
@@ -44,4 +45,14 @@ export default defineConfig(async ({ mode }) => ({
       ignored: ["**/src-tauri/**"],
     },
   },
+  base: "./",
+  build: {
+    outDir: "./dist", // tauri.conf.jsonのfrontendDistと一致させること。
+  },
 }));
+
+/* 学習メモ *
+- `./`と`../`のタイプミスに注意。
+- 本番buildは、`cargo build --release`ではなく、`cargo tauri build`を使うこと！
+  - そうでないと、npm run buildが実行されずに、フロントエンドがbuildされないから。
+*/

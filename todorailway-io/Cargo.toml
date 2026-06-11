@@ -1,0 +1,12 @@
+[package]
+name = "todorailway-io"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+todorailway-contracts = { path = "../todorailway-contracts" }
+async-trait = {workspace=true}
+serde = { workspace=true}
+thiserror = {workspace=true}
+chrono = {workspace=true}
+uuid = { workspace=true}

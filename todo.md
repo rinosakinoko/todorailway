@@ -13,6 +13,10 @@ Rust の Enum から作成しているから構造化されているから安全
 
 - [ts-rs](https://docs.rs/ts-rs/latest/ts_rs/)
 
+## config
+
+- tauri.config.json：最終的にminWidth,minHeightを制限する。
+
 # メモ
 
 - 運行中に定期的にストレージに保存すべき？メモリ蒸発したら全部終わりだし。

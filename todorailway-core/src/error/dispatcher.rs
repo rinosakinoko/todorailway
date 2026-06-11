@@ -12,6 +12,9 @@ pub enum DispatcherError {
     )]
     PreviosTrainPathStillSet { path_id: Uuid },
 
+    #[error("No previous train_path found.")]
+    PreviousTrainPathNotFound,
+
     #[error("No train_path set now.")]
     NoTrainPathSet,
 
@@ -25,9 +28,21 @@ pub enum DispatcherError {
     )]
     PreviosElementStillRunning { element_id: Uuid },
 
+    #[error("No previous element found.")]
+    PreviousElementNotFound,
+
     #[error("No elements running now.")]
     NoElementsRunning,
 
     #[error("No timeline_element left now.")]
     AllTheTimelineElementIsGone,
+
+    #[error("状態遷移中の状態でデータの読み取りが行われました。しばらくしてやり直してください。{details}")]
+    DirtyRead { details: String },
+
+    #[error("Cannot recover the state. {details}")]
+    CannotRecoverThisState { details: String },
+
+    #[error("Cannot complete the task because task `{}` is not found", task_id)]
+    TaskNotFound { task_id: Uuid },
 }
