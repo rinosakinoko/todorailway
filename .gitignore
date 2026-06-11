@@ -5,6 +5,8 @@ dist-ssr/
 *.local
 .env*
 !.env.example
+.cargo
+
 
 # --- Rust / Tauri ---
 # ルートのtargetだけでなく、各クレート内のtargetも再帰的に除外
@@ -37,3 +39,8 @@ Thumbs.db
 *.db-journal
 *.sqlite
 *.sqlite3
+
+# --- その他 ---
+*.env
+log_samples/
+load_env.ps1
