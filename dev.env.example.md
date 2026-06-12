@@ -22,7 +22,7 @@ tauri版で、動作確認用の仮データの番号を指定する。現状1�
 出力するログレベルを設定する
 
 - `"info"` ➔ 全体（グローバル）のログレベルを INFO 以上にする。
-- `"todorailway=trace"` ➔ 自分のクレート、あるいは特定のモジュール名 todorailway の中だけは、特別検問として TRACE まで全部通す。
+- `"todo_railway_lib=trace"` ➔ 自分のクレート、あるいは特定のモジュール名 todorailway の中だけは、特別検問として TRACE まで全部通す。
 - `"info,sqlx=warn,hyper=error"` ➔ 全体は info、sqlx は warn、hyper は error のみ。
 
 ## `VITE_TARGET_PLATFORM`
