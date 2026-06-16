@@ -1,4 +1,3 @@
-use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection, OptionalExtension};
 use todorailway_io::{
     ActualData, DispatchSessionInitData, DispatcherSnapshot, IoError, IoSchedule, RestoreTriplet,
@@ -12,9 +11,8 @@ use crate::engine::store::db_models::{
 
 pub(super) fn load_dispatch_session_init_latest(
     conn: &Connection,
-    now: DateTime<Utc>,
 ) -> Result<DispatchSessionInitData, IoError> {
-    let Some(io_schedule) = load_schedule_latest(conn, now)? else {
+    let Some(io_schedule) = load_schedule_latest(conn)? else {
         return Ok(DispatchSessionInitData::NoSchedule);
     };
 
@@ -40,10 +38,7 @@ pub(super) fn load_dispatch_session_init_latest(
     }
 }
 
-fn load_schedule_latest(
-    conn: &Connection,
-    now: DateTime<Utc>,
-) -> Result<Option<IoSchedule>, IoError> {
+fn load_schedule_latest(conn: &Connection) -> Result<Option<IoSchedule>, IoError> {
     let schedule_columns = conn
         .query_row(
             "

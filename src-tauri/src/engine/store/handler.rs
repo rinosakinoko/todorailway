@@ -1,5 +1,3 @@
-use chrono::{DateTime, Utc};
-
 use todorailway_io::{
     DispatchSessionInitData, IoError, IoSchedule, PersistenceRequest, TodorailwayStore,
 };
@@ -15,13 +13,10 @@ pub struct StoreHandler {
 
 #[async_trait::async_trait]
 impl TodorailwayStore for StoreHandler {
-    async fn load_dispatch_session_init_latest(
-        &self,
-        now: DateTime<Utc>,
-    ) -> Result<DispatchSessionInitData, IoError> {
+    async fn load_dispatch_session_init_latest(&self) -> Result<DispatchSessionInitData, IoError> {
         let (res_tx, res_rx) = oneshot::channel();
 
-        let request = StoreRequest::LoadDispatchSessionInitLatest { now, res_tx };
+        let request = StoreRequest::LoadDispatchSessionInitLatest { res_tx };
 
         request_store_actor(self.tx.clone(), request, res_rx).await
     }

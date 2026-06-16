@@ -14,12 +14,10 @@ mod store;
 
 pub use error::IoError;
 pub use models::*;
-pub use store::{DispatchSessionInitData, TodorailwayStore};
+pub use store::{DispatchSessionInitData, TodorailwayStore, TodorailwayStoreTestExtention};
 
 #[cfg(feature = "tentative_store")]
 pub mod tentative;
 
-
-
-#[cfg(feature = "test_cases")]
-pub mod test_cases;
+#[cfg(feature = "test_materials")]
+pub mod test_materials;

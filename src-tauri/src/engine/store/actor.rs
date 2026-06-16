@@ -31,10 +31,9 @@ impl StoreActor {
         tracing::info!(event = "store.actor.started");
         while let Some(request) = rx.recv().await {
             match request {
-                StoreRequest::LoadDispatchSessionInitLatest { now, res_tx } => {
-                    let result = self.process_with_connection(|conn| {
-                        load_dispatch_session_init_latest(conn, now)
-                    });
+                StoreRequest::LoadDispatchSessionInitLatest { res_tx } => {
+                    let result = self
+                        .process_with_connection(|conn| load_dispatch_session_init_latest(conn));
                     let _ = res_tx.send(result);
                 }
                 StoreRequest::ApplyPersistenceRequest {

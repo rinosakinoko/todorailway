@@ -78,7 +78,7 @@ impl TodorailwayEngine {
 
         let init_data = self
             .store
-            .load_dispatch_session_init_latest(now)
+            .load_dispatch_session_init_latest()
             .await
             .map_err_into_engine(op)?;
 

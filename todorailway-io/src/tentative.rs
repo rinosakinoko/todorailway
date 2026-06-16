@@ -24,10 +24,7 @@ impl TentativeStore {
 #[async_trait::async_trait]
 impl TodorailwayStore for TentativeStore {
     // todo: これは仮実装。とりあえず一番最初に見つかったやつを返している。最新であるとは限らない
-    async fn load_dispatch_session_init_latest(
-        &self,
-        now: DateTime<Utc>,
-    ) -> Result<DispatchSessionInitData, IoError> {
+    async fn load_dispatch_session_init_latest(&self) -> Result<DispatchSessionInitData, IoError> {
         let instance_schedules = self.instance_schedules.lock().await;
         let Some((key, schedule)) = instance_schedules.iter().next() else {
             return Ok(DispatchSessionInitData::NoSchedule);
