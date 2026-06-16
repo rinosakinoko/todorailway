@@ -61,7 +61,7 @@ fn load_schedule_latest(
             WHERE 
               is_archived = 0
             ORDER BY
-              start_time ASC  -- とりあえずは、archiveされていないもののうち、最も過去のものを選ぶ。本日分と明日分とかの運用を想定。暫定。
+              start_time ASC
             LIMIT 1
             ",
             [],
@@ -77,7 +77,8 @@ fn load_schedule_latest(
                     tasks_json: row.get(7)?,
                 })
             },
-        ).optional()
+        )
+        .optional()
         .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     schedule_columns.map(IoSchedule::try_from).transpose()
