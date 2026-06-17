@@ -1,7 +1,6 @@
 pub mod cases;
 pub mod error;
-pub mod helper_types;
+pub mod helpers;
 
-pub use cases::*;
 pub use error::IoTestError;
-pub use helper_types::*;
+pub use helpers::*;
