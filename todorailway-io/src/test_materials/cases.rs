@@ -1,5 +1,5 @@
-mod apply_persistence_request;
-mod load_dispatch_session_init_latest;
+pub mod apply_persistence_request;
+pub mod load_dispatch_session_init_latest;
 
 // 学習メモ：マクロの内部で、マクロが定義されている元のクレートのパスを使う場合は、$crateを使う必要がある。$crateは、マクロが定義されているクレートを指す特別な変数。マクロが定義されている元のクレートに定義されている型や関数を使用するためには、$crateを使って正しいパスを指定する必要がある。
 

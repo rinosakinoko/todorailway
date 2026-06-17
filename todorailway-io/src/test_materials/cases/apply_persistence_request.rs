@@ -8,7 +8,7 @@ use crate::{
     },
 };
 
-pub(crate) async fn persist_snapshot(
+pub async fn persist_snapshot(
     store: &impl TodorailwayStoreTestExtention,
     schedule: IoSchedule,
     req: InsertDispatcherSnapshotRequest,
@@ -36,7 +36,7 @@ pub(crate) async fn persist_snapshot(
     }
 }
 
-pub(crate) async fn persist_full(
+pub async fn persist_full(
     store: &impl TodorailwayStoreTestExtention,
     schedule: IoSchedule,
     req: FullPersistenceRequest,
@@ -64,7 +64,7 @@ pub(crate) async fn persist_full(
     }
 }
 
-pub(crate) async fn persist_elem_actual(
+pub async fn persist_elem_actual(
     store: &impl TodorailwayStoreTestExtention,
     schedule: IoSchedule,
     req: UpsertTimelineElementActualRequest,
@@ -92,7 +92,7 @@ pub(crate) async fn persist_elem_actual(
     }
 }
 
-pub(crate) async fn persist_task_actual(
+pub async fn persist_task_actual(
     store: &impl TodorailwayStoreTestExtention,
     schedule: IoSchedule,
     req: UpsertTaskCompletionRequest,
