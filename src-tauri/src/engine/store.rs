@@ -66,3 +66,6 @@ fn should_seed_dev_data() -> bool {
         && cfg!(feature = "dev_fixtures")
         && std::env::var("TODORAILWAY_SEED").as_deref() == Ok("1")
 }
+
+#[cfg(test)]
+mod test;

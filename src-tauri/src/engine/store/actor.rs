@@ -67,6 +67,7 @@ impl StoreActor {
     // todo: 毎度connectionは重いので、なるべくactorのフィールドとして持っておいて、必要に応じてトランザクションを切る形に変更すべし。
     // たぶん連打したらカクつくと思われる。
     // ただmvpはこれで行く。
+
     fn process_with_connection<T>(
         &self,
         f: impl FnOnce(&mut Connection) -> Result<T, IoError>,
