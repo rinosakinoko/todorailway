@@ -64,6 +64,16 @@ pub struct ActualData {
     pub tasks_completed_at: HashMap<TaskId, DateTime<Utc>>,
 }
 
+impl ActualData {
+    pub fn new(schedule_key: ScheduleKey) -> Self {
+        Self {
+            schedule_key,
+            timeline_elements: HashMap::new(),
+            tasks_completed_at: HashMap::new(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct TimeRange {
     pub start: DateTime<Utc>,
