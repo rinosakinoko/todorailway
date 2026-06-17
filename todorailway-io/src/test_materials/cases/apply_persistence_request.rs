@@ -1,7 +1,7 @@
 use todorailway_types::ScheduleKey;
 
 use crate::{
-    DispatchSessionInitData, IoError, IoSchedule, TodorailwayStoreTestExtention,
+    DispatchSessionInitData, IoError, IoSchedule, TodorailwayStore,
     test_materials::{
         FullPersistenceRequest, InsertDispatcherSnapshotRequest, IoTestError,
         UpsertTaskCompletionRequest, UpsertTimelineElementActualRequest,
@@ -9,7 +9,7 @@ use crate::{
 };
 
 pub async fn persist_snapshot(
-    store: &impl TodorailwayStoreTestExtention,
+    store: &impl TodorailwayStore,
     schedule: IoSchedule,
     req: InsertDispatcherSnapshotRequest,
 ) -> Result<(), IoTestError> {
@@ -37,7 +37,7 @@ pub async fn persist_snapshot(
 }
 
 pub async fn persist_full(
-    store: &impl TodorailwayStoreTestExtention,
+    store: &impl TodorailwayStore,
     schedule: IoSchedule,
     req: FullPersistenceRequest,
 ) -> Result<(), IoTestError> {
@@ -65,7 +65,7 @@ pub async fn persist_full(
 }
 
 pub async fn persist_elem_actual(
-    store: &impl TodorailwayStoreTestExtention,
+    store: &impl TodorailwayStore,
     schedule: IoSchedule,
     req: UpsertTimelineElementActualRequest,
 ) -> Result<(), IoTestError> {
@@ -93,7 +93,7 @@ pub async fn persist_elem_actual(
 }
 
 pub async fn persist_task_actual(
-    store: &impl TodorailwayStoreTestExtention,
+    store: &impl TodorailwayStore,
     schedule: IoSchedule,
     req: UpsertTaskCompletionRequest,
 ) -> Result<(), IoTestError> {

@@ -21,7 +21,8 @@ macro_rules! test_todorailway_store {
                     factory.create_schedule(),
                     factory.create_insert_dispatcher_snapshot_request(),
                 )
-                .await?;
+                .await
+                .unwrap();
             }
 
             #[tokio::test]
@@ -33,7 +34,8 @@ macro_rules! test_todorailway_store {
                     factory.create_schedule(),
                     factory.create_full_persistence_request(),
                 )
-                .await?;
+                .await
+                .unwrap();
             }
 
             #[tokio::test]
@@ -45,7 +47,8 @@ macro_rules! test_todorailway_store {
                     factory.create_schedule(),
                     factory.create_upsert_timeline_element_actual_request(),
                 )
-                .await?;
+                .await
+                .unwrap();
             }
 
             #[tokio::test]
@@ -57,7 +60,8 @@ macro_rules! test_todorailway_store {
                     factory.create_schedule(),
                     factory.create_upsert_task_completion_actual_request(),
                 )
-                .await?;
+                .await
+                .unwrap();
             }
         }
     };

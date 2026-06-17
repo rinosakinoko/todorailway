@@ -1,5 +1,6 @@
 use chrono::Utc;
 use rusqlite::Connection;
+use rusqlite_migration::{Migrations, M};
 use todorailway_io::IoError;
 use tokio::sync::mpsc;
 
@@ -11,77 +12,96 @@ use crate::engine::store::{
         save_instance_schedule::save_instance_schedule,
     },
     message::StoreRequest,
-    AppDirInfo,
+    StoreCfg,
 };
 mod apply_persistence_request;
 mod archive_instance_schedule;
 mod load_dispatch_session_init_latest;
 mod save_instance_schedule;
 
-pub(crate) struct StoreActor {
-    dir_info: AppDirInfo,
-}
-
+pub(crate) struct StoreActor;
 impl StoreActor {
-    pub(crate) fn new(dir_info: AppDirInfo) -> Self {
-        Self { dir_info }
-    }
+    pub(crate) async fn run_loop(
+        &mut self,
+        cfg: StoreCfg,
+        mut rx: mpsc::Receiver<StoreRequest>,
+    ) -> Result<(), IoError> {
+        let mut conn = get_connection(&cfg).inspect_err(
+            |e| tracing::error!(event = "store.actor.crached", status = "error", error = ?e),
+        )?;
 
-    pub(crate) async fn run_loop(&mut self, mut rx: mpsc::Receiver<StoreRequest>) {
+        migrate_database(&mut conn).inspect_err(
+            |e| tracing::error!(event = "store.actor.crashed",status = "error", error = ?e),
+        )?;
+
         tracing::info!(event = "store.actor.started");
+
         while let Some(request) = rx.recv().await {
             match request {
                 StoreRequest::LoadDispatchSessionInitLatest { res_tx } => {
-                    let result = self
-                        .process_with_connection(|conn| load_dispatch_session_init_latest(conn));
+                    let result = load_dispatch_session_init_latest(&conn);
                     let _ = res_tx.send(result);
                 }
                 StoreRequest::ApplyPersistenceRequest {
                     persistence_request,
                     res_tx,
                 } => {
-                    let result = self.process_with_connection(|conn| {
-                        apply_persistence_request(conn, persistence_request, now_timestamp_millis())
-                    });
+                    let result = apply_persistence_request(
+                        &mut conn,
+                        persistence_request,
+                        now_timestamp_millis(),
+                    );
                     let _ = res_tx.send(result);
                 }
                 StoreRequest::SaveInstanceSchedule { schedule, res_tx } => {
-                    let result =
-                        self.process_with_connection(|conn| save_instance_schedule(conn, schedule));
+                    let result = save_instance_schedule(&mut conn, schedule);
                     let _ = res_tx.send(result);
                 }
                 StoreRequest::ArchiveInstanceSchedule {
                     schedule_key,
                     res_tx,
                 } => {
-                    let result = self.process_with_connection(|conn| {
-                        archive_instance_schedule(conn, schedule_key, now_timestamp_millis())
-                    });
+                    let result =
+                        archive_instance_schedule(&mut conn, schedule_key, now_timestamp_millis());
                     let _ = res_tx.send(result);
                 }
             };
         }
         tracing::info!(event = "store.actor.ended", status = "success",);
+        Ok(())
     }
+}
 
-    // todo: 毎度connectionは重いので、なるべくactorのフィールドとして持っておいて、必要に応じてトランザクションを切る形に変更すべし。
-    // たぶん連打したらカクつくと思われる。
-    // ただmvpはこれで行く。
-
-    fn process_with_connection<T>(
-        &self,
-        f: impl FnOnce(&mut Connection) -> Result<T, IoError>,
-    ) -> Result<T, IoError> {
-        let db_file_path = self.dir_info.app_dir_path.join(&self.dir_info.db_file_name);
-
-        let mut conn =
-            Connection::open(&db_file_path).map_err(|e| IoError::Internal(Box::new(e)))?;
-
-        conn.execute("PRAGMA foreign_keys = ON;", [])
-            .map_err(|e| IoError::Internal(Box::new(e)))?;
-
-        f(&mut conn)
+fn get_connection(cfg: &StoreCfg) -> Result<Connection, IoError> {
+    let conn = match cfg {
+        StoreCfg::InMemory => Connection::open_in_memory(),
+        StoreCfg::OnDisk {
+            app_dir_path,
+            db_file_name,
+        } => {
+            let db_file_path = app_dir_path.join(db_file_name);
+            Connection::open(&db_file_path)
+        }
     }
+    .map_err(|e| IoError::Internal(Box::new(e)))?;
+
+    conn.execute("PRAGMA foreign_keys = ON;", [])
+        .map_err(|e| IoError::Internal(Box::new(e)))?;
+
+    Ok(conn)
+}
+
+fn migrate_database(conn: &mut Connection) -> Result<(), IoError> {
+    let migrations = Migrations::new(vec![M::up(include_str!("./../store/sql/migration/v1.sql"))]);
+
+    conn.execute("PRAGMA foreign_keys = ON;", [])
+        .map_err(|e| IoError::Internal(Box::new(e)))?;
+
+    migrations
+        .to_latest(conn)
+        .map_err(|e| IoError::Internal(Box::new(e)))?;
+
+    Ok(())
 }
 
 fn now_timestamp_millis() -> i64 {

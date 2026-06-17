@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+
 use todorailway_types::ScheduleKey;
 
 use crate::{
@@ -22,13 +22,4 @@ pub enum DispatchSessionInitData {
     NoSchedule,
     ScheduleWithoutRestoration(IoSchedule),
     Restorable(RestoreTriplet),
-}
-
-#[cfg(feature = "test_materials")]
-#[async_trait]
-pub trait TodorailwayStoreTestExtention: TodorailwayStore {
-    async fn _test_load_dispatch_session_init_from_schedule_key(
-        &self,
-        schedule_key: ScheduleKey,
-    ) -> Result<DispatchSessionInitData, IoError>;
 }
