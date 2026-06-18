@@ -10,12 +10,13 @@ macro_rules! test_todorailway_store {
         #[cfg(test)]
         mod test_apply_persistence_request {
             use super::*;
+            use $crate::test_materials::TestDataFactory;
             use $crate::test_materials::cases::apply_persistence_request;
 
             #[tokio::test]
             async fn test_persist_snapshot() {
                 let store = $setup_store();
-                let factory = $factory();
+                let factory = TestDataFactory::new();
                 apply_persistence_request::persist_snapshot(
                     &store,
                     factory.create_schedule(),
@@ -28,7 +29,7 @@ macro_rules! test_todorailway_store {
             #[tokio::test]
             async fn test_persist_full() {
                 let store = $setup_store();
-                let factory = $factory();
+                let factory = TestDataFactory::new();
                 apply_persistence_request::persist_full(
                     &store,
                     factory.create_schedule(),
@@ -41,7 +42,7 @@ macro_rules! test_todorailway_store {
             #[tokio::test]
             async fn test_persist_elem_actual() {
                 let store = $setup_store();
-                let factory = $factory();
+                let factory = TestDataFactory::new();
                 apply_persistence_request::persist_elem_actual(
                     &store,
                     factory.create_schedule(),
@@ -54,7 +55,7 @@ macro_rules! test_todorailway_store {
             #[tokio::test]
             async fn test_persist_task_actual() {
                 let store = $setup_store();
-                let factory = $factory();
+                let factory = TestDataFactory::new();
                 apply_persistence_request::persist_task_actual(
                     &store,
                     factory.create_schedule(),

@@ -5,8 +5,8 @@ edition = "2024"
 
 [features]
 default = []
-tentative_store = ["tokio"]
-test_materials = []
+tentative_store = ["tokio","serde_json"]
+test_materials = ["tokio","serde_json"]
 
 [dependencies]
 async-trait = {workspace=true}
@@ -16,6 +16,7 @@ chrono = {workspace=true}
 uuid = { workspace=true}
 tracing = { workspace=true }
 tokio = { version = "1.50", features = ["time","rt","sync"],optional = true }
+serde_json = { workspace=true ,optional = true }
 
 [dev-dependencies]
 todorailway-io ={ path = ".", features = ["tentative_store","test_materials"] }
