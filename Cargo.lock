@@ -3922,6 +3922,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "thiserror 2.0.18",
  "todorailway-contracts",
+ "todorailway-core",
  "todorailway-engine",
  "todorailway-for-tauri",
  "todorailway-io",

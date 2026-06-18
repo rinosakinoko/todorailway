@@ -1,5 +1,9 @@
 use chrono::Utc;
-use todorailway_engine::test_fixture::io_schedule::schedule_2path_each_1elem_set_2tasks_each_seg;
+use todorailway_core::{
+    dispatch_session::CoreDispatchSession,
+    test_fixture::raw::schedule_2path_each_1elem_set_2tasks_each_seg,
+};
+
 use todorailway_io::{
     test_materials::{
         FullPersistenceRequest, InsertDispatcherSnapshotRequest, TestDataFactory,
@@ -10,15 +14,26 @@ use todorailway_io::{
 
 use crate::engine::{setup_store, StoreCfg};
 
-struct Factory;
+fn base_time() -> chrono::DateTime<Utc> {
+    Utc::now()
+}
+
+struct Factory {
+    dispatch_session: CoreDispatchSession,
+}
+
 impl Factory {
     fn new() -> Self {
-        Self
+        let schedule = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
+
+        Self {
+            dispatch_session: CoreDispatchSession::new(schedule).unwrap(),
+        }
     }
 }
 impl TestDataFactory for Factory {
     fn create_schedule(&self) -> IoSchedule {
-        schedule_2path_each_1elem_set_2tasks_each_seg(Utc::now())
+        unimplemented!()
     }
     fn create_insert_dispatcher_snapshot_request(&self) -> InsertDispatcherSnapshotRequest {
         unimplemented!()
