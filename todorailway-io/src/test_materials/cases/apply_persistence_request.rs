@@ -1,5 +1,3 @@
-use todorailway_types::ScheduleKey;
-
 use crate::{
     DispatchSessionInitData, IoError, IoSchedule, TodorailwayStore,
     test_materials::{
@@ -14,7 +12,7 @@ pub async fn persist_snapshot(
     req: InsertDispatcherSnapshotRequest,
 ) -> Result<(), IoTestError> {
     // given
-    if ScheduleKey::new(schedule.id, schedule.version) != req.key {
+    if (&schedule.id, schedule.version) != (&req.schedule_id, req.schedule_version) {
         return Err(IoTestError::PreconditionNotMet {
             details: "schedule and request key mismatch".to_string(),
             source: None,
@@ -28,7 +26,7 @@ pub async fn persist_snapshot(
     // then
     let result = store.load_dispatch_session_init_latest().await?;
     match result {
-        DispatchSessionInitData::Restorable(t) if t.actual.tasks_completed_at.is_empty() && t.actual.timeline_elements.is_empty() => Ok(()),
+        DispatchSessionInitData::Restorable(t) if t.actual.actuals.is_empty() => Ok(()),
         _ => Err(IoTestError::AssertionFailed {
             details: "snapshotのみ保存の場合は、actualが空の復元可能なスケジュールが返るはずだが、異なる結果が返された = 保存処理に不具合の可能性".to_string(),
             source: None,
@@ -42,7 +40,7 @@ pub async fn persist_full(
     req: FullPersistenceRequest,
 ) -> Result<(), IoTestError> {
     // given
-    if ScheduleKey::new(schedule.id, schedule.version) != req.key {
+    if (&schedule.id, schedule.version) != (&req.schedule_id, req.schedule_version) {
         return Err(IoTestError::PreconditionNotMet {
             details: "schedule and request key mismatch".to_string(),
             source: None,
@@ -70,7 +68,7 @@ pub async fn persist_elem_actual(
     req: UpsertTimelineElementActualRequest,
 ) -> Result<(), IoTestError> {
     // given
-    if ScheduleKey::new(schedule.id, schedule.version) != req.key {
+    if (&schedule.id, schedule.version) != (&req.schedule_id, req.schedule_version) {
         return Err(IoTestError::PreconditionNotMet {
             details: "schedule and request key mismatch".to_string(),
             source: None,
@@ -98,7 +96,7 @@ pub async fn persist_task_actual(
     req: UpsertTaskCompletionRequest,
 ) -> Result<(), IoTestError> {
     // given
-    if ScheduleKey::new(schedule.id, schedule.version) != req.key {
+    if (&schedule.id, schedule.version) != (&req.schedule_id, req.schedule_version) {
         return Err(IoTestError::PreconditionNotMet {
             details: "schedule and request key mismatch".to_string(),
             source: None,

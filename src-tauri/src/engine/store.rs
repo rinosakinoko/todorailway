@@ -11,7 +11,6 @@ use crate::{
 };
 
 mod actor;
-mod db_models;
 mod error;
 mod handler;
 mod message;

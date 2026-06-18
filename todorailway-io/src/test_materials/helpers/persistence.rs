@@ -1,62 +1,71 @@
-use chrono::{DateTime, Utc};
-use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
-
-use crate::{ActualData, DispatcherSnapshot, PersistOp, PersistenceRequest};
+use crate::{
+    ActualData, ActualTaskCompletion, ActualTimelineElement, DispatcherSnapshot, PersistOp,
+    PersistenceRequest,
+};
 
 pub struct InsertDispatcherSnapshotRequest {
-    pub key: ScheduleKey,
+    pub schedule_id: String,
+    pub schedule_version: i64,
     pub snapshot: DispatcherSnapshot,
 }
 
 impl From<InsertDispatcherSnapshotRequest> for PersistenceRequest {
     fn from(request: InsertDispatcherSnapshotRequest) -> Self {
         Self {
-            schedule_key: request.key,
+            schedule_id: request.schedule_id,
+            schedule_version: request.schedule_version,
             ops: vec![PersistOp::InsertDispatcherSnapshot(request.snapshot)],
         }
     }
 }
 
 pub struct UpsertTimelineElementActualRequest {
-    pub key: ScheduleKey,
-    pub element_id: TimelineElementId,
-    pub start: DateTime<Utc>,
-    pub end: DateTime<Utc>,
+    pub schedule_id: String,
+    pub schedule_version: i64,
+    pub timeline_element_id: String,
+    pub start_time: i64,
+    pub end_time: i64,
 }
 
 impl From<UpsertTimelineElementActualRequest> for PersistenceRequest {
     fn from(request: UpsertTimelineElementActualRequest) -> Self {
         Self {
-            schedule_key: request.key,
-            ops: vec![PersistOp::UpsertTimelineElementActual {
-                element_id: request.element_id,
-                start: request.start,
-                end: request.end,
-            }],
+            schedule_id: request.schedule_id,
+            schedule_version: request.schedule_version,
+            ops: vec![PersistOp::UpsertTimelineElementActual(
+                ActualTimelineElement {
+                    timeline_element_id: request.timeline_element_id,
+                    start_time: request.start_time,
+                    end_time: request.end_time,
+                },
+            )],
         }
     }
 }
 
 pub struct UpsertTaskCompletionRequest {
-    pub key: ScheduleKey,
-    pub task_id: TaskId,
-    pub completed_at: DateTime<Utc>,
+    pub schedule_id: String,
+    pub schedule_version: i64,
+    pub task_id: String,
+    pub completed_at: i64,
 }
 
 impl From<UpsertTaskCompletionRequest> for PersistenceRequest {
     fn from(request: UpsertTaskCompletionRequest) -> Self {
         Self {
-            schedule_key: request.key,
-            ops: vec![PersistOp::UpsertTaskCompletion {
+            schedule_id: request.schedule_id,
+            schedule_version: request.schedule_version,
+            ops: vec![PersistOp::UpsertTaskCompletion(ActualTaskCompletion {
                 task_id: request.task_id,
                 completed_at: request.completed_at,
-            }],
+            })],
         }
     }
 }
 
 pub struct FullPersistenceRequest {
-    pub key: ScheduleKey,
+    pub schedule_id: String,
+    pub schedule_version: i64,
     pub snapshot: DispatcherSnapshot,
     pub actual: ActualData,
 }
@@ -64,7 +73,8 @@ pub struct FullPersistenceRequest {
 impl From<FullPersistenceRequest> for PersistenceRequest {
     fn from(request: FullPersistenceRequest) -> Self {
         Self {
-            schedule_key: request.key,
+            schedule_id: request.schedule_id,
+            schedule_version: request.schedule_version,
             ops: vec![PersistOp::Full {
                 snapshot: request.snapshot,
                 actual: request.actual,

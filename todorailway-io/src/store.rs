@@ -1,11 +1,6 @@
 use async_trait::async_trait;
 
-use todorailway_types::ScheduleKey;
-
-use crate::{
-    IoError,
-    models::{IoSchedule, PersistenceRequest, RestoreTriplet},
-};
+use crate::{IoError, IoSchedule, PersistenceRequest, RestoreTriplet};
 
 #[async_trait]
 pub trait TodorailwayStore: Send + Sync + 'static {
@@ -15,7 +10,11 @@ pub trait TodorailwayStore: Send + Sync + 'static {
 
     async fn save_instance_schedule(&self, schedule: IoSchedule) -> Result<(), IoError>;
 
-    async fn archive_instance_schedule(&self, schedule_key: ScheduleKey) -> Result<(), IoError>;
+    async fn archive_instance_schedule(
+        &self,
+        schedule_id: &str,
+        schedule_version: i64,
+    ) -> Result<(), IoError>;
 }
 
 pub enum DispatchSessionInitData {

@@ -58,11 +58,16 @@ impl StoreActor {
                     let _ = res_tx.send(result);
                 }
                 StoreRequest::ArchiveInstanceSchedule {
-                    schedule_key,
+                    schedule_id,
+                    schedule_version,
                     res_tx,
                 } => {
-                    let result =
-                        archive_instance_schedule(&mut conn, schedule_key, now_timestamp_millis());
+                    let result = archive_instance_schedule(
+                        &mut conn,
+                        &schedule_id,
+                        schedule_version,
+                        now_timestamp_millis(),
+                    );
                     let _ = res_tx.send(result);
                 }
             };

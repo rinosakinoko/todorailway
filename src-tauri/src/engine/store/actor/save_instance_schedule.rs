@@ -11,31 +11,6 @@ pub(super) fn save_instance_schedule(
         .transaction()
         .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
-    let start_time = schedule
-        .train_paths
-        .iter()
-        .flat_map(|path| path.timeline_elements.iter())
-        .map(|elem| elem.start_time())
-        .min()
-        .ok_or(IoError::BrokenDataDetected {
-            details: "the Schedule has no TrainPaths or a TrainPath has no TimelineElements"
-                .to_string(),
-            source: None,
-        })?
-        .timestamp_millis();
-
-    let train_paths_json =
-        serde_json::to_string(&schedule.train_paths).map_err(|e| IoError::BrokenDataDetected {
-            details: "Failed to serialize train paths".to_string(),
-            source: Some(Box::new(e)),
-        })?;
-
-    let tasks_json =
-        serde_json::to_string(&schedule.tasks).map_err(|e| IoError::BrokenDataDetected {
-            details: "Failed to serialize tasks".to_string(),
-            source: Some(Box::new(e)),
-        })?;
-
     tx.execute(
         "
         INSERT INTO instance_schedule (
@@ -52,14 +27,14 @@ pub(super) fn save_instance_schedule(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ",
         params![
-            schedule.id.as_uuid().to_string(),
-            schedule.version.value(),
+            schedule.id,
+            schedule.version,
             schedule.name,
             schedule.note,
             schedule.is_archived,
-            train_paths_json,
-            tasks_json,
-            start_time,
+            schedule.train_paths_json,
+            schedule.tasks_json,
+            schedule.start_time,
             now_timestamp_millis()
         ],
     )

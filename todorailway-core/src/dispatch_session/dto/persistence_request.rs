@@ -5,7 +5,7 @@ use crate::{
     dispatch_session::dto::{
         actual::CoreActualDataDelta, dispatcher_snapshot::CoreDispatcherSnapshot, CoreActualData,
     },
-    models::validated::ValidatedTimeRange,
+    models::ValidatedTimeRange,
 };
 
 /// App側にもDTOとして露出させる。永続化のためのリクエスト。CoreDispatcherSnapshotやCoreActualDataDeltaを永続化するための操作を保持する。毎回CoreActualData全体を保存するのは冗長なので、変更分のみを保存するための構造。
@@ -95,9 +95,10 @@ impl CorePersistenceRequestBuilder {
     pub(crate) fn push_from_actual_data_deltas(&mut self, deltas: &[CoreActualDataDelta]) {
         for delta in deltas {
             match delta {
-                CoreActualDataDelta::TimelineElement { element_id, range } => {
-                    self.push_upsert_timeline_element_actual(*element_id, *range)
-                }
+                CoreActualDataDelta::TimelineElement {
+                    element_id,
+                    time_range,
+                } => self.push_upsert_timeline_element_actual(*element_id, *time_range),
                 CoreActualDataDelta::TaskCompleted {
                     task_id,
                     completed_at,

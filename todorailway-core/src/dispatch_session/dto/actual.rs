@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
-use crate::models::validated::ValidatedTimeRange;
+use crate::models::ValidatedTimeRange;
 
 // Running,Finishedなどの状態は、DispatcherSnapshotの責任。CoreActualDataは確定事項のみを保存する。
 // timeline_elementがどのpathに所属しているかの把握はscheduleの責任。
@@ -67,9 +67,10 @@ impl CoreActualData {
     pub(crate) fn upsert_from_deltas(&mut self, deltas: &[CoreActualDataDelta]) {
         for delta in deltas {
             match delta {
-                CoreActualDataDelta::TimelineElement { element_id, range } => {
-                    self.upsert_timeline_element_actual(*element_id, *range)
-                }
+                CoreActualDataDelta::TimelineElement {
+                    element_id,
+                    time_range,
+                } => self.upsert_timeline_element_actual(*element_id, *time_range),
                 CoreActualDataDelta::TaskCompleted {
                     task_id,
                     completed_at,
@@ -83,7 +84,7 @@ impl CoreActualData {
 pub(crate) enum CoreActualDataDelta {
     TimelineElement {
         element_id: TimelineElementId,
-        range: ValidatedTimeRange,
+        time_range: ValidatedTimeRange,
     },
     TaskCompleted {
         task_id: TaskId,

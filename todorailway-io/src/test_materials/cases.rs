@@ -6,7 +6,7 @@ pub mod load_dispatch_session_init_latest;
 #[macro_export]
 macro_rules! test_todorailway_store {
     // $(,)?は、マクロの引数リストの最後にカンマがあってもなくてもよいことを意味する。これにより、マクロの呼び出し時に最後の引数の後にカンマを付けてもエラーにならない。
-    (setup: $setup_store:expr, factory: $factory:expr$(,)?) => {
+    (setup: $setup_store:expr) => {
         #[cfg(test)]
         mod test_apply_persistence_request {
             use super::*;

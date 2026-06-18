@@ -45,7 +45,7 @@ impl ScheduleId {
 }
 impl Display for ScheduleId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "ScheduleId({})", self.0)
+        write!(f, "{}", self.0)
     }
 }
 
@@ -63,7 +63,7 @@ impl ScheduleVersionId {
 }
 impl Display for ScheduleVersionId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "ScheduleVersionId({})", self.0)
+        write!(f, "{}", self.0)
     }
 }
 
@@ -88,10 +88,10 @@ impl ScheduleKey {
         }
     }
 
-    pub fn schedule_id(&self) -> &ScheduleId {
+    pub fn id(&self) -> &ScheduleId {
         &self.schedule_id
     }
-    pub fn schedule_uuid(&self) -> &Uuid {
+    pub fn uuid(&self) -> &Uuid {
         self.schedule_id.as_uuid()
     }
 
@@ -127,7 +127,7 @@ impl TrainPathId {
 
 impl Display for TrainPathId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "TrainPathId({})", self.0)
+        write!(f, "{}", self.0)
     }
 }
 
@@ -146,7 +146,7 @@ impl TimelineElementId {
 
 impl Display for TimelineElementId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "TimelineElementId({})", self.0)
+        write!(f, "{}", self.0)
     }
 }
 
@@ -165,7 +165,7 @@ impl TaskId {
 
 impl Display for TaskId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "TaskId({})", self.0)
+        write!(f, "{}", self.0)
     }
 }
 

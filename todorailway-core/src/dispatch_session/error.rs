@@ -2,8 +2,6 @@ use thiserror::Error;
 
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 
-use crate::models::validated::ValidationError;
-
 #[derive(Debug, Error)]
 pub enum DispatchError {
     #[error(transparent)]

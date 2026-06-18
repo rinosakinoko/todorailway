@@ -1,5 +1,4 @@
 use todorailway_io::{DispatchSessionInitData, IoError, IoSchedule, PersistenceRequest};
-use todorailway_types::ScheduleKey;
 use tokio::sync::oneshot;
 
 pub enum StoreRequest {
@@ -15,7 +14,8 @@ pub enum StoreRequest {
         res_tx: oneshot::Sender<Result<(), IoError>>,
     },
     ArchiveInstanceSchedule {
-        schedule_key: ScheduleKey,
+        schedule_id: String,
+        schedule_version: i64,
         res_tx: oneshot::Sender<Result<(), IoError>>,
     },
 }

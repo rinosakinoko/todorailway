@@ -1,0 +1,63 @@
+use std::str::FromStr;
+
+use chrono::{DateTime, Utc};
+
+use todorailway_types::ScheduleKey;
+use uuid::Uuid;
+
+use crate::{EngineError, EngineOp, error::InvariantViolatedError};
+
+pub(crate) fn try_string_into_uuid(field_name: &str, s: String) -> Result<Uuid, EngineError> {
+    Uuid::from_str(&s).map_err(|e| {
+        InvariantViolatedError {
+            details: format!("Invalid UUID format in {}", field_name),
+            source: Some(Box::new(e)),
+        }
+        .into_engine_error(EngineOp::DataParsing)
+    })
+}
+
+pub(crate) fn try_timestamp_millis_into_datetime(
+    field_name: &str,
+    millis: i64,
+) -> Result<DateTime<Utc>, EngineError> {
+    DateTime::from_timestamp_millis(millis).ok_or_else(|| {
+        InvariantViolatedError {
+            details: format!(
+                "Invalid timestamp format in {}: timestamp `{}` is invalid. ",
+                field_name, millis
+            ),
+            source: None,
+        }
+        .into_engine_error(EngineOp::DataParsing)
+    })
+}
+
+pub(crate) fn try_from_json_string<T: serde::de::DeserializeOwned>(
+    json: &str,
+) -> Result<T, EngineError> {
+    serde_json::from_str(json).map_err(|e| {
+        InvariantViolatedError {
+            details: format!("Failed to parse JSON: {}", e),
+            source: Some(Box::new(e)),
+        }
+        .into_engine_error(EngineOp::DataParsing)
+    })
+}
+
+pub(crate) fn try_into_json_string(value: &impl serde::Serialize) -> Result<String, EngineError> {
+    serde_json::to_string(value).map_err(|e| {
+        InvariantViolatedError {
+            details: format!("Failed to serialize JSON: {}", e),
+            source: Some(Box::new(e)),
+        }
+        .into_engine_error(EngineOp::DataParsing)
+    })
+}
+
+pub(crate) fn schedule_key_to_parts(schedule_key: &ScheduleKey) -> (String, i64) {
+    (
+        schedule_key.uuid().to_string(),
+        schedule_key.version_value(),
+    )
+}

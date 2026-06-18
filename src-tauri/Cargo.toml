@@ -49,4 +49,3 @@ rusqlite_migration = "2.5"
 todorailway-engine = { path = "../todorailway-engine", features = ["test_fixture"] }
 todorailway-for-tauri = { path = ".", features = ["dev_fixtures"] }
 todorailway-io = { path = "../todorailway-io",features = ["test_materials"] }
-todorailway-core = { path = "../todorailway-core", features = ["test_fixture"] }

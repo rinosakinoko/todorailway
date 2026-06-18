@@ -9,7 +9,6 @@ tentative_store = ["tokio"]
 test_materials = []
 
 [dependencies]
-todorailway-types = { path = "../todorailway-types" }
 async-trait = {workspace=true}
 serde = { workspace=true}
 thiserror = {workspace=true}

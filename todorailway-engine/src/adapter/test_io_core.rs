@@ -2,12 +2,10 @@
 mod tests {
     use chrono::{DateTime, Duration, TimeZone, Utc};
     use todorailway_core::{
-        CoreError,
         dispatch_session::{
             CoreDispatchSession, CoreRestoreTriplet,
             dto::{CorePersistOp, CorePersistenceRequest},
         },
-        models::ValidatedTimeRange,
         test_fixture::{
             disp_session_triplet::triplet_after,
             raw::{
@@ -16,15 +14,16 @@ mod tests {
             },
         },
     };
-    use todorailway_io::{PersistOp, PersistenceRequest, RestoreTriplet};
+    use todorailway_io::{PersistenceRequest, RestoreTriplet};
 
     use crate::adapter::{
         core_to_io::{
-            core_persistence_request_into_io, core_restore_triplet_into_io, raw_schedule_into_io,
+            try_core_persistence_request_into_io, try_core_restore_triplet_into_io,
+            try_raw_schedule_into_io,
         },
         io_to_core::{
-            io_dispatcher_snapshot_into_core, io_schedule_into_raw,
             try_io_persistence_op_into_core, try_io_restore_triplet_into_core,
+            try_io_schedule_into_raw,
         },
     };
 
@@ -35,8 +34,8 @@ mod tests {
     #[test]
     fn schedule_conversion_works() {
         let original_raw_schedule = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
-        let io_schedule = raw_schedule_into_io(original_raw_schedule.clone());
-        let reverted_raw_schedule = io_schedule_into_raw(io_schedule);
+        let io_schedule = try_raw_schedule_into_io(original_raw_schedule.clone()).unwrap();
+        let reverted_raw_schedule = try_io_schedule_into_raw(io_schedule).unwrap();
         assert_eq!(original_raw_schedule, reverted_raw_schedule);
     }
 
@@ -65,11 +64,18 @@ mod tests {
         let io_reqs: Vec<PersistenceRequest> = core_reqs
             .clone()
             .into_iter()
-            .map(core_persistence_request_into_io)
-            .collect();
+            .map(try_core_persistence_request_into_io)
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
 
         for (core_req, io_req) in core_reqs.into_iter().zip(io_reqs.into_iter()) {
-            assert_eq!(*core_req.schedule_key(), io_req.schedule_key);
+            assert_eq!(
+                (
+                    core_req.schedule_key().uuid().to_string(),
+                    core_req.schedule_key().version_value()
+                ),
+                (io_req.schedule_id, io_req.schedule_version)
+            );
 
             let reverted_core_ops: Vec<CorePersistOp> = io_req
                 .ops
@@ -115,8 +121,9 @@ mod tests {
         let io_triplets: Vec<RestoreTriplet> = original_core_triplets
             .clone()
             .into_iter()
-            .map(core_restore_triplet_into_io)
-            .collect();
+            .map(try_core_restore_triplet_into_io)
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
 
         let reverted_core_triplets: Vec<CoreRestoreTriplet> = io_triplets
             .into_iter()

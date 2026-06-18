@@ -1,5 +1,3 @@
-use std::fmt::Display;
-
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{TimelineElementId, TrainPathId};

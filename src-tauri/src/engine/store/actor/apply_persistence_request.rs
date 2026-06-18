@@ -1,7 +1,8 @@
-use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
-use todorailway_io::{DispatcherSnapshot, IoError, PersistOp, PersistenceRequest};
-use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
+use todorailway_io::{
+    ActualDataKind, ActualTaskCompletion, ActualTimelineElement, DispatcherSnapshot, IoError,
+    PersistOp, PersistenceRequest,
+};
 
 pub(super) fn apply_persistence_request(
     conn: &mut Connection,
@@ -14,8 +15,6 @@ pub(super) fn apply_persistence_request(
         .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
     {
-        let schedule_key = persistence_request.schedule_key;
-
         persistence_request
             .ops
             .into_iter()
@@ -23,56 +22,58 @@ pub(super) fn apply_persistence_request(
                 PersistOp::InsertDispatcherSnapshot(snapshot) => {
                     insert_dispatcher_snapshot(&tx, snapshot, saved_at_millis)
                 }
-                PersistOp::UpsertTimelineElementActual {
-                    element_id,
-                    start,
-                    end,
-                } => upsert_timeline_element_actual(
+                PersistOp::UpsertTimelineElementActual(ActualTimelineElement {
+                    timeline_element_id,
+                    start_time,
+                    end_time,
+                }) => upsert_timeline_element_actual(
                     &tx,
                     UpsertTimelineElementActualParams {
-                        schedule_key,
-                        element_id,
-                        start,
-                        end,
+                        schedule_id: &persistence_request.schedule_id,
+                        schedule_version: persistence_request.schedule_version,
+                        element_id: &timeline_element_id,
+                        start: start_time,
+                        end: end_time,
                         saved_at_millis,
                     },
                 ),
-                PersistOp::UpsertTaskCompletion {
+                PersistOp::UpsertTaskCompletion(ActualTaskCompletion {
                     task_id,
                     completed_at,
-                } => upsert_task_completion(
+                }) => upsert_task_completion(
                     &tx,
                     UpsertTaskCompletionParams {
-                        schedule_key,
-                        task_id,
+                        schedule_id: &persistence_request.schedule_id,
+                        schedule_version: persistence_request.schedule_version,
+                        task_id: &task_id,
                         completed_at,
                         saved_at_millis,
                     },
                 ),
                 PersistOp::Full { snapshot, actual } => {
                     insert_dispatcher_snapshot(&tx, snapshot, saved_at_millis)?;
-                    actual.timeline_elements.into_iter().try_for_each(|elem| {
-                        upsert_timeline_element_actual(
+                    actual.actuals.into_iter().try_for_each(|a| match a {
+                        ActualDataKind::TimelineElement(elem) => upsert_timeline_element_actual(
                             &tx,
                             UpsertTimelineElementActualParams {
-                                schedule_key,
-                                element_id: elem.0,
-                                start: elem.1.start,
-                                end: elem.1.end,
+                                schedule_id: &persistence_request.schedule_id,
+                                schedule_version: persistence_request.schedule_version,
+                                element_id: &elem.timeline_element_id,
+                                start: elem.start_time,
+                                end: elem.end_time,
                                 saved_at_millis,
                             },
-                        )
-                    })?;
-                    actual.tasks_completed_at.into_iter().try_for_each(|task| {
-                        upsert_task_completion(
+                        ),
+                        ActualDataKind::TaskCompletion(task) => upsert_task_completion(
                             &tx,
                             UpsertTaskCompletionParams {
-                                schedule_key,
-                                task_id: task.0,
-                                completed_at: task.1,
+                                schedule_id: &persistence_request.schedule_id,
+                                schedule_version: persistence_request.schedule_version,
+                                task_id: &task.task_id,
+                                completed_at: task.completed_at,
                                 saved_at_millis,
                             },
-                        )
+                        ),
                     })
                 }
             })?;
@@ -88,11 +89,6 @@ fn insert_dispatcher_snapshot(
     snapshot: DispatcherSnapshot,
     saved_at_millis: i64,
 ) -> Result<(), IoError> {
-    let DispatcherSnapshot {
-        schedule_key,
-        state,
-    } = snapshot;
-
     // todo: インクリメントの採番について
     // 以下の実装だと、別プロセス／別ウィンドウ／別タブ等で同じDBを触ると破綻する。
     // 防ぐためには、採番とINSERTを一度のクエリで完了させる必要がある。
@@ -111,10 +107,7 @@ fn insert_dispatcher_snapshot(
               snapshot_version DESC
             LIMIT 1
           ",
-            params![
-                schedule_key.schedule_uuid().to_string(),
-                schedule_key.version_value(),
-            ],
+            params![snapshot.schedule_id, snapshot.schedule_version,],
             |row| row.get(0),
         )
         .optional()
@@ -133,13 +126,10 @@ fn insert_dispatcher_snapshot(
             ) VALUES (?, ?, ?, ?, ?)
           ",
         params![
-            schedule_key.schedule_uuid().to_string(),
-            schedule_key.version_value(),
+            snapshot.schedule_id,
+            snapshot.schedule_version,
             new_snapshot_version,
-            serde_json::to_string(&state).map_err(|e| IoError::BrokenDataDetected {
-                details: format!("Failed to serialize dispatcher state: {e}"),
-                source: Some(Box::new(e)),
-            })?,
+            snapshot.state_json,
             saved_at_millis,
         ],
     )
@@ -152,11 +142,12 @@ fn insert_dispatcher_snapshot(
 // しかし、これだと、実際には更新がなかった場合でも、saved_atが更新されてしまうなどの事故の可能性あり。
 // これを防ぐためには、INSERT ... ON CONFLICT ... DO UPDATE SET ... WHERE ...のようなクエリを使用して、更新が必要な場合にのみsaved_atを更新する必要があります。
 // ただ、mvpではこのまま行くぜ
-struct UpsertTimelineElementActualParams {
-    schedule_key: ScheduleKey,
-    element_id: TimelineElementId,
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
+struct UpsertTimelineElementActualParams<'a> {
+    schedule_id: &'a str,
+    schedule_version: i64,
+    element_id: &'a str,
+    start: i64,
+    end: i64,
     saved_at_millis: i64,
 }
 fn upsert_timeline_element_actual(
@@ -175,11 +166,11 @@ fn upsert_timeline_element_actual(
         ) VALUES (?, ?, ?, ?, ?, ?)
    ",
         params![
-            params.schedule_key.schedule_uuid().to_string(),
-            params.schedule_key.version_value(),
-            params.element_id.as_uuid().to_string(),
-            params.start.timestamp_millis(),
-            params.end.timestamp_millis(),
+            params.schedule_id,
+            params.schedule_version,
+            params.element_id,
+            params.start,
+            params.end,
             params.saved_at_millis,
         ],
     )
@@ -188,12 +179,14 @@ fn upsert_timeline_element_actual(
     Ok(())
 }
 
-struct UpsertTaskCompletionParams {
-    schedule_key: ScheduleKey,
-    task_id: TaskId,
-    completed_at: DateTime<Utc>,
+struct UpsertTaskCompletionParams<'a> {
+    schedule_id: &'a str,
+    schedule_version: i64,
+    task_id: &'a str,
+    completed_at: i64,
     saved_at_millis: i64,
 }
+
 fn upsert_task_completion(
     tx: &Transaction<'_>,
     params: UpsertTaskCompletionParams,
@@ -209,10 +202,10 @@ fn upsert_task_completion(
         ) VALUES (?, ?, ?, ?, ?)
         ",
         params![
-            params.schedule_key.schedule_uuid().to_string(),
-            params.schedule_key.version_value(),
-            params.task_id.as_uuid().to_string(),
-            params.completed_at.timestamp_millis(),
+            params.schedule_id,
+            params.schedule_version,
+            params.task_id,
+            params.completed_at,
             params.saved_at_millis,
         ],
     )

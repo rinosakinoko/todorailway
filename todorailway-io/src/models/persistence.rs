@@ -1,81 +1,104 @@
-use std::collections::HashMap;
+use std::fmt::Display;
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
-
-use crate::models::io_schedule::IoSchedule;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct PersistenceRequest {
-    pub schedule_key: ScheduleKey,
+    pub schedule_id: String,
+    pub schedule_version: i64,
     pub ops: Vec<PersistOp>,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum PersistOp {
     InsertDispatcherSnapshot(DispatcherSnapshot),
-    UpsertTimelineElementActual {
-        element_id: TimelineElementId,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
-    UpsertTaskCompletion {
-        task_id: TaskId,
-        completed_at: DateTime<Utc>,
-    },
+    UpsertTimelineElementActual(ActualTimelineElement),
+    UpsertTaskCompletion(ActualTaskCompletion),
     Full {
         snapshot: DispatcherSnapshot,
         actual: ActualData,
     },
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct DispatcherSnapshot {
-    pub schedule_key: ScheduleKey,
-    pub state: DispatcherState,
+impl From<DispatcherSnapshot> for PersistOp {
+    fn from(snapshot: DispatcherSnapshot) -> Self {
+        Self::InsertDispatcherSnapshot(snapshot)
+    }
+}
+
+impl From<ActualTimelineElement> for PersistOp {
+    fn from(element: ActualTimelineElement) -> Self {
+        Self::UpsertTimelineElementActual(element)
+    }
+}
+
+impl From<ActualTaskCompletion> for PersistOp {
+    fn from(completion: ActualTaskCompletion) -> Self {
+        Self::UpsertTaskCompletion(completion)
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub enum DispatcherState {
-    BeforeDeparture {
-        prev_path_id: Option<TrainPathId>,
-    },
-    Running {
-        path_id: TrainPathId,
-        elem_id: TimelineElementId,
-        elem_start: DateTime<Utc>,
-    },
-    Finished,
-}
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct RestoreTriplet {
-    pub schedule: IoSchedule,
-    pub snapshot: DispatcherSnapshot,
-    pub actual: ActualData,
+pub struct DispatcherSnapshot {
+    pub schedule_id: String,
+    pub schedule_version: i64,
+    pub state_json: String,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ActualData {
-    pub schedule_key: ScheduleKey,
-    pub timeline_elements: HashMap<TimelineElementId, TimeRange>,
-    pub tasks_completed_at: HashMap<TaskId, DateTime<Utc>>,
+    pub schedule_id: String,
+    pub schedule_version: i64,
+    pub actuals: Vec<ActualDataKind>,
 }
 
-impl ActualData {
-    pub fn new(schedule_key: ScheduleKey) -> Self {
-        Self {
-            schedule_key,
-            timeline_elements: HashMap::new(),
-            tasks_completed_at: HashMap::new(),
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum ActualDataKind {
+    TimelineElement(ActualTimelineElement),
+    TaskCompletion(ActualTaskCompletion),
+}
+impl Display for ActualDataKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ActualDataKind::TimelineElement(e) => write!(
+                f,
+                "TimelineElement: id={}, start={}, end={}",
+                e.timeline_element_id, e.start_time, e.end_time
+            ),
+            ActualDataKind::TaskCompletion(t) => write!(
+                f,
+                "TaskCompletion: task_id={}, completed_at={}",
+                t.task_id, t.completed_at
+            ),
         }
     }
 }
 
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct TimeRange {
-    pub start: DateTime<Utc>,
-    pub end: DateTime<Utc>,
+impl From<ActualTimelineElement> for ActualDataKind {
+    fn from(element: ActualTimelineElement) -> Self {
+        Self::TimelineElement(element)
+    }
+}
+
+impl From<ActualTaskCompletion> for ActualDataKind {
+    fn from(completion: ActualTaskCompletion) -> Self {
+        Self::TaskCompletion(completion)
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ActualTimelineElement {
+    pub timeline_element_id: String,
+    pub start_time: i64,
+    pub end_time: i64,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ActualTaskCompletion {
+    pub task_id: String,
+    pub completed_at: i64,
 }

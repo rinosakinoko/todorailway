@@ -1,12 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use todorailway_io::{
-    ActualData, DispatchSessionInitData, DispatcherSnapshot, IoError, IoSchedule, RestoreTriplet,
-};
-use todorailway_types::ScheduleKey;
-
-use crate::engine::store::db_models::{
-    try_db_actual_data_into_io, DbActualTaskColumns, DbActualTimelineElementColumns,
-    DbScheduleColumns,
+    ActualData, ActualDataKind, ActualTaskCompletion, ActualTimelineElement,
+    DispatchSessionInitData, DispatcherSnapshot, IoError, IoSchedule, RestoreTriplet,
 };
 
 pub(super) fn load_dispatch_session_init_latest(
@@ -16,11 +11,9 @@ pub(super) fn load_dispatch_session_init_latest(
         return Ok(DispatchSessionInitData::NoSchedule);
     };
 
-    let schedule_key = ScheduleKey::new(io_schedule.id, io_schedule.version);
+    let actual = load_actual_data(conn, &io_schedule.id, io_schedule.version)?;
 
-    let actual = load_actual_data(conn, schedule_key)?;
-
-    let snapshot = load_snapshot(conn, schedule_key)?;
+    let snapshot = load_snapshot(conn, &io_schedule.id, io_schedule.version)?;
 
     match (snapshot, actual) {
         (Some(snapshot), Some(actual)) => Ok(DispatchSessionInitData::Restorable(RestoreTriplet {
@@ -29,9 +22,13 @@ pub(super) fn load_dispatch_session_init_latest(
             actual,
         })),
         (Some(snapshot), None) => Ok(DispatchSessionInitData::Restorable(RestoreTriplet {
+            actual: ActualData {
+                schedule_id: io_schedule.id.clone(),
+                schedule_version: io_schedule.version,
+                actuals: vec![],
+            },
             schedule: io_schedule,
             snapshot,
-            actual: ActualData::new(schedule_key),
         })),
         (None, None) => Ok(DispatchSessionInitData::ScheduleWithoutRestoration(
             io_schedule,
@@ -44,9 +41,8 @@ pub(super) fn load_dispatch_session_init_latest(
 }
 
 fn load_schedule_latest(conn: &Connection) -> Result<Option<IoSchedule>, IoError> {
-    let schedule_columns = conn
-        .query_row(
-            "
+    conn.query_row(
+        "
             SELECT 
               schedule_id, 
               schedule_version,
@@ -55,7 +51,8 @@ fn load_schedule_latest(conn: &Connection) -> Result<Option<IoSchedule>, IoError
               is_archived,
               updated_at,
               train_paths_json,
-              tasks_json
+              tasks_json,
+              start_time
             FROM
               instance_schedule
             WHERE 
@@ -64,29 +61,29 @@ fn load_schedule_latest(conn: &Connection) -> Result<Option<IoSchedule>, IoError
               start_time ASC
             LIMIT 1
             ",
-            [],
-            |row| {
-                Ok(DbScheduleColumns {
-                    id: row.get(0)?,
-                    version: row.get(1)?,
-                    name: row.get(2)?,
-                    note: row.get(3)?,
-                    is_archived: row.get(4)?,
-                    updated_at: row.get(5)?,
-                    train_paths_json: row.get(6)?,
-                    tasks_json: row.get(7)?,
-                })
-            },
-        )
-        .optional()
-        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
-
-    schedule_columns.map(IoSchedule::try_from).transpose()
+        [],
+        |row| {
+            Ok(IoSchedule {
+                id: row.get(0)?,
+                version: row.get(1)?,
+                name: row.get(2)?,
+                note: row.get(3)?,
+                is_archived: row.get(4)?,
+                updated_at: row.get(5)?,
+                train_paths_json: row.get(6)?,
+                tasks_json: row.get(7)?,
+                start_time: row.get(8)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(|e| IoError::LoadFailed(Box::new(e)))
 }
 
 fn load_actual_data(
     conn: &Connection,
-    schedule_key: ScheduleKey,
+    schedule_id: &str,
+    schedule_version: i64,
 ) -> Result<Option<ActualData>, IoError> {
     let mut elem_stmt = conn
         .prepare(
@@ -104,22 +101,15 @@ fn load_actual_data(
         .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     let actual_timeline_elements = elem_stmt
-        .query_map(
-            params![
-                schedule_key.schedule_uuid().to_string(),
-                schedule_key.version_value(),
-            ],
-            |row| {
-                Ok(DbActualTimelineElementColumns {
-                    timeline_element_id: row.get(0)?,
-                    start_time: row.get(1)?,
-                    end_time: row.get(2)?,
-                })
-            },
-        )
-        .map_err(|e| IoError::UnsupportedStorageFormat(Box::new(e)))?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
+        .query_map(params![schedule_id, schedule_version], |row| {
+            Ok(ActualTimelineElement {
+                timeline_element_id: row.get(0)?,
+                start_time: row.get(1)?,
+                end_time: row.get(2)?,
+            }
+            .into())
+        })
+        .map_err(|e| IoError::UnsupportedStorageFormat(Box::new(e)))?;
 
     let mut task_stmt = conn
         .prepare(
@@ -136,34 +126,35 @@ fn load_actual_data(
         .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     let actual_tasks = task_stmt
-        .query_map(
-            params![
-                schedule_key.schedule_uuid().to_string(),
-                schedule_key.version_value(),
-            ],
-            |row| {
-                Ok(DbActualTaskColumns {
-                    task_id: row.get(0)?,
-                    completed_at: row.get(1)?,
-                })
-            },
-        )
-        .map_err(|e| IoError::UnsupportedStorageFormat(Box::new(e)))?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
+        .query_map(params![schedule_id, schedule_version], |row| {
+            Ok(ActualTaskCompletion {
+                task_id: row.get(0)?,
+                completed_at: row.get(1)?,
+            }
+            .into())
+        })
+        .map_err(|e| IoError::UnsupportedStorageFormat(Box::new(e)))?;
 
-    if actual_timeline_elements.is_empty() && actual_tasks.is_empty() {
-        return Ok(None);
+    let actual_data = actual_timeline_elements
+        .chain(actual_tasks)
+        .collect::<Result<Vec<ActualDataKind>, _>>()
+        .map_err(|e| IoError::UnsupportedStorageFormat(Box::new(e)))?;
+
+    if actual_data.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(ActualData {
+            schedule_id: schedule_id.to_string(),
+            schedule_version,
+            actuals: actual_data,
+        }))
     }
-
-    let actual = try_db_actual_data_into_io(schedule_key, actual_timeline_elements, actual_tasks)?;
-
-    Ok(Some(actual))
 }
 
 fn load_snapshot(
     conn: &Connection,
-    schedule_key: ScheduleKey,
+    schedule_id: &str,
+    schedule_version: i64,
 ) -> Result<Option<DispatcherSnapshot>, IoError> {
     let state_json: Option<String> = conn
         .query_row(
@@ -178,10 +169,7 @@ fn load_snapshot(
               snapshot_version DESC
             LIMIT 1
             ",
-            params![
-                schedule_key.schedule_uuid().to_string(),
-                schedule_key.version_value(),
-            ],
+            params![schedule_id, schedule_version],
             |row| row.get(0),
         )
         .optional()
@@ -189,11 +177,9 @@ fn load_snapshot(
 
     if let Some(state_json) = state_json {
         let snapshot = DispatcherSnapshot {
-            schedule_key,
-            state: serde_json::from_str(&state_json).map_err(|e| IoError::BrokenDataDetected {
-                details: format!("dispatcher_state couldn't be parsed: {e}"),
-                source: Some(Box::new(e)),
-            })?,
+            schedule_id: schedule_id.to_string(),
+            schedule_version,
+            state_json,
         };
         Ok(Some(snapshot))
     } else {
