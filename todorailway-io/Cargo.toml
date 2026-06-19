@@ -3,11 +3,20 @@ name = "todorailway-io"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = []
+tentative_store = ["tokio","serde_json"]
+test_materials = ["tokio","serde_json"]
+
 [dependencies]
-todorailway-types = { path = "../todorailway-types" }
 async-trait = {workspace=true}
 serde = { workspace=true}
 thiserror = {workspace=true}
 chrono = {workspace=true}
 uuid = { workspace=true}
 tracing = { workspace=true }
+tokio = { version = "1.50", features = ["time","rt","sync"],optional = true }
+serde_json = { workspace=true ,optional = true }
+
+[dev-dependencies]
+todorailway-io ={ path = ".", features = ["tentative_store","test_materials"] }

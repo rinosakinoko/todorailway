@@ -35,7 +35,7 @@ pub(crate) fn init_log_to_dir(log_dir: PathBuf, log_file_name: String) -> Worker
 
     delete_old_logs(log_dir.clone());
 
-    tracing::info!(event = "todorailway.started", log_dir = %log_dir.display());
+    tracing::debug!(event = "log.init.completed", log_dir = %log_dir.display());
     tracing_guard
 }
 

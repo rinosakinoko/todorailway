@@ -10,7 +10,7 @@ use todorailway_io::IoSchedule;
 use todorailway_types::{TimelineElementId, TrainType};
 use uuid::Uuid;
 
-use crate::adapter::core_to_io::raw_schedule_into_io;
+use crate::adapter::core_to_io::try_raw_schedule_into_io;
 
 pub fn seed_1_fixture(base_time: DateTime<Utc>) -> IoSchedule {
     let mut time = TimeCalculator::new(base_time);
@@ -27,7 +27,7 @@ pub fn seed_1_fixture(base_time: DateTime<Utc>) -> IoSchedule {
         .tasks(tasks)
         .build();
 
-    raw_schedule_into_io(schedule)
+    try_raw_schedule_into_io(schedule).unwrap()
 }
 
 fn train_path_60min(time: &mut TimeCalculator) -> (RawTrainPath, Vec<RawTask>) {

@@ -26,7 +26,7 @@ pub struct RawSchedule {
 impl From<ValidatedSchedule> for RawSchedule {
     fn from(validated: ValidatedSchedule) -> Self {
         RawSchedule {
-            id: *validated.key().schedule_id(),
+            id: *validated.key().id(),
             version: *validated.key().version(),
             name: validated.name().to_string(),
             note: validated.note().map(|note| note.to_string()),

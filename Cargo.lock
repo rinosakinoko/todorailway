@@ -3942,8 +3942,10 @@ dependencies = [
  "async-trait",
  "chrono",
  "serde",
+ "serde_json",
  "thiserror 2.0.18",
- "todorailway-types",
+ "todorailway-io",
+ "tokio",
  "tracing",
  "uuid",
 ]

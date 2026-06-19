@@ -1,10 +1,10 @@
 use rusqlite::{params, Connection};
 use todorailway_io::IoError;
-use todorailway_types::ScheduleKey;
 
 pub(crate) fn archive_instance_schedule(
     conn: &mut Connection,
-    schedule_key: ScheduleKey,
+    schedule_id: &str,
+    schedule_version: i64,
     now: i64,
 ) -> Result<(), IoError> {
     let tx = conn
@@ -21,11 +21,7 @@ pub(crate) fn archive_instance_schedule(
         WHERE
           schedule_id = ? AND schedule_version = ?
         ",
-            params![
-                now,
-                schedule_key.schedule_uuid().to_string(),
-                schedule_key.version_value(),
-            ],
+            params![now, schedule_id, schedule_version],
         )
         .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
@@ -36,10 +32,7 @@ pub(crate) fn archive_instance_schedule(
         WHERE 
           schedule_id = ? AND schedule_version = ?
             ",
-            params![
-                schedule_key.schedule_uuid().to_string(),
-                schedule_key.version_value(),
-            ],
+            params![schedule_id, schedule_version],
         )
         .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
     }

@@ -28,6 +28,7 @@ pub enum EngineOp {
     EditCommand,
     DispatchSaveActual,
     DispatchLoadLatest,
+    DataParsing,
     // 必要に応じて増やす。粒度は細かくてOk.
 }
 
@@ -42,6 +43,7 @@ impl EngineOp {
             Self::EditCommand => "edit_command",
             Self::DispatchSaveActual => "dispatch_save_actual",
             Self::DispatchLoadLatest => "dispatch_load_latest",
+            Self::DataParsing => "data_parsing",
         }
     }
 }
@@ -152,6 +154,24 @@ impl InvalidSequenceError {
         EngineError {
             op,
             kind: EngineErrorKind::InvalidSequence,
+            source: Box::new(self),
+        }
+    }
+}
+
+#[derive(Debug, Error)]
+#[error("invariant violated: {details}")]
+pub(crate) struct InvariantViolatedError {
+    pub details: String,
+    #[source]
+    pub source: Option<Box<dyn std::error::Error + Send + Sync + 'static>>,
+}
+
+impl InvariantViolatedError {
+    pub(crate) fn into_engine_error(self, op: EngineOp) -> EngineError {
+        EngineError {
+            op,
+            kind: EngineErrorKind::InvariantViolated,
             source: Box::new(self),
         }
     }

@@ -9,7 +9,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
 default = []
-dev_fixtures = ["todorailway-engine/test_fixture"]
+dev_fixtures = ["todorailway-engine/test_fixture", "todorailway-io/test_materials"]
 
 [build-dependencies]
 tauri-build = { version = "2.5", features = [] }
@@ -48,3 +48,4 @@ rusqlite_migration = "2.5"
 [dev-dependencies]
 todorailway-engine = { path = "../todorailway-engine", features = ["test_fixture"] }
 todorailway-for-tauri = { path = ".", features = ["dev_fixtures"] }
+todorailway-io = { path = "../todorailway-io",features = ["test_materials"] }

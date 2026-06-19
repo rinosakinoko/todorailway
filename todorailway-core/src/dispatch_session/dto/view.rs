@@ -11,7 +11,6 @@ use crate::{
     },
     models::validated::{
         ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
-        ValidationError,
     },
 };
 

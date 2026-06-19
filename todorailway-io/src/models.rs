@@ -1,8 +1,9 @@
-mod io_schedule;
 mod persistence;
+mod schedule;
 
-pub use io_schedule::{IoBuffer, IoSchedule, IoSegment, IoTask, IoTimelineElement, IoTrainPath};
 pub use persistence::{
-    ActualData, DispatcherSnapshot, DispatcherState, PersistOp, PersistenceRequest, RestoreTriplet,
-    TimeRange,
+    ActualData, ActualDataKind, ActualTaskCompletion, ActualTimelineElement, DispatcherSnapshot,
+    PersistOp, PersistenceRequest,
 };
+
+pub use schedule::{IoSchedule, RestoreTriplet};

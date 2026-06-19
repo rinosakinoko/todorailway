@@ -7,9 +7,9 @@ use crate::{
         train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
         DispatchError,
     },
-    models::validated::{
-        ValidatedSchedule, ValidatedTimeRange, ValidatedTimelineElement, ValidatedTrainPath,
-        ValidationError,
+    models::{
+        validated::{ValidatedSchedule, ValidatedTimelineElement, ValidatedTrainPath},
+        ValidatedTimeRange,
     },
 };
 use todorailway_types::{ScheduleKey, TimelineElementId, TrainPathId};
@@ -33,10 +33,6 @@ impl TrainDispatcher {
             schedule_key: *snapshot.schedule_key(),
             status: DispatcherInternalStatus::restore(snapshot),
         }
-    }
-
-    pub(crate) fn schedule_key(&self) -> &ScheduleKey {
-        &self.schedule_key
     }
 
     pub(crate) fn snapshot(&self) -> CoreDispatcherSnapshot {
@@ -116,9 +112,9 @@ impl TrainDispatcher {
 
                 deltas.push(CoreActualDataDelta::TimelineElement {
                     element_id: *elem_id,
-                    range: ValidatedTimeRange::new(*elem_start, now).map_err(|e| {
+                    time_range: ValidatedTimeRange::new(*elem_start, now).map_err(|e| {
                         InvariantViolatedError::InvalidCoreActualData {
-                            details: e.to_string(),
+                            details: "the timelyne element ends before stars".to_string(),
                             source: Some(Box::new(e)),
                         }
                     })?,

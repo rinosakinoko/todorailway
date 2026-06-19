@@ -18,7 +18,7 @@ export type DispatcherView = { "status": "beforeDeparture", schedule: ScheduleVi
 
 export type OperationCommandCandidate = { "kind": "initDispatchSessionLatest" };
 
-export type OperationCommandForm = { "kind": "initDispatchSessionLatest", now: string, };
+export type OperationCommandForm = { "kind": "initDispatchSessionNextAvailable" };
 
 export type OperationInfo = { sessionInfo: SessionInfo, availableCommands: Array<OperationCommandCandidate>, };
 

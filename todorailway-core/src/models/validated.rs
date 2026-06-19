@@ -30,7 +30,7 @@ mod time;
 mod timeline_element;
 mod train_path;
 
-pub use error::{InvalidIdError, ValidationError};
+pub use error::ValidationError;
 pub use schedule::*;
 pub use task::*;
 pub use time::*;

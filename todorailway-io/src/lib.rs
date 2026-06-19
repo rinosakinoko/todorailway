@@ -10,8 +10,15 @@
 
 mod error;
 mod models;
-mod store;
 
+mod store;
 pub use error::IoError;
 pub use models::*;
+
 pub use store::{DispatchSessionInitData, TodorailwayStore};
+
+#[cfg(feature = "tentative_store")]
+pub mod tentative;
+
+#[cfg(feature = "test_materials")]
+pub mod test_materials;

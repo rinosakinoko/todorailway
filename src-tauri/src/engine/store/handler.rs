@@ -1,9 +1,7 @@
-use chrono::{DateTime, Utc};
-
 use todorailway_io::{
     DispatchSessionInitData, IoError, IoSchedule, PersistenceRequest, TodorailwayStore,
 };
-use todorailway_types::ScheduleKey;
+
 use tokio::sync::{mpsc, oneshot};
 
 use crate::engine::store::{error::BackendStoreError, message::StoreRequest};
@@ -15,13 +13,12 @@ pub struct StoreHandler {
 
 #[async_trait::async_trait]
 impl TodorailwayStore for StoreHandler {
-    async fn load_dispatch_session_init_latest(
+    async fn load_next_available_dispatch_session_init(
         &self,
-        now: DateTime<Utc>,
     ) -> Result<DispatchSessionInitData, IoError> {
         let (res_tx, res_rx) = oneshot::channel();
 
-        let request = StoreRequest::LoadDispatchSessionInitLatest { now, res_tx };
+        let request = StoreRequest::LoadNextAvailableDispatchSessionInit { res_tx };
 
         request_store_actor(self.tx.clone(), request, res_rx).await
     }
@@ -47,11 +44,16 @@ impl TodorailwayStore for StoreHandler {
         request_store_actor(self.tx.clone(), request, res_rx).await
     }
 
-    async fn archive_instance_schedule(&self, schedule_key: ScheduleKey) -> Result<(), IoError> {
+    async fn archive_instance_schedule(
+        &self,
+        schedule_id: &str,
+        schedule_version: i64,
+    ) -> Result<(), IoError> {
         let (res_tx, res_rx) = oneshot::channel();
 
         let request = StoreRequest::ArchiveInstanceSchedule {
-            schedule_key,
+            schedule_id: schedule_id.to_string(),
+            schedule_version,
             res_tx,
         };
 
