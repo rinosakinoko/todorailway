@@ -1,30 +1,25 @@
 use crate::{
-    DispatchSessionInitData, IoError, IoSchedule, TodorailwayStore,
-    test_materials::{
-        FullPersistenceRequest, InsertDispatcherSnapshotRequest, IoTestError,
-        UpsertTaskCompletionRequest, UpsertTimelineElementActualRequest,
-    },
+    DispatchSessionInitData, IoError, TodorailwayStore,
+    test_materials::{IoTestError, TestDataFactory},
 };
 
-pub async fn persist_snapshot(
-    store: &impl TodorailwayStore,
-    schedule: IoSchedule,
-    req: InsertDispatcherSnapshotRequest,
-) -> Result<(), IoTestError> {
+const TEST_SCHEDULE_ID: &str = "test_schedule_id";
+const TEST_SCHEDULE_VERSION: i64 = 1;
+
+pub async fn persist_snapshot(store: &impl TodorailwayStore) -> Result<(), IoTestError> {
     // given
-    if (&schedule.id, schedule.version) != (&req.schedule_id, req.schedule_version) {
-        return Err(IoTestError::PreconditionNotMet {
-            details: "schedule and request key mismatch".to_string(),
-            source: None,
-        });
-    };
+    let factory = TestDataFactory::new();
+    let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
+    let req =
+        factory.create_insert_dispatcher_snapshot_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
+
     store.save_instance_schedule(schedule.clone()).await?;
 
     // when
     store.apply_persistence_request(req.into()).await?;
 
     // then
-    let result = store.load_dispatch_session_init_latest().await?;
+    let result = store.load_next_available_dispatch_session_init().await?;
     match result {
         DispatchSessionInitData::Restorable(t) if t.actual.actuals.is_empty() => Ok(()),
         _ => Err(IoTestError::AssertionFailed {
@@ -34,25 +29,19 @@ pub async fn persist_snapshot(
     }
 }
 
-pub async fn persist_full(
-    store: &impl TodorailwayStore,
-    schedule: IoSchedule,
-    req: FullPersistenceRequest,
-) -> Result<(), IoTestError> {
+pub async fn persist_full(store: &impl TodorailwayStore) -> Result<(), IoTestError> {
     // given
-    if (&schedule.id, schedule.version) != (&req.schedule_id, req.schedule_version) {
-        return Err(IoTestError::PreconditionNotMet {
-            details: "schedule and request key mismatch".to_string(),
-            source: None,
-        });
-    };
+    let factory = TestDataFactory::new();
+    let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
+    let req = factory.create_full_persistence_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
+
     store.save_instance_schedule(schedule.clone()).await?;
 
     // when
     store.apply_persistence_request(req.into()).await?;
 
     // then
-    let result = store.load_dispatch_session_init_latest().await?;
+    let result = store.load_next_available_dispatch_session_init().await?;
     match result {
    DispatchSessionInitData::Restorable(_)=> Ok(()),
         _ => Err(IoTestError::AssertionFailed {
@@ -62,25 +51,20 @@ pub async fn persist_full(
     }
 }
 
-pub async fn persist_elem_actual(
-    store: &impl TodorailwayStore,
-    schedule: IoSchedule,
-    req: UpsertTimelineElementActualRequest,
-) -> Result<(), IoTestError> {
+pub async fn persist_elem_actual(store: &impl TodorailwayStore) -> Result<(), IoTestError> {
     // given
-    if (&schedule.id, schedule.version) != (&req.schedule_id, req.schedule_version) {
-        return Err(IoTestError::PreconditionNotMet {
-            details: "schedule and request key mismatch".to_string(),
-            source: None,
-        });
-    };
+    let factory = TestDataFactory::new();
+    let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
+    let req = factory
+        .create_upsert_timeline_element_actual_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
+
     store.save_instance_schedule(schedule.clone()).await?;
 
     // when
     store.apply_persistence_request(req.into()).await?;
 
     // then
-    let result = store.load_dispatch_session_init_latest().await;
+    let result = store.load_next_available_dispatch_session_init().await;
     match result {
         Err(IoError::BrokenDataDetected { .. }) => Ok(()),
         _ => Err(IoTestError::AssertionFailed {
@@ -90,25 +74,20 @@ pub async fn persist_elem_actual(
     }
 }
 
-pub async fn persist_task_actual(
-    store: &impl TodorailwayStore,
-    schedule: IoSchedule,
-    req: UpsertTaskCompletionRequest,
-) -> Result<(), IoTestError> {
+pub async fn persist_task_actual(store: &impl TodorailwayStore) -> Result<(), IoTestError> {
     // given
-    if (&schedule.id, schedule.version) != (&req.schedule_id, req.schedule_version) {
-        return Err(IoTestError::PreconditionNotMet {
-            details: "schedule and request key mismatch".to_string(),
-            source: None,
-        });
-    };
+    let factory = TestDataFactory::new();
+    let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
+    let req = factory
+        .create_upsert_task_completion_actual_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
+
     store.save_instance_schedule(schedule.clone()).await?;
 
     // when
     store.apply_persistence_request(req.into()).await?;
 
     // then
-    let result = store.load_dispatch_session_init_latest().await;
+    let result = store.load_next_available_dispatch_session_init().await;
     match result {
         Err(IoError::BrokenDataDetected { .. }) => Ok(()),
         _ => Err(IoTestError::AssertionFailed {

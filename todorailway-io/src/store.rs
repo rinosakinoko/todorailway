@@ -6,7 +6,9 @@ use crate::{IoError, IoSchedule, PersistenceRequest, RestoreTriplet};
 pub trait TodorailwayStore: Send + Sync + 'static {
     async fn apply_persistence_request(&self, request: PersistenceRequest) -> Result<(), IoError>;
 
-    async fn load_dispatch_session_init_latest(&self) -> Result<DispatchSessionInitData, IoError>;
+    async fn load_next_available_dispatch_session_init(
+        &self,
+    ) -> Result<DispatchSessionInitData, IoError>;
 
     async fn save_instance_schedule(&self, schedule: IoSchedule) -> Result<(), IoError>;
 

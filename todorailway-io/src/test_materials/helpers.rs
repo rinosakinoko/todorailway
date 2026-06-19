@@ -5,4 +5,4 @@ pub use persistence::{
     UpsertTimelineElementActualRequest,
 };
 
-pub use test_data_factory::TestDataFactory;
+pub use test_data_factory::{IoScheduleEditor, TestDataFactory};

@@ -60,13 +60,13 @@ impl TodorailwayEngine {
         command: OperationCommand,
     ) -> Result<OperationInfo, EngineError> {
         match command {
-            OperationCommand::InitDispatchSessionLatest => {
-                self.init_dispatch_session_latest().await
+            OperationCommand::InitDispatchSessionNextAvailable => {
+                self.init_dispatch_session_next_available().await
             }
         }
     }
 
-    async fn init_dispatch_session_latest(&mut self) -> Result<OperationInfo, EngineError> {
+    async fn init_dispatch_session_next_available(&mut self) -> Result<OperationInfo, EngineError> {
         let op = EngineOp::DispatchInit;
         if self.session.is_some() {
             return Err(InvalidSequenceError::AnotherSessionAlreadyExists.into_engine_error(op));
@@ -74,7 +74,7 @@ impl TodorailwayEngine {
 
         let init_data = self
             .store
-            .load_dispatch_session_init_latest()
+            .load_next_available_dispatch_session_init()
             .await
             .map_err_into_engine(op)?;
 
@@ -88,7 +88,7 @@ impl TodorailwayEngine {
             }
             DispatchSessionInitData::ScheduleWithoutRestoration(schedule) => {
                 tracing::info!(
-                    event = "engine.init_dispatch_session_latest.completed",
+                    event = "engine.init_dispatch_session_next_available.completed",
                     status = "new_session_started"
                 );
                 let schedule = try_io_schedule_into_raw(schedule)?;
@@ -96,7 +96,7 @@ impl TodorailwayEngine {
             }
             DispatchSessionInitData::Restorable(triplet) => {
                 tracing::info!(
-                    event = "engine.init_dispatch_session_latest.completed",
+                    event = "engine.init_dispatch_session_next_available.completed",
                     status = "restored_session_started"
                 );
                 // todo: 復元の整合性が取れないときは、警告を返すとともに、rawscheduleから新規セッションを開始するようにする。

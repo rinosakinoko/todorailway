@@ -6,7 +6,7 @@ pub enum StoreRequest {
         persistence_request: PersistenceRequest,
         res_tx: oneshot::Sender<Result<(), IoError>>,
     },
-    LoadDispatchSessionInitLatest {
+    LoadNextAvailableDispatchSessionInit {
         res_tx: oneshot::Sender<Result<DispatchSessionInitData, IoError>>,
     },
     SaveInstanceSchedule {

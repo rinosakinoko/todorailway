@@ -8,7 +8,7 @@ use crate::engine::store::{
     actor::{
         apply_persistence_request::apply_persistence_request,
         archive_instance_schedule::archive_instance_schedule,
-        load_dispatch_session_init_latest::load_dispatch_session_init_latest,
+        load_next_available_dispatch_session_init::load_next_available_dispatch_session_init,
         save_instance_schedule::save_instance_schedule,
     },
     message::StoreRequest,
@@ -16,7 +16,7 @@ use crate::engine::store::{
 };
 mod apply_persistence_request;
 mod archive_instance_schedule;
-mod load_dispatch_session_init_latest;
+mod load_next_available_dispatch_session_init;
 mod save_instance_schedule;
 
 pub(crate) struct StoreActor;
@@ -38,8 +38,8 @@ impl StoreActor {
 
         while let Some(request) = rx.recv().await {
             match request {
-                StoreRequest::LoadDispatchSessionInitLatest { res_tx } => {
-                    let result = load_dispatch_session_init_latest(&conn);
+                StoreRequest::LoadNextAvailableDispatchSessionInit { res_tx } => {
+                    let result = load_next_available_dispatch_session_init(&conn);
                     let _ = res_tx.send(result);
                 }
                 StoreRequest::ApplyPersistenceRequest {

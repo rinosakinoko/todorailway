@@ -4,10 +4,10 @@ use todorailway_io::{
     DispatchSessionInitData, DispatcherSnapshot, IoError, IoSchedule, RestoreTriplet,
 };
 
-pub(super) fn load_dispatch_session_init_latest(
+pub(super) fn load_next_available_dispatch_session_init(
     conn: &Connection,
 ) -> Result<DispatchSessionInitData, IoError> {
-    let Some(io_schedule) = load_schedule_latest(conn)? else {
+    let Some(io_schedule) = load_next_available_schedule(conn)? else {
         return Ok(DispatchSessionInitData::NoSchedule);
     };
 
@@ -40,7 +40,7 @@ pub(super) fn load_dispatch_session_init_latest(
     }
 }
 
-fn load_schedule_latest(conn: &Connection) -> Result<Option<IoSchedule>, IoError> {
+fn load_next_available_schedule(conn: &Connection) -> Result<Option<IoSchedule>, IoError> {
     conn.query_row(
         "
             SELECT 
@@ -58,7 +58,8 @@ fn load_schedule_latest(conn: &Connection) -> Result<Option<IoSchedule>, IoError
             WHERE 
               is_archived = 0
             ORDER BY
-              start_time ASC
+              start_time ASC,
+              schedule_version DESC
             LIMIT 1
             ",
         [],

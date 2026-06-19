@@ -7,13 +7,15 @@ use crate::OperationCommand;
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum OperationCommandForm {
-    InitDispatchSessionLatest,
+    InitDispatchSessionNextAvailable,
 }
 
 impl OperationCommandForm {
     pub fn kind(&self) -> &'static str {
         match self {
-            OperationCommandForm::InitDispatchSessionLatest => "initDispatchSessionLatest",
+            OperationCommandForm::InitDispatchSessionNextAvailable => {
+                "initDispatchSessionNextAvailable"
+            }
         }
     }
 }
@@ -21,7 +23,9 @@ impl OperationCommandForm {
 impl From<OperationCommandForm> for OperationCommand {
     fn from(form: OperationCommandForm) -> Self {
         match form {
-            OperationCommandForm::InitDispatchSessionLatest => Self::InitDispatchSessionLatest,
+            OperationCommandForm::InitDispatchSessionNextAvailable => {
+                Self::InitDispatchSessionNextAvailable
+            }
         }
     }
 }
