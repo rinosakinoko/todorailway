@@ -11,7 +11,7 @@ test_fixture = ["todorailway-core/test_fixture"]
 todorailway-contracts = { path = "../todorailway-contracts" }
 todorailway-core = { path = "../todorailway-core" }
 todorailway-types = { path = "../todorailway-types"}
-todorailway-io = { path = "../todorailway-io"}
+todorailway-io = { path = "../todorailway-io" }
 chrono = {workspace=true}
 serde = { workspace=true}
 thiserror = {workspace=true}
@@ -26,5 +26,4 @@ async-trait = {workspace=true}
 [dev-dependencies]
 todorailway-core = { path = "../todorailway-core", features = ["test_fixture"] }
 todorailway-engine = { path = ".", features = ["test_fixture"] }
-todorailway-io ={ path = "../todorailway-io", features = ["tentative_store"] }
 tokio = {features = ["full"], version = "1.50"}
