@@ -1,6 +1,5 @@
 import { OperationInfo } from "../../bindings/contracts";
 import { OperationMutation } from "../../backend/useToDoRailway";
-import { nowISOString } from "../../utils/nowISOString";
 
 export default function MainMenu({
   info,
@@ -16,8 +15,7 @@ export default function MainMenu({
       <button
         onClick={() => {
           mutation.mutate({
-            kind: "initDispatchSessionLatest",
-            now: nowISOString(),
+            kind: "initDispatchSessionNextAvailable",
           });
         }}
       ></button>
