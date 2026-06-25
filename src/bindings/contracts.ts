@@ -16,7 +16,7 @@ export type DispatchSessionInfo = { dispatcherView: DispatcherView, availableCom
 
 export type DispatcherView = { "status": "beforeDeparture", schedule: ScheduleView, nextTrainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, } | { "status": "running", schedule: ScheduleView, trainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, timelineElement: ActivatedTimelineElementView, followingTimelineElements: Array<TimelineElementView>, tasks: Array<TaskView>, } | { "status": "finished", schedule: ScheduleView, };
 
-export type OperationCommandCandidate = { "kind": "initDispatchSessionLatest" };
+export type OperationCommandCandidate = { "kind": "initDispatchSessionNextAvailable" };
 
 export type OperationCommandForm = { "kind": "initDispatchSessionNextAvailable" };
 

@@ -14,6 +14,6 @@ pub(crate) fn operation_info_with_dispatch_session(
 pub(crate) fn operation_info_with_no_session() -> OperationInfo {
     OperationInfo {
         session_info: SessionInfo::NotInitialized,
-        available_commands: vec![OperationCommandCandidate::InitDispatchSessionLatest],
+        available_commands: vec![OperationCommandCandidate::InitDispatchSessionNextAvailable],
     }
 }

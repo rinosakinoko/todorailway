@@ -5,5 +5,5 @@ use ts_rs::TS;
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum OperationCommandCandidate {
-    InitDispatchSessionLatest,
+    InitDispatchSessionNextAvailable,
 }
