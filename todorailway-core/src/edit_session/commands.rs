@@ -31,7 +31,7 @@ pub enum EditCommandForTemplateTrainPath {
 
 pub enum TimelineElementSetting {
     SegmentName(String),
-    SegmentNote(String),
+    SegmentNote(Option<String>),
     SegmentDuration(Duration),
     BufferName(String),
     BufferDuration(Duration),

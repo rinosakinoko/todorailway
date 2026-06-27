@@ -72,10 +72,8 @@ impl DraftTemplateTrainPath {
     pub(crate) fn timeline_elements(&self) -> impl Iterator<Item = &DraftTemplateTimelineElement> {
         self.timeline_elements.iter()
     }
-    pub(crate) fn timeline_elements_mut(
-        &mut self,
-    ) -> impl Iterator<Item = &mut DraftTemplateTimelineElement> {
-        self.timeline_elements.iter_mut()
+    pub(crate) fn timeline_elements_len(&self) -> usize {
+        self.timeline_elements.len()
     }
 
     pub(crate) fn set_name(&mut self, name: String) {
@@ -87,6 +85,11 @@ impl DraftTemplateTrainPath {
     pub(crate) fn push_timeline_element(&mut self) {
         self.timeline_elements
             .push(DraftTemplateTimelineElement::default());
+    }
+    pub(crate) fn timeline_elements_mut(
+        &mut self,
+    ) -> impl Iterator<Item = &mut DraftTemplateTimelineElement> {
+        self.timeline_elements.iter_mut()
     }
     pub(crate) fn insert_timeline_element(&mut self, index: usize) -> Result<(), EditError> {
         if index > self.timeline_elements.len() {

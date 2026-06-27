@@ -1,0 +1,72 @@
+use crate::edit_session::warnings_for_template_train_path;
+
+use super::*;
+
+impl CoreEditSession {
+    pub fn edit_template_train_path(
+        &mut self,
+        command: EditCommandForTemplateTrainPath,
+    ) -> Result<
+        (
+            DraftTemplateTrainPathMapping,
+            Vec<DraftTemplateTrainPathWarning>,
+        ),
+        CoreError,
+    > {
+        let draft = match &mut self.draft {
+            Draft::TemplateTrainPath(draft) => draft,
+            _ => return Err(EditError::InvalidDraftType.into()),
+        };
+
+        apply_command_to_draft_template_train_path(draft, command)?;
+        let warnings = warnings_for_template_train_path(draft);
+
+        Ok((DraftTemplateTrainPathMapping::from(&*draft), warnings))
+    }
+
+    pub fn finalize_template_train_path(&self) -> Result<ValidatedTemplateTrainPath, CoreError> {
+        let draft = match &self.draft {
+            Draft::TemplateTrainPath(draft) => draft,
+            _ => return Err(EditError::InvalidDraftType.into()),
+        };
+        ValidatedTemplateTrainPath::from_draft(draft)
+            .map_err(Into::<TemplateValidationError>::into)
+            .map_err(Into::into)
+    }
+}
+
+fn apply_command_to_draft_template_train_path(
+    draft: &mut DraftTemplateTrainPath,
+    command: EditCommandForTemplateTrainPath,
+) -> Result<(), EditError> {
+    match command {
+        EditCommandForTemplateTrainPath::SetName(n) => draft.set_name(n),
+        EditCommandForTemplateTrainPath::SetTrainType(t) => draft.set_train_type(t),
+        EditCommandForTemplateTrainPath::PushNewTimelineElement => draft.push_timeline_element(),
+        EditCommandForTemplateTrainPath::InsertNewTimelineElement { index } => {
+            draft.insert_timeline_element(index)?
+        }
+        EditCommandForTemplateTrainPath::RemoveTimelineElement { index } => {
+            draft.remove_timeline_element(index)?
+        }
+        EditCommandForTemplateTrainPath::ReorderTimelineElement {
+            from_index,
+            to_index,
+        } => draft.reorder_timeline_element(from_index, to_index)?,
+        EditCommandForTemplateTrainPath::EditTimelineElement { index, setting } => {
+            let len = draft.timeline_elements_len();
+            let elem = draft
+                .timeline_elements_mut()
+                .nth(index)
+                .ok_or(EditError::InvalidIndex { length: len, index })?;
+            match setting {
+                TimelineElementSetting::SegmentName(n) => elem.segment_mut().set_name(n),
+                TimelineElementSetting::SegmentNote(n) => elem.segment_mut().set_note(n),
+                TimelineElementSetting::SegmentDuration(d) => elem.segment_mut().set_duration(d),
+                TimelineElementSetting::BufferName(n) => elem.buffer_mut().set_name(n),
+                TimelineElementSetting::BufferDuration(d) => elem.buffer_mut().set_duration(d),
+            }
+        }
+    };
+    Ok(())
+}

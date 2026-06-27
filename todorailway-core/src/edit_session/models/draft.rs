@@ -1,5 +1,3 @@
-use serde::{Deserialize, Serialize};
-
 mod mapping_template_train_path;
 mod template_train_path;
 mod warning_template_train_path;
@@ -8,7 +6,9 @@ pub(crate) use template_train_path::{
 };
 
 pub use mapping_template_train_path::DraftTemplateTrainPathMapping;
-pub use warning_template_train_path::DraftTemplateTrainPathWarning;
+pub use warning_template_train_path::{
+    warnings_for_template_train_path, DraftTemplateTrainPathWarning,
+};
 
 #[derive(Debug)]
 pub(crate) enum Draft {
