@@ -1,10 +1,9 @@
 use chrono::Duration;
-use todorailway_types::{TemplateTrainPathId, TrainPathId, TrainType};
-use uuid::Uuid;
+use todorailway_types::{DraftId, DraftVersionId, TemplateTrainPathId, TrainType};
 
 use crate::{
+    edit_session::models::draft::mapping_template_train_path::DraftTemplateTrainPathMapping,
     edit_session::EditError,
-    models::draft::{DraftId, DraftVersionId},
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -20,11 +19,38 @@ impl DraftTemplateTrainPath {
     pub(crate) fn new() -> Self {
         Self {
             train_path_id: None,
-            draft_id: DraftId(Uuid::new_v4()),
-            draft_version: DraftVersionId(1),
+            draft_id: DraftId::new_v4(),
+            draft_version: DraftVersionId::default(),
             name: None,
             train_type: None,
-            timeline_elements: vec![DraftTemplateTimelineElement::default()],
+            timeline_elements: vec![],
+        }
+    }
+
+    pub(crate) fn from_mapping(mapping: DraftTemplateTrainPathMapping) -> Self {
+        Self {
+            train_path_id: mapping.train_path_id,
+            draft_id: mapping.draft_id,
+            draft_version: mapping.draft_version,
+            name: mapping.name,
+            train_type: mapping.train_type,
+            timeline_elements: mapping
+                .timeline_elements
+                .into_iter()
+                .map(|mapping| {
+                    DraftTemplateTimelineElement(
+                        DraftTemplateSegment {
+                            name: mapping.0.name,
+                            note: mapping.0.note,
+                            duration: mapping.0.duration,
+                        },
+                        DraftTemplateBuffer {
+                            name: mapping.1.name,
+                            duration: mapping.1.duration,
+                        },
+                    )
+                })
+                .collect(),
         }
     }
 
@@ -58,13 +84,41 @@ impl DraftTemplateTrainPath {
     pub(crate) fn set_train_type(&mut self, train_type: TrainType) {
         self.train_type = Some(train_type);
     }
-    pub(crate) fn reorder_timeline_elements(
+    pub(crate) fn push_timeline_element(&mut self) {
+        self.timeline_elements
+            .push(DraftTemplateTimelineElement::default());
+    }
+    pub(crate) fn insert_timeline_element(&mut self, index: usize) -> Result<(), EditError> {
+        if index > self.timeline_elements.len() {
+            return Err(EditError::InvalidIndex {
+                length: self.timeline_elements.len(),
+                index,
+            });
+        }
+        self.timeline_elements
+            .insert(index, DraftTemplateTimelineElement::default());
+        Ok(())
+    }
+    pub(crate) fn remove_timeline_element(&mut self, index: usize) -> Result<(), EditError> {
+        if index >= self.timeline_elements.len() {
+            return Err(EditError::InvalidIndex {
+                length: self.timeline_elements.len(),
+                index,
+            });
+        }
+        self.timeline_elements.remove(index);
+        Ok(())
+    }
+    pub(crate) fn reorder_timeline_element(
         &mut self,
         from: usize,
         to: usize,
     ) -> Result<(), EditError> {
         if from >= self.timeline_elements.len() || to >= self.timeline_elements.len() {
-            return Err(EditError::InvalidIndex);
+            return Err(EditError::InvalidIndex {
+                length: self.timeline_elements.len(),
+                index: from.max(to),
+            });
         }
         let element = self.timeline_elements.remove(from);
         self.timeline_elements.insert(to, element);
@@ -141,9 +195,6 @@ impl DraftTemplateBuffer {
 
     pub(crate) fn set_name(&mut self, name: String) {
         self.name = Some(name);
-    }
-    pub(crate) fn clear_name(&mut self) {
-        self.name = None;
     }
     pub(crate) fn set_duration(&mut self, duration: Duration) {
         self.duration = duration;

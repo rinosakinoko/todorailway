@@ -1,13 +1,9 @@
 use chrono::Duration;
 use serde::{Deserialize, Serialize};
-use todorailway_types::{TemplateTrainPathId, TrainType};
+use todorailway_types::{DraftId, DraftVersionId, TemplateTrainPathId, TrainType};
 
-use crate::models::draft::{
-    template_train_path::{
-        DraftTemplateBuffer, DraftTemplateSegment, DraftTemplateTimelineElement,
-        DraftTemplateTrainPath,
-    },
-    DraftId, DraftVersionId,
+use crate::edit_session::models::draft::template_train_path::{
+    DraftTemplateBuffer, DraftTemplateSegment, DraftTemplateTimelineElement, DraftTemplateTrainPath,
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
@@ -20,8 +16,8 @@ pub struct DraftTemplateTrainPathMapping {
     pub train_type: Option<TrainType>,
     pub timeline_elements: Vec<DraftTemplateTimelineElementMapping>,
 }
-impl From<DraftTemplateTrainPath> for DraftTemplateTrainPathMapping {
-    fn from(train_path: DraftTemplateTrainPath) -> Self {
+impl From<&DraftTemplateTrainPath> for DraftTemplateTrainPathMapping {
+    fn from(train_path: &DraftTemplateTrainPath) -> Self {
         Self {
             train_path_id: train_path.train_path_id(),
             draft_id: train_path.draft_id(),
