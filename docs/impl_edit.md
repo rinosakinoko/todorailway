@@ -42,6 +42,8 @@ dispatchと並ぶtodorailwayの機能のうちの1つ、dispatchで使用するs
 > [!IMPORTANT] テンプレート・インスタンス(仮称)
 > テンプレートは、時刻は日付なし、タスクの設定もなく、他の日付にも切り替えることのできるもの。そのままDispatchすることはできないため、インスタンス化が必要
 > インスタンスは、特定の日時に絞った時刻を持ち、タスクの設定もある。これをDispatchする。
+>
+> インスタンスは、もととなったテンプレートの情報を知らない。テンプレートは作成を便利にするためだけに存在し、インスタンスが作成された後は親子関係などが保持されない。インスタンスは完全に独立したものとなる。
 
 > [!TIP] 編集の順番
 >
@@ -49,6 +51,9 @@ dispatchと並ぶtodorailwayの機能のうちの1つ、dispatchで使用するs
 > MVP後は`Schedule(インスタンス)`内で直接`TrainPath(インスタンス)`を作成できるようにしてもいいかもしれない。が、当面はそれはなしで。
 
 ### 大まかな全体像
+
+命名の簡潔性のため、特段区別が必要ではない場合においては、
+インスタンス系を無標、テンプレート系を有標(`Template`)とする。
 
 1. `DispatchSession`と同様に、**バックエンドが常に真実**であること
    1. `Draft`構造体はバックエンドが保持して、フロントはその写しとAvailableCommandsをReactQuery経由で保持する
@@ -62,6 +67,17 @@ dispatchと並ぶtodorailwayの機能のうちの1つ、dispatchで使用するs
       1. (インスタンスScheduleの場合)`Draft`の編集が完了したら、`Validated`構造体のコンストラクタ経由でバリデーションを行う
       2. (テンプレートTrainPath,Scheduleの場合)`Draft`の編集が完了したら、`Validated`構造体に準ずるものコンストラクタ経由でバリデーションを行う
          1. `Validated`構造体から、インスタンスでは必要だが、テンプレートでは必要ない機能を削ぎ落としたもの
+
+#### DraftId, DraftVersionIdについて
+
+- 初回作成のDraft構造体は、TrainPathId, ScheduleIdは持たない
+- バリデーションが済んだら、TemplateTrainPathId, TemplateScheduleId, ScheduleIdを発行したValidated構造体を作成して、Draft構造体は破棄
+- バリデーション済みのものを再度編集する際は、TemplateTrainPathIdなどは保持したまま、DraftId,DraftVersionIdを新規に付与する。
+- そして、TemplateTrainPathIdをもともと保持しているDraftをバリデーションする場合は、TemplateTrainPathIdはそのまま使用する。
+- 注意点として、インスタンスScheduleは新規作成時、Versionを1として、それ以降既存のものを編集するたびにVersionをインクリメントすること。
+  - これはDispatchの途中で編集しても実績などの整合性を保つための対策。
+  - Templateはインスタンスの作成を便利にするためのツールなのでそこまで神経質にならなくて良い。
+    - TemplateはUpsertだが、インスタンスはInsert
 
 #### 編集中のバリデーションとUXの両立について
 

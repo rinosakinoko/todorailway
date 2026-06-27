@@ -2,7 +2,6 @@ use std::vec;
 
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use todorailway_types::TimelineElementId;
-use uuid::Uuid;
 
 use crate::{
     models::{validated::error::ValidationError, RawTimelineElement, ValidatedSchedule},
@@ -120,7 +119,7 @@ fn too_long_schedule_fails() {
 fn task_has_invalid_segment_id_fails() {
     let mut raw = schedule_1path_2elem_set_2tasks_each_seg(base_time());
     raw.tasks.iter_mut().for_each(|t| {
-        t.segment_id = Some(TimelineElementId::new(Uuid::new_v4()));
+        t.segment_id = Some(TimelineElementId::new_v4());
     });
     let result = ValidatedSchedule::try_from(raw);
 

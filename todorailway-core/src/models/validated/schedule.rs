@@ -246,7 +246,7 @@ impl TryFrom<RawSchedule> for ValidatedSchedule {
             .collect::<Result<Vec<ValidatedTask>, Self::Error>>()?;
 
         Self::try_new(
-            ScheduleKey::new(raw.id, raw.version),
+            ScheduleKey::from_id_and_version(raw.id, raw.version),
             raw.name,
             raw.note,
             raw.is_archived,

@@ -2,7 +2,6 @@ pub mod builders;
 
 use chrono::{DateTime, Duration, Utc};
 use todorailway_types::{TimelineElementId, TrainType};
-use uuid::Uuid;
 
 use crate::{
     models::{raw::RawSchedule, RawTrainPath},
@@ -58,8 +57,8 @@ pub fn schedule_1path_2elem_set(base_time: DateTime<Utc>) -> RawSchedule {
 }
 
 pub fn schedule_1path_2elem_set_2tasks_each_seg(base_time: DateTime<Utc>) -> RawSchedule {
-    let seg_1_id = TimelineElementId::new(Uuid::new_v4());
-    let seg_2_id = TimelineElementId::new(Uuid::new_v4());
+    let seg_1_id = TimelineElementId::new_v4();
+    let seg_2_id = TimelineElementId::new_v4();
     let path = RawTrainPathBuilder::new().timeline_elements(
         RawTimelineElementVecGenerator::new(base_time)
             .push_segment_builder_with_duration(25, RawSegmentElementBuilder::new().id(seg_1_id))
@@ -102,8 +101,8 @@ pub fn schedule_2path_each_1elem_set(base_time: DateTime<Utc>) -> RawSchedule {
 }
 
 pub fn schedule_2path_each_1elem_set_2tasks_each_seg(base_time: DateTime<Utc>) -> RawSchedule {
-    let path_1_seg_id = TimelineElementId::new(Uuid::new_v4());
-    let path_2_seg_id = TimelineElementId::new(Uuid::new_v4());
+    let path_1_seg_id = TimelineElementId::new_v4();
+    let path_2_seg_id = TimelineElementId::new_v4();
 
     let path_1 = RawTrainPathBuilder::new().timeline_elements(
         RawTimelineElementVecGenerator::new(base_time)

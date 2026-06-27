@@ -15,6 +15,7 @@ mod error;
 
 pub use error::CoreError;
 pub mod dispatch_session;
+pub mod edit_session;
 pub mod models;
 
 // テスト用のfixture。公開可能だがテスト時のみのコンパイルである点に注意。

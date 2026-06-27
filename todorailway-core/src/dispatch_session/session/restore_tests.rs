@@ -124,7 +124,7 @@ fn snapshot_with_wrong_prev_path_id_at_before_depature(
     let status = match snapshot {
         CoreDispatcherSnapshot::BeforeDeparture { .. } => {
             DispatcherInternalStatus::BeforeDeparture {
-                prev_path_id: Some(TrainPathId::new(Uuid::new_v4())),
+                prev_path_id: Some(TrainPathId::new_v4()),
             }
         }
         _ => panic!("snapshotの状態がBeforeDepartureではありません。"),
@@ -141,7 +141,7 @@ fn snapshot_with_wrong_path_id_at_running(
             elem_start,
             ..
         } => DispatcherInternalStatus::Running {
-            path_id: TrainPathId::new(Uuid::new_v4()),
+            path_id: TrainPathId::new_v4(),
             elem_id,
             elem_start,
         },
@@ -160,7 +160,7 @@ fn snapshot_with_wrong_elem_id_at_running(
             ..
         } => DispatcherInternalStatus::Running {
             path_id,
-            elem_id: TimelineElementId::new(Uuid::new_v4()),
+            elem_id: TimelineElementId::new_v4(),
             elem_start,
         },
         _ => panic!("snapshotの状態がBeforeDepartureではありません。"),
@@ -170,12 +170,12 @@ fn snapshot_with_wrong_elem_id_at_running(
 }
 
 fn actual_with_wrong_task_id(actual: &mut CoreActualData) {
-    actual.upsert_task_completed_at(TaskId::new(Uuid::new_v4()), Utc::now());
+    actual.upsert_task_completed_at(TaskId::new_v4(), Utc::now());
 }
 
 fn actual_with_wrong_elem_id(actual: &mut CoreActualData) {
     actual.upsert_timeline_element_actual(
-        TimelineElementId::new(Uuid::new_v4()),
+        TimelineElementId::new_v4(),
         ValidatedTimeRange::new(Utc::now(), Utc::now() + Duration::minutes(5)).unwrap(),
     );
 }

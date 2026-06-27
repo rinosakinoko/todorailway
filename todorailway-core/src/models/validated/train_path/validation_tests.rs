@@ -1,6 +1,5 @@
 use crate::models::validated::{ValidatedBuffer, ValidatedSegment};
 use chrono::{Datelike, TimeZone};
-use uuid::Uuid;
 
 use super::*;
 
@@ -115,7 +114,7 @@ fn double_buffer_succeeds() {
 // ================
 
 fn mock_except_elem() -> (TrainPathId, String, TrainType, Option<DateTime<Utc>>) {
-    let id = TrainPathId::new(Uuid::new_v4());
+    let id = TrainPathId::new_v4();
     let name = "test_train_path".to_string();
     let train_type = TrainType::Local;
     let updated_at = None;
@@ -132,7 +131,7 @@ fn utc_today(hh: u32, mm: u32, ss: u32) -> DateTime<Utc> {
 fn seg_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineElement {
     let time_range = ValidatedTimeRange::new(start, end).unwrap();
     ValidatedTimelineElement::Segment(ValidatedSegment::new(
-        TimelineElementId::new(Uuid::new_v4()),
+        TimelineElementId::new_v4(),
         "s1".to_string(),
         None,
         time_range,
@@ -142,7 +141,7 @@ fn seg_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineEl
 
 fn buf_on_today(start: DateTime<Utc>, end: DateTime<Utc>) -> ValidatedTimelineElement {
     ValidatedTimelineElement::Buffer(ValidatedBuffer::new(
-        TimelineElementId::new(Uuid::new_v4()),
+        TimelineElementId::new_v4(),
         None,
         ValidatedTimeRange::new(start, end).unwrap(),
     ))

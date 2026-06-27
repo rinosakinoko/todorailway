@@ -1,11 +1,16 @@
 use thiserror::Error;
 
-use crate::{dispatch_session::DispatchError, models::validated::ValidationError};
+use crate::{
+    dispatch_session::DispatchError, edit_session::EditError, models::validated::ValidationError,
+};
 
 #[derive(Debug, Error)]
 pub enum CoreError {
     #[error("dispatch session error")]
     Dispatch(#[source] DispatchError),
+
+    #[error("edit session error")]
+    Edit(#[source] EditError),
 
     #[error(transparent)]
     Validation(#[from] ValidationError),
@@ -20,5 +25,11 @@ impl From<DispatchError> for CoreError {
             DispatchError::InvariantViolated(e) => CoreError::InvariantViolated(Box::new(e)),
             e => CoreError::Dispatch(e),
         }
+    }
+}
+
+impl From<EditError> for CoreError {
+    fn from(error: EditError) -> Self {
+        CoreError::Edit(error)
     }
 }

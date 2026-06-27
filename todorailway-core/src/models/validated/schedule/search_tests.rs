@@ -39,7 +39,7 @@ mod find_train_path_from_id {
     fn invalid_id_returns_none() {
         let (schedule, _) = set_up_schedule();
 
-        let invalid_id = TrainPathId::new(uuid::Uuid::new_v4());
+        let invalid_id = TrainPathId::new_v4();
 
         let result = schedule.find_train_path_from_id(invalid_id);
 
@@ -76,7 +76,7 @@ mod find_next_train_path_based_on_id {
     fn invalid_id_fails() {
         let (schedule, _) = set_up_schedule();
 
-        let invalid_id = TrainPathId::new(uuid::Uuid::new_v4());
+        let invalid_id = TrainPathId::new_v4();
 
         let result = schedule.find_next_train_path_based_on_id(invalid_id);
 
@@ -114,7 +114,7 @@ mod find_following_train_paths_after_id {
     fn invalid_id_fails() {
         let (schedule, _) = set_up_schedule();
 
-        let invalid_id = TrainPathId::new(uuid::Uuid::new_v4());
+        let invalid_id = TrainPathId::new_v4();
 
         let result = schedule.find_following_train_paths_after_id(invalid_id);
 
@@ -152,7 +152,7 @@ mod find_task_from_id {
         let raw = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
         let schedule = ValidatedSchedule::try_from(raw.clone()).unwrap();
 
-        let invalid_id = TaskId::new(uuid::Uuid::new_v4());
+        let invalid_id = TaskId::new_v4();
 
         let task = schedule.find_task_from_id(invalid_id);
         assert!(task.is_none());
@@ -190,7 +190,7 @@ mod find_timeline_element_from_id {
         let raw = schedule_1path_2elem_set(base_time());
         let schedule = ValidatedSchedule::try_from(raw).unwrap();
 
-        let invalid_id = TimelineElementId::new(uuid::Uuid::new_v4());
+        let invalid_id = TimelineElementId::new_v4();
 
         let element = schedule.find_timeline_element_from_id(invalid_id);
         assert!(element.is_none());

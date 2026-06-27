@@ -35,7 +35,7 @@ mod find_timeline_element_from_id {
     fn invalid_id_returns_none() {
         let (path, _) = set_up_path();
 
-        let invalid_id = TimelineElementId::new(uuid::Uuid::new_v4());
+        let invalid_id = TimelineElementId::new_v4();
 
         let result = path.find_timeline_element_from_id(invalid_id);
 
@@ -70,7 +70,7 @@ mod find_next_timeline_element_based_on_id {
     fn invalid_id_fails() {
         let (path, _) = set_up_path();
 
-        let invalid_id = TimelineElementId::new(uuid::Uuid::new_v4());
+        let invalid_id = TimelineElementId::new_v4();
 
         let result = path.find_next_timeline_element_based_on_id(invalid_id);
 
@@ -106,7 +106,7 @@ mod find_following_timeline_elements_after_id {
     fn invalid_id_fails() {
         let (path, _) = set_up_path();
 
-        let invalid_id = TimelineElementId::new(uuid::Uuid::new_v4());
+        let invalid_id = TimelineElementId::new_v4();
 
         let result = path.find_following_timeline_elements_after_id(invalid_id);
 
