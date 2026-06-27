@@ -8,6 +8,10 @@ export type ScheduleVersionId = bigint;
 
 export type TaskId = string;
 
+export type TemplateScheduleId = string;
+
+export type TemplateTrainPathId = string;
+
 export type TimelineElementId = string;
 
 export type TrainPathId = string;

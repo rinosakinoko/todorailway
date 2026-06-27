@@ -4,7 +4,7 @@ use todorailway_io::IoError;
 pub(crate) fn archive_instance_schedule(
     conn: &mut Connection,
     schedule_id: &str,
-    schedule_version: i64,
+    schedule_version: u64,
     now: i64,
 ) -> Result<(), IoError> {
     let tx = conn
@@ -21,7 +21,7 @@ pub(crate) fn archive_instance_schedule(
         WHERE
           schedule_id = ? AND schedule_version = ?
         ",
-            params![now, schedule_id, schedule_version],
+            params![now, schedule_id, schedule_version as i64],
         )
         .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
 
@@ -32,7 +32,7 @@ pub(crate) fn archive_instance_schedule(
         WHERE 
           schedule_id = ? AND schedule_version = ?
             ",
-            params![schedule_id, schedule_version],
+            params![schedule_id, schedule_version as i64],
         )
         .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
     }

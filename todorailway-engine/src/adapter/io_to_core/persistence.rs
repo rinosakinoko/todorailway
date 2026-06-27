@@ -46,7 +46,7 @@ pub(crate) fn try_io_actual_data_into_core(io: ActualData) -> Result<CoreActualD
                 end_time,
             }) => {
                 core_actual.upsert_timeline_element_actual(
-                    TimelineElementId::new(try_string_into_uuid(
+                    TimelineElementId::from_uuid(try_string_into_uuid(
                         "actual.timelineelement.id",
                         timeline_element_id,
                     )?),
@@ -70,7 +70,7 @@ pub(crate) fn try_io_actual_data_into_core(io: ActualData) -> Result<CoreActualD
                 completed_at,
             }) => {
                 core_actual.upsert_task_completed_at(
-                    TaskId::new(try_string_into_uuid(
+                    TaskId::from_uuid(try_string_into_uuid(
                         "actual.taskcompletion.task_id",
                         task_id,
                     )?),
@@ -104,7 +104,7 @@ pub(crate) fn try_io_persistence_op_into_core(io: PersistOp) -> Result<CorePersi
             start_time,
             end_time,
         }) => Ok(CorePersistOp::UpsertTimelineElementActual {
-            element_id: TimelineElementId::new(try_string_into_uuid(
+            element_id: TimelineElementId::from_uuid(try_string_into_uuid(
                 "actual.timelineelement.timeline_element_id",
                 timeline_element_id,
             )?),
@@ -128,7 +128,7 @@ pub(crate) fn try_io_persistence_op_into_core(io: PersistOp) -> Result<CorePersi
             task_id,
             completed_at,
         }) => Ok(CorePersistOp::UpsertTaskCompletion {
-            task_id: TaskId::new(try_string_into_uuid(
+            task_id: TaskId::from_uuid(try_string_into_uuid(
                 "actual.taskcompletion.task_id",
                 task_id,
             )?),

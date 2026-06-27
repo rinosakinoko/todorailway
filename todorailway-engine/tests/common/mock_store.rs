@@ -7,7 +7,7 @@ use todorailway_io::{
 };
 use tokio::sync::Mutex;
 
-type Key = (String, i64); // (schedule_id, schedule_version)
+type Key = (String, u64); // (schedule_id, schedule_version)
 pub struct MockStoreInMemory {
     instance_schedules: Arc<Mutex<Vec<IoSchedule>>>,
     snapshots: Arc<Mutex<Vec<DispatcherSnapshot>>>,
@@ -158,7 +158,7 @@ impl TodorailwayStore for MockStoreInMemory {
     async fn archive_instance_schedule(
         &self,
         schedule_id: &str,
-        schedule_version: i64,
+        schedule_version: u64,
     ) -> Result<(), IoError> {
         self.instance_schedules
             .lock()

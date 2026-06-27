@@ -47,7 +47,7 @@ impl TodorailwayStore for StoreHandler {
     async fn archive_instance_schedule(
         &self,
         schedule_id: &str,
-        schedule_version: i64,
+        schedule_version: u64,
     ) -> Result<(), IoError> {
         let (res_tx, res_rx) = oneshot::channel();
 

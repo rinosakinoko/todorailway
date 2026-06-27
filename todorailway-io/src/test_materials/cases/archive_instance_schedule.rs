@@ -4,7 +4,7 @@ use crate::{
 };
 
 const TEST_SCHEDULE_ID: &str = "test_schedule_id";
-const TEST_SCHEDULE_VERSION: i64 = 1;
+const TEST_SCHEDULE_VERSION: u64 = 1;
 
 pub async fn archived_schedule_is_not_loaded_as_next_available_schedule(
     store: &impl TodorailwayStore,

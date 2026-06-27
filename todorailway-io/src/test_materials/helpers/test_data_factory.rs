@@ -31,7 +31,7 @@ impl TestDataFactory {
         Self::base_time() + hours * 60 * 60 * 1000
     }
 
-    pub fn create_schedule(&self, id: &'static str, version: i64) -> IoSchedule {
+    pub fn create_schedule(&self, id: &'static str, version: u64) -> IoSchedule {
         IoSchedule {
             id: id.to_string(),
             version,
@@ -48,7 +48,7 @@ impl TestDataFactory {
     pub fn create_insert_dispatcher_snapshot_request(
         &self,
         schedule_id: &'static str,
-        schedule_version: i64,
+        schedule_version: u64,
     ) -> InsertDispatcherSnapshotRequest {
         InsertDispatcherSnapshotRequest {
             schedule_id: schedule_id.to_string(),
@@ -64,7 +64,7 @@ impl TestDataFactory {
     pub fn create_upsert_timeline_element_actual_request(
         &self,
         schedule_id: &'static str,
-        schedule_version: i64,
+        schedule_version: u64,
     ) -> UpsertTimelineElementActualRequest {
         UpsertTimelineElementActualRequest {
             schedule_id: schedule_id.to_string(),
@@ -78,7 +78,7 @@ impl TestDataFactory {
     pub fn create_upsert_task_completion_actual_request(
         &self,
         schedule_id: &'static str,
-        schedule_version: i64,
+        schedule_version: u64,
     ) -> UpsertTaskCompletionRequest {
         UpsertTaskCompletionRequest {
             schedule_id: schedule_id.to_string(),
@@ -91,7 +91,7 @@ impl TestDataFactory {
     pub fn create_full_persistence_request(
         &self,
         schedule_id: &'static str,
-        schedule_version: i64,
+        schedule_version: u64,
     ) -> FullPersistenceRequest {
         FullPersistenceRequest {
             schedule_id: schedule_id.to_string(),
@@ -112,7 +112,7 @@ impl TestDataFactory {
 
 pub trait IoScheduleEditor {
     fn id(&mut self, id: &'static str) -> IoSchedule;
-    fn version(&mut self, version: i64) -> IoSchedule;
+    fn version(&mut self, version: u64) -> IoSchedule;
     fn name(&mut self, name: &'static str) -> IoSchedule;
     fn note(&mut self, note: &'static str) -> IoSchedule;
     fn is_archived(&mut self, is_archived: bool) -> IoSchedule;
@@ -128,7 +128,7 @@ impl IoScheduleEditor for IoSchedule {
         self.clone()
     }
 
-    fn version(&mut self, version: i64) -> IoSchedule {
+    fn version(&mut self, version: u64) -> IoSchedule {
         self.version = version;
         self.clone()
     }

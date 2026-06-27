@@ -15,7 +15,7 @@ pub enum StoreRequest {
     },
     ArchiveInstanceSchedule {
         schedule_id: String,
-        schedule_version: i64,
+        schedule_version: u64,
         res_tx: oneshot::Sender<Result<(), IoError>>,
     },
 }

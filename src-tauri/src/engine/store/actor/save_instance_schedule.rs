@@ -28,7 +28,7 @@ pub(super) fn save_instance_schedule(
         ",
         params![
             schedule.id,
-            schedule.version,
+            schedule.version as i64,
             schedule.name,
             schedule.note,
             schedule.is_archived,

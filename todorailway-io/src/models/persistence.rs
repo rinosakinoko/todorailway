@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct PersistenceRequest {
     pub schedule_id: String,
-    pub schedule_version: i64,
+    pub schedule_version: u64,
     pub ops: Vec<PersistOp>,
 }
 
@@ -42,14 +42,14 @@ impl From<ActualTaskCompletion> for PersistOp {
 #[serde(rename_all = "camelCase")]
 pub struct DispatcherSnapshot {
     pub schedule_id: String,
-    pub schedule_version: i64,
+    pub schedule_version: u64,
     pub state_json: String,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ActualData {
     pub schedule_id: String,
-    pub schedule_version: i64,
+    pub schedule_version: u64,
     pub actuals: Vec<ActualDataKind>,
 }
 

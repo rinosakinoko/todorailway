@@ -55,7 +55,7 @@ pub(crate) fn try_into_json_string(value: &impl serde::Serialize) -> Result<Stri
     })
 }
 
-pub(crate) fn schedule_key_to_parts(schedule_key: &ScheduleKey) -> (String, i64) {
+pub(crate) fn schedule_key_to_parts(schedule_key: &ScheduleKey) -> (String, u64) {
     (
         schedule_key.uuid().to_string(),
         schedule_key.version_value(),

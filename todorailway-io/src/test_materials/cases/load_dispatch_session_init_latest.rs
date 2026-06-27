@@ -3,7 +3,7 @@ use crate::{
 };
 
 const TEST_SCHEDULE_ID: &str = "test_schedule_id";
-const TEST_SCHEDULE_VERSION: i64 = 1;
+const TEST_SCHEDULE_VERSION: u64 = 1;
 
 pub async fn next_available_schedule_means_the_schedule_that_is_not_archived_and_has_the_earliest_start_time(
     store: &impl TodorailwayStore

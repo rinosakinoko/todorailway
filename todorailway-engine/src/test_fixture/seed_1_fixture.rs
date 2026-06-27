@@ -8,7 +8,6 @@ use todorailway_core::{
 };
 use todorailway_io::IoSchedule;
 use todorailway_types::{TimelineElementId, TrainType};
-use uuid::Uuid;
 
 use crate::adapter::core_to_io::try_raw_schedule_into_io;
 
@@ -31,10 +30,7 @@ pub fn seed_1_fixture(base_time: DateTime<Utc>) -> IoSchedule {
 }
 
 fn train_path_60min(time: &mut TimeCalculator) -> (RawTrainPath, Vec<RawTask>) {
-    let (seg_1_id, seg_2_id) = (
-        TimelineElementId::new(Uuid::new_v4()),
-        TimelineElementId::new(Uuid::new_v4()),
-    );
+    let (seg_1_id, seg_2_id) = (TimelineElementId::new_v4(), TimelineElementId::new_v4());
     let seg_1 = RawSegmentElementBuilder::new()
         .name("英会話")
         .id(seg_1_id)
@@ -91,10 +87,7 @@ fn train_path_60min(time: &mut TimeCalculator) -> (RawTrainPath, Vec<RawTask>) {
 }
 
 fn train_path_120min(time: &mut TimeCalculator) -> (RawTrainPath, Vec<RawTask>) {
-    let (seg_1_id, seg_2_id) = (
-        TimelineElementId::new(Uuid::new_v4()),
-        TimelineElementId::new(Uuid::new_v4()),
-    );
+    let (seg_1_id, seg_2_id) = (TimelineElementId::new_v4(), TimelineElementId::new_v4());
     let seg_1 = RawSegmentElementBuilder::new()
         .name("読書")
         .id(seg_1_id)

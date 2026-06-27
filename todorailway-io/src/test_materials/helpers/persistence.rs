@@ -5,7 +5,7 @@ use crate::{
 
 pub struct InsertDispatcherSnapshotRequest {
     pub schedule_id: String,
-    pub schedule_version: i64,
+    pub schedule_version: u64,
     pub snapshot: DispatcherSnapshot,
 }
 
@@ -21,7 +21,7 @@ impl From<InsertDispatcherSnapshotRequest> for PersistenceRequest {
 
 pub struct UpsertTimelineElementActualRequest {
     pub schedule_id: String,
-    pub schedule_version: i64,
+    pub schedule_version: u64,
     pub timeline_element_id: String,
     pub start_time: i64,
     pub end_time: i64,
@@ -45,7 +45,7 @@ impl From<UpsertTimelineElementActualRequest> for PersistenceRequest {
 
 pub struct UpsertTaskCompletionRequest {
     pub schedule_id: String,
-    pub schedule_version: i64,
+    pub schedule_version: u64,
     pub task_id: String,
     pub completed_at: i64,
 }
@@ -65,7 +65,7 @@ impl From<UpsertTaskCompletionRequest> for PersistenceRequest {
 
 pub struct FullPersistenceRequest {
     pub schedule_id: String,
-    pub schedule_version: i64,
+    pub schedule_version: u64,
     pub snapshot: DispatcherSnapshot,
     pub actual: ActualData,
 }

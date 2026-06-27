@@ -11,8 +11,8 @@ use crate::{
 
 pub(crate) fn try_io_schedule_into_raw(io: IoSchedule) -> Result<RawSchedule, EngineError> {
     Ok(RawSchedule {
-        id: ScheduleId::new(try_string_into_uuid("rawschedule.id", io.id)?),
-        version: ScheduleVersionId::new(io.version),
+        id: ScheduleId::from_uuid(try_string_into_uuid("rawschedule.id", io.id)?),
+        version: ScheduleVersionId::from_value(io.version),
         name: io.name,
         note: io.note,
         is_archived: io.is_archived,

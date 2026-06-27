@@ -6,7 +6,6 @@ use todorailway_core::models::{
 use todorailway_types::{
     ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId, TrainType,
 };
-use uuid::Uuid;
 
 pub struct RawScheduleBuilder {
     id: ScheduleId,
@@ -28,8 +27,8 @@ pub struct RawScheduleBuilder {
 impl RawScheduleBuilder {
     pub fn new() -> Self {
         Self {
-            id: ScheduleId::new(Uuid::new_v4()),
-            version: ScheduleVersionId::new(1),
+            id: ScheduleId::new_v4(),
+            version: ScheduleVersionId::default(),
             name: String::from("Untitled Schedule"),
             note: None,
             is_archived: false,
@@ -127,7 +126,7 @@ pub struct RawTrainPathBuilder {
 impl RawTrainPathBuilder {
     pub fn new() -> Self {
         Self {
-            id: TrainPathId::new(Uuid::new_v4()),
+            id: TrainPathId::new_v4(),
             name: String::from("Untitled Train Path"),
             train_type: TrainType::Local,
             updated_at: None,
@@ -286,7 +285,7 @@ pub struct RawSegmentElementBuilder {
 impl RawSegmentElementBuilder {
     pub fn new() -> Self {
         Self {
-            id: TimelineElementId::new(Uuid::new_v4()),
+            id: TimelineElementId::new_v4(),
             name: String::from("Untitled Segment"),
             note: None,
             start_time: Utc.with_ymd_and_hms(2026, 1, 1, 8, 00, 00).unwrap(),
@@ -349,7 +348,7 @@ pub struct RawBufferElementBuilder {
 impl RawBufferElementBuilder {
     pub fn new() -> Self {
         Self {
-            id: TimelineElementId::new(Uuid::new_v4()),
+            id: TimelineElementId::new_v4(),
             name: None,
             start_time: Utc.with_ymd_and_hms(2026, 1, 1, 8, 00, 00).unwrap(),
             end_time: Utc.with_ymd_and_hms(2026, 1, 1, 9, 00, 00).unwrap(),
@@ -402,7 +401,7 @@ pub struct RawTaskBuilder {
 impl RawTaskBuilder {
     pub fn new() -> Self {
         Self {
-            id: TaskId::new(Uuid::new_v4()),
+            id: TaskId::new_v4(),
             title: String::from("Untitled Task"),
             note: None,
             category_tag: None,

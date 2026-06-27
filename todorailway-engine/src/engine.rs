@@ -131,8 +131,10 @@ impl TodorailwayEngine {
                 self.apply_dispatch_mutation(|core| core.next(now)).await
             }
             DispatchCommand::CompleteTask { task_id, now } => {
-                self.apply_dispatch_mutation(|core| core.complete_task(TaskId::new(task_id), now))
-                    .await
+                self.apply_dispatch_mutation(|core| {
+                    core.complete_task(TaskId::from_uuid(task_id), now)
+                })
+                .await
             }
             DispatchCommand::TemporarilyClose => self.close_dispatch_session().await,
 

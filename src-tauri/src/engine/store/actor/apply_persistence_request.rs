@@ -107,7 +107,7 @@ fn insert_dispatcher_snapshot(
               snapshot_version DESC
             LIMIT 1
           ",
-            params![snapshot.schedule_id, snapshot.schedule_version,],
+            params![snapshot.schedule_id, snapshot.schedule_version as i64],
             |row| row.get(0),
         )
         .optional()
@@ -127,7 +127,7 @@ fn insert_dispatcher_snapshot(
           ",
         params![
             snapshot.schedule_id,
-            snapshot.schedule_version,
+            snapshot.schedule_version as i64,
             new_snapshot_version,
             snapshot.state_json,
             saved_at_millis,
@@ -144,7 +144,7 @@ fn insert_dispatcher_snapshot(
 // ただ、mvpではこのまま行くぜ
 struct UpsertTimelineElementActualParams<'a> {
     schedule_id: &'a str,
-    schedule_version: i64,
+    schedule_version: u64,
     element_id: &'a str,
     start: i64,
     end: i64,
@@ -167,7 +167,7 @@ fn upsert_timeline_element_actual(
    ",
         params![
             params.schedule_id,
-            params.schedule_version,
+            params.schedule_version as i64,
             params.element_id,
             params.start,
             params.end,
@@ -181,7 +181,7 @@ fn upsert_timeline_element_actual(
 
 struct UpsertTaskCompletionParams<'a> {
     schedule_id: &'a str,
-    schedule_version: i64,
+    schedule_version: u64,
     task_id: &'a str,
     completed_at: i64,
     saved_at_millis: i64,
@@ -203,7 +203,7 @@ fn upsert_task_completion(
         ",
         params![
             params.schedule_id,
-            params.schedule_version,
+            params.schedule_version as i64,
             params.task_id,
             params.completed_at,
             params.saved_at_millis,

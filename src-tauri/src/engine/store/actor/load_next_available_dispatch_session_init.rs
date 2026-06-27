@@ -66,7 +66,7 @@ fn load_next_available_schedule(conn: &Connection) -> Result<Option<IoSchedule>,
         |row| {
             Ok(IoSchedule {
                 id: row.get(0)?,
-                version: row.get(1)?,
+                version: row.get::<_, i64>(1).map(|v| v as u64)?,
                 name: row.get(2)?,
                 note: row.get(3)?,
                 is_archived: row.get(4)?,
@@ -84,7 +84,7 @@ fn load_next_available_schedule(conn: &Connection) -> Result<Option<IoSchedule>,
 fn load_actual_data(
     conn: &Connection,
     schedule_id: &str,
-    schedule_version: i64,
+    schedule_version: u64,
 ) -> Result<Option<ActualData>, IoError> {
     let mut elem_stmt = conn
         .prepare(
@@ -102,7 +102,7 @@ fn load_actual_data(
         .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     let actual_timeline_elements = elem_stmt
-        .query_map(params![schedule_id, schedule_version], |row| {
+        .query_map(params![schedule_id, schedule_version as i64], |row| {
             Ok(ActualTimelineElement {
                 timeline_element_id: row.get(0)?,
                 start_time: row.get(1)?,
@@ -127,7 +127,7 @@ fn load_actual_data(
         .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
 
     let actual_tasks = task_stmt
-        .query_map(params![schedule_id, schedule_version], |row| {
+        .query_map(params![schedule_id, schedule_version as i64], |row| {
             Ok(ActualTaskCompletion {
                 task_id: row.get(0)?,
                 completed_at: row.get(1)?,
@@ -155,7 +155,7 @@ fn load_actual_data(
 fn load_snapshot(
     conn: &Connection,
     schedule_id: &str,
-    schedule_version: i64,
+    schedule_version: u64,
 ) -> Result<Option<DispatcherSnapshot>, IoError> {
     let state_json: Option<String> = conn
         .query_row(
@@ -170,7 +170,7 @@ fn load_snapshot(
               snapshot_version DESC
             LIMIT 1
             ",
-            params![schedule_id, schedule_version],
+            params![schedule_id, schedule_version as i64],
             |row| row.get(0),
         )
         .optional()

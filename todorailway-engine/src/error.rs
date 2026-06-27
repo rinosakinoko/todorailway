@@ -105,6 +105,8 @@ impl<T> MapErrIntoEngine<T> for Result<T, CoreError> {
 
                     DispatchError::InvariantViolated(_) => EngineErrorKind::InvariantViolated,
                 },
+                // todo: 仮
+                CoreError::Edit(_) => EngineErrorKind::InvalidSequence,
             };
             EngineError {
                 op,

@@ -6,7 +6,7 @@ use crate::models::persistence::{ActualData, DispatcherSnapshot};
 #[serde(rename_all = "camelCase")]
 pub struct IoSchedule {
     pub id: String,
-    pub version: i64,
+    pub version: u64,
     pub name: String,
     pub note: Option<String>,
     pub is_archived: bool,

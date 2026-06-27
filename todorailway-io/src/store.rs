@@ -15,7 +15,7 @@ pub trait TodorailwayStore: Send + Sync + 'static {
     async fn archive_instance_schedule(
         &self,
         schedule_id: &str,
-        schedule_version: i64,
+        schedule_version: u64,
     ) -> Result<(), IoError>;
 }
 
