@@ -58,7 +58,7 @@ fn apply_command_to_draft_template_train_path(
             let elem = draft
                 .timeline_elements_mut()
                 .nth(index)
-                .ok_or(EditError::InvalidIndex { length: len, index })?;
+                .ok_or(EditError::InvalidIndexForTimelineElements { length: len, index })?;
             match setting {
                 TimelineElementSetting::SegmentName(n) => elem.segment_mut().set_name(n),
                 TimelineElementSetting::SegmentNote(n) => elem.segment_mut().set_note(n),

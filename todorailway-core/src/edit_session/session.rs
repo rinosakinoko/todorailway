@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-mod impl_edit_draft_temp_path;
+mod impl_edit_temp_path;
+mod impl_edit_temp_schedule;
 
 use crate::{
     edit_session::{
@@ -41,6 +42,10 @@ impl CoreEditSession {
         let draft = match option {
             EditSessionInitOption::NewTemplateTrainPath => Draft::new_template_train_path(),
             EditSessionInitOption::NewTemplateSchedule => Draft::new_template_schedule(),
+            EditSessionInitOption::RestoreTemplateSchedule {
+                schedule_mapping,
+                validated_train_paths,
+            } => Draft::from_template_schedule_mapping(schedule_mapping, validated_train_paths),
             EditSessionInitOption::NewSchedule => Draft::new_schedule(),
             EditSessionInitOption::RestoreTemplateTrainPath(mapping) => {
                 Draft::from_template_train_path_mapping(mapping)

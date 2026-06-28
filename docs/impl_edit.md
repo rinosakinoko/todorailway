@@ -50,6 +50,17 @@ dispatchと並ぶtodorailwayの機能のうちの1つ、dispatchで使用するs
 > 現状、`TrainPath(テンプレ) -> Schedule(テンプレ) -> Schedule(インスタンス)`を念頭に置きつつ、`TrainPath(テンプレ) -> Schedule(インスタンス)`も可とする方針。
 > MVP後は`Schedule(インスタンス)`内で直接`TrainPath(インスタンス)`を作成できるようにしてもいいかもしれない。が、当面はそれはなしで。
 
+#### DraftTemplateSchedule
+
+- Deleted を含む → その Validated はインスタンス化不可
+- ただしデータ自体は保持
+- ユーザーが修正して再保存した時点で、古い内容は上書きされる
+
+- DeletedはValidatedへの変換を許可しない
+- Draft時点ではDeletedを許容する。削除するか、別のTrainPathに置き換えるか、SpaceTimeに置き換えるかの選択肢をユーザーに与えるため
+- ValidatedScheduleをインスタンス化する際に、該当TrainPathがDeletedであれば、ValidatedScheduleのインスタンス化を失敗させたうえで、強制的にDraftScheduleに戻す。ユーザーに削除されたTrainPathを置き換えるか、SpaceTimeに置き換えるか、削除するかを選択させ、不正なValidatedScheduleを強制的に有効なものに変えさせる。
+- すでにインスタンス化されているScheduleに関しては特に何もしない。インスタンスとTemplateの紐づけは存在しないため。
+
 ### 大まかな全体像
 
 命名の簡潔性のため、特段区別が必要ではない場合においては、

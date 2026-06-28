@@ -1,19 +1,14 @@
-mod mapping_template_train_path;
+mod template_schedule;
 mod template_train_path;
-mod warning_template_train_path;
-pub(crate) use template_train_path::{
-    DraftTemplateBuffer, DraftTemplateSegment, DraftTemplateTimelineElement, DraftTemplateTrainPath,
-};
+pub use template_schedule::*;
+pub use template_train_path::*;
 
-pub use mapping_template_train_path::DraftTemplateTrainPathMapping;
-pub use warning_template_train_path::{
-    warnings_for_template_train_path, DraftTemplateTrainPathWarning,
-};
+use crate::models::ValidatedTemplateTrainPath;
 
 #[derive(Debug)]
 pub(crate) enum Draft {
     Schedule(),
-    TemplateSchedule(),
+    TemplateSchedule(DraftTemplateSchedule),
     TemplateTrainPath(DraftTemplateTrainPath),
 }
 impl Draft {
@@ -21,16 +16,21 @@ impl Draft {
         unimplemented!()
     }
     pub(crate) fn new_template_schedule() -> Self {
-        unimplemented!()
+        Self::TemplateSchedule(DraftTemplateSchedule::new())
     }
 
     pub(crate) fn new_template_train_path() -> Self {
         Self::TemplateTrainPath(DraftTemplateTrainPath::new())
     }
 
-    pub(crate) fn from_template_train_path_mapping(
-        mapping: mapping_template_train_path::DraftTemplateTrainPathMapping,
+    pub(crate) fn from_template_schedule_mapping(
+        mapping: DraftTemplateScheduleMapping,
+        train_paths: Vec<ValidatedTemplateTrainPath>,
     ) -> Self {
+        Self::TemplateSchedule(DraftTemplateSchedule::from_mapping(mapping, train_paths))
+    }
+
+    pub(crate) fn from_template_train_path_mapping(mapping: DraftTemplateTrainPathMapping) -> Self {
         Self::TemplateTrainPath(DraftTemplateTrainPath::from_mapping(mapping))
     }
 }

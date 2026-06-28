@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use thiserror::Error;
-use todorailway_types::{DraftId, DraftVersionId};
+use todorailway_types::{DraftId, DraftVersionId, TemplateTrainPathId};
 
 #[derive(Debug, Error)]
 
@@ -20,21 +20,14 @@ pub enum TemplateScheduleValidationError {
     #[error("Schedule has no train_paths.")]
     EmptySchedule,
 
-    #[error("Schedule should have a total duration less than or equal to 24 hours.")]
-    TooLongSchedule {
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-        draft_id: DraftId,
-        draft_version: DraftVersionId,
-    },
+    #[error("Schedule should have a start_time.")]
+    WithoutStartTime,
 
-    #[error("Validation error in one of the train_paths.")]
-    TrainPathValidation {
-        #[source]
-        source: TemplateTrainPathValidationError,
-        draft_id: DraftId,
-        draft_version: DraftVersionId,
-    },
+    #[error("Train path with id {train_path_id} not found in schedule.")]
+    TrainPathNotFound { train_path_id: TemplateTrainPathId },
+
+    #[error("Schedule should have a total duration less than or equal to 24 hours.")]
+    TooLongSchedule,
 }
 
 #[derive(Debug, Error)]

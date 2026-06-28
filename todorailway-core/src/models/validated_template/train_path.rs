@@ -56,6 +56,25 @@ impl ValidatedTemplateTrainPath {
             timeline_elements,
         })
     }
+
+    pub(crate) fn id(&self) -> TemplateTrainPathId {
+        self.id
+    }
+
+    pub(crate) fn name(&self) -> &String {
+        &self.name
+    }
+
+    pub(crate) fn train_type(&self) -> &TrainType {
+        &self.train_type
+    }
+
+    pub(crate) fn duration(&self) -> Duration {
+        self.timeline_elements
+            .iter()
+            .map(|elem| elem.0.duration + elem.1.duration)
+            .sum()
+    }
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
