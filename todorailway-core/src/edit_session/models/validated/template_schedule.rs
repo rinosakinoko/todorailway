@@ -3,8 +3,8 @@ use nonempty::NonEmpty;
 use todorailway_types::TemplateScheduleId;
 
 use crate::{
+    edit_session::models::{TemplateScheduleValidationError, ValidatedTemplateTrainPath},
     edit_session::{DraftTemplateSchedule, TemplateTrainPathOrSpaceTime},
-    models::{TemplateScheduleValidationError, ValidatedTemplateTrainPath},
 };
 use domain_rules::inspect_template_schedule_fields;
 

@@ -1,9 +1,8 @@
 use chrono::{Duration, NaiveTime};
 use todorailway_types::TrainType;
 
-use crate::{
-    edit_session::{models::DraftTemplateTrainPathMapping, DraftTemplateScheduleMapping},
-    models::ValidatedTemplateTrainPath,
+use crate::edit_session::{
+    models::DraftTemplateTrainPathMapping, DraftTemplateScheduleMapping, ValidatedTemplateTrainPath,
 };
 
 pub enum EditSessionInitOption {

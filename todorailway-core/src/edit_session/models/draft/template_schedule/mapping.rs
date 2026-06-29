@@ -2,7 +2,7 @@ use chrono::{Duration, NaiveTime};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
-use crate::edit_session::models::draft::template_schedule::template::{
+use crate::edit_session::models::draft::template_schedule::for_edit::{
     DraftTemplateSchedule, TemplateTrainPathOrSpaceTime,
 };
 

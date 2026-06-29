@@ -11,7 +11,6 @@ use crate::{
         models::{Draft, DraftTemplateTrainPathMapping},
         DraftTemplateTrainPath, EditError,
     },
-    models::{TemplateValidationError, ValidatedTemplateTrainPath},
     CoreError,
 };
 

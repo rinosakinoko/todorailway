@@ -2,13 +2,10 @@ use chrono::Duration;
 use nonempty::NonEmpty;
 use todorailway_types::{TemplateTrainPathId, TrainType};
 
-use crate::{
-    edit_session::{DraftTemplateTimelineElement, DraftTemplateTrainPath},
-    models::{
-        validated_template::train_path::domain_rules::inspect_template_train_path_fields,
-        TemplateTrainPathValidationError,
-    },
+use crate::edit_session::{
+    DraftTemplateTimelineElement, DraftTemplateTrainPath, TemplateTrainPathValidationError,
 };
+use domain_rules::inspect_template_train_path_fields;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ValidatedTemplateTrainPath {

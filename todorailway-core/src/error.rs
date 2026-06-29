@@ -2,8 +2,8 @@ use thiserror::Error;
 
 use crate::{
     dispatch_session::DispatchError,
-    edit_session::EditError,
-    models::{validated::ValidationError, TemplateValidationError},
+    edit_session::{EditError, TemplateValidationError},
+    models::validated::ValidationError,
 };
 
 #[derive(Debug, Error)]

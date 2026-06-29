@@ -1,6 +1,6 @@
+mod for_edit;
 mod mapping;
-mod template;
 
-pub(crate) use template::{DraftTemplateSchedule, TemplateTrainPathOrSpaceTime};
+pub(crate) use for_edit::{DraftTemplateSchedule, TemplateTrainPathOrSpaceTime};
 
 pub use mapping::{DraftTemplateScheduleMapping, TemplateTrainPathOrSpaceTimeMapping};

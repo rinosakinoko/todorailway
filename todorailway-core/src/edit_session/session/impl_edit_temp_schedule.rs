@@ -1,11 +1,9 @@
-use crate::{
-    edit_session::{
-        commands::EditCommandForTemplateSchedule, DraftTemplateSchedule,
-        DraftTemplateScheduleMapping,
-    },
+use crate::edit_session::{
+    commands::EditCommandForTemplateSchedule,
     models::{
         warnings_for_template_schedule, DraftTemplateScheduleWarning, ValidatedTemplateSchedule,
     },
+    DraftTemplateSchedule, DraftTemplateScheduleMapping, TemplateValidationError,
 };
 
 use super::*;

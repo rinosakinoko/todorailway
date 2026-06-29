@@ -15,18 +15,19 @@ pub(crate) struct DraftTemplateTrainPath {
     train_type: Option<TrainType>,
     timeline_elements: Vec<DraftTemplateTimelineElement>,
 }
-impl DraftTemplateTrainPath {
-    pub(crate) fn new() -> Self {
+impl Default for DraftTemplateTrainPath {
+    fn default() -> Self {
         Self {
             train_path_id: None,
             draft_id: DraftId::new_v4(),
             draft_version: DraftVersionId::default(),
             name: None,
             train_type: None,
-            timeline_elements: vec![],
+            timeline_elements: Vec::new(),
         }
     }
-
+}
+impl DraftTemplateTrainPath {
     pub(crate) fn from_mapping(mapping: DraftTemplateTrainPathMapping) -> Self {
         Self {
             train_path_id: mapping.train_path_id,
@@ -93,7 +94,7 @@ impl DraftTemplateTrainPath {
     }
     pub(crate) fn insert_timeline_element(&mut self, index: usize) -> Result<(), EditError> {
         if index > self.timeline_elements.len() {
-            return Err(EditError::InvalidIndex {
+            return Err(EditError::InvalidIndexForTimelineElements {
                 length: self.timeline_elements.len(),
                 index,
             });
@@ -104,7 +105,7 @@ impl DraftTemplateTrainPath {
     }
     pub(crate) fn remove_timeline_element(&mut self, index: usize) -> Result<(), EditError> {
         if index >= self.timeline_elements.len() {
-            return Err(EditError::InvalidIndex {
+            return Err(EditError::InvalidIndexForTimelineElements {
                 length: self.timeline_elements.len(),
                 index,
             });
@@ -118,7 +119,7 @@ impl DraftTemplateTrainPath {
         to: usize,
     ) -> Result<(), EditError> {
         if from >= self.timeline_elements.len() || to >= self.timeline_elements.len() {
-            return Err(EditError::InvalidIndex {
+            return Err(EditError::InvalidIndexForTimelineElements {
                 length: self.timeline_elements.len(),
                 index: from.max(to),
             });

@@ -2,13 +2,13 @@ use chrono::{Duration, NaiveTime};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
 use crate::{
+    edit_session::models::ValidatedTemplateTrainPath,
     edit_session::{
         models::draft::template_schedule::mapping::{
             DraftTemplateScheduleMapping, TemplateTrainPathOrSpaceTimeMapping,
         },
         EditError,
     },
-    models::ValidatedTemplateTrainPath,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -28,9 +28,8 @@ pub(crate) struct DraftTemplateSchedule {
     start_time: Option<NaiveTime>,
     train_paths: Vec<TemplateTrainPathOrSpaceTime>,
 }
-
-impl DraftTemplateSchedule {
-    pub(crate) fn new() -> Self {
+impl Default for DraftTemplateSchedule {
+    fn default() -> Self {
         Self {
             schedule_id: None,
             draft_id: DraftId::new_v4(),
@@ -38,10 +37,12 @@ impl DraftTemplateSchedule {
             name: None,
             note: None,
             start_time: None,
-            train_paths: vec![],
+            train_paths: Vec::new(),
         }
     }
+}
 
+impl DraftTemplateSchedule {
     pub(crate) fn from_mapping(
         mapping: DraftTemplateScheduleMapping,
         train_paths: Vec<ValidatedTemplateTrainPath>,
