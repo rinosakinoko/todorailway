@@ -1,4 +1,4 @@
-use crate::edit_session::warnings_for_template_train_path;
+use crate::models::{warnings_for_template_train_path, DraftTemplateTrainPathWarning};
 
 use super::*;
 

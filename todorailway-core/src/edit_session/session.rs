@@ -9,7 +9,7 @@ use crate::{
             EditCommandForTemplateTrainPath, EditSessionInitOption, TimelineElementSetting,
         },
         models::{Draft, DraftTemplateTrainPathMapping},
-        DraftTemplateTrainPath, DraftTemplateTrainPathWarning, EditError,
+        DraftTemplateTrainPath, EditError,
     },
     models::{TemplateValidationError, ValidatedTemplateTrainPath},
     CoreError,

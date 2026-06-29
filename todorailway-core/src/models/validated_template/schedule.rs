@@ -6,7 +6,7 @@ use crate::{
     edit_session::{DraftTemplateSchedule, TemplateTrainPathOrSpaceTime},
     models::{TemplateScheduleValidationError, ValidatedTemplateTrainPath},
 };
-use inspection::inspect_template_schedule_fields;
+use domain_rules::inspect_template_schedule_fields;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum ValidatedTemplateTrainPathOrSpaceTime {
@@ -42,7 +42,7 @@ impl ValidatedTemplateSchedule {
         })
     }
 }
-
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTemplateScheduleWarning {
     NotNamed,
     EmptySchedule,
@@ -72,9 +72,9 @@ pub(crate) fn warnings_for_template_schedule(
     }
 }
 
-mod inspection {
+mod domain_rules {
     use super::*;
-    pub(crate) fn inspect_template_schedule_fields(
+    pub(super) fn inspect_template_schedule_fields(
         draft: &DraftTemplateSchedule,
     ) -> Result<
         (
@@ -90,14 +90,16 @@ mod inspection {
             draft.train_paths().cloned().collect(),
         );
 
-        let name_res = should_have_name(name);
-        let start_time_res = should_have_start_time(start_time);
-        let train_paths_res = all_train_paths_should_be_valid(train_paths)
-            .and_then(should_have_at_least_one_train_path)
-            .and_then(schedule_should_have_duration_less_than_or_equal_to_24_hours);
+        let train_paths_are_valid = all_train_paths_exist(train_paths)
+            .and_then(non_empty_train_path)
+            .and_then(schedule_duration_is_within_24_hours);
 
         // あまりにも見づらくなったら、train_pathのも合わせてマクロで共通化してもいいかも。まあ無理にやろうとするのはやめとこ。
-        match (name_res, start_time_res, train_paths_res) {
+        match (
+            name_exists(name),
+            start_time_exists(start_time),
+            train_paths_are_valid,
+        ) {
             (Ok(name), Ok(start_time), Ok(train_paths)) => Ok((name, start_time, train_paths)),
             (name_res, start_time_res, train_paths_res) => {
                 let mut errs = Vec::new();
@@ -116,15 +118,15 @@ mod inspection {
         }
     }
 
-    fn should_have_name(name: Option<String>) -> Result<String, TemplateScheduleValidationError> {
+    fn name_exists(name: Option<String>) -> Result<String, TemplateScheduleValidationError> {
         name.ok_or(TemplateScheduleValidationError::NotNamed)
     }
-    fn should_have_start_time(
+    fn start_time_exists(
         start_time: Option<NaiveTime>,
     ) -> Result<NaiveTime, TemplateScheduleValidationError> {
         start_time.ok_or(TemplateScheduleValidationError::WithoutStartTime)
     }
-    fn all_train_paths_should_be_valid(
+    fn all_train_paths_exist(
         train_paths: Vec<TemplateTrainPathOrSpaceTime>,
     ) -> Result<Vec<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError> {
         let mut validated_train_paths = Vec::new();
@@ -145,7 +147,7 @@ mod inspection {
         }
         Ok(validated_train_paths)
     }
-    fn should_have_at_least_one_train_path(
+    fn non_empty_train_path(
         train_paths: Vec<ValidatedTemplateTrainPathOrSpaceTime>,
     ) -> Result<NonEmpty<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError>
     {
@@ -160,7 +162,7 @@ mod inspection {
         Ok(train_paths)
     }
 
-    fn schedule_should_have_duration_less_than_or_equal_to_24_hours(
+    fn schedule_duration_is_within_24_hours(
         train_paths: NonEmpty<ValidatedTemplateTrainPathOrSpaceTime>,
     ) -> Result<NonEmpty<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError>
     {
