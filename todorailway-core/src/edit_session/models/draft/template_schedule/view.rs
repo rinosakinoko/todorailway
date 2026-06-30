@@ -1,4 +1,4 @@
-use chrono::{Duration, NaiveTime};
+use chrono::{NaiveTime, TimeDelta};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
@@ -11,7 +11,7 @@ use crate::edit_session::models::draft::template_schedule::domain::{
 pub enum TemplateTrainPathOrSpaceTimeView {
     TrainPath(TemplateTrainPathId),
     DeletedTrainPath(TemplateTrainPathId),
-    SpaceTime(Duration),
+    SpaceTime(TimeDelta),
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]

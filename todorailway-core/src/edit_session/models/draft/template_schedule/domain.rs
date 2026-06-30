@@ -1,4 +1,4 @@
-use chrono::{Duration, NaiveTime};
+use chrono::{NaiveTime, TimeDelta};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
 use crate::edit_session::{
@@ -16,7 +16,7 @@ pub(crate) enum TemplateTrainPathOrSpaceTime {
     // todo: ここTemplateTrainPathを保持したい。validatedじゃないやつ
     TrainPath(ValidatedTemplateTrainPath),
     DeletedTrainPath(TemplateTrainPathId),
-    SpaceTime(Duration),
+    SpaceTime(TimeDelta),
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -129,14 +129,14 @@ impl DraftTemplateSchedule {
         Ok(())
     }
 
-    pub(crate) fn push_space_time(&mut self, duration: Duration) {
+    pub(crate) fn push_space_time(&mut self, duration: TimeDelta) {
         self.train_paths
             .push(TemplateTrainPathOrSpaceTime::SpaceTime(duration));
     }
     pub(crate) fn insert_space_time(
         &mut self,
         index: usize,
-        duration: Duration,
+        duration: TimeDelta,
     ) -> Result<(), EditError> {
         if index > self.train_paths.len() {
             return Err(EditError::InvalidIndexForTrainPaths {

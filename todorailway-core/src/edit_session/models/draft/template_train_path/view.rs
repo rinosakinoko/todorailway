@@ -1,4 +1,4 @@
-use chrono::Duration;
+use chrono::TimeDelta;
 use serde::{Deserialize, Serialize};
 use todorailway_types::{DraftId, DraftVersionId, TemplateTrainPathId, TrainType};
 
@@ -53,7 +53,7 @@ impl From<DraftTemplateTimelineElement> for DraftTemplateTimelineElementView {
 pub struct DraftTemplateSegmentView {
     pub name: Option<String>,
     pub note: Option<String>,
-    pub duration: Duration,
+    pub duration: TimeDelta,
 }
 
 impl From<DraftTemplateSegment> for DraftTemplateSegmentView {
@@ -70,7 +70,7 @@ impl From<DraftTemplateSegment> for DraftTemplateSegmentView {
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateBufferView {
     pub name: Option<String>,
-    pub duration: Duration,
+    pub duration: TimeDelta,
 }
 
 impl From<DraftTemplateBuffer> for DraftTemplateBufferView {

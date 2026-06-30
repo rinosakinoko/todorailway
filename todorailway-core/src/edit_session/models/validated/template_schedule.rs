@@ -1,17 +1,20 @@
-use chrono::{Duration, NaiveTime};
+use chrono::{NaiveTime, TimeDelta};
 use nonempty::NonEmpty;
 use todorailway_types::TemplateScheduleId;
 
-use crate::{
-    edit_session::models::{TemplateScheduleValidationError, ValidatedTemplateTrainPath},
-    edit_session::{DraftTemplateSchedule, TemplateTrainPathOrSpaceTime},
+use crate::edit_session::{
+    models::{
+        validated::time::PositiveTimeDelta, TemplateScheduleValidationError,
+        ValidatedTemplateTrainPath,
+    },
+    DraftTemplateSchedule, TemplateTrainPathOrSpaceTime,
 };
 use domain_rules::inspect_template_schedule_fields;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum ValidatedTemplateTrainPathOrSpaceTime {
     TrainPath(ValidatedTemplateTrainPath),
-    SpaceTime(Duration),
+    SpaceTime(PositiveTimeDelta),
 }
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ValidatedTemplateSchedule {
@@ -69,6 +72,7 @@ pub enum DraftTemplateScheduleWarning {
     EmptySchedule,
     DeletedTrainPath,
     TooLongSchedule,
+    SpaceTimeNotPositive,
     WithoutStartTime,
 }
 impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
@@ -79,6 +83,7 @@ impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
             TemplateScheduleValidationError::TrainPathNotFound { .. } => Self::DeletedTrainPath,
             TemplateScheduleValidationError::TooLongSchedule => Self::TooLongSchedule,
             TemplateScheduleValidationError::WithoutStartTime => Self::WithoutStartTime,
+            TemplateScheduleValidationError::SpaceTimeNotPositive(_) => Self::SpaceTimeNotPositive,
         }
     }
 }
@@ -111,7 +116,7 @@ mod domain_rules {
             draft.train_paths().cloned().collect(),
         );
 
-        let train_paths_are_valid = all_train_paths_exist(train_paths)
+        let train_paths_are_valid = all_train_paths_exist_and_space_times_are_positive(train_paths)
             .and_then(non_empty_train_path)
             .and_then(schedule_duration_is_within_24_hours);
 
@@ -147,7 +152,7 @@ mod domain_rules {
     ) -> Result<NaiveTime, TemplateScheduleValidationError> {
         start_time.ok_or(TemplateScheduleValidationError::WithoutStartTime)
     }
-    fn all_train_paths_exist(
+    fn all_train_paths_exist_and_space_times_are_positive(
         train_paths: Vec<TemplateTrainPathOrSpaceTime>,
     ) -> Result<Vec<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError> {
         let mut validated_train_paths = Vec::new();
@@ -157,6 +162,8 @@ mod domain_rules {
                     validated_train_paths.push(ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p));
                 }
                 TemplateTrainPathOrSpaceTime::SpaceTime(d) => {
+                    let d = PositiveTimeDelta::new(d)
+                        .map_err(|e| TemplateScheduleValidationError::SpaceTimeNotPositive(e))?;
                     validated_train_paths.push(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(d));
                 }
                 TemplateTrainPathOrSpaceTime::DeletedTrainPath(i) => {
@@ -190,11 +197,11 @@ mod domain_rules {
         let total_duration = train_paths
             .iter()
             .map(|p| match p {
-                ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p) => p.duration(),
-                ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(d) => *d,
+                ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p) => p.duration().as_time_delta(),
+                ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(d) => d.as_time_delta(),
             })
-            .sum::<Duration>();
-        if total_duration > Duration::hours(24) {
+            .sum::<TimeDelta>();
+        if total_duration > TimeDelta::hours(24) {
             return Err(TemplateScheduleValidationError::TooLongSchedule);
         }
         Ok(train_paths)

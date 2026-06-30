@@ -1,6 +1,9 @@
 mod error;
+mod schedule;
 mod template_schedule;
 mod template_train_path;
+mod time;
+mod train_path;
 
 pub use error::ValidationError;
 

@@ -1,4 +1,4 @@
-use chrono::{Duration, NaiveTime};
+use chrono::{NaiveTime, TimeDelta};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
@@ -8,7 +8,7 @@ pub enum TemplateTrainPathOrSpaceTimeRestoreMap {
     // todo: ここTemplateTrainPathMappingを保持したい
     TrainPath(TemplateTrainPathId),
     DeletedTrainPath(TemplateTrainPathId),
-    SpaceTime(Duration),
+    SpaceTime(TimeDelta),
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]

@@ -1,4 +1,4 @@
-use chrono::Duration;
+use chrono::TimeDelta;
 use todorailway_types::{DraftId, DraftVersionId, TemplateTrainPathId, TrainType};
 
 use crate::{
@@ -151,7 +151,7 @@ impl DraftTemplateTimelineElement {
 pub(crate) struct DraftTemplateSegment {
     name: Option<String>,
     note: Option<String>,
-    duration: Duration,
+    duration: TimeDelta,
 }
 impl DraftTemplateSegment {
     pub(crate) fn name(&self) -> Option<&String> {
@@ -160,7 +160,7 @@ impl DraftTemplateSegment {
     pub(crate) fn note(&self) -> Option<&String> {
         self.note.as_ref()
     }
-    pub(crate) fn duration(&self) -> Duration {
+    pub(crate) fn duration(&self) -> TimeDelta {
         self.duration
     }
 
@@ -170,7 +170,7 @@ impl DraftTemplateSegment {
     pub(crate) fn set_note(&mut self, note: Option<String>) {
         self.note = note;
     }
-    pub(crate) fn set_duration(&mut self, duration: Duration) {
+    pub(crate) fn set_duration(&mut self, duration: TimeDelta) {
         self.duration = duration;
     }
 }
@@ -179,7 +179,7 @@ impl Default for DraftTemplateSegment {
         Self {
             name: None,
             note: None,
-            duration: Duration::minutes(25),
+            duration: TimeDelta::minutes(25),
         }
     }
 }
@@ -187,20 +187,20 @@ impl Default for DraftTemplateSegment {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTemplateBuffer {
     name: Option<String>,
-    duration: Duration,
+    duration: TimeDelta,
 }
 impl DraftTemplateBuffer {
     pub(crate) fn name(&self) -> Option<&String> {
         self.name.as_ref()
     }
-    pub(crate) fn duration(&self) -> Duration {
+    pub(crate) fn duration(&self) -> TimeDelta {
         self.duration
     }
 
     pub(crate) fn set_name(&mut self, name: String) {
         self.name = Some(name);
     }
-    pub(crate) fn set_duration(&mut self, duration: Duration) {
+    pub(crate) fn set_duration(&mut self, duration: TimeDelta) {
         self.duration = duration;
     }
 }
@@ -208,7 +208,7 @@ impl Default for DraftTemplateBuffer {
     fn default() -> Self {
         Self {
             name: None,
-            duration: Duration::minutes(5),
+            duration: TimeDelta::minutes(5),
         }
     }
 }

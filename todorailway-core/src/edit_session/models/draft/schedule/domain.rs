@@ -58,3 +58,8 @@ pub(crate) struct DraftTrainPath {}
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTask {}
+
+
+- Draft(domain, view, persist_map, restore_map)
+- Validated(Draft->確定版への検証用)
+- 確定版(domain, view, persist_map, restore_map)
