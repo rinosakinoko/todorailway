@@ -4,17 +4,17 @@ mod template_train_path;
 pub use template_schedule::*;
 pub use template_train_path::*;
 
-use crate::edit_session::models::ValidatedTemplateTrainPath;
+use crate::edit_session::models::{draft::schedule::DraftSchedule, ValidatedTemplateTrainPath};
 
 #[derive(Debug)]
 pub(crate) enum Draft {
-    Schedule(),
+    Schedule(DraftSchedule),
     TemplateSchedule(DraftTemplateSchedule),
     TemplateTrainPath(DraftTemplateTrainPath),
 }
 impl Draft {
     pub(crate) fn new_schedule() -> Self {
-        unimplemented!()
+        Self::Schedule(DraftSchedule::default())
     }
     pub(crate) fn new_template_schedule() -> Self {
         Self::TemplateSchedule(DraftTemplateSchedule::default())
@@ -25,7 +25,7 @@ impl Draft {
     }
 
     pub(crate) fn from_template_schedule_mapping(
-        mapping: DraftTemplateScheduleMapping,
+        mapping: DraftTemplateScheduleRestoreMap,
         train_paths: Vec<ValidatedTemplateTrainPath>,
     ) -> Self {
         Self::TemplateSchedule(DraftTemplateSchedule::from_mapping(mapping, train_paths))

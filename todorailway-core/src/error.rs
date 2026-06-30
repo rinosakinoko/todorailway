@@ -1,9 +1,8 @@
 use thiserror::Error;
 
 use crate::{
-    dispatch_session::DispatchError,
-    edit_session::{EditError, TemplateValidationError},
-    models::validated::ValidationError,
+    dispatch_session::DispatchError, edit_session::EditError,
+    models::validated::ValidationError as OldValidationError,
 };
 
 #[derive(Debug, Error)]
@@ -15,10 +14,7 @@ pub enum CoreError {
     Edit(#[source] EditError),
 
     #[error(transparent)]
-    Validation(#[from] ValidationError),
-
-    #[error(transparent)]
-    TemplateValidation(#[from] TemplateValidationError),
+    OldValidation(#[from] OldValidationError),
 
     #[error("Invariant violated")]
     InvariantViolated(#[source] Box<dyn std::error::Error + Send + Sync + 'static>),

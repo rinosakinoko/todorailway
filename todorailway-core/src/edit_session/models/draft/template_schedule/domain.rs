@@ -1,18 +1,19 @@
 use chrono::{Duration, NaiveTime};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
-use crate::{
-    edit_session::models::ValidatedTemplateTrainPath,
-    edit_session::{
-        models::draft::template_schedule::mapping::{
-            DraftTemplateScheduleMapping, TemplateTrainPathOrSpaceTimeMapping,
+use crate::edit_session::{
+    models::{
+        draft::template_schedule::restore_map::{
+            DraftTemplateScheduleRestoreMap, TemplateTrainPathOrSpaceTimeRestoreMap,
         },
-        EditError,
+        ValidatedTemplateTrainPath,
     },
+    EditError,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) enum TemplateTrainPathOrSpaceTime {
+    // todo: ここTemplateTrainPathを保持したい。validatedじゃないやつ
     TrainPath(ValidatedTemplateTrainPath),
     DeletedTrainPath(TemplateTrainPathId),
     SpaceTime(Duration),
@@ -44,7 +45,7 @@ impl Default for DraftTemplateSchedule {
 
 impl DraftTemplateSchedule {
     pub(crate) fn from_mapping(
-        mapping: DraftTemplateScheduleMapping,
+        mapping: DraftTemplateScheduleRestoreMap,
         train_paths: Vec<ValidatedTemplateTrainPath>,
     ) -> Self {
         Self {
@@ -58,7 +59,7 @@ impl DraftTemplateSchedule {
                 .train_paths
                 .into_iter()
                 .map(|mapping| match mapping {
-                    TemplateTrainPathOrSpaceTimeMapping::TrainPath(train_path_id) => train_paths
+                    TemplateTrainPathOrSpaceTimeRestoreMap::TrainPath(train_path_id) => train_paths
                         .iter()
                         .find(|train_path| train_path.id() == train_path_id)
                         .cloned()
@@ -66,10 +67,10 @@ impl DraftTemplateSchedule {
                         .unwrap_or_else(|| {
                             TemplateTrainPathOrSpaceTime::DeletedTrainPath(train_path_id)
                         }),
-                    TemplateTrainPathOrSpaceTimeMapping::DeletedTrainPath(train_path_id) => {
+                    TemplateTrainPathOrSpaceTimeRestoreMap::DeletedTrainPath(train_path_id) => {
                         TemplateTrainPathOrSpaceTime::DeletedTrainPath(train_path_id)
                     }
-                    TemplateTrainPathOrSpaceTimeMapping::SpaceTime(duration) => {
+                    TemplateTrainPathOrSpaceTimeRestoreMap::SpaceTime(duration) => {
                         TemplateTrainPathOrSpaceTime::SpaceTime(duration)
                     }
                 })

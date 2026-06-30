@@ -1,6 +1,6 @@
 use crate::edit_session::{
     models::{warnings_for_template_train_path, DraftTemplateTrainPathWarning},
-    TemplateValidationError, ValidatedTemplateTrainPath,
+    DraftTemplateTrainPathView, ValidatedTemplateTrainPath, ValidationError,
 };
 
 use super::*;
@@ -11,7 +11,7 @@ impl CoreEditSession {
         command: EditCommandForTemplateTrainPath,
     ) -> Result<
         (
-            DraftTemplateTrainPathMapping,
+            DraftTemplateTrainPathView,
             Vec<DraftTemplateTrainPathWarning>,
         ),
         CoreError,
@@ -24,7 +24,7 @@ impl CoreEditSession {
         apply_command_to_draft_template_train_path(draft, command)?;
         let warnings = warnings_for_template_train_path(draft);
 
-        Ok((DraftTemplateTrainPathMapping::from(&*draft), warnings))
+        Ok((DraftTemplateTrainPathView::from(&*draft), warnings))
     }
 
     pub fn finalize_template_train_path(&self) -> Result<ValidatedTemplateTrainPath, CoreError> {
@@ -33,7 +33,8 @@ impl CoreEditSession {
             _ => return Err(EditError::InvalidDraftType.into()),
         };
         ValidatedTemplateTrainPath::from_draft(draft)
-            .map_err(Into::<TemplateValidationError>::into)
+            .map_err(Into::<ValidationError>::into)
+            .map_err(Into::<EditError>::into)
             .map_err(Into::into)
     }
 }

@@ -5,4 +5,4 @@ mod session;
 pub use error::EditError;
 pub use session::{CoreEditSession, EditSessionId};
 
-pub(crate) use models::*;
+pub use models::*;

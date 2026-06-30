@@ -2,7 +2,7 @@ mod error;
 mod template_schedule;
 mod template_train_path;
 
-pub use error::TemplateValidationError;
+pub use error::ValidationError;
 
 pub use template_schedule::{
     DraftTemplateScheduleWarning, ValidatedTemplateSchedule, ValidatedTemplateTrainPathOrSpaceTime,

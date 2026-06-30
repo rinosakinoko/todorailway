@@ -1,6 +1,10 @@
-mod for_edit;
-mod mapping;
+mod domain;
+mod persist_map;
+mod restore_map;
+mod view;
 
-pub(crate) use for_edit::{DraftTemplateSchedule, TemplateTrainPathOrSpaceTime};
+pub(crate) use domain::{DraftTemplateSchedule, TemplateTrainPathOrSpaceTime};
 
-pub use mapping::{DraftTemplateScheduleMapping, TemplateTrainPathOrSpaceTimeMapping};
+pub use persist_map::{DraftTemplateSchedulePersistMap, TemplateTrainPathOrSpaceTimePersistMap};
+pub use restore_map::{DraftTemplateScheduleRestoreMap, TemplateTrainPathOrSpaceTimeRestoreMap};
+pub use view::{DraftTemplateScheduleView, TemplateTrainPathOrSpaceTimeView};

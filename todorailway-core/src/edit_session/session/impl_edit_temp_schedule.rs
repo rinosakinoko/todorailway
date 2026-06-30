@@ -3,7 +3,7 @@ use crate::edit_session::{
     models::{
         warnings_for_template_schedule, DraftTemplateScheduleWarning, ValidatedTemplateSchedule,
     },
-    DraftTemplateSchedule, DraftTemplateScheduleMapping, TemplateValidationError,
+    DraftTemplateSchedule, DraftTemplateScheduleView, ValidationError,
 };
 
 use super::*;
@@ -12,13 +12,7 @@ impl CoreEditSession {
     pub fn edit_template_schedule(
         &mut self,
         command: EditCommandForTemplateSchedule,
-    ) -> Result<
-        (
-            DraftTemplateScheduleMapping,
-            Vec<DraftTemplateScheduleWarning>,
-        ),
-        CoreError,
-    > {
+    ) -> Result<(DraftTemplateScheduleView, Vec<DraftTemplateScheduleWarning>), CoreError> {
         let draft = match &mut self.draft {
             Draft::TemplateSchedule(draft) => draft,
             _ => return Err(EditError::InvalidDraftType.into()),
@@ -27,7 +21,7 @@ impl CoreEditSession {
         apply_command_to_draft_template_schedule(draft, command)?;
         let warnings = warnings_for_template_schedule(draft);
 
-        Ok((DraftTemplateScheduleMapping::from(&*draft), warnings))
+        Ok((DraftTemplateScheduleView::from(&*draft), warnings))
     }
 
     pub fn finalize_template_schedule(&self) -> Result<ValidatedTemplateSchedule, CoreError> {
@@ -36,7 +30,8 @@ impl CoreEditSession {
             _ => return Err(EditError::InvalidDraftType.into()),
         };
         ValidatedTemplateSchedule::from_draft(draft)
-            .map_err(Into::<TemplateValidationError>::into)
+            .map_err(Into::<ValidationError>::into)
+            .map_err(Into::<EditError>::into)
             .map_err(Into::into)
     }
 }

@@ -1,5 +1,7 @@
 use thiserror::Error;
 
+use crate::edit_session::ValidationError;
+
 #[derive(Debug, Error)]
 pub enum EditError {
     #[error(
@@ -12,4 +14,7 @@ pub enum EditError {
 
     #[error("Invalid command for the current draft type")]
     InvalidDraftType,
+
+    #[error(transparent)]
+    Validation(#[from] ValidationError),
 }

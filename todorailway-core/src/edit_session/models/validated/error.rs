@@ -4,12 +4,12 @@ use todorailway_types::{DraftId, DraftVersionId, TemplateTrainPathId};
 
 #[derive(Debug, Error)]
 
-pub enum TemplateValidationError {
+pub enum ValidationError {
     #[error(transparent)]
-    ScheduleValidation(#[from] TemplateScheduleValidationError),
+    TemplateScheduleValidation(#[from] TemplateScheduleValidationError),
 
     #[error(transparent)]
-    TrainPathValidation(#[from] TemplateTrainPathValidationError),
+    TemplateTrainPathValidation(#[from] TemplateTrainPathValidationError),
 }
 
 #[derive(Debug, Error)]

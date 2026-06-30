@@ -2,14 +2,15 @@ use chrono::{Duration, NaiveTime};
 use todorailway_types::TrainType;
 
 use crate::edit_session::{
-    models::DraftTemplateTrainPathMapping, DraftTemplateScheduleMapping, ValidatedTemplateTrainPath,
+    models::DraftTemplateTrainPathMapping, DraftTemplateScheduleRestoreMap,
+    ValidatedTemplateTrainPath,
 };
 
 pub enum EditSessionInitOption {
     NewTemplateTrainPath,
     NewTemplateSchedule,
     RestoreTemplateSchedule {
-        schedule_mapping: DraftTemplateScheduleMapping,
+        schedule_mapping: DraftTemplateScheduleRestoreMap,
         validated_train_paths: Vec<ValidatedTemplateTrainPath>,
     },
     NewSchedule,
