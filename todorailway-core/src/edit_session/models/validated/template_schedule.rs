@@ -23,18 +23,22 @@ pub struct ValidatedTemplateSchedule {
     note: Option<String>,
     start_time: NaiveTime,
     train_paths: NonEmpty<ValidatedTemplateTrainPathOrSpaceTime>,
+    cached_duration: PositiveTimeDelta,
 }
 
 impl ValidatedTemplateSchedule {
     pub(crate) fn from_draft(
         draft: &DraftTemplateSchedule,
     ) -> Result<Self, TemplateScheduleValidationError> {
-        let (name, start_time, train_paths) = match inspect_template_schedule_fields(draft) {
-            Ok((name, start_time, train_paths)) => (name, start_time, train_paths),
-            Err(errs) => {
-                return Err(errs.head);
-            }
-        };
+        let (name, start_time, train_paths, cached_duration) =
+            match inspect_template_schedule_fields(draft) {
+                Ok((name, start_time, train_paths, duration)) => {
+                    (name, start_time, train_paths, duration)
+                }
+                Err(errs) => {
+                    return Err(errs.head);
+                }
+            };
 
         Ok(Self {
             id: draft.schedule_id().unwrap_or(TemplateScheduleId::new_v4()),
@@ -42,6 +46,7 @@ impl ValidatedTemplateSchedule {
             note: draft.note().cloned(),
             start_time,
             train_paths,
+            cached_duration,
         })
     }
 
@@ -71,7 +76,7 @@ pub enum DraftTemplateScheduleWarning {
     NotNamed,
     EmptySchedule,
     DeletedTrainPath,
-    TooLongSchedule,
+    InvalidScheduleDuration,
     SpaceTimeNotPositive,
     WithoutStartTime,
 }
@@ -81,7 +86,9 @@ impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
             TemplateScheduleValidationError::NotNamed => Self::NotNamed,
             TemplateScheduleValidationError::EmptySchedule => Self::EmptySchedule,
             TemplateScheduleValidationError::TrainPathNotFound { .. } => Self::DeletedTrainPath,
-            TemplateScheduleValidationError::TooLongSchedule => Self::TooLongSchedule,
+            TemplateScheduleValidationError::InvalidScheduleDuration(_) => {
+                Self::InvalidScheduleDuration
+            }
             TemplateScheduleValidationError::WithoutStartTime => Self::WithoutStartTime,
             TemplateScheduleValidationError::SpaceTimeNotPositive(_) => Self::SpaceTimeNotPositive,
         }
@@ -107,6 +114,7 @@ mod domain_rules {
             String,
             NaiveTime,
             NonEmpty<ValidatedTemplateTrainPathOrSpaceTime>,
+            PositiveTimeDelta,
         ),
         NonEmpty<TemplateScheduleValidationError>,
     > {
@@ -118,7 +126,7 @@ mod domain_rules {
 
         let train_paths_are_valid = all_train_paths_exist_and_space_times_are_positive(train_paths)
             .and_then(non_empty_train_path)
-            .and_then(schedule_duration_is_within_24_hours);
+            .and_then(schedule_duration_is_invalid);
 
         // あまりにも見づらくなったら、train_pathのも合わせてマクロで共通化してもいいかも。まあ無理にやろうとするのはやめとこ。
         match (
@@ -126,7 +134,9 @@ mod domain_rules {
             start_time_exists(start_time),
             train_paths_are_valid,
         ) {
-            (Ok(name), Ok(start_time), Ok(train_paths)) => Ok((name, start_time, train_paths)),
+            (Ok(name), Ok(start_time), Ok(paths_and_duration)) => {
+                Ok((name, start_time, paths_and_duration.0, paths_and_duration.1))
+            }
             (name_res, start_time_res, train_paths_res) => {
                 let mut errs = Vec::new();
                 if let Err(e) = name_res {
@@ -138,6 +148,7 @@ mod domain_rules {
                 if let Err(e) = train_paths_res {
                     errs.push(e);
                 }
+
                 let errs = NonEmpty::from_vec(errs).unwrap(); // ここは絶対に空にならないので unwrap してよい // ここが空になるのは、すべてがOkだった場合だけで、すでにその場合は上の match で Ok が返っているので、ここに来ることはない。
                 Err(errs)
             }
@@ -190,10 +201,15 @@ mod domain_rules {
         Ok(train_paths)
     }
 
-    fn schedule_duration_is_within_24_hours(
+    fn schedule_duration_is_invalid(
         train_paths: NonEmpty<ValidatedTemplateTrainPathOrSpaceTime>,
-    ) -> Result<NonEmpty<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError>
-    {
+    ) -> Result<
+        (
+            NonEmpty<ValidatedTemplateTrainPathOrSpaceTime>,
+            PositiveTimeDelta,
+        ),
+        TemplateScheduleValidationError,
+    > {
         let total_duration = train_paths
             .iter()
             .map(|p| match p {
@@ -201,9 +217,10 @@ mod domain_rules {
                 ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(d) => d.as_time_delta(),
             })
             .sum::<TimeDelta>();
-        if total_duration > TimeDelta::hours(24) {
-            return Err(TemplateScheduleValidationError::TooLongSchedule);
-        }
-        Ok(train_paths)
+
+        let duration = PositiveTimeDelta::new(total_duration)
+            .map_err(|e| TemplateScheduleValidationError::InvalidScheduleDuration(e))?;
+
+        Ok((train_paths, duration))
     }
 }

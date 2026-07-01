@@ -4,12 +4,16 @@ use chrono::TimeDelta;
 
 use crate::edit_session::models::validated::error::PositiveTimeDeltaError;
 
+const MAX_TIMEDELTA: TimeDelta = TimeDelta::hours(24);
+
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub struct PositiveTimeDelta(TimeDelta);
 impl PositiveTimeDelta {
     pub fn new(delta: TimeDelta) -> Result<Self, PositiveTimeDeltaError> {
         if delta <= TimeDelta::zero() {
             Err(PositiveTimeDeltaError::NotPositive)
+        } else if delta > MAX_TIMEDELTA {
+            Err(PositiveTimeDeltaError::TooLongTimeDelta)
         } else {
             Ok(Self(delta))
         }
@@ -22,6 +26,8 @@ impl PositiveTimeDelta {
         let new_delta = f(self.0);
         if new_delta <= TimeDelta::zero() {
             Err(PositiveTimeDeltaError::NotPositive)
+        } else if new_delta > MAX_TIMEDELTA {
+            Err(PositiveTimeDeltaError::TooLongTimeDelta)
         } else {
             self.0 = new_delta;
             Ok(new_delta)
@@ -33,18 +39,10 @@ impl PositiveTimeDelta {
     }
 }
 impl Add for PositiveTimeDelta {
-    type Output = PositiveTimeDelta;
+    type Output = Result<PositiveTimeDelta, PositiveTimeDeltaError>;
 
     fn add(self, rhs: Self) -> Self::Output {
-        // 正の数同士の和は正の数になるので、unwrap() しても安全
-        PositiveTimeDelta::new(self.0 + rhs.0).unwrap()
-    }
-}
-impl std::iter::Sum for PositiveTimeDelta {
-    fn sum<I: Iterator<Item = Self>>(iter: I) -> Self {
-        let total_delta = iter.map(|d| d.0).sum();
-        // 正の数同士の和は正の数になるので、unwrap() しても安全
-        PositiveTimeDelta::new(total_delta).unwrap()
+        PositiveTimeDelta::new(self.0 + rhs.0)
     }
 }
 
@@ -78,6 +76,15 @@ mod tests {
     }
 
     #[test]
+    fn too_long_time_delta_rejected() {
+        let too_long_delta = TimeDelta::hours(24) + TimeDelta::seconds(1);
+        assert!(matches!(
+            PositiveTimeDelta::new(too_long_delta),
+            Err(PositiveTimeDeltaError::TooLongTimeDelta)
+        ));
+    }
+
+    #[test]
     fn calc_positive_time_delta() {
         let mut positive_delta = PositiveTimeDelta::new(TimeDelta::seconds(10)).unwrap();
         let new_delta = positive_delta.calc(|d| d + TimeDelta::seconds(5)).unwrap();
@@ -103,5 +110,15 @@ mod tests {
             Err(PositiveTimeDeltaError::NotPositive)
         ));
         assert_eq!(positive_delta.as_time_delta(), TimeDelta::seconds(10));
+    }
+
+    #[test]
+    fn calc_too_long_time_delta_rejected() {
+        let mut positive_delta = PositiveTimeDelta::new(TimeDelta::seconds(1)).unwrap();
+        assert!(matches!(
+            positive_delta.calc(|d| d + TimeDelta::hours(24)),
+            Err(PositiveTimeDeltaError::TooLongTimeDelta)
+        ));
+        assert_eq!(positive_delta.as_time_delta(), TimeDelta::seconds(1));
     }
 }

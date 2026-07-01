@@ -14,6 +14,7 @@ pub struct ValidatedTemplateTrainPath {
     name: String,
     train_type: TrainType,
     timeline_elements: NonEmpty<ValidatedTemplateTimelineElement>,
+    cached_duration: PositiveTimeDelta, // 導出済み不変キャッシュ validatedは不変なので初期化時にtimeline_elementsから計算してキャッシュしておく。毎回計算するのは無駄かつResut処理が大変なので
 }
 impl ValidatedTemplateTrainPath {
     pub(crate) fn from_draft(
@@ -23,19 +24,22 @@ impl ValidatedTemplateTrainPath {
             .train_path_id()
             .unwrap_or(TemplateTrainPathId::new_v4());
 
-        let (name, train_type, timeline_elements) = match inspect_template_train_path_fields(draft)
-        {
-            Ok((name, train_type, timeline_elements)) => (name, train_type, timeline_elements),
-            Err(errs) => {
-                return Err(errs.head);
-            }
-        };
+        let (name, train_type, timeline_elements, duration) =
+            match inspect_template_train_path_fields(draft) {
+                Ok((name, train_type, timeline_elements, duration)) => {
+                    (name, train_type, timeline_elements, duration)
+                }
+                Err(errs) => {
+                    return Err(errs.head);
+                }
+            };
 
         Ok(Self {
             id,
             name,
             train_type,
             timeline_elements,
+            cached_duration: duration,
         })
     }
 
@@ -52,10 +56,7 @@ impl ValidatedTemplateTrainPath {
     }
 
     pub(crate) fn duration(&self) -> PositiveTimeDelta {
-        self.timeline_elements
-            .iter()
-            .map(|elem| elem.segment().duration() + elem.buffer().duration())
-            .sum()
+        self.cached_duration
     }
 }
 
@@ -113,7 +114,7 @@ pub enum DraftTemplateTrainPathWarning {
     WithoutTrainType,
     NotNamedSegment { index: usize },
     EmptyTrainPath,
-    TooLongTrainPath,
+    InvalidTotalDuration,
     TimelineDurationNotPositive,
 }
 
@@ -126,7 +127,7 @@ impl From<TemplateTrainPathValidationError> for DraftTemplateTrainPathWarning {
                 Self::NotNamedSegment { index }
             }
             TemplateTrainPathValidationError::EmptyTrainPath => Self::EmptyTrainPath,
-            TemplateTrainPathValidationError::TooLongTrainPath => Self::TooLongTrainPath,
+            TemplateTrainPathValidationError::InvalidTotalDuration(_) => Self::InvalidTotalDuration,
             TemplateTrainPathValidationError::TimelineElementDurationNotPositive(_) => {
                 Self::TimelineDurationNotPositive
             }
@@ -157,6 +158,7 @@ mod domain_rules {
             String,
             TrainType,
             NonEmpty<ValidatedTemplateTimelineElement>,
+            PositiveTimeDelta,
         ),
         NonEmpty<TemplateTrainPathValidationError>,
     > {
@@ -169,7 +171,7 @@ mod domain_rules {
 
         let timeline_elements_is_nonempty_and_valid =
             validate_timeline_elements(tl_elem_cloned).and_then(non_empty_timeline_elements);
-        let train_path_duration_is_valid = train_path_duration_is_within_24_hours(tl_elem);
+        let train_path_duration_is_valid = train_path_duration_is_invalid(tl_elem);
 
         match (
             name_exists(name),
@@ -177,8 +179,8 @@ mod domain_rules {
             timeline_elements_is_nonempty_and_valid,
             train_path_duration_is_valid,
         ) {
-            (Ok(name), Ok(train_type), Ok(timeline_elements), Ok(())) => {
-                Ok((name, train_type, timeline_elements))
+            (Ok(name), Ok(train_type), Ok(timeline_elements), Ok(duration)) => {
+                Ok((name, train_type, timeline_elements, duration))
             }
             (name_res, train_type_res, timeline_elements_res, train_path_duration_res) => {
                 let mut errs = Vec::new();
@@ -251,18 +253,14 @@ mod domain_rules {
         }
     }
 
-    fn train_path_duration_is_within_24_hours<'a>(
+    fn train_path_duration_is_invalid<'a>(
         timeline_elements: impl Iterator<Item = &'a DraftTemplateTimelineElement>,
-    ) -> Result<(), TemplateTrainPathValidationError> {
-        let is_duration_less_than_or_equal_to_24_hours = timeline_elements
+    ) -> Result<PositiveTimeDelta, TemplateTrainPathValidationError> {
+        let total_duration = timeline_elements
             .map(|elem| elem.segment().duration() + elem.buffer().duration())
-            .sum::<TimeDelta>()
-            <= TimeDelta::hours(24);
+            .sum::<TimeDelta>();
 
-        if !is_duration_less_than_or_equal_to_24_hours {
-            return Err(TemplateTrainPathValidationError::TooLongTrainPath);
-        }
-
-        Ok(())
+        PositiveTimeDelta::new(total_duration)
+            .map_err(|e| TemplateTrainPathValidationError::InvalidTotalDuration(e))
     }
 }

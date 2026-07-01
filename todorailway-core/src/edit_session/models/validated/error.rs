@@ -18,6 +18,12 @@ pub enum ValidationError {
 pub enum PositiveTimeDeltaError {
     #[error("TimeDelta should be positive.")]
     NotPositive,
+
+    #[error("PositiveTimeDelta addition overflowed.")]
+    AdditionOverflow,
+
+    #[error("TimeDelta should be less than or equal to 24 hours.")]
+    TooLongTimeDelta,
 }
 
 #[derive(Debug, Error)]
@@ -57,7 +63,7 @@ pub enum TemplateScheduleValidationError {
     SpaceTimeNotPositive(#[source] PositiveTimeDeltaError),
 
     #[error("Schedule should have a total duration less than or equal to 24 hours.")]
-    TooLongSchedule,
+    InvalidScheduleDuration(#[source] PositiveTimeDeltaError),
 }
 
 #[derive(Debug, Error)]
@@ -78,5 +84,5 @@ pub enum TemplateTrainPathValidationError {
     TimelineElementDurationNotPositive(#[source] PositiveTimeDeltaError),
 
     #[error("TrainPath should have a total duration less than or equal to 24 hours.")]
-    TooLongTrainPath,
+    InvalidTotalDuration(#[source] PositiveTimeDeltaError),
 }
