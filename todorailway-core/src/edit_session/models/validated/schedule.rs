@@ -51,7 +51,7 @@ impl ValidatedSchedule {
         let start = train_paths.first().time_range().start_and_end().0;
         let end = train_paths.last().time_range().start_and_end().1;
 
-        // TODO: サマータイムの切り替わり日をまたぐとバグが発生する可能性。修正しよう。
+        // TODO: サマータイムの切り替わり日をまたぐとバグが発生する可能性。修正しよう。=> 開始時一点固定、残りはTimeDeltaで計算するように変更したので、サマータイムの切り替わり日をまたぐ場合でも正しく動作するようになった。
         if (end - start).num_hours() > 24 {
             return Err(ValidationError::TooLongSchedule { start, end, key });
         }
