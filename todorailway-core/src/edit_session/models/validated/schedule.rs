@@ -10,7 +10,9 @@ use crate::{
     models::raw::RawSchedule,
 };
 
+mod domain_rules;
 mod task;
+mod train_path;
 
 #[derive(Debug, Clone)]
 pub struct ValidatedSchedule {

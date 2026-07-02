@@ -19,11 +19,11 @@ pub enum PositiveTimeDeltaError {
     #[error("TimeDelta should be positive.")]
     NotPositive,
 
+    #[error("TimeDelta should be less than or equal to 24 hours.")]
+    TooLong,
+
     #[error("PositiveTimeDelta addition overflowed.")]
     AdditionOverflow,
-
-    #[error("TimeDelta should be less than or equal to 24 hours.")]
-    TooLongTimeDelta,
 }
 
 #[derive(Debug, Error)]
@@ -41,8 +41,36 @@ pub enum ScheduleValidationError {
 
 #[derive(Debug, Error)]
 pub enum TrainPathValidationError {
-    #[error("TrainPath has no segments.")]
+    #[error("TrainPath should have a name.")]
+    NotNamed,
+
+    #[error("TrainPath should have a train_type.")]
+    WithoutTrainType,
+
+    #[error("TrainPath has no timeline elements.")]
     EmptyTrainPath,
+
+    #[error("an error occurred while validating a timeline element")]
+    TimelineElement {
+        index: usize,
+        #[source]
+        source: TimelineElementValidationError,
+    },
+
+    #[error(transparent)]
+    InvalidTotalDuration(#[from] PositiveTimeDeltaError),
+}
+
+#[derive(Debug, Error)]
+pub enum TimelineElementValidationError {
+    #[error("Timeline element should have a segment name.")]
+    NotNamedSegment,
+
+    #[error("Segment duration should be more than 0 and less than or equal to 24 hours.")]
+    InvalidSegmentDuration(#[source] PositiveTimeDeltaError),
+
+    #[error("Buffer duration should be more than 0 and less than or equal to 24 hours.")]
+    InvalidBufferDuration(#[source] PositiveTimeDeltaError),
 }
 
 #[derive(Debug, Error)]

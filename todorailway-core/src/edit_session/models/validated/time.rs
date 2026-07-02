@@ -13,7 +13,7 @@ impl PositiveTimeDelta {
         if delta <= TimeDelta::zero() {
             Err(PositiveTimeDeltaError::NotPositive)
         } else if delta > MAX_TIMEDELTA {
-            Err(PositiveTimeDeltaError::TooLongTimeDelta)
+            Err(PositiveTimeDeltaError::TooLong)
         } else {
             Ok(Self(delta))
         }
@@ -27,7 +27,7 @@ impl PositiveTimeDelta {
         if new_delta <= TimeDelta::zero() {
             Err(PositiveTimeDeltaError::NotPositive)
         } else if new_delta > MAX_TIMEDELTA {
-            Err(PositiveTimeDeltaError::TooLongTimeDelta)
+            Err(PositiveTimeDeltaError::TooLong)
         } else {
             self.0 = new_delta;
             Ok(new_delta)
@@ -80,7 +80,7 @@ mod tests {
         let too_long_delta = TimeDelta::hours(24) + TimeDelta::seconds(1);
         assert!(matches!(
             PositiveTimeDelta::new(too_long_delta),
-            Err(PositiveTimeDeltaError::TooLongTimeDelta)
+            Err(PositiveTimeDeltaError::TooLong)
         ));
     }
 
@@ -117,7 +117,7 @@ mod tests {
         let mut positive_delta = PositiveTimeDelta::new(TimeDelta::seconds(1)).unwrap();
         assert!(matches!(
             positive_delta.calc(|d| d + TimeDelta::hours(24)),
-            Err(PositiveTimeDeltaError::TooLongTimeDelta)
+            Err(PositiveTimeDeltaError::TooLong)
         ));
         assert_eq!(positive_delta.as_time_delta(), TimeDelta::seconds(1));
     }
