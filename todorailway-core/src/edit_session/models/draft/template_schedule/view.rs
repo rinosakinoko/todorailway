@@ -2,7 +2,7 @@ use chrono::{NaiveTime, TimeDelta};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
-use crate::edit_session::models::draft::template_schedule::domain::{
+use crate::edit_session::models::draft::template_schedule::for_edit::{
     DraftTemplateSchedule, TemplateTrainPathOrSpaceTime,
 };
 
@@ -47,8 +47,8 @@ impl From<&DraftTemplateSchedule> for DraftTemplateScheduleView {
             schedule_id: value.schedule_id(),
             draft_id: value.draft_id(),
             draft_version: value.draft_version(),
-            name: value.name().cloned(),
-            note: value.note().cloned(),
+            name: value.name().map(|n| n.to_string()),
+            note: value.note().map(|n| n.to_string()),
             start_time: value.start_time(),
             train_paths: value
                 .train_paths()

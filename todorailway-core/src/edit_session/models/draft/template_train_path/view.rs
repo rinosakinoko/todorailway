@@ -2,7 +2,7 @@ use chrono::TimeDelta;
 use serde::{Deserialize, Serialize};
 use todorailway_types::{DraftId, DraftVersionId, TemplateTrainPathId, TrainType};
 
-use crate::edit_session::models::draft::template_train_path::domain::{
+use crate::edit_session::models::draft::template_train_path::for_edit::{
     DraftTemplateBuffer, DraftTemplateSegment, DraftTemplateTimelineElement, DraftTemplateTrainPath,
 };
 
@@ -22,7 +22,7 @@ impl From<&DraftTemplateTrainPath> for DraftTemplateTrainPathView {
             train_path_id: train_path.train_path_id(),
             draft_id: train_path.draft_id(),
             draft_version: train_path.draft_version(),
-            name: train_path.name().cloned(),
+            name: train_path.name().map(|n| n.to_string()),
             train_type: train_path.train_type().cloned(),
             timeline_elements: train_path
                 .timeline_elements()
@@ -59,8 +59,8 @@ pub struct DraftTemplateSegmentView {
 impl From<DraftTemplateSegment> for DraftTemplateSegmentView {
     fn from(segment: DraftTemplateSegment) -> Self {
         Self {
-            name: segment.name().cloned(),
-            note: segment.note().cloned(),
+            name: segment.name().map(|n| n.to_string()),
+            note: segment.note().map(|n| n.to_string()),
             duration: segment.duration(),
         }
     }
@@ -76,7 +76,7 @@ pub struct DraftTemplateBufferView {
 impl From<DraftTemplateBuffer> for DraftTemplateBufferView {
     fn from(buffer: DraftTemplateBuffer) -> Self {
         Self {
-            name: buffer.name().cloned(),
+            name: buffer.name().map(|n| n.to_string()),
             duration: buffer.duration(),
         }
     }

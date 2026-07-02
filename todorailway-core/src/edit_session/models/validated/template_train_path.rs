@@ -47,7 +47,7 @@ impl ValidatedTemplateTrainPath {
         self.id
     }
 
-    pub(crate) fn name(&self) -> &String {
+    pub(crate) fn name(&self) -> &str {
         &self.name
     }
 
@@ -57,6 +57,12 @@ impl ValidatedTemplateTrainPath {
 
     pub(crate) fn duration(&self) -> PositiveTimeDelta {
         self.cached_duration
+    }
+
+    pub(crate) fn timeline_elements(
+        &self,
+    ) -> impl Iterator<Item = &ValidatedTemplateTimelineElement> {
+        self.timeline_elements.iter()
     }
 }
 
@@ -90,6 +96,12 @@ impl ValidatedTemplateSegment {
             duration,
         }
     }
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+    pub(crate) fn note(&self) -> Option<&str> {
+        self.note.as_deref()
+    }
     pub(crate) fn duration(&self) -> PositiveTimeDelta {
         self.duration
     }
@@ -103,6 +115,10 @@ pub struct ValidatedTemplateBuffer {
 impl ValidatedTemplateBuffer {
     pub(crate) fn new(name: Option<String>, duration: PositiveTimeDelta) -> Self {
         Self { name, duration }
+    }
+
+    pub(crate) fn name(&self) -> Option<&str> {
+        self.name.as_deref()
     }
     pub(crate) fn duration(&self) -> PositiveTimeDelta {
         self.duration
@@ -163,7 +179,7 @@ mod domain_rules {
         NonEmpty<TemplateTrainPathValidationError>,
     > {
         let (name, train_type, tl_elem_cloned, tl_elem) = (
-            draft.name().cloned(),
+            draft.name().map(|s| s.to_string()),
             draft.train_type().cloned(),
             draft.timeline_elements().cloned(),
             draft.timeline_elements(),
@@ -219,14 +235,14 @@ mod domain_rules {
             match elem.segment().name() {
                 Some(name) => {
                     let validated_segment = ValidatedTemplateSegment::new(
-                        name.clone(),
-                        elem.segment().note().cloned(),
+                        name.to_string(),
+                        elem.segment().note().map(|n| n.to_string()),
                         PositiveTimeDelta::new(elem.segment().duration()).map_err(|e| {
                             TemplateTrainPathValidationError::TimelineElementDurationNotPositive(e)
                         })?,
                     );
                     let validated_buffer = ValidatedTemplateBuffer::new(
-                        elem.buffer().name().cloned(),
+                        elem.buffer().name().map(|n| n.to_string()),
                         PositiveTimeDelta::new(elem.buffer().duration()).map_err(|e| {
                             TemplateTrainPathValidationError::TimelineElementDurationNotPositive(e)
                         })?,

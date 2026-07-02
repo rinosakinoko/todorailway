@@ -43,7 +43,7 @@ impl ValidatedTemplateSchedule {
         Ok(Self {
             id: draft.schedule_id().unwrap_or(TemplateScheduleId::new_v4()),
             name,
-            note: draft.note().cloned(),
+            note: draft.note().map(|n| n.to_string()),
             start_time,
             train_paths,
             cached_duration,
@@ -119,7 +119,7 @@ mod domain_rules {
         NonEmpty<TemplateScheduleValidationError>,
     > {
         let (name, start_time, train_paths) = (
-            draft.name().cloned(),
+            draft.name().map(|n| n.to_string()),
             draft.start_time(),
             draft.train_paths().cloned().collect(),
         );

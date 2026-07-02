@@ -40,7 +40,7 @@ impl ValidatedSchedule {
         tasks: Vec<ValidatedTask>,
     ) -> Result<Self, ScheduleValidationError> {
         // 1. Path同士の整合性をチェク
-        Self::format_train_paths(&mut train_paths)?;
+        Self::format_train_path(&mut train_paths)?;
         let train_paths =
             NonEmpty::from_vec(train_paths).ok_or(ValidationError::EmptySchedule {
                 name: name.clone(),

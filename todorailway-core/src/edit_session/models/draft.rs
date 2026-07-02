@@ -28,10 +28,10 @@ impl Draft {
         mapping: DraftTemplateScheduleRestoreMap,
         train_paths: Vec<ValidatedTemplateTrainPath>,
     ) -> Self {
-        Self::TemplateSchedule(DraftTemplateSchedule::from_mapping(mapping, train_paths))
+        Self::TemplateSchedule(DraftTemplateSchedule::restore(mapping, train_paths))
     }
 
     pub(crate) fn from_template_train_path_mapping(mapping: DraftTemplateTrainPathMapping) -> Self {
-        Self::TemplateTrainPath(DraftTemplateTrainPath::from_mapping(mapping))
+        Self::TemplateTrainPath(DraftTemplateTrainPath::restore(mapping))
     }
 }

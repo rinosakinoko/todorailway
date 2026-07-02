@@ -3,7 +3,7 @@ use todorailway_types::TimelineElementId;
 use crate::edit_session::models::validated::time::PositiveTimeDelta;
 
 #[derive(Debug, Clone)]
-pub struct ValidatedTimelineElement(pub ValidatedSegment, pub ValidatedBuffer);
+pub struct ValidatedTimelineElement(ValidatedSegment, ValidatedBuffer);
 impl ValidatedTimelineElement {
     pub fn segment(&self) -> &ValidatedSegment {
         &self.0

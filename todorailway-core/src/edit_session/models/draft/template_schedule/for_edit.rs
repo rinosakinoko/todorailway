@@ -44,7 +44,7 @@ impl Default for DraftTemplateSchedule {
 }
 
 impl DraftTemplateSchedule {
-    pub(crate) fn from_mapping(
+    pub(crate) fn restore(
         mapping: DraftTemplateScheduleRestoreMap,
         train_paths: Vec<ValidatedTemplateTrainPath>,
     ) -> Self {
@@ -87,11 +87,11 @@ impl DraftTemplateSchedule {
     pub(crate) fn draft_version(&self) -> DraftVersionId {
         self.draft_version
     }
-    pub(crate) fn name(&self) -> Option<&String> {
-        self.name.as_ref()
+    pub(crate) fn name(&self) -> Option<&str> {
+        self.name.as_deref()
     }
-    pub(crate) fn note(&self) -> Option<&String> {
-        self.note.as_ref()
+    pub(crate) fn note(&self) -> Option<&str> {
+        self.note.as_deref()
     }
     pub(crate) fn start_time(&self) -> Option<NaiveTime> {
         self.start_time

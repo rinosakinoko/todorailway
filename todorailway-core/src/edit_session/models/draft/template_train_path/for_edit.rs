@@ -28,7 +28,7 @@ impl Default for DraftTemplateTrainPath {
     }
 }
 impl DraftTemplateTrainPath {
-    pub(crate) fn from_mapping(mapping: DraftTemplateTrainPathMapping) -> Self {
+    pub(crate) fn restore(mapping: DraftTemplateTrainPathMapping) -> Self {
         Self {
             train_path_id: mapping.train_path_id,
             draft_id: mapping.draft_id,
@@ -64,8 +64,8 @@ impl DraftTemplateTrainPath {
     pub(crate) fn draft_version(&self) -> DraftVersionId {
         self.draft_version
     }
-    pub(crate) fn name(&self) -> Option<&String> {
-        self.name.as_ref()
+    pub(crate) fn name(&self) -> Option<&str> {
+        self.name.as_deref()
     }
     pub(crate) fn train_type(&self) -> Option<&TrainType> {
         self.train_type.as_ref()
@@ -154,11 +154,11 @@ pub(crate) struct DraftTemplateSegment {
     duration: TimeDelta,
 }
 impl DraftTemplateSegment {
-    pub(crate) fn name(&self) -> Option<&String> {
-        self.name.as_ref()
+    pub(crate) fn name(&self) -> Option<&str> {
+        self.name.as_deref()
     }
-    pub(crate) fn note(&self) -> Option<&String> {
-        self.note.as_ref()
+    pub(crate) fn note(&self) -> Option<&str> {
+        self.note.as_deref()
     }
     pub(crate) fn duration(&self) -> TimeDelta {
         self.duration
@@ -190,8 +190,8 @@ pub(crate) struct DraftTemplateBuffer {
     duration: TimeDelta,
 }
 impl DraftTemplateBuffer {
-    pub(crate) fn name(&self) -> Option<&String> {
-        self.name.as_ref()
+    pub(crate) fn name(&self) -> Option<&str> {
+        self.name.as_deref()
     }
     pub(crate) fn duration(&self) -> TimeDelta {
         self.duration

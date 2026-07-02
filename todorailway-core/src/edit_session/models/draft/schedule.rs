@@ -1,4 +1,4 @@
-mod domain;
+mod for_edit;
 mod mapping;
-
-pub(crate) use domain::DraftSchedule;
+mod view;
+pub(crate) use for_edit::DraftSchedule;

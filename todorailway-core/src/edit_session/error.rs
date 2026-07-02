@@ -12,6 +12,9 @@ pub enum EditError {
     #[error("Invalid index for train paths: index {index} is out of bounds for length {length}")]
     InvalidIndexForTrainPaths { length: usize, index: usize },
 
+    #[error("Invalid index for tasks: index {index} is out of bounds for length {length}")]
+    InvalidIndexForTasks { length: usize, index: usize },
+
     #[error("Invalid command for the current draft type")]
     InvalidDraftType,
 
