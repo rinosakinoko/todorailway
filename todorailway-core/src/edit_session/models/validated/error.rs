@@ -37,6 +37,19 @@ pub enum ScheduleValidationError {
         #[source]
         source: TrainPathValidationError,
     },
+
+    #[error("an error occurred while validating a task")]
+    Task {
+        index: usize,
+        #[source]
+        source: TaskValidationError,
+    },
+}
+
+#[derive(Debug, Error)]
+pub enum TaskValidationError {
+    #[error("Task should have a title.")]
+    NotTitled,
 }
 
 #[derive(Debug, Error)]

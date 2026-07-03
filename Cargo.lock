@@ -2117,10 +2117,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
-name = "nonempty"
-version = "0.12.0"
+name = "nonempty-collections"
+version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9737e026353e5cd0736f98eddae28665118eb6f6600902a7f50db585621fecb6"
+checksum = "3d127e00b37b19c36c28ac00e874240a61faeea14c7b759b1d9c77efa048322a"
 
 [[package]]
 name = "nu-ansi-term"
@@ -3861,7 +3861,7 @@ name = "todorailway-contracts"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "nonempty",
+ "nonempty-collections",
  "serde",
  "serde_json",
  "thiserror 2.0.18",
@@ -3875,7 +3875,7 @@ name = "todorailway-core"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "nonempty",
+ "nonempty-collections",
  "serde",
  "serde_json",
  "thiserror 2.0.18",
@@ -3883,6 +3883,7 @@ dependencies = [
  "todorailway-types",
  "ts-rs",
  "uuid",
+ "validated",
 ]
 
 [[package]]
@@ -3891,7 +3892,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "chrono",
- "nonempty",
+ "nonempty-collections",
  "serde",
  "serde_json",
  "thiserror 2.0.18",
@@ -4450,6 +4451,15 @@ dependencies = [
  "js-sys",
  "serde_core",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "validated"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "944c1c11796b4873eb4a0a9a18673ca81346a038d08fbbd7d8ee396c872c2930"
+dependencies = [
+ "nonempty-collections",
 ]
 
 [[package]]

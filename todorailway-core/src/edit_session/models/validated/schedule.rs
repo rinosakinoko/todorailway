@@ -1,16 +1,13 @@
 use chrono::{DateTime, Utc};
-use nonempty::NonEmpty;
-use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 
-use crate::{
-    edit_session::models::validated::{
-        error::ScheduleValidationError, schedule::task::ValidatedTask,
-        train_path::ValidatedTrainPath,
-    },
-    models::raw::RawSchedule,
+use nonempty_collections::NEVec;
+use todorailway_types::ScheduleKey;
+
+use crate::edit_session::models::validated::{
+    error::ScheduleValidationError,
+    schedule::{task::ValidatedTask, train_path::ValidatedTrainPath},
 };
 
-mod domain_rules;
 mod task;
 mod train_path;
 
@@ -19,35 +16,27 @@ pub struct ValidatedSchedule {
     key: ScheduleKey,
     name: String,
     note: Option<String>,
+    is_archived: bool,
     start_time: DateTime<Utc>,
-    train_paths: NonEmpty<ValidatedTrainPath>,
+    train_paths: NEVec<ValidatedTrainPath>,
     tasks: Vec<ValidatedTask>,
 }
 impl ValidatedSchedule {
-    // ----------------------
-    // コンストラクター
-    // ----------------------
-    ///
-    /// ## Errors
-    /// - `train_paths`の隣接するもの同士で、前の要素の終了時間と次の要素の開始時間が重なっているものが存在する場合は、`ValidationError::NotConsistentSchedule`エラーを返す。隣接するtrain_path同士の空白時間は許容する。ここはtimeline_element同士の整合性チェックと異なる部分。
-    /// - `train_paths`が空の場合は、`ValidationError::EmptySchedule`エラーを返す。
-    /// - schedule全体の開始時間と終了時間の差が24時間を超える場合は、`ValidationError::TooLongSchedule`エラーを返す。あまりに長いスケジュールは扱いづらいので、ここで弾くことにする。
-    /// - `tasks`の要素のうち、segment_idを持っているものが存在する場合に、そのIDを持つSegmentがtrain_pathsの中に存在しない場合またはBufferのIDを保持している場合は、`ValidationError::TaskHasInvalidSegmentId`エラーを返す。
     pub fn try_new(
         key: ScheduleKey,
         name: String,
         note: Option<String>,
+        is_archived: bool,
         start_time: DateTime<Utc>,
         train_paths: Vec<ValidatedTrainPath>,
         tasks: Vec<ValidatedTask>,
     ) -> Result<Self, ScheduleValidationError> {
         // 1. Path同士の整合性をチェク
         Self::format_train_path(&mut train_paths)?;
-        let train_paths =
-            NonEmpty::from_vec(train_paths).ok_or(ValidationError::EmptySchedule {
-                name: name.clone(),
-                key,
-            })?;
+        let train_paths = NEVec::from_vec(train_paths).ok_or(ValidationError::EmptySchedule {
+            name: name.clone(),
+            key,
+        })?;
 
         // ソート済みだから最初の要素の開始時間、最後の要素の終了時間を取得するだけで足る
         let start = train_paths.first().time_range().start_and_end().0;
@@ -112,7 +101,7 @@ impl ValidatedSchedule {
     }
 
     pub fn train_paths(&self) -> impl Iterator<Item = &ValidatedTrainPath> {
-        // 学習メモ：イテレータを返すことで、内部のNonEmptyを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNonEmptyにもcollectできるから便利。
+        // 学習メモ：イテレータを返すことで、内部のNEVecを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNEVecにもcollectできるから便利。
         // impl Iterator<Item = T>という書き方は比較新西なもの。
         // ジェネリック型引数の部分で関連型を指定しているのですな。
         self.train_paths.iter()

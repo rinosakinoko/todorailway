@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use nonempty::NonEmpty;
+use nonempty_collections::NEVec;
 use todorailway_types::{TimelineElementId, TrainPathId, TrainType};
 
 use crate::models::{
@@ -16,7 +16,7 @@ pub struct ValidatedTrainPath {
     name: String,
     train_type: TrainType,
     updated_at: Option<DateTime<Utc>>,
-    timeline_elements: NonEmpty<ValidatedTimelineElement>,
+    timeline_elements: NEVec<ValidatedTimelineElement>,
     time_range: ValidatedTimeRange,
 }
 impl ValidatedTrainPath {
@@ -39,7 +39,7 @@ impl ValidatedTrainPath {
     ) -> Result<Self, ValidationError> {
         Self::format_timeline_elements(&mut timeline_elements)?;
         let timeline_elements =
-            NonEmpty::from_vec(timeline_elements).ok_or(ValidationError::EmptyTrainPath {
+            NEVec::try_from_vec(timeline_elements).ok_or(ValidationError::EmptyTrainPath {
                 name: name.clone(),
                 id,
             })?;
