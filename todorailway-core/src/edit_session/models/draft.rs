@@ -5,7 +5,7 @@ pub use schedule::*;
 pub use template_schedule::*;
 pub use template_train_path::*;
 
-use crate::edit_session::models::{draft::schedule::DraftSchedule, ValidatedTemplateTrainPath};
+use crate::edit_session::ValidatedTemplateTrainPath;
 
 #[derive(Debug)]
 pub(crate) enum Draft {

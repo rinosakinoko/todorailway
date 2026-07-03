@@ -28,8 +28,17 @@ pub enum PositiveTimeDeltaError {
 
 #[derive(Debug, Error)]
 pub enum ScheduleValidationError {
+    #[error("Schedule should have a name.")]
+    NotNamed,
+
+    #[error("Schedule should have a start_time.")]
+    WithoutStartTime,
+
     #[error("Schedule has no train_paths.")]
     EmptySchedule,
+
+    #[error("SpaceTime duration should be positive.")]
+    SpaceTimeNotPositive(#[source] PositiveTimeDeltaError),
 
     #[error("an error occurred while validating a train path")]
     TrainPath {

@@ -17,6 +17,7 @@ pub(crate) enum DraftTrainPathOrSpaceTime {
     TrainPath(DraftTrainPath),
     SpaceTime(TimeDelta),
 }
+
 impl DraftTrainPathOrSpaceTime {
     pub(crate) fn restore(mapping: DraftTrainPathOrSpaceTimeMapping) -> Self {
         match mapping {

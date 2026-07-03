@@ -15,7 +15,7 @@ use crate::edit_session::models::draft::schedule::{
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct DraftScheduleMapping {
+pub struct DraftScheduleMapping {
     pub schedule_key: Option<(ScheduleId, ScheduleVersionId)>,
     pub draft_id: DraftId,
     pub draft_version: DraftVersionId,
@@ -46,7 +46,7 @@ impl From<&DraftSchedule> for DraftScheduleMapping {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
-pub(crate) enum DraftTrainPathOrSpaceTimeMapping {
+pub enum DraftTrainPathOrSpaceTimeMapping {
     TrainPath(DraftTrainPathMapping),
     SpaceTime(TimeDelta),
 }
@@ -65,7 +65,7 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeMapping {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct DraftTrainPathMapping {
+pub struct DraftTrainPathMapping {
     pub train_path_id: Option<TrainPathId>,
     pub draft_id: DraftId,
     pub draft_version: DraftVersionId,
@@ -90,7 +90,7 @@ impl From<&DraftTrainPath> for DraftTrainPathMapping {
 }
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct DraftTimelineElementMapping(pub DraftSegmentMapping, pub DraftBufferMapping);
+pub struct DraftTimelineElementMapping(pub DraftSegmentMapping, pub DraftBufferMapping);
 impl From<&DraftTimelineElement> for DraftTimelineElementMapping {
     fn from(timeline_element: &DraftTimelineElement) -> Self {
         Self(
@@ -134,7 +134,7 @@ impl From<&DraftBuffer> for DraftBufferMapping {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct DraftTaskMapping {
+pub struct DraftTaskMapping {
     pub id: Option<TaskId>,
     pub title: Option<String>,
     pub note: Option<String>,

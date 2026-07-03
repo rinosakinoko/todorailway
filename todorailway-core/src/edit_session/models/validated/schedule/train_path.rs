@@ -6,15 +6,11 @@ use validated::Validated;
 use crate::edit_session::{
     models::validated::{
         error::TrainPathValidationError,
-        schedule::train_path::timeline_element::{
-            DraftTimelineElementWarning, ValidatedTimelineElement,
-        },
+        schedule::timeline_element::{DraftTimelineElementWarning, ValidatedTimelineElement},
         time::PositiveTimeDelta,
     },
     DraftTrainPath,
 };
-
-mod timeline_element;
 
 #[derive(Debug, Clone)]
 pub struct ValidatedTrainPath {
@@ -22,30 +18,13 @@ pub struct ValidatedTrainPath {
     name: String,
     train_type: TrainType,
     timeline_elements: NEVec<ValidatedTimelineElement>,
-    start_time_delta_from_before: Option<PositiveTimeDelta>,
+    // 前のTrainPathとの間隔。なければNone
+    interval_from_previous: Option<PositiveTimeDelta>,
 }
 impl ValidatedTrainPath {
-    pub fn try_new(
-        id: TrainPathId,
-        name: String,
-        train_type: TrainType,
-        timeline_elements: Vec<ValidatedTimelineElement>,
-        start_time_delta_from_before: Option<PositiveTimeDelta>,
-    ) -> Result<Self, TrainPathValidationError> {
-        let timeline_elements = NEVec::try_from_vec(timeline_elements)
-            .ok_or(TrainPathValidationError::EmptyTrainPath)?;
-
-        Ok(Self {
-            id,
-            name,
-            train_type,
-            timeline_elements,
-            start_time_delta_from_before,
-        })
-    }
     pub(crate) fn from_draft(
         draft: &DraftTrainPath,
-        start_time_delta_from_before: Option<PositiveTimeDelta>,
+        interval_from_previous: Option<PositiveTimeDelta>,
     ) -> Validated<Self, TrainPathValidationError> {
         let name = Validated::from(domain_rules::name_exists(draft.name().map(Into::into)));
         let train_type =
@@ -66,7 +45,7 @@ impl ValidatedTrainPath {
                 name,
                 train_type,
                 timeline_elements,
-                start_time_delta_from_before,
+                interval_from_previous,
             },
         )
     }
@@ -85,8 +64,8 @@ impl ValidatedTrainPath {
         self.timeline_elements.iter()
     }
 
-    pub(crate) fn start_time_delta_from_before(&self) -> TimeDelta {
-        match self.start_time_delta_from_before {
+    pub(crate) fn interval_from_previous(&self) -> TimeDelta {
+        match self.interval_from_previous {
             Some(delta) => delta.as_time_delta(),
             None => TimeDelta::zero(),
         }
@@ -144,7 +123,7 @@ mod domain_rules {
     use crate::edit_session::{
         models::validated::{
             error::TrainPathValidationError,
-            schedule::train_path::timeline_element::ValidatedTimelineElement,
+            schedule::{timeline_element::ValidatedTimelineElement, transpose_validated_nevec},
             time::PositiveTimeDelta,
         },
         DraftTimelineElement,
@@ -180,7 +159,7 @@ mod domain_rules {
         }
     }
 
-    fn parse_timeline_elements<'a>(
+    fn parse_timeline_elements(
         timeline_elements: NEVec<DraftTimelineElement>,
     ) -> Validated<NEVec<ValidatedTimelineElement>, TrainPathValidationError> {
         let validate_result: NEVec<Validated<_, _>> = timeline_elements
@@ -202,18 +181,6 @@ mod domain_rules {
         transpose_validated_nevec(validate_result)
     }
 
-    fn transpose_validated_nevec<T, E>(nevec: NEVec<Validated<T, E>>) -> Validated<NEVec<T>, E> {
-        let (head_v, tail_iter) = nevec.into_nonempty_iter().next();
-
-        let tail_v: Validated<Vec<T>, E> = tail_iter.collect();
-
-        Validated::map2(head_v, tail_v, |head, tail| {
-            let mut result = NEVec::new(head);
-            result.extend(tail);
-            result
-        })
-    }
-
     pub(super) fn train_path_duration_is_invalid<'a>(
         timeline_elements: impl Iterator<Item = &'a DraftTimelineElement>,
     ) -> Result<PositiveTimeDelta, TrainPathValidationError> {
@@ -225,8 +192,3 @@ mod domain_rules {
             .map_err(|e| TrainPathValidationError::InvalidTotalDuration(e))
     }
 }
-#[cfg(test)]
-mod validation_tests;
-
-#[cfg(test)]
-mod search_tests;

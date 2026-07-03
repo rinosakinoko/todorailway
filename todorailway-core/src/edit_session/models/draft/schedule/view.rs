@@ -15,7 +15,7 @@ use crate::edit_session::models::draft::schedule::{
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct DraftScheduleView {
+pub struct DraftScheduleView {
     pub schedule_key: Option<(ScheduleId, ScheduleVersionId)>,
     pub draft_id: DraftId,
     pub draft_version: DraftVersionId,
@@ -47,7 +47,7 @@ impl From<&DraftSchedule> for DraftScheduleView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum DraftTrainPathOrSpaceTimeView {
+pub enum DraftTrainPathOrSpaceTimeView {
     TrainPath(DraftTrainPathView),
     SpaceTime(TimeDelta),
 }
@@ -66,7 +66,7 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct DraftTrainPathView {
+pub struct DraftTrainPathView {
     pub train_path_id: Option<TrainPathId>,
     pub draft_id: DraftId,
     pub draft_version: DraftVersionId,
@@ -92,7 +92,7 @@ impl From<&DraftTrainPath> for DraftTrainPathView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct DraftTimelineElementView(pub DraftSegmentView, pub DraftBufferView);
+pub struct DraftTimelineElementView(pub DraftSegmentView, pub DraftBufferView);
 impl From<&DraftTimelineElement> for DraftTimelineElementView {
     fn from(timeline_element: &DraftTimelineElement) -> Self {
         Self(
@@ -136,7 +136,7 @@ impl From<&DraftBuffer> for DraftBufferView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct DraftTaskView {
+pub struct DraftTaskView {
     pub id: Option<TaskId>,
     pub title: Option<String>,
     pub note: Option<String>,
