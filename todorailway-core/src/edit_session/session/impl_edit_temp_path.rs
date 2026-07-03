@@ -33,6 +33,8 @@ impl CoreEditSession {
             _ => return Err(EditError::InvalidDraftType.into()),
         };
         ValidatedTemplateTrainPath::from_draft(draft)
+            .ok()
+            .map_err(|e| e.first())
             .map_err(Into::<ValidationError>::into)
             .map_err(Into::<EditError>::into)
             .map_err(Into::into)

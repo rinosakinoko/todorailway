@@ -1,46 +1,52 @@
 use chrono::TimeDelta;
-use nonempty::NonEmpty;
+
+use nonempty_collections::NEVec;
 use todorailway_types::{TemplateTrainPathId, TrainType};
+use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
-    models::validated::time::PositiveTimeDelta, DraftTemplateTimelineElement,
-    DraftTemplateTrainPath, TemplateTrainPathValidationError,
+    models::validated::{template_train_path::domain_rules::name_exists, time::PositiveTimeDelta},
+    DraftTemplateTimelineElement, DraftTemplateTrainPath, TemplateTrainPathValidationError,
 };
-use domain_rules::inspect_template_train_path_fields;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ValidatedTemplateTrainPath {
     id: TemplateTrainPathId,
     name: String,
     train_type: TrainType,
-    timeline_elements: NonEmpty<ValidatedTemplateTimelineElement>,
+    timeline_elements: NEVec<ValidatedTemplateTimelineElement>,
     cached_duration: PositiveTimeDelta, // 導出済み不変キャッシュ validatedは不変なので初期化時にtimeline_elementsから計算してキャッシュしておく。毎回計算するのは無駄かつResut処理が大変なので
 }
 impl ValidatedTemplateTrainPath {
     pub(crate) fn from_draft(
         draft: &DraftTemplateTrainPath,
-    ) -> Result<Self, TemplateTrainPathValidationError> {
-        let id = draft
-            .train_path_id()
-            .unwrap_or(TemplateTrainPathId::new_v4());
+    ) -> Validated<Self, TemplateTrainPathValidationError> {
+        let name = Validated::from(name_exists(draft.name().map(Into::into)));
+        let train_type =
+            Validated::from(domain_rules::train_type_exists(draft.train_type().cloned()));
+        let timeline_elements = Validated::from(
+            domain_rules::validate_timeline_elements(draft.timeline_elements().cloned())
+                .and_then(domain_rules::non_empty_timeline_elements),
+        );
+        let duration = Validated::from(domain_rules::train_path_duration_is_invalid(
+            draft.timeline_elements(),
+        ));
 
-        let (name, train_type, timeline_elements, duration) =
-            match inspect_template_train_path_fields(draft) {
-                Ok((name, train_type, timeline_elements, duration)) => {
-                    (name, train_type, timeline_elements, duration)
-                }
-                Err(errs) => {
-                    return Err(errs.head);
-                }
-            };
-
-        Ok(Self {
-            id,
+        Validated::map4(
             name,
             train_type,
             timeline_elements,
-            cached_duration: duration,
-        })
+            duration,
+            |name, train_type, timeline_elements, duration| Self {
+                id: draft
+                    .train_path_id()
+                    .unwrap_or(TemplateTrainPathId::new_v4()),
+                name,
+                train_type,
+                timeline_elements,
+                cached_duration: duration,
+            },
+        )
     }
 
     pub(crate) fn id(&self) -> TemplateTrainPathId {
@@ -154,10 +160,10 @@ impl From<TemplateTrainPathValidationError> for DraftTemplateTrainPathWarning {
 pub(crate) fn warnings_for_template_train_path(
     draft: &DraftTemplateTrainPath,
 ) -> Vec<DraftTemplateTrainPathWarning> {
-    let result = inspect_template_train_path_fields(draft);
+    let result = ValidatedTemplateTrainPath::from_draft(draft);
     match result {
-        Ok(_) => vec![],
-        Err(errs) => errs
+        Good(_) => Vec::new(),
+        Fail(errors) => errors
             .into_iter()
             .map(DraftTemplateTrainPathWarning::from)
             .collect(),
@@ -167,67 +173,20 @@ pub(crate) fn warnings_for_template_train_path(
 mod domain_rules {
 
     use super::*;
-    pub(super) fn inspect_template_train_path_fields(
-        draft: &DraftTemplateTrainPath,
-    ) -> Result<
-        (
-            String,
-            TrainType,
-            NonEmpty<ValidatedTemplateTimelineElement>,
-            PositiveTimeDelta,
-        ),
-        NonEmpty<TemplateTrainPathValidationError>,
-    > {
-        let (name, train_type, tl_elem_cloned, tl_elem) = (
-            draft.name().map(|s| s.to_string()),
-            draft.train_type().cloned(),
-            draft.timeline_elements().cloned(),
-            draft.timeline_elements(),
-        );
 
-        let timeline_elements_is_nonempty_and_valid =
-            validate_timeline_elements(tl_elem_cloned).and_then(non_empty_timeline_elements);
-        let train_path_duration_is_valid = train_path_duration_is_invalid(tl_elem);
-
-        match (
-            name_exists(name),
-            train_type_exists(train_type),
-            timeline_elements_is_nonempty_and_valid,
-            train_path_duration_is_valid,
-        ) {
-            (Ok(name), Ok(train_type), Ok(timeline_elements), Ok(duration)) => {
-                Ok((name, train_type, timeline_elements, duration))
-            }
-            (name_res, train_type_res, timeline_elements_res, train_path_duration_res) => {
-                let mut errs = Vec::new();
-                if let Err(e) = name_res {
-                    errs.push(e);
-                }
-                if let Err(e) = train_type_res {
-                    errs.push(e);
-                }
-                if let Err(e) = timeline_elements_res {
-                    errs.push(e);
-                }
-                if let Err(e) = train_path_duration_res {
-                    errs.push(e);
-                }
-                let errs = NonEmpty::from_vec(errs).unwrap(); // ここは絶対に空にならないので unwrap してよい
-                Err(errs)
-            }
-        }
-    }
-    fn name_exists(name: Option<String>) -> Result<String, TemplateTrainPathValidationError> {
+    pub(super) fn name_exists(
+        name: Option<String>,
+    ) -> Result<String, TemplateTrainPathValidationError> {
         name.ok_or(TemplateTrainPathValidationError::NotNamed)
     }
 
-    fn train_type_exists(
+    pub(super) fn train_type_exists(
         train_type: Option<TrainType>,
     ) -> Result<TrainType, TemplateTrainPathValidationError> {
         train_type.ok_or(TemplateTrainPathValidationError::WithoutTrainType)
     }
 
-    fn validate_timeline_elements(
+    pub(super) fn validate_timeline_elements(
         timeline_elements: impl Iterator<Item = DraftTemplateTimelineElement>,
     ) -> Result<Vec<ValidatedTemplateTimelineElement>, TemplateTrainPathValidationError> {
         let mut validated_elements = Vec::new();
@@ -260,16 +219,16 @@ mod domain_rules {
         Ok(validated_elements)
     }
 
-    fn non_empty_timeline_elements(
+    pub(super) fn non_empty_timeline_elements(
         timeline_elements: Vec<ValidatedTemplateTimelineElement>,
-    ) -> Result<NonEmpty<ValidatedTemplateTimelineElement>, TemplateTrainPathValidationError> {
-        match NonEmpty::from_vec(timeline_elements) {
+    ) -> Result<NEVec<ValidatedTemplateTimelineElement>, TemplateTrainPathValidationError> {
+        match NEVec::try_from_vec(timeline_elements) {
             Some(non_empty_timeline_elements) => Ok(non_empty_timeline_elements),
             None => Err(TemplateTrainPathValidationError::EmptyTrainPath),
         }
     }
 
-    fn train_path_duration_is_invalid<'a>(
+    pub(super) fn train_path_duration_is_invalid<'a>(
         timeline_elements: impl Iterator<Item = &'a DraftTemplateTimelineElement>,
     ) -> Result<PositiveTimeDelta, TemplateTrainPathValidationError> {
         let total_duration = timeline_elements

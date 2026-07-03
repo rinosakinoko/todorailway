@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use nonempty::NonEmpty;
+use nonempty_collections::NEVec;
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 
 use crate::models::{
@@ -16,7 +16,7 @@ pub struct ValidatedSchedule {
     note: Option<String>,
     is_archived: bool,
     updated_at: Option<DateTime<Utc>>,
-    train_paths: NonEmpty<ValidatedTrainPath>,
+    train_paths: NEVec<ValidatedTrainPath>,
     tasks: Vec<ValidatedTask>,
     time_range: ValidatedTimeRange,
 }
@@ -42,7 +42,7 @@ impl ValidatedSchedule {
         // 1. Path同士の整合性をチェク
         Self::format_train_paths(&mut train_paths)?;
         let train_paths =
-            NonEmpty::from_vec(train_paths).ok_or(ValidationError::EmptySchedule {
+            NEVec::try_from_vec(train_paths).ok_or(ValidationError::EmptySchedule {
                 name: name.clone(),
                 key,
             })?;

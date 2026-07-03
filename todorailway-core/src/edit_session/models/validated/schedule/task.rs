@@ -1,76 +1,46 @@
-use chrono::{DateTime, Utc};
 use todorailway_types::{TaskId, TimelineElementId};
+use validated::Validated;
 
-use crate::models::{raw::RawTask, validated::ValidationError};
+use crate::edit_session::{models::validated::error::TaskValidationError, DraftTask};
 
 #[derive(Debug, Clone)]
-pub struct ValidatedTask {
+pub(crate) struct ValidatedTask {
     id: TaskId,
     title: String,
     note: Option<String>,
     segment_id: Option<TimelineElementId>,
-    category_tag: Option<i32>, // 準備工事
-    updated_at: Option<DateTime<Utc>>,
 }
 impl ValidatedTask {
-    // ----------------------
-    // コンストラクター
-    // ----------------------
-    pub fn new(
-        id: TaskId,
-        title: String,
-        note: Option<String>,
-        segment_id: Option<TimelineElementId>,
-        category_tag: Option<i32>, // 準備工事
-        updated_at: Option<DateTime<Utc>>,
-    ) -> Self {
-        Self {
+    pub(crate) fn from_draft(draft: &DraftTask) -> Validated<Self, TaskValidationError> {
+        let id = draft.id().cloned().unwrap_or_else(TaskId::new_v4);
+        let title = Validated::from(domain_rules::title_exists(draft.title().map(Into::into)));
+
+        title.map(|t| ValidatedTask {
             id,
-            title,
-            note,
-            segment_id,
-            category_tag,
-            updated_at,
-        }
+            title: t,
+            note: draft.note().map(Into::into),
+            segment_id: draft.segment_id().cloned(),
+        })
     }
 
-    // ----------------------
-    // ゲッター
-    // ----------------------
-    pub fn id(&self) -> &TaskId {
+    pub(crate) fn id(&self) -> &TaskId {
         &self.id
     }
-    pub fn title(&self) -> &str {
+    pub(crate) fn title(&self) -> &str {
         &self.title
     }
-    pub fn note(&self) -> Option<&str> {
+    pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub fn segment_id(&self) -> Option<&TimelineElementId> {
+    pub(crate) fn segment_id(&self) -> Option<&TimelineElementId> {
         self.segment_id.as_ref()
     }
-
-    pub fn category_tag(&self) -> Option<&i32> {
-        self.category_tag.as_ref()
-    }
-    pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
-        self.updated_at.as_ref()
-    }
-
-    // ----------------------
 }
 
-impl TryFrom<RawTask> for ValidatedTask {
-    type Error = ValidationError;
+mod domain_rules {
+    use crate::edit_session::models::validated::error::TaskValidationError;
 
-    fn try_from(raw: RawTask) -> Result<Self, Self::Error> {
-        Ok(Self::new(
-            raw.id,
-            raw.title,
-            raw.note,
-            raw.segment_id,
-            raw.category_tag,
-            raw.updated_at,
-        ))
+    pub(super) fn title_exists(title: Option<String>) -> Result<String, TaskValidationError> {
+        title.ok_or(TaskValidationError::NotTitled)
     }
 }

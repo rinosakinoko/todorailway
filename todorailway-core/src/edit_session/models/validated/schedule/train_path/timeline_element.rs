@@ -1,13 +1,8 @@
 use todorailway_types::TimelineElementId;
+use validated::Validated;
 
 use crate::edit_session::{
-    models::validated::{
-        error::TimelineElementValidationError,
-        schedule::train_path::timeline_element::domain_rules::{
-            inspect_buffer_fields, inspect_segment_fields,
-        },
-        time::PositiveTimeDelta,
-    },
+    models::validated::{error::TimelineElementValidationError, time::PositiveTimeDelta},
     DraftBuffer, DraftSegment, DraftTimelineElement,
 };
 
@@ -16,11 +11,12 @@ pub(crate) struct ValidatedTimelineElement(ValidatedSegment, ValidatedBuffer);
 impl ValidatedTimelineElement {
     pub(crate) fn from_draft(
         draft: &DraftTimelineElement,
-    ) -> Result<Self, TimelineElementValidationError> {
-        let segment = ValidatedSegment::from_draft(draft.segment())?;
-        let buffer = ValidatedBuffer::from_draft(draft.buffer())?;
-        Ok(Self(segment, buffer))
+    ) -> Validated<Self, TimelineElementValidationError> {
+        let seg = ValidatedSegment::from_draft(draft.segment());
+        let buf = ValidatedBuffer::from_draft(draft.buffer());
+        Validated::map2(seg, buf, |seg, buf| Self(seg, buf))
     }
+
     pub(crate) fn segment(&self) -> &ValidatedSegment {
         &self.0
     }
@@ -37,10 +33,16 @@ pub(crate) struct ValidatedSegment {
     duration: PositiveTimeDelta,
 }
 impl ValidatedSegment {
-    pub(crate) fn from_draft(draft: &DraftSegment) -> Result<Self, TimelineElementValidationError> {
-        let (name, duration) = inspect_segment_fields(draft).map_err(|e| e.head)?;
-
-        Ok(Self {
+    pub(crate) fn from_draft(
+        draft: &DraftSegment,
+    ) -> Validated<Self, TimelineElementValidationError> {
+        let name = Validated::from(timeline_element::segment_name_exists(
+            draft.name().map(Into::into),
+        ));
+        let duration = Validated::from(timeline_element::segment_duration_is_valid(
+            draft.duration(),
+        ));
+        Validated::map2(name, duration, |name, duration| Self {
             id: TimelineElementId::new_v4(),
             name,
             note: draft.note().map(|n| n.to_string()),
@@ -71,10 +73,13 @@ pub(crate) struct ValidatedBuffer {
     duration: PositiveTimeDelta,
 }
 impl ValidatedBuffer {
-    pub(crate) fn from_draft(draft: &DraftBuffer) -> Result<Self, TimelineElementValidationError> {
-        let duration = inspect_buffer_fields(draft).map_err(|e| e.head)?;
+    pub(crate) fn from_draft(
+        draft: &DraftBuffer,
+    ) -> Validated<Self, TimelineElementValidationError> {
+        let duration =
+            Validated::from(timeline_element::buffer_duration_is_valid(draft.duration()));
 
-        Ok(Self {
+        Validated::map(duration, |duration| Self {
             id: TimelineElementId::new_v4(),
             name: draft.name().map(|n| n.to_string()),
             duration,
@@ -114,16 +119,41 @@ impl From<TimelineElementValidationError> for DraftTimelineElementWarning {
 pub(crate) fn warnings_for_timeline_element(
     draft: &DraftTimelineElement,
 ) -> Vec<DraftTimelineElementWarning> {
-    let mut warnings = Vec::new();
-
-    let segment_result = inspect_segment_fields(draft.segment());
-    let buffer_result = inspect_buffer_fields(draft.buffer());
-
-    if let Err(segment_errors) = segment_result {
-        warnings.extend(segment_errors.into_iter().map(Into::into));
+    let result = ValidatedTimelineElement::from_draft(draft);
+    match result {
+        Validated::Good(_) => Vec::new(),
+        Validated::Fail(errors) => errors
+            .into_iter()
+            .map(DraftTimelineElementWarning::from)
+            .collect(),
     }
-    if let Err(buffer_errors) = buffer_result {
-        warnings.extend(buffer_errors.into_iter().map(Into::into));
+}
+
+mod timeline_element {
+
+    use chrono::TimeDelta;
+
+    use crate::edit_session::models::validated::{
+        error::TimelineElementValidationError, time::PositiveTimeDelta,
+    };
+
+    pub(super) fn segment_name_exists(
+        name: Option<String>,
+    ) -> Result<String, TimelineElementValidationError> {
+        name.ok_or(TimelineElementValidationError::NotNamedSegment)
     }
-    warnings
+
+    pub(super) fn segment_duration_is_valid(
+        duration: TimeDelta,
+    ) -> Result<PositiveTimeDelta, TimelineElementValidationError> {
+        PositiveTimeDelta::new(duration)
+            .map_err(|e| TimelineElementValidationError::InvalidSegmentDuration(e))
+    }
+
+    pub(super) fn buffer_duration_is_valid(
+        duration: TimeDelta,
+    ) -> Result<PositiveTimeDelta, TimelineElementValidationError> {
+        PositiveTimeDelta::new(duration)
+            .map_err(|e| TimelineElementValidationError::InvalidBufferDuration(e))
+    }
 }
