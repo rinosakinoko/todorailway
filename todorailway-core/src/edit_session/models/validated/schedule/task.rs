@@ -12,7 +12,7 @@ pub(crate) struct ValidatedTask {
 }
 impl ValidatedTask {
     pub(crate) fn from_draft(draft: &DraftTask) -> Validated<Self, TaskValidationError> {
-        let id = draft.id().cloned().unwrap_or_else(TaskId::new_v4);
+        let id = draft.id();
         let title = Validated::from(domain_rules::title_exists(draft.title().map(Into::into)));
 
         title.map(|t| ValidatedTask {

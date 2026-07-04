@@ -1,4 +1,5 @@
 use chrono::TimeDelta;
+use todorailway_types::TimelineElementId;
 
 use crate::edit_session::{
     models::draft::schedule::mapping::DraftTimelineElementMapping, ValidatedTemplateTimelineElement,
@@ -10,11 +11,13 @@ impl DraftTimelineElement {
     pub(crate) fn restore(mapping: DraftTimelineElementMapping) -> Self {
         Self(
             DraftSegment {
+                id: mapping.0.id,
                 name: mapping.0.name,
                 note: mapping.0.note,
                 duration: mapping.0.duration,
             },
             DraftBuffer {
+                id: mapping.1.id,
                 name: mapping.1.name,
                 duration: mapping.1.duration,
             },
@@ -24,11 +27,13 @@ impl DraftTimelineElement {
     pub(crate) fn new_with_template(template: &ValidatedTemplateTimelineElement) -> Self {
         Self(
             DraftSegment {
+                id: TimelineElementId::new_v4(),
                 name: template.segment().name().to_string().into(),
                 note: template.segment().note().map(Into::into),
                 duration: template.segment().duration().as_time_delta().into(),
             },
             DraftBuffer {
+                id: TimelineElementId::new_v4(),
                 name: template.buffer().name().map(Into::into),
                 duration: template.buffer().duration().as_time_delta().into(),
             },
@@ -50,6 +55,7 @@ impl DraftTimelineElement {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct DraftSegment {
+    id: TimelineElementId,
     name: Option<String>,
     note: Option<String>,
     duration: TimeDelta,
@@ -57,6 +63,7 @@ pub struct DraftSegment {
 impl Default for DraftSegment {
     fn default() -> Self {
         Self {
+            id: TimelineElementId::new_v4(),
             name: None,
             note: None,
             duration: TimeDelta::minutes(25),
@@ -64,6 +71,9 @@ impl Default for DraftSegment {
     }
 }
 impl DraftSegment {
+    pub(crate) fn id(&self) -> TimelineElementId {
+        self.id
+    }
     pub(crate) fn name(&self) -> Option<&str> {
         self.name.as_deref()
     }
@@ -83,18 +93,23 @@ impl DraftSegment {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct DraftBuffer {
+    id: TimelineElementId,
     name: Option<String>,
     duration: TimeDelta,
 }
 impl Default for DraftBuffer {
     fn default() -> Self {
         Self {
+            id: TimelineElementId::new_v4(),
             name: None,
             duration: TimeDelta::minutes(5),
         }
     }
 }
 impl DraftBuffer {
+    pub(crate) fn id(&self) -> TimelineElementId {
+        self.id
+    }
     pub(crate) fn name(&self) -> Option<&str> {
         self.name.as_deref()
     }

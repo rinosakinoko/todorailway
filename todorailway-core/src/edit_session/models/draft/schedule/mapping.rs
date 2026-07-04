@@ -16,7 +16,7 @@ use crate::edit_session::models::draft::schedule::{
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftScheduleMapping {
-    pub schedule_key: Option<(ScheduleId, ScheduleVersionId)>,
+    pub schedule_key: (ScheduleId, ScheduleVersionId),
     pub draft_id: DraftId,
     pub draft_version: DraftVersionId,
     pub name: Option<String>,
@@ -66,7 +66,7 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeMapping {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTrainPathMapping {
-    pub train_path_id: Option<TrainPathId>,
+    pub train_path_id: TrainPathId,
     pub draft_id: DraftId,
     pub draft_version: DraftVersionId,
     pub name: Option<String>,
@@ -103,6 +103,7 @@ impl From<&DraftTimelineElement> for DraftTimelineElementMapping {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftSegmentMapping {
+    pub id: TimelineElementId,
     pub name: Option<String>,
     pub note: Option<String>,
     pub duration: TimeDelta,
@@ -110,6 +111,7 @@ pub struct DraftSegmentMapping {
 impl From<&DraftSegment> for DraftSegmentMapping {
     fn from(buffer: &DraftSegment) -> Self {
         Self {
+            id: buffer.id(),
             name: buffer.name().map(|n| n.to_string()),
             note: buffer.note().map(|n| n.to_string()),
             duration: buffer.duration(),
@@ -120,12 +122,14 @@ impl From<&DraftSegment> for DraftSegmentMapping {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftBufferMapping {
+    pub id: TimelineElementId,
     pub name: Option<String>,
     pub duration: TimeDelta,
 }
 impl From<&DraftBuffer> for DraftBufferMapping {
     fn from(buffer: &DraftBuffer) -> Self {
         Self {
+            id: buffer.id(),
             name: buffer.name().map(|n| n.to_string()),
             duration: buffer.duration(),
         }
@@ -135,7 +139,7 @@ impl From<&DraftBuffer> for DraftBufferMapping {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTaskMapping {
-    pub id: Option<TaskId>,
+    pub id: TaskId,
     pub title: Option<String>,
     pub note: Option<String>,
     pub segment_id: Option<TimelineElementId>,
@@ -143,7 +147,7 @@ pub struct DraftTaskMapping {
 impl From<&DraftTask> for DraftTaskMapping {
     fn from(task: &DraftTask) -> Self {
         Self {
-            id: task.id().cloned(),
+            id: task.id(),
             title: task.title().map(|t| t.to_string()),
             note: task.note().map(|n| n.to_string()),
             segment_id: task.segment_id().cloned(),

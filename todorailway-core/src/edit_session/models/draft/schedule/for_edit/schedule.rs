@@ -14,7 +14,7 @@ use crate::edit_session::{
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftSchedule {
-    schedule_key: Option<(ScheduleId, ScheduleVersionId)>,
+    schedule_key: (ScheduleId, ScheduleVersionId),
     draft_id: DraftId,
     draft_version: DraftVersionId,
     name: Option<String>,
@@ -27,7 +27,7 @@ pub(crate) struct DraftSchedule {
 impl Default for DraftSchedule {
     fn default() -> Self {
         Self {
-            schedule_key: None,
+            schedule_key: (ScheduleId::new_v4(), ScheduleVersionId::default()),
             draft_id: DraftId::new_v4(),
             draft_version: DraftVersionId::default(),
             name: None,
@@ -66,7 +66,7 @@ impl DraftSchedule {
         let start_naive_datetime = target_date.and_time(schedule.start_time());
         let start_datetime = Utc.from_utc_datetime(&start_naive_datetime);
         Self {
-            schedule_key: None,
+            schedule_key: (ScheduleId::new_v4(), ScheduleVersionId::default()),
             draft_id: DraftId::new_v4(),
             draft_version: DraftVersionId::default(),
             name: schedule.name().to_string().into(),
@@ -80,7 +80,7 @@ impl DraftSchedule {
             tasks: Vec::new(),
         }
     }
-    pub(crate) fn schedule_key(&self) -> Option<(ScheduleId, ScheduleVersionId)> {
+    pub(crate) fn schedule_key(&self) -> (ScheduleId, ScheduleVersionId) {
         self.schedule_key
     }
     pub(crate) fn draft_id(&self) -> DraftId {

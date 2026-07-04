@@ -41,7 +41,7 @@ impl ValidatedTrainPath {
             timeline_elements,
             duration,
             |name, train_type, timeline_elements, _duration| Self {
-                id: draft.train_path_id().unwrap_or(TrainPathId::new_v4()),
+                id: draft.train_path_id(),
                 name,
                 train_type,
                 timeline_elements,

@@ -43,7 +43,7 @@ impl DraftTrainPathOrSpaceTime {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTrainPath {
-    train_path_id: Option<TrainPathId>,
+    train_path_id: TrainPathId,
     draft_id: DraftId,
     draft_version: DraftVersionId,
     name: Option<String>,
@@ -53,7 +53,7 @@ pub(crate) struct DraftTrainPath {
 impl Default for DraftTrainPath {
     fn default() -> Self {
         Self {
-            train_path_id: None,
+            train_path_id: TrainPathId::new_v4(),
             draft_id: DraftId::new_v4(),
             draft_version: DraftVersionId::default(),
             name: None,
@@ -80,7 +80,7 @@ impl DraftTrainPath {
 
     pub(crate) fn new_with_template(template: &ValidatedTemplateTrainPath) -> Self {
         Self {
-            train_path_id: None,
+            train_path_id: TrainPathId::new_v4(),
             draft_id: DraftId::new_v4(),
             draft_version: DraftVersionId::default(),
             name: template.name().to_string().into(),
@@ -92,7 +92,7 @@ impl DraftTrainPath {
         }
     }
 
-    pub(crate) fn train_path_id(&self) -> Option<TrainPathId> {
+    pub(crate) fn train_path_id(&self) -> TrainPathId {
         self.train_path_id
     }
     pub(crate) fn draft_id(&self) -> DraftId {

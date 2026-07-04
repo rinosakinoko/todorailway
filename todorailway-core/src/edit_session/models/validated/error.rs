@@ -57,6 +57,8 @@ pub enum ScheduleValidationError {
         #[source]
         source: TaskValidationError,
     },
+    #[error("Task has a invalid segment id.")]
+    TaskHasInvalidSegmentId { index: usize },
 }
 
 #[derive(Debug, Error)]

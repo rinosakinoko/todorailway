@@ -32,16 +32,18 @@ pub struct ValidatedSchedule {
 impl ValidatedSchedule {
     pub(crate) fn from_draft(draft: &DraftSchedule) -> Validated<Self, ScheduleValidationError> {
         let name = Validated::from(domain_rules::name_exists(draft.name().map(Into::into)));
+
         let start_time = Validated::from(domain_rules::start_time_exists(draft.start_time()));
+
         let train_paths = domain_rules::parse_train_paths(draft.train_paths().cloned());
 
-        // todo!:taskのid紐づけチェック
-        let tasks = domain_rules::parse_tasks(draft.tasks().cloned());
+        let tasks = domain_rules::parse_tasks(draft.tasks().cloned(), || draft.train_paths());
 
-        let key = match draft.schedule_key() {
-            Some((id, ver)) => ScheduleKey::from_id_and_version(id, ver),
-            None => ScheduleKey::default(),
+        let key = {
+            let (id, ver) = draft.schedule_key();
+            ScheduleKey::from_id_and_version(id, ver)
         };
+
         Validated::map4(
             name,
             start_time,
@@ -170,17 +172,21 @@ mod domain_rules {
         })
     }
 
-    pub(super) fn parse_tasks(
+    pub(super) fn parse_tasks<'a, I>(
         tasks: impl Iterator<Item = DraftTask>,
-    ) -> Validated<Vec<ValidatedTask>, ScheduleValidationError> {
+        train_paths: impl Fn() -> I,
+    ) -> Validated<Vec<ValidatedTask>, ScheduleValidationError>
+    where
+        I: Iterator<Item = &'a DraftTrainPathOrSpaceTime>,
+    {
         let mut validateds = Vec::new();
 
         for (index, draft) in tasks.enumerate() {
-            let validated = ValidatedTask::from_draft(&draft).map_err(|errs| {
-                errs.into_nonempty_iter()
-                    .map(|e| ScheduleValidationError::Task { index, source: e })
-                    .collect()
-            });
+            let train_paths = train_paths();
+            let validated = match seg_ref_task_has_is_valid(&draft, index, train_paths) {
+                Ok(()) => validate_task_item(&draft, index),
+                Err(e) => Validated::from(Err(e)),
+            };
             validateds.push(validated);
         }
 
@@ -189,6 +195,37 @@ mod domain_rules {
             .collect::<Validated<Vec<ValidatedTask>, ScheduleValidationError>>();
 
         vec_tasks
+    }
+
+    fn seg_ref_task_has_is_valid<'a>(
+        task: &DraftTask,
+        index: usize,
+        train_paths: impl Iterator<Item = &'a DraftTrainPathOrSpaceTime>,
+    ) -> Result<(), ScheduleValidationError> {
+        let seg_ref = match task.segment_id() {
+            Some(seg_ref) => seg_ref,
+            None => return Ok(()),
+        };
+
+        train_paths
+            .filter_map(|p| match p {
+                DraftTrainPathOrSpaceTime::TrainPath(p) => Some(p),
+                DraftTrainPathOrSpaceTime::SpaceTime(_) => None,
+            })
+            .any(|p| p.timeline_elements().any(|e| e.segment().id() == *seg_ref))
+            .then_some(())
+            .ok_or_else(|| ScheduleValidationError::TaskHasInvalidSegmentId { index })
+    }
+
+    fn validate_task_item(
+        draft: &DraftTask,
+        index: usize,
+    ) -> Validated<ValidatedTask, ScheduleValidationError> {
+        ValidatedTask::from_draft(&draft).map_err(|errs| {
+            errs.into_nonempty_iter()
+                .map(|e| ScheduleValidationError::Task { index, source: e })
+                .collect()
+        })
     }
 }
 
@@ -222,6 +259,9 @@ pub enum DraftScheduleWarning {
         index: usize,
         details: DraftTaskWarning,
     },
+    TaskHasInvalidSegmentId {
+        index: usize,
+    },
 }
 
 impl From<ScheduleValidationError> for DraftScheduleWarning {
@@ -241,6 +281,9 @@ impl From<ScheduleValidationError> for DraftScheduleWarning {
                 index,
                 details: source.into(),
             },
+            ScheduleValidationError::TaskHasInvalidSegmentId { index } => {
+                Self::TaskHasInvalidSegmentId { index }
+            }
         }
     }
 }

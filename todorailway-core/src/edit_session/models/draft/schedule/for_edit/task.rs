@@ -2,9 +2,9 @@ use todorailway_types::{TaskId, TimelineElementId};
 
 use crate::edit_session::models::draft::schedule::mapping::DraftTaskMapping;
 
-#[derive(Debug, Clone, Eq, PartialEq, Default)]
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTask {
-    id: Option<TaskId>,
+    id: TaskId,
     title: Option<String>,
     note: Option<String>,
     segment_id: Option<TimelineElementId>,
@@ -19,8 +19,8 @@ impl DraftTask {
             segment_id: mapping.segment_id,
         }
     }
-    pub(crate) fn id(&self) -> Option<&TaskId> {
-        self.id.as_ref()
+    pub(crate) fn id(&self) -> TaskId {
+        self.id
     }
     pub(crate) fn title(&self) -> Option<&str> {
         self.title.as_deref()
