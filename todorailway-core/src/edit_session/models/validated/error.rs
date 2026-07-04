@@ -38,7 +38,11 @@ pub enum ScheduleValidationError {
     EmptySchedule,
 
     #[error("SpaceTime duration should be positive.")]
-    SpaceTimeNotPositive(#[source] ValidatedTimeDeltaError),
+    SpaceTimeNotPositive {
+        index: usize,
+        #[source]
+        source: ValidatedTimeDeltaError,
+    },
 
     #[error("an error occurred while validating a train path")]
     TrainPath {

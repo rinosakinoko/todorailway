@@ -37,6 +37,19 @@ impl ValidatedTask {
     }
 }
 
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub enum DraftTaskWarning {
+    NotTitled,
+}
+
+impl From<TaskValidationError> for DraftTaskWarning {
+    fn from(err: TaskValidationError) -> Self {
+        match err {
+            TaskValidationError::NotTitled => Self::NotTitled,
+        }
+    }
+}
+
 mod domain_rules {
     use crate::edit_session::models::validated::error::TaskValidationError;
 

@@ -7,7 +7,10 @@ use validated::Validated;
 use crate::edit_session::{
     models::validated::{
         error::ScheduleValidationError,
-        schedule::{task::ValidatedTask, train_path::ValidatedTrainPath},
+        schedule::{
+            task::{DraftTaskWarning, ValidatedTask},
+            train_path::{DraftTrainPathWarning, ValidatedTrainPath},
+        },
     },
     DraftSchedule,
 };
@@ -86,11 +89,11 @@ impl ValidatedSchedule {
 
 mod domain_rules {
     use chrono::TimeDelta;
-    use nonempty_collections::{nev, NonEmptyIterator};
-    use validated::Validated::Fail;
+    use nonempty_collections::NonEmptyIterator;
 
     use crate::edit_session::{
-        models::validated::time::ValidatedTimeDelta, DraftTask, DraftTrainPathOrSpaceTime,
+        models::validated::time::ValidatedTimeDelta, DraftTask, DraftTrainPath,
+        DraftTrainPathOrSpaceTime,
     };
 
     use super::*;
@@ -115,37 +118,56 @@ mod domain_rules {
                     previous_interval += td;
                 }
                 DraftTrainPathOrSpaceTime::TrainPath(draft) => {
-                    let interval = if previous_interval == TimeDelta::zero() {
-                        None
-                    } else {
-                        match ValidatedTimeDelta::new(previous_interval) {
-                            Ok(interval) => Some(interval),
-                            Err(e) => {
-                                validateds.push(Validated::Fail(nev![
-                                    ScheduleValidationError::SpaceTimeNotPositive(e),
-                                ]));
-                                continue;
-                            }
+                    match accumulate_space_time(previous_interval, index) {
+                        Ok(interval) => {
+                            validateds.push(validate_train_path_item(&draft, interval, index));
+                        }
+                        Err(e) => {
+                            // ValidatedTimeDeltaがマイナスの値になったらここに来る
+                            validateds.push(Validated::from(Err(e)));
                         }
                     };
-
-                    let validated =
-                        ValidatedTrainPath::from_draft(&draft, interval).map_err(|errs| {
-                            errs.into_nonempty_iter()
-                                .map(|e| ScheduleValidationError::TrainPath { index, source: e })
-                                .collect()
-                        });
-                    validateds.push(validated);
-
                     previous_interval = TimeDelta::zero();
                 }
             }
         }
 
-        let nevec_paths = NEVec::try_from_vec(validateds)
-            .unwrap_or(nev![Fail(nev![ScheduleValidationError::EmptySchedule])]);
+        let nevec_paths =
+            match NEVec::try_from_vec(validateds).ok_or(ScheduleValidationError::EmptySchedule) {
+                Ok(nevec) => nevec,
+                Err(e) => return Validated::from(Err(e)),
+            };
 
         transpose_validated_nevec(nevec_paths)
+    }
+
+    fn accumulate_space_time(
+        previous_interval: TimeDelta,
+        index: usize,
+    ) -> Result<Option<ValidatedTimeDelta>, ScheduleValidationError> {
+        let interval = if previous_interval == TimeDelta::zero() {
+            None
+        } else {
+            match ValidatedTimeDelta::new(previous_interval) {
+                Ok(interval) => Some(interval),
+                Err(e) => {
+                    return Err(ScheduleValidationError::SpaceTimeNotPositive { source: e, index });
+                }
+            }
+        };
+        Ok(interval)
+    }
+
+    fn validate_train_path_item(
+        draft: &DraftTrainPath,
+        interval: Option<ValidatedTimeDelta>,
+        index: usize,
+    ) -> Validated<ValidatedTrainPath, ScheduleValidationError> {
+        ValidatedTrainPath::from_draft(&draft, interval).map_err(|errs| {
+            errs.into_nonempty_iter()
+                .map(|e| ScheduleValidationError::TrainPath { index, source: e })
+                .collect()
+        })
     }
 
     pub(super) fn parse_tasks(
@@ -182,6 +204,53 @@ pub(crate) fn transpose_validated_nevec<T, E>(
         result.extend(tail);
         result
     })
+}
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub enum DraftScheduleWarning {
+    NotNamed,
+    WithoutStartTime,
+    EmptySchedule,
+    SpaceTimeNotPositive {
+        index: usize,
+    },
+    TrainPath {
+        index: usize,
+        details: DraftTrainPathWarning,
+    },
+    Task {
+        index: usize,
+        details: DraftTaskWarning,
+    },
+}
+
+impl From<ScheduleValidationError> for DraftScheduleWarning {
+    fn from(err: ScheduleValidationError) -> Self {
+        match err {
+            ScheduleValidationError::NotNamed => Self::NotNamed,
+            ScheduleValidationError::WithoutStartTime => Self::WithoutStartTime,
+            ScheduleValidationError::EmptySchedule => Self::EmptySchedule,
+            ScheduleValidationError::SpaceTimeNotPositive { index, .. } => {
+                Self::SpaceTimeNotPositive { index }
+            }
+            ScheduleValidationError::TrainPath { index, source } => Self::TrainPath {
+                index,
+                details: source.into(),
+            },
+            ScheduleValidationError::Task { index, source } => Self::Task {
+                index,
+                details: source.into(),
+            },
+        }
+    }
+}
+
+pub(crate) fn warnings_for_schedule(draft: &DraftSchedule) -> Vec<DraftScheduleWarning> {
+    let result = ValidatedSchedule::from_draft(draft);
+    match result {
+        Validated::Good(_) => Vec::new(),
+        Validated::Fail(errors) => errors.into_iter().map(DraftScheduleWarning::from).collect(),
+    }
 }
 
 #[cfg(test)]
