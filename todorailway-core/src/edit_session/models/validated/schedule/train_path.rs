@@ -7,7 +7,7 @@ use crate::edit_session::{
     models::validated::{
         error::TrainPathValidationError,
         schedule::timeline_element::{DraftTimelineElementWarning, ValidatedTimelineElement},
-        time::PositiveTimeDelta,
+        time::ValidatedTimeDelta,
     },
     DraftTrainPath,
 };
@@ -19,12 +19,12 @@ pub struct ValidatedTrainPath {
     train_type: TrainType,
     timeline_elements: NEVec<ValidatedTimelineElement>,
     // 前のTrainPathとの間隔。なければNone
-    interval_from_previous: Option<PositiveTimeDelta>,
+    interval_from_previous: Option<ValidatedTimeDelta>,
 }
 impl ValidatedTrainPath {
     pub(crate) fn from_draft(
         draft: &DraftTrainPath,
-        interval_from_previous: Option<PositiveTimeDelta>,
+        interval_from_previous: Option<ValidatedTimeDelta>,
     ) -> Validated<Self, TrainPathValidationError> {
         let name = Validated::from(domain_rules::name_exists(draft.name().map(Into::into)));
         let train_type =
@@ -101,7 +101,7 @@ impl From<TrainPathValidationError> for DraftTrainPathWarning {
 
 pub(crate) fn warnings_for_train_path(
     draft: &DraftTrainPath,
-    delta: Option<PositiveTimeDelta>,
+    delta: Option<ValidatedTimeDelta>,
 ) -> Vec<DraftTrainPathWarning> {
     let result = ValidatedTrainPath::from_draft(draft, delta);
     match result {
@@ -124,7 +124,7 @@ mod domain_rules {
         models::validated::{
             error::TrainPathValidationError,
             schedule::{timeline_element::ValidatedTimelineElement, transpose_validated_nevec},
-            time::PositiveTimeDelta,
+            time::ValidatedTimeDelta,
         },
         DraftTimelineElement,
     };
@@ -183,12 +183,12 @@ mod domain_rules {
 
     pub(super) fn train_path_duration_is_invalid<'a>(
         timeline_elements: impl Iterator<Item = &'a DraftTimelineElement>,
-    ) -> Result<PositiveTimeDelta, TrainPathValidationError> {
+    ) -> Result<ValidatedTimeDelta, TrainPathValidationError> {
         let total_duration = timeline_elements
             .map(|elem| elem.segment().duration() + elem.buffer().duration())
             .sum::<TimeDelta>();
 
-        PositiveTimeDelta::new(total_duration)
+        ValidatedTimeDelta::new(total_duration)
             .map_err(|e| TrainPathValidationError::InvalidTotalDuration(e))
     }
 }

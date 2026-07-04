@@ -5,7 +5,7 @@ use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
     models::{
-        validated::time::PositiveTimeDelta, TemplateScheduleValidationError,
+        validated::time::ValidatedTimeDelta, TemplateScheduleValidationError,
         ValidatedTemplateTrainPath,
     },
     DraftTemplateSchedule, TemplateTrainPathOrSpaceTime,
@@ -14,7 +14,7 @@ use crate::edit_session::{
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum ValidatedTemplateTrainPathOrSpaceTime {
     TrainPath(ValidatedTemplateTrainPath),
-    SpaceTime(PositiveTimeDelta),
+    SpaceTime(ValidatedTimeDelta),
 }
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ValidatedTemplateSchedule {
@@ -23,7 +23,7 @@ pub struct ValidatedTemplateSchedule {
     note: Option<String>,
     start_time: NaiveTime,
     train_paths: NEVec<ValidatedTemplateTrainPathOrSpaceTime>,
-    cached_duration: PositiveTimeDelta,
+    cached_duration: ValidatedTimeDelta,
 }
 
 impl ValidatedTemplateSchedule {
@@ -139,7 +139,7 @@ mod domain_rules {
                     validated_train_paths.push(ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p));
                 }
                 TemplateTrainPathOrSpaceTime::SpaceTime(d) => {
-                    let d = PositiveTimeDelta::new(d)
+                    let d = ValidatedTimeDelta::new(d)
                         .map_err(|e| TemplateScheduleValidationError::SpaceTimeNotPositive(e))?;
                     validated_train_paths.push(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(d));
                 }
@@ -171,7 +171,7 @@ mod domain_rules {
     ) -> Result<
         (
             NEVec<ValidatedTemplateTrainPathOrSpaceTime>,
-            PositiveTimeDelta,
+            ValidatedTimeDelta,
         ),
         TemplateScheduleValidationError,
     > {
@@ -183,7 +183,7 @@ mod domain_rules {
             })
             .sum::<TimeDelta>();
 
-        let duration = PositiveTimeDelta::new(total_duration)
+        let duration = ValidatedTimeDelta::new(total_duration)
             .map_err(|e| TemplateScheduleValidationError::InvalidScheduleDuration(e))?;
 
         Ok((train_paths, duration))

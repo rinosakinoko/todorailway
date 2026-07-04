@@ -90,7 +90,7 @@ mod domain_rules {
     use validated::Validated::Fail;
 
     use crate::edit_session::{
-        models::validated::time::PositiveTimeDelta, DraftTask, DraftTrainPathOrSpaceTime,
+        models::validated::time::ValidatedTimeDelta, DraftTask, DraftTrainPathOrSpaceTime,
     };
 
     use super::*;
@@ -118,7 +118,7 @@ mod domain_rules {
                     let interval = if previous_interval == TimeDelta::zero() {
                         None
                     } else {
-                        match PositiveTimeDelta::new(previous_interval) {
+                        match ValidatedTimeDelta::new(previous_interval) {
                             Ok(interval) => Some(interval),
                             Err(e) => {
                                 validateds.push(Validated::Fail(nev![

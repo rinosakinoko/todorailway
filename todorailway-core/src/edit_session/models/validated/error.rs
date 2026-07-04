@@ -15,14 +15,14 @@ pub enum ValidationError {
 }
 
 #[derive(Debug, Error)]
-pub enum PositiveTimeDeltaError {
+pub enum ValidatedTimeDeltaError {
     #[error("TimeDelta should be positive.")]
     NotPositive,
 
     #[error("TimeDelta should be less than or equal to 24 hours.")]
     TooLong,
 
-    #[error("PositiveTimeDelta addition overflowed.")]
+    #[error("ValidatedTimeDelta addition overflowed.")]
     AdditionOverflow,
 }
 
@@ -38,7 +38,7 @@ pub enum ScheduleValidationError {
     EmptySchedule,
 
     #[error("SpaceTime duration should be positive.")]
-    SpaceTimeNotPositive(#[source] PositiveTimeDeltaError),
+    SpaceTimeNotPositive(#[source] ValidatedTimeDeltaError),
 
     #[error("an error occurred while validating a train path")]
     TrainPath {
@@ -80,7 +80,7 @@ pub enum TrainPathValidationError {
     },
 
     #[error(transparent)]
-    InvalidTotalDuration(#[from] PositiveTimeDeltaError),
+    InvalidTotalDuration(#[from] ValidatedTimeDeltaError),
 }
 
 #[derive(Debug, Error)]
@@ -89,10 +89,10 @@ pub enum TimelineElementValidationError {
     NotNamedSegment,
 
     #[error("Segment duration should be more than 0 and less than or equal to 24 hours.")]
-    InvalidSegmentDuration(#[source] PositiveTimeDeltaError),
+    InvalidSegmentDuration(#[source] ValidatedTimeDeltaError),
 
     #[error("Buffer duration should be more than 0 and less than or equal to 24 hours.")]
-    InvalidBufferDuration(#[source] PositiveTimeDeltaError),
+    InvalidBufferDuration(#[source] ValidatedTimeDeltaError),
 }
 
 #[derive(Debug, Error)]
@@ -110,10 +110,10 @@ pub enum TemplateScheduleValidationError {
     TrainPathNotFound { train_path_id: TemplateTrainPathId },
 
     #[error("SpaceTime duration should be positive.")]
-    SpaceTimeNotPositive(#[source] PositiveTimeDeltaError),
+    SpaceTimeNotPositive(#[source] ValidatedTimeDeltaError),
 
     #[error("Schedule should have a total duration less than or equal to 24 hours.")]
-    InvalidScheduleDuration(#[source] PositiveTimeDeltaError),
+    InvalidScheduleDuration(#[source] ValidatedTimeDeltaError),
 }
 
 #[derive(Debug, Error)]
@@ -131,8 +131,8 @@ pub enum TemplateTrainPathValidationError {
     NotNamedSegment { index: usize },
 
     #[error("Timeline duration should be positive.")]
-    TimelineElementDurationNotPositive(#[source] PositiveTimeDeltaError),
+    TimelineElementDurationNotPositive(#[source] ValidatedTimeDeltaError),
 
     #[error("TrainPath should have a total duration less than or equal to 24 hours.")]
-    InvalidTotalDuration(#[source] PositiveTimeDeltaError),
+    InvalidTotalDuration(#[source] ValidatedTimeDeltaError),
 }

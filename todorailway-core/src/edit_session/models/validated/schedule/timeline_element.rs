@@ -2,7 +2,7 @@ use todorailway_types::TimelineElementId;
 use validated::Validated;
 
 use crate::edit_session::{
-    models::validated::{error::TimelineElementValidationError, time::PositiveTimeDelta},
+    models::validated::{error::TimelineElementValidationError, time::ValidatedTimeDelta},
     DraftBuffer, DraftSegment, DraftTimelineElement,
 };
 
@@ -30,7 +30,7 @@ pub(crate) struct ValidatedSegment {
     id: TimelineElementId,
     name: String,
     note: Option<String>,
-    duration: PositiveTimeDelta,
+    duration: ValidatedTimeDelta,
 }
 impl ValidatedSegment {
     pub(crate) fn from_draft(
@@ -62,7 +62,7 @@ impl ValidatedSegment {
     pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub(crate) fn duration(&self) -> PositiveTimeDelta {
+    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
         self.duration
     }
 }
@@ -70,7 +70,7 @@ impl ValidatedSegment {
 pub(crate) struct ValidatedBuffer {
     id: TimelineElementId,
     name: Option<String>,
-    duration: PositiveTimeDelta,
+    duration: ValidatedTimeDelta,
 }
 impl ValidatedBuffer {
     pub(crate) fn from_draft(
@@ -89,7 +89,7 @@ impl ValidatedBuffer {
     pub(crate) fn id(&self) -> &TimelineElementId {
         &self.id
     }
-    pub(crate) fn duration(&self) -> PositiveTimeDelta {
+    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
         self.duration
     }
 
@@ -134,7 +134,7 @@ mod timeline_element {
     use chrono::TimeDelta;
 
     use crate::edit_session::models::validated::{
-        error::TimelineElementValidationError, time::PositiveTimeDelta,
+        error::TimelineElementValidationError, time::ValidatedTimeDelta,
     };
 
     pub(super) fn segment_name_exists(
@@ -145,15 +145,15 @@ mod timeline_element {
 
     pub(super) fn segment_duration_is_valid(
         duration: TimeDelta,
-    ) -> Result<PositiveTimeDelta, TimelineElementValidationError> {
-        PositiveTimeDelta::new(duration)
+    ) -> Result<ValidatedTimeDelta, TimelineElementValidationError> {
+        ValidatedTimeDelta::new(duration)
             .map_err(|e| TimelineElementValidationError::InvalidSegmentDuration(e))
     }
 
     pub(super) fn buffer_duration_is_valid(
         duration: TimeDelta,
-    ) -> Result<PositiveTimeDelta, TimelineElementValidationError> {
-        PositiveTimeDelta::new(duration)
+    ) -> Result<ValidatedTimeDelta, TimelineElementValidationError> {
+        ValidatedTimeDelta::new(duration)
             .map_err(|e| TimelineElementValidationError::InvalidBufferDuration(e))
     }
 }

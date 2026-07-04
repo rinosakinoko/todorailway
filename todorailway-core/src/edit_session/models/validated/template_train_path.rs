@@ -5,7 +5,7 @@ use todorailway_types::{TemplateTrainPathId, TrainType};
 use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
-    models::validated::{template_train_path::domain_rules::name_exists, time::PositiveTimeDelta},
+    models::validated::{template_train_path::domain_rules::name_exists, time::ValidatedTimeDelta},
     DraftTemplateTimelineElement, DraftTemplateTrainPath, TemplateTrainPathValidationError,
 };
 
@@ -15,7 +15,7 @@ pub struct ValidatedTemplateTrainPath {
     name: String,
     train_type: TrainType,
     timeline_elements: NEVec<ValidatedTemplateTimelineElement>,
-    cached_duration: PositiveTimeDelta, // 導出済み不変キャッシュ validatedは不変なので初期化時にtimeline_elementsから計算してキャッシュしておく。毎回計算するのは無駄かつResut処理が大変なので
+    cached_duration: ValidatedTimeDelta, // 導出済み不変キャッシュ validatedは不変なので初期化時にtimeline_elementsから計算してキャッシュしておく。毎回計算するのは無駄かつResut処理が大変なので
 }
 impl ValidatedTemplateTrainPath {
     pub(crate) fn from_draft(
@@ -61,7 +61,7 @@ impl ValidatedTemplateTrainPath {
         &self.train_type
     }
 
-    pub(crate) fn duration(&self) -> PositiveTimeDelta {
+    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
         self.cached_duration
     }
 
@@ -92,10 +92,10 @@ impl ValidatedTemplateTimelineElement {
 pub struct ValidatedTemplateSegment {
     name: String,
     note: Option<String>,
-    duration: PositiveTimeDelta,
+    duration: ValidatedTimeDelta,
 }
 impl ValidatedTemplateSegment {
-    pub(crate) fn new(name: String, note: Option<String>, duration: PositiveTimeDelta) -> Self {
+    pub(crate) fn new(name: String, note: Option<String>, duration: ValidatedTimeDelta) -> Self {
         Self {
             name,
             note,
@@ -108,7 +108,7 @@ impl ValidatedTemplateSegment {
     pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub(crate) fn duration(&self) -> PositiveTimeDelta {
+    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
         self.duration
     }
 }
@@ -116,17 +116,17 @@ impl ValidatedTemplateSegment {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ValidatedTemplateBuffer {
     name: Option<String>,
-    duration: PositiveTimeDelta,
+    duration: ValidatedTimeDelta,
 }
 impl ValidatedTemplateBuffer {
-    pub(crate) fn new(name: Option<String>, duration: PositiveTimeDelta) -> Self {
+    pub(crate) fn new(name: Option<String>, duration: ValidatedTimeDelta) -> Self {
         Self { name, duration }
     }
 
     pub(crate) fn name(&self) -> Option<&str> {
         self.name.as_deref()
     }
-    pub(crate) fn duration(&self) -> PositiveTimeDelta {
+    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
         self.duration
     }
 }
@@ -196,13 +196,13 @@ mod domain_rules {
                     let validated_segment = ValidatedTemplateSegment::new(
                         name.to_string(),
                         elem.segment().note().map(|n| n.to_string()),
-                        PositiveTimeDelta::new(elem.segment().duration()).map_err(|e| {
+                        ValidatedTimeDelta::new(elem.segment().duration()).map_err(|e| {
                             TemplateTrainPathValidationError::TimelineElementDurationNotPositive(e)
                         })?,
                     );
                     let validated_buffer = ValidatedTemplateBuffer::new(
                         elem.buffer().name().map(|n| n.to_string()),
-                        PositiveTimeDelta::new(elem.buffer().duration()).map_err(|e| {
+                        ValidatedTimeDelta::new(elem.buffer().duration()).map_err(|e| {
                             TemplateTrainPathValidationError::TimelineElementDurationNotPositive(e)
                         })?,
                     );
@@ -230,12 +230,12 @@ mod domain_rules {
 
     pub(super) fn train_path_duration_is_invalid<'a>(
         timeline_elements: impl Iterator<Item = &'a DraftTemplateTimelineElement>,
-    ) -> Result<PositiveTimeDelta, TemplateTrainPathValidationError> {
+    ) -> Result<ValidatedTimeDelta, TemplateTrainPathValidationError> {
         let total_duration = timeline_elements
             .map(|elem| elem.segment().duration() + elem.buffer().duration())
             .sum::<TimeDelta>();
 
-        PositiveTimeDelta::new(total_duration)
+        ValidatedTimeDelta::new(total_duration)
             .map_err(|e| TemplateTrainPathValidationError::InvalidTotalDuration(e))
     }
 }
