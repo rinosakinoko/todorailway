@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 
-use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
+use nonempty_collections::{IntoNonEmptyIterator, NEVec};
 use todorailway_types::ScheduleKey;
 use validated::Validated;
 
@@ -31,14 +31,22 @@ pub struct ValidatedSchedule {
 }
 impl ValidatedSchedule {
     pub(crate) fn from_draft(draft: &DraftSchedule) -> Validated<Self, ScheduleValidationError> {
-        let name = Validated::from(domain_rules::name_exists(draft.name().map(Into::into)));
+        let (name_exists, start_time_exists) = {
+            let name = Validated::from(domain_rules::name_exists(draft.name().map(Into::into)));
 
-        let start_time = Validated::from(domain_rules::start_time_exists(draft.start_time()));
+            let start_time = Validated::from(domain_rules::start_time_exists(draft.start_time()));
 
-        let train_paths = domain_rules::parse_train_paths(draft.train_paths().cloned());
+            (name, start_time)
+        };
 
-        let tasks =
-            domain_rules::parse_tasks(draft.tasks().cloned(), draft.train_paths().collect());
+        let (validated_train_paths, validated_tasks) = {
+            let train_paths = domain_rules::parse_train_paths(draft.train_paths().cloned());
+
+            let tasks =
+                domain_rules::parse_tasks(draft.tasks().cloned(), draft.segment_ids().collect());
+
+            (train_paths, tasks)
+        };
 
         let key = {
             let (id, ver) = draft.schedule_key();
@@ -46,10 +54,10 @@ impl ValidatedSchedule {
         };
 
         Validated::map4(
-            name,
-            start_time,
-            train_paths,
-            tasks,
+            name_exists,
+            start_time_exists,
+            validated_train_paths,
+            validated_tasks,
             |name, start_time, train_paths, tasks| Self {
                 key,
                 name,
@@ -93,10 +101,11 @@ impl ValidatedSchedule {
 mod domain_rules {
     use chrono::TimeDelta;
     use nonempty_collections::NonEmptyIterator;
+    use todorailway_types::TimelineElementId;
 
     use crate::edit_session::{
-        models::validated::time::ValidatedTimeDelta, DraftTask, DraftTrainPath,
-        DraftTrainPathOrSpaceTime,
+        models::validated::{time::ValidatedTimeDelta, utils::transpose_validated_nevec},
+        DraftTask, DraftTrainPath, DraftTrainPathOrSpaceTime,
     };
 
     use super::*;
@@ -174,19 +183,18 @@ mod domain_rules {
         })
     }
 
-    pub(super) fn parse_tasks<'a>(
+    pub(super) fn parse_tasks(
         tasks: impl Iterator<Item = DraftTask>,
-        train_paths: Vec<&'a DraftTrainPathOrSpaceTime>,
-    ) -> Validated<Vec<ValidatedTask>, ScheduleValidationError>
-where {
+        segment_ids: Vec<TimelineElementId>,
+        // 学習メモ：今回の実装でIterを使用すると、ループごとにiterをcloneすることになるので、無理にIteratorを使わずにVecをもらってからそれを各ループで不変参照したほうが筋が通る。意図が明確になる。
+    ) -> Validated<Vec<ValidatedTask>, ScheduleValidationError> {
         let mut validateds = Vec::new();
 
         for (index, draft) in tasks.enumerate() {
-            let validated =
-                match seg_ref_task_has_is_valid(&draft, index, train_paths.clone().into_iter()) {
-                    Ok(()) => validate_task_item(&draft, index),
-                    Err(e) => Validated::from(Err(e)),
-                };
+            let validated = match ensure_task_segment_id_exists(&draft, index, &segment_ids) {
+                Ok(()) => validate_task_item(&draft, index),
+                Err(e) => Validated::from(Err(e)),
+            };
             validateds.push(validated);
         }
 
@@ -197,22 +205,19 @@ where {
         vec_tasks
     }
 
-    fn seg_ref_task_has_is_valid<'a>(
+    fn ensure_task_segment_id_exists<'a>(
         task: &DraftTask,
         index: usize,
-        train_paths: impl Iterator<Item = &'a DraftTrainPathOrSpaceTime>,
+        segment_ids: &[TimelineElementId],
     ) -> Result<(), ScheduleValidationError> {
         let seg_ref = match task.segment_id() {
             Some(seg_ref) => seg_ref,
             None => return Ok(()),
         };
 
-        train_paths
-            .filter_map(|p| match p {
-                DraftTrainPathOrSpaceTime::TrainPath(p) => Some(p),
-                DraftTrainPathOrSpaceTime::SpaceTime(_) => None,
-            })
-            .any(|p| p.timeline_elements().any(|e| e.segment().id() == *seg_ref))
+        segment_ids
+            .into_iter()
+            .any(|id| *id == *seg_ref)
             .then_some(())
             .ok_or_else(|| ScheduleValidationError::TaskHasInvalidSegmentId { index })
     }
@@ -227,20 +232,6 @@ where {
                 .collect()
         })
     }
-}
-
-pub(crate) fn transpose_validated_nevec<T, E>(
-    nevec: NEVec<Validated<T, E>>,
-) -> Validated<NEVec<T>, E> {
-    let (head_v, tail_iter) = nevec.into_nonempty_iter().next();
-
-    let tail_v: Validated<Vec<T>, E> = tail_iter.collect();
-
-    Validated::map2(head_v, tail_v, |head, tail| {
-        let mut result = NEVec::new(head);
-        result.extend(tail);
-        result
-    })
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]

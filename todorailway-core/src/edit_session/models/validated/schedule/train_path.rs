@@ -122,9 +122,8 @@ mod domain_rules {
 
     use crate::edit_session::{
         models::validated::{
-            error::TrainPathValidationError,
-            schedule::{timeline_element::ValidatedTimelineElement, transpose_validated_nevec},
-            time::ValidatedTimeDelta,
+            error::TrainPathValidationError, schedule::timeline_element::ValidatedTimelineElement,
+            time::ValidatedTimeDelta, utils::transpose_validated_nevec,
         },
         DraftTimelineElement,
     };

@@ -1,5 +1,7 @@
 use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Utc};
-use todorailway_types::{DraftId, DraftVersionId, ScheduleId, ScheduleVersionId};
+use todorailway_types::{
+    DraftId, DraftVersionId, ScheduleId, ScheduleVersionId, TimelineElementId,
+};
 
 use crate::edit_session::{
     models::draft::schedule::{
@@ -106,6 +108,17 @@ impl DraftSchedule {
     }
     pub(crate) fn tasks(&self) -> impl Iterator<Item = &DraftTask> {
         self.tasks.iter()
+    }
+    pub(crate) fn segment_ids<'a>(
+        &'a self,
+    ) -> impl Iterator<Item = TimelineElementId> + 'a + Clone {
+        self.train_paths
+            .iter()
+            .filter_map(|p| match p {
+                DraftTrainPathOrSpaceTime::TrainPath(p) => Some(p),
+                DraftTrainPathOrSpaceTime::SpaceTime(_) => None,
+            })
+            .flat_map(|p| p.segment_ids())
     }
 
     pub(crate) fn set_name(&mut self, name: String) {

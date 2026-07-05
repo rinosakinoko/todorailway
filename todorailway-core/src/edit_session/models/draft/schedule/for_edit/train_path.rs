@@ -1,5 +1,6 @@
 use chrono::TimeDelta;
-use todorailway_types::{DraftId, DraftVersionId, TrainPathId, TrainType};
+use todorailway_types::{DraftId, DraftVersionId, TimelineElementId, TrainPathId, TrainType};
+use uuid::Uuid;
 
 use crate::edit_session::{
     models::{
@@ -112,6 +113,11 @@ impl DraftTrainPath {
     }
     pub(crate) fn timeline_elements_len(&self) -> usize {
         self.timeline_elements.len()
+    }
+    pub(crate) fn segment_ids<'a>(
+        &'a self,
+    ) -> impl Iterator<Item = TimelineElementId> + 'a + Clone {
+        self.timeline_elements.iter().map(|e| e.segment().id())
     }
 
     pub(crate) fn set_name(&mut self, name: String) {
