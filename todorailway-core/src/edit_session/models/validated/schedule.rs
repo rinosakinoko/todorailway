@@ -37,7 +37,8 @@ impl ValidatedSchedule {
 
         let train_paths = domain_rules::parse_train_paths(draft.train_paths().cloned());
 
-        let tasks = domain_rules::parse_tasks(draft.tasks().cloned(), || draft.train_paths());
+        let tasks =
+            domain_rules::parse_tasks(draft.tasks().cloned(), draft.train_paths().collect());
 
         let key = {
             let (id, ver) = draft.schedule_key();
@@ -147,6 +148,7 @@ mod domain_rules {
         previous_interval: TimeDelta,
         index: usize,
     ) -> Result<Option<ValidatedTimeDelta>, ScheduleValidationError> {
+        // TrainPath同士のintervalは0でもいい。0の場合は「intervalが0」ではなく、「intervalがない」として扱う。
         let interval = if previous_interval == TimeDelta::zero() {
             None
         } else {
@@ -172,21 +174,19 @@ mod domain_rules {
         })
     }
 
-    pub(super) fn parse_tasks<'a, I>(
+    pub(super) fn parse_tasks<'a>(
         tasks: impl Iterator<Item = DraftTask>,
-        train_paths: impl Fn() -> I,
+        train_paths: Vec<&'a DraftTrainPathOrSpaceTime>,
     ) -> Validated<Vec<ValidatedTask>, ScheduleValidationError>
-    where
-        I: Iterator<Item = &'a DraftTrainPathOrSpaceTime>,
-    {
+where {
         let mut validateds = Vec::new();
 
         for (index, draft) in tasks.enumerate() {
-            let train_paths = train_paths();
-            let validated = match seg_ref_task_has_is_valid(&draft, index, train_paths) {
-                Ok(()) => validate_task_item(&draft, index),
-                Err(e) => Validated::from(Err(e)),
-            };
+            let validated =
+                match seg_ref_task_has_is_valid(&draft, index, train_paths.clone().into_iter()) {
+                    Ok(()) => validate_task_item(&draft, index),
+                    Err(e) => Validated::from(Err(e)),
+                };
             validateds.push(validated);
         }
 
