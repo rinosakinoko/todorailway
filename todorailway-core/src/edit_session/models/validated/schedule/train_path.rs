@@ -188,6 +188,6 @@ mod domain_rules {
             .sum::<TimeDelta>();
 
         ValidatedTimeDelta::new(total_duration)
-            .map_err(|e| TrainPathValidationError::InvalidTotalDuration(e))
+            .map_err(TrainPathValidationError::InvalidTotalDuration)
     }
 }

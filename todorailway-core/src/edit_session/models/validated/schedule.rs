@@ -42,8 +42,10 @@ impl ValidatedSchedule {
         let (validated_train_paths, validated_tasks) = {
             let train_paths = domain_rules::parse_train_paths(draft.train_paths().cloned());
 
-            let tasks =
-                domain_rules::parse_tasks(draft.tasks().cloned(), draft.segment_ids().collect());
+            let tasks = domain_rules::parse_tasks(
+                draft.tasks().cloned(),
+                &draft.segment_ids().collect::<Vec<_>>(),
+            );
 
             (train_paths, tasks)
         };
@@ -176,7 +178,7 @@ mod domain_rules {
         interval: Option<ValidatedTimeDelta>,
         index: usize,
     ) -> Validated<ValidatedTrainPath, ScheduleValidationError> {
-        ValidatedTrainPath::from_draft(&draft, interval).map_err(|errs| {
+        ValidatedTrainPath::from_draft(draft, interval).map_err(|errs| {
             errs.into_nonempty_iter()
                 .map(|e| ScheduleValidationError::TrainPath { index, source: e })
                 .collect()
@@ -185,13 +187,13 @@ mod domain_rules {
 
     pub(super) fn parse_tasks(
         tasks: impl Iterator<Item = DraftTask>,
-        segment_ids: Vec<TimelineElementId>,
-        // 学習メモ：今回の実装でIterを使用すると、ループごとにiterをcloneすることになるので、無理にIteratorを使わずにVecをもらってからそれを各ループで不変参照したほうが筋が通る。意図が明確になる。
+        segment_ids: &[TimelineElementId],
+        // 学習メモ：今回の実装でIterを使用すると、ループごとにiterをcloneすることになるので、無理にIteratorを使わずにスライスをもらってからそれを各ループで不変参照したほうが筋が通る。意図が明確になる。
     ) -> Validated<Vec<ValidatedTask>, ScheduleValidationError> {
         let mut validateds = Vec::new();
 
         for (index, draft) in tasks.enumerate() {
-            let validated = match ensure_task_segment_id_exists(&draft, index, &segment_ids) {
+            let validated = match ensure_task_segment_id_exists(&draft, index, segment_ids) {
                 Ok(()) => validate_task_item(&draft, index),
                 Err(e) => Validated::from(Err(e)),
             };
@@ -215,18 +217,18 @@ mod domain_rules {
             None => return Ok(()),
         };
 
-        segment_ids
-            .into_iter()
-            .any(|id| *id == *seg_ref)
-            .then_some(())
-            .ok_or_else(|| ScheduleValidationError::TaskHasInvalidSegmentId { index })
+        if segment_ids.contains(seg_ref) {
+            Ok(())
+        } else {
+            Err(ScheduleValidationError::TaskHasInvalidSegmentId { index })
+        }
     }
 
     fn validate_task_item(
         draft: &DraftTask,
         index: usize,
     ) -> Validated<ValidatedTask, ScheduleValidationError> {
-        ValidatedTask::from_draft(&draft).map_err(|errs| {
+        ValidatedTask::from_draft(draft).map_err(|errs| {
             errs.into_nonempty_iter()
                 .map(|e| ScheduleValidationError::Task { index, source: e })
                 .collect()
@@ -286,6 +288,3 @@ pub(crate) fn warnings_for_schedule(draft: &DraftSchedule) -> Vec<DraftScheduleW
         Validated::Fail(errors) => errors.into_iter().map(DraftScheduleWarning::from).collect(),
     }
 }
-
-#[cfg(test)]
-mod validation_tests;

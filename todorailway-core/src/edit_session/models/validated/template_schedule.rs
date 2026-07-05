@@ -140,7 +140,7 @@ mod domain_rules {
                 }
                 TemplateTrainPathOrSpaceTime::SpaceTime(d) => {
                     let d = ValidatedTimeDelta::new(d)
-                        .map_err(|e| TemplateScheduleValidationError::SpaceTimeNotPositive(e))?;
+                        .map_err(TemplateScheduleValidationError::SpaceTimeNotPositive)?;
                     validated_train_paths.push(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(d));
                 }
                 TemplateTrainPathOrSpaceTime::DeletedTrainPath(i) => {
@@ -184,7 +184,7 @@ mod domain_rules {
             .sum::<TimeDelta>();
 
         let duration = ValidatedTimeDelta::new(total_duration)
-            .map_err(|e| TemplateScheduleValidationError::InvalidScheduleDuration(e))?;
+            .map_err(TemplateScheduleValidationError::InvalidScheduleDuration)?;
 
         Ok((train_paths, duration))
     }

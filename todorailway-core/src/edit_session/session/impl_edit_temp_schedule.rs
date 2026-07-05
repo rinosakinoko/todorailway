@@ -1,3 +1,5 @@
+use nonempty_collections::{IntoNonEmptyIterator, NonEmptyIterator};
+
 use crate::edit_session::{
     commands::EditCommandForTemplateSchedule,
     models::{
@@ -29,7 +31,10 @@ impl CoreEditSession {
             Draft::TemplateSchedule(draft) => draft,
             _ => return Err(EditError::InvalidDraftType.into()),
         };
+
         ValidatedTemplateSchedule::from_draft(draft)
+            .ok()
+            .map_err(|e| e.into_nonempty_iter().next().0)
             .map_err(Into::<ValidationError>::into)
             .map_err(Into::<EditError>::into)
             .map_err(Into::into)

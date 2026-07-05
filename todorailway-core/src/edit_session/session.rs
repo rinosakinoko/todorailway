@@ -8,7 +8,7 @@ use crate::{
         commands::{
             EditCommandForTemplateTrainPath, EditSessionInitOption, TimelineElementSetting,
         },
-        models::{Draft, DraftTemplateTrainPathMapping},
+        models::Draft,
         DraftTemplateTrainPath, EditError,
     },
     CoreError,

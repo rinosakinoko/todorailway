@@ -1,3 +1,5 @@
+use nonempty_collections::{IntoNonEmptyIterator, NonEmptyIterator};
+
 use crate::edit_session::{
     models::{warnings_for_template_train_path, DraftTemplateTrainPathWarning},
     DraftTemplateTrainPathView, ValidatedTemplateTrainPath, ValidationError,
@@ -32,9 +34,10 @@ impl CoreEditSession {
             Draft::TemplateTrainPath(draft) => draft,
             _ => return Err(EditError::InvalidDraftType.into()),
         };
+
         ValidatedTemplateTrainPath::from_draft(draft)
             .ok()
-            .map_err(|e| e.first())
+            .map_err(|e| e.into_nonempty_iter().next().0)
             .map_err(Into::<ValidationError>::into)
             .map_err(Into::<EditError>::into)
             .map_err(Into::into)

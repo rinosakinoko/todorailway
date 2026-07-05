@@ -23,7 +23,11 @@ mod transpose_tests {
     #[test]
     fn returns_good_when_every_item_in_the_nevec_is_good() {
         // given
-        let nevec = nev![Validated::Good(1), Validated::Good(2), Validated::Good(3)];
+        let nevec = nev![
+            Validated::<i32, &str>::Good(1),
+            Validated::<i32, &str>::Good(2),
+            Validated::<i32, &str>::Good(3)
+        ];
 
         // when
         let result = transpose_validated_nevec(nevec);
@@ -84,9 +88,9 @@ mod transpose_tests {
     fn returns_fail_when_all_are_fails() {
         // given
         let nevec = nev![
-            Validated::Fail(nev!["error0"]),
-            Validated::Fail(nev!["error1", "error2"]),
-            Validated::Fail(nev!["error3"])
+            Validated::<i32, &str>::Fail(nev!["error0"]),
+            Validated::<i32, &str>::Fail(nev!["error1", "error2"]),
+            Validated::<i32, &str>::Fail(nev!["error3"])
         ];
 
         // when
@@ -102,7 +106,7 @@ mod transpose_tests {
     #[test]
     fn returns_good_when_head_is_good_and_tail_is_empty() {
         // given
-        let nevec = nev![Validated::Good(1)];
+        let nevec = nev![Validated::<i32, &str>::Good(1)];
 
         // when
         let result = transpose_validated_nevec(nevec);
@@ -114,7 +118,7 @@ mod transpose_tests {
     #[test]
     fn returns_fail_when_head_is_fail_and_tail_is_empty() {
         // given
-        let nevec = nev![Validated::Fail(nev!["error"]),];
+        let nevec = nev![Validated::<i32, &str>::Fail(nev!["error"]),];
 
         // when
         let result = transpose_validated_nevec(nevec);

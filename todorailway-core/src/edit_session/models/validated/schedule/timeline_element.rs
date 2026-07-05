@@ -14,7 +14,7 @@ impl ValidatedTimelineElement {
     ) -> Validated<Self, TimelineElementValidationError> {
         let seg = ValidatedSegment::from_draft(draft.segment());
         let buf = ValidatedBuffer::from_draft(draft.buffer());
-        Validated::map2(seg, buf, |seg, buf| Self(seg, buf))
+        Validated::map2(seg, buf, Self)
     }
 
     pub(crate) fn segment(&self) -> &ValidatedSegment {
@@ -36,12 +36,10 @@ impl ValidatedSegment {
     pub(crate) fn from_draft(
         draft: &DraftSegment,
     ) -> Validated<Self, TimelineElementValidationError> {
-        let name = Validated::from(timeline_element::segment_name_exists(
+        let name = Validated::from(domain_rules::segment_name_exists(
             draft.name().map(Into::into),
         ));
-        let duration = Validated::from(timeline_element::segment_duration_is_valid(
-            draft.duration(),
-        ));
+        let duration = Validated::from(domain_rules::segment_duration_is_valid(draft.duration()));
         Validated::map2(name, duration, |name, duration| Self {
             id: TimelineElementId::new_v4(),
             name,
@@ -76,8 +74,7 @@ impl ValidatedBuffer {
     pub(crate) fn from_draft(
         draft: &DraftBuffer,
     ) -> Validated<Self, TimelineElementValidationError> {
-        let duration =
-            Validated::from(timeline_element::buffer_duration_is_valid(draft.duration()));
+        let duration = Validated::from(domain_rules::buffer_duration_is_valid(draft.duration()));
 
         Validated::map(duration, |duration| Self {
             id: TimelineElementId::new_v4(),
@@ -129,7 +126,7 @@ pub(crate) fn warnings_for_timeline_element(
     }
 }
 
-mod timeline_element {
+mod domain_rules {
 
     use chrono::TimeDelta;
 
@@ -147,13 +144,13 @@ mod timeline_element {
         duration: TimeDelta,
     ) -> Result<ValidatedTimeDelta, TimelineElementValidationError> {
         ValidatedTimeDelta::new(duration)
-            .map_err(|e| TimelineElementValidationError::InvalidSegmentDuration(e))
+            .map_err(TimelineElementValidationError::InvalidSegmentDuration)
     }
 
     pub(super) fn buffer_duration_is_valid(
         duration: TimeDelta,
     ) -> Result<ValidatedTimeDelta, TimelineElementValidationError> {
         ValidatedTimeDelta::new(duration)
-            .map_err(|e| TimelineElementValidationError::InvalidBufferDuration(e))
+            .map_err(TimelineElementValidationError::InvalidBufferDuration)
     }
 }
