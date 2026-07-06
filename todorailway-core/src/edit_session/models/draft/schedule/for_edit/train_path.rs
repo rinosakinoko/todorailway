@@ -36,7 +36,7 @@ impl DraftTrainPathOrSpaceTime {
                 DraftTrainPathOrSpaceTime::TrainPath(DraftTrainPath::new_with_template(train_path))
             }
             ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(duration) => {
-                DraftTrainPathOrSpaceTime::SpaceTime(duration.as_time_delta().into())
+                DraftTrainPathOrSpaceTime::SpaceTime(duration.as_time_delta())
             }
         }
     }
@@ -118,6 +118,12 @@ impl DraftTrainPath {
         &'a self,
     ) -> impl Iterator<Item = TimelineElementId> + 'a + Clone {
         self.timeline_elements.iter().map(|e| e.segment().id())
+    }
+    pub(crate) fn duration(&self) -> TimeDelta {
+        self.timeline_elements
+            .iter()
+            .map(|e| e.segment().duration() + e.buffer().duration())
+            .sum()
     }
 
     pub(crate) fn set_name(&mut self, name: String) {

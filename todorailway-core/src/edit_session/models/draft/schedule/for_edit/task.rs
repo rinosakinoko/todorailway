@@ -9,7 +9,16 @@ pub(crate) struct DraftTask {
     note: Option<String>,
     segment_id: Option<TimelineElementId>,
 }
-
+impl Default for DraftTask {
+    fn default() -> Self {
+        Self {
+            id: TaskId::new_v4(),
+            title: None,
+            note: None,
+            segment_id: None,
+        }
+    }
+}
 impl DraftTask {
     pub(crate) fn restore(mapping: DraftTaskMapping) -> Self {
         Self {

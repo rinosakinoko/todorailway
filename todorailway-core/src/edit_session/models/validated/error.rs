@@ -1,7 +1,7 @@
 use thiserror::Error;
 use todorailway_types::TemplateTrainPathId;
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, PartialEq, Eq)]
 
 pub enum ValidationError {
     #[error(transparent)]
@@ -14,7 +14,7 @@ pub enum ValidationError {
     TemplateTrainPath(#[from] TemplateTrainPathValidationError),
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, PartialEq, Eq)]
 pub enum ValidatedTimeDeltaError {
     #[error("TimeDelta should be positive.")]
     NotPositive,
@@ -26,7 +26,7 @@ pub enum ValidatedTimeDeltaError {
     AdditionOverflow,
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, PartialEq, Eq)]
 pub enum ScheduleValidationError {
     #[error("Schedule should have a name.")]
     NotNamed,
@@ -59,15 +59,18 @@ pub enum ScheduleValidationError {
     },
     #[error("Task has a invalid segment id.")]
     TaskHasInvalidSegmentId { index: usize },
+
+    #[error("Schedule should have a total duration less than or equal to 24 hours.")]
+    InvalidScheduleDuration(#[source] ValidatedTimeDeltaError),
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, PartialEq, Eq)]
 pub enum TaskValidationError {
     #[error("Task should have a title.")]
     NotTitled,
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, PartialEq, Eq)]
 pub enum TrainPathValidationError {
     #[error("TrainPath should have a name.")]
     NotNamed,
@@ -89,7 +92,7 @@ pub enum TrainPathValidationError {
     InvalidTotalDuration(#[from] ValidatedTimeDeltaError),
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, PartialEq, Eq)]
 pub enum TimelineElementValidationError {
     #[error("Timeline element should have a segment name.")]
     NotNamedSegment,
@@ -101,7 +104,7 @@ pub enum TimelineElementValidationError {
     InvalidBufferDuration(#[source] ValidatedTimeDeltaError),
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, PartialEq, Eq)]
 pub enum TemplateScheduleValidationError {
     #[error("Schedule should have a name.")]
     NotNamed,
@@ -122,7 +125,7 @@ pub enum TemplateScheduleValidationError {
     InvalidScheduleDuration(#[source] ValidatedTimeDeltaError),
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, PartialEq, Eq)]
 pub enum TemplateTrainPathValidationError {
     #[error("TrainPath should have a name.")]
     NotNamed,

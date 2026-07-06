@@ -30,12 +30,12 @@ impl DraftTimelineElement {
                 id: TimelineElementId::new_v4(),
                 name: template.segment().name().to_string().into(),
                 note: template.segment().note().map(Into::into),
-                duration: template.segment().duration().as_time_delta().into(),
+                duration: template.segment().duration().as_time_delta(),
             },
             DraftBuffer {
                 id: TimelineElementId::new_v4(),
                 name: template.buffer().name().map(Into::into),
-                duration: template.buffer().duration().as_time_delta().into(),
+                duration: template.buffer().duration().as_time_delta(),
             },
         )
     }
@@ -88,6 +88,9 @@ impl DraftSegment {
     }
     pub(crate) fn set_note(&mut self, note: Option<String>) {
         self.note = note;
+    }
+    pub(crate) fn set_duration(&mut self, duration: TimeDelta) {
+        self.duration = duration;
     }
 }
 

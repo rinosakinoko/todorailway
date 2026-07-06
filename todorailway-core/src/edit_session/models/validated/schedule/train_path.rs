@@ -20,6 +20,7 @@ pub struct ValidatedTrainPath {
     timeline_elements: NEVec<ValidatedTimelineElement>,
     // 前のTrainPathとの間隔。なければNone
     interval_from_previous: Option<ValidatedTimeDelta>,
+    cached_duration: ValidatedTimeDelta,
 }
 impl ValidatedTrainPath {
     pub(crate) fn from_draft(
@@ -40,12 +41,13 @@ impl ValidatedTrainPath {
             train_type,
             timeline_elements,
             duration,
-            |name, train_type, timeline_elements, _duration| Self {
+            |name, train_type, timeline_elements, cached_duration| Self {
                 id: draft.train_path_id(),
                 name,
                 train_type,
                 timeline_elements,
                 interval_from_previous,
+                cached_duration,
             },
         )
     }
@@ -69,6 +71,9 @@ impl ValidatedTrainPath {
             Some(delta) => delta.as_time_delta(),
             None => TimeDelta::zero(),
         }
+    }
+    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
+        self.cached_duration
     }
 }
 

@@ -11,6 +11,7 @@ use crate::edit_session::{
             task::{DraftTaskWarning, ValidatedTask},
             train_path::{DraftTrainPathWarning, ValidatedTrainPath},
         },
+        time::ValidatedTimeDelta,
     },
     DraftSchedule,
 };
@@ -28,26 +29,36 @@ pub struct ValidatedSchedule {
     start_time: DateTime<Utc>,
     train_paths: NEVec<ValidatedTrainPath>,
     tasks: Vec<ValidatedTask>,
+    cached_duration: ValidatedTimeDelta,
 }
 impl ValidatedSchedule {
     pub(crate) fn from_draft(draft: &DraftSchedule) -> Validated<Self, ScheduleValidationError> {
-        let (name_exists, start_time_exists) = {
+        let name_and_start_time_exist = {
             let name = Validated::from(domain_rules::name_exists(draft.name().map(Into::into)));
 
             let start_time = Validated::from(domain_rules::start_time_exists(draft.start_time()));
 
-            (name, start_time)
+            Validated::map2(name, start_time, |name, start_time| (name, start_time))
         };
 
-        let (validated_train_paths, validated_tasks) = {
+        let validated_train_paths_and_duration_and_tasks = {
             let train_paths = domain_rules::parse_train_paths(draft.train_paths().cloned());
+
+            let duration = Validated::from(domain_rules::schedule_duration_is_invalid(
+                draft.train_paths(),
+            ));
 
             let tasks = domain_rules::parse_tasks(
                 draft.tasks().cloned(),
                 &draft.segment_ids().collect::<Vec<_>>(),
             );
 
-            (train_paths, tasks)
+            Validated::map3(
+                train_paths,
+                duration,
+                tasks,
+                |train_paths, duration, tasks| (train_paths, duration, tasks),
+            )
         };
 
         let key = {
@@ -55,12 +66,10 @@ impl ValidatedSchedule {
             ScheduleKey::from_id_and_version(id, ver)
         };
 
-        Validated::map4(
-            name_exists,
-            start_time_exists,
-            validated_train_paths,
-            validated_tasks,
-            |name, start_time, train_paths, tasks| Self {
+        Validated::map2(
+            name_and_start_time_exist,
+            validated_train_paths_and_duration_and_tasks,
+            |(name, start_time), (train_paths, duration, tasks)| Self {
                 key,
                 name,
                 note: draft.note().map(|n| n.to_string()),
@@ -68,6 +77,7 @@ impl ValidatedSchedule {
                 start_time,
                 train_paths,
                 tasks,
+                cached_duration: duration,
             },
         )
     }
@@ -185,6 +195,20 @@ mod domain_rules {
         })
     }
 
+    pub(super) fn schedule_duration_is_invalid<'a>(
+        train_paths: impl Iterator<Item = &'a DraftTrainPathOrSpaceTime>,
+    ) -> Result<ValidatedTimeDelta, ScheduleValidationError> {
+        let total_duration = train_paths
+            .map(|p| match p {
+                DraftTrainPathOrSpaceTime::TrainPath(p) => p.duration(),
+                DraftTrainPathOrSpaceTime::SpaceTime(d) => *d,
+            })
+            .sum::<TimeDelta>();
+
+        ValidatedTimeDelta::new(total_duration)
+            .map_err(ScheduleValidationError::InvalidScheduleDuration)
+    }
+
     pub(super) fn parse_tasks(
         tasks: impl Iterator<Item = DraftTask>,
         segment_ids: &[TimelineElementId],
@@ -200,14 +224,10 @@ mod domain_rules {
             validateds.push(validated);
         }
 
-        let vec_tasks = validateds
-            .into_iter()
-            .collect::<Validated<Vec<ValidatedTask>, ScheduleValidationError>>();
-
-        vec_tasks
+        validateds.into_iter().collect()
     }
 
-    fn ensure_task_segment_id_exists<'a>(
+    fn ensure_task_segment_id_exists(
         task: &DraftTask,
         index: usize,
         segment_ids: &[TimelineElementId],
@@ -255,6 +275,7 @@ pub enum DraftScheduleWarning {
     TaskHasInvalidSegmentId {
         index: usize,
     },
+    InvalidScheduleDuration,
 }
 
 impl From<ScheduleValidationError> for DraftScheduleWarning {
@@ -277,6 +298,7 @@ impl From<ScheduleValidationError> for DraftScheduleWarning {
             ScheduleValidationError::TaskHasInvalidSegmentId { index } => {
                 Self::TaskHasInvalidSegmentId { index }
             }
+            ScheduleValidationError::InvalidScheduleDuration(_) => Self::InvalidScheduleDuration,
         }
     }
 }
@@ -288,3 +310,6 @@ pub(crate) fn warnings_for_schedule(draft: &DraftSchedule) -> Vec<DraftScheduleW
         Validated::Fail(errors) => errors.into_iter().map(DraftScheduleWarning::from).collect(),
     }
 }
+
+#[cfg(test)]
+mod test_schedule;
