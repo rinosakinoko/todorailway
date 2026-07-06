@@ -189,3 +189,6 @@ mod domain_rules {
         Ok((train_paths, duration))
     }
 }
+
+#[cfg(test)]
+mod _test_schedule;

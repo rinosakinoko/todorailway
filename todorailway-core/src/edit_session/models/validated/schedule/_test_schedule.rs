@@ -264,9 +264,50 @@ fn refuse_invalid_train_path() {
     // then
     match validated {
         Fail(errors) => {
+            assert!(errors.iter().all(
+                |e| matches!(e, ScheduleValidationError::TrainPath { index,.. } if *index == 1)
+            ));
+        }
+        _ => panic!("Expected Fail"),
+    }
+}
+
+#[test]
+fn refuse_invalid_task() {
+    // given
+    let mut draft = DraftSchedule::default();
+    draft.set_name("test_schedule_1".to_string());
+    draft.set_start_time(base_time());
+
+    let (path1, path2) = (minimal_train_path(), minimal_train_path());
+    let (seg_id_1, seg_id_2) = (
+        path1.timeline_elements().last().unwrap().segment().id(),
+        path2.timeline_elements().last().unwrap().segment().id(),
+    );
+    draft.push_train_path(path1);
+    draft.push_space_time(TimeDelta::minutes(60));
+    draft.push_train_path(path2);
+    draft.push_train_path(minimal_train_path());
+
+    let mut task_1 = DraftTask::default();
+    // task_1.set_title("test_task_1".to_string());
+    task_1.set_segment_id(Some(seg_id_1));
+    draft.push_task(task_1);
+
+    let mut task_2 = DraftTask::default();
+    task_2.set_title("test_task_2".to_string());
+    task_2.set_segment_id(Some(seg_id_2));
+    draft.push_task(task_2);
+
+    // when
+    let validated = ValidatedSchedule::from_draft(&draft);
+
+    // then
+    match validated {
+        Fail(errors) => {
             assert!(errors
                 .iter()
-                .all(|e| matches!(e, ScheduleValidationError::TrainPath { .. })));
+                .all(|e| matches!(e, ScheduleValidationError::Task { index, .. } if *index == 0)));
         }
         _ => panic!("Expected Fail"),
     }

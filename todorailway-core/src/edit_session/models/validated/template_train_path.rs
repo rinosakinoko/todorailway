@@ -239,3 +239,9 @@ mod domain_rules {
             .map_err(TemplateTrainPathValidationError::InvalidTotalDuration)
     }
 }
+
+#[cfg(test)]
+mod _test_train_path;
+
+#[cfg(test)]
+mod _test_timeline_element;

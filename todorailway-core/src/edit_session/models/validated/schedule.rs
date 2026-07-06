@@ -312,4 +312,13 @@ pub(crate) fn warnings_for_schedule(draft: &DraftSchedule) -> Vec<DraftScheduleW
 }
 
 #[cfg(test)]
-mod test_schedule;
+mod _test_schedule;
+
+#[cfg(test)]
+mod _test_task;
+
+#[cfg(test)]
+mod _test_train_path;
+
+#[cfg(test)]
+mod _test_timeline_element;
