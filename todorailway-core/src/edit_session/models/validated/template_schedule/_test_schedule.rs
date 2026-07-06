@@ -1,9 +1,10 @@
 use chrono::{NaiveTime, TimeDelta};
-use todorailway_types::TrainType;
+use todorailway_types::{DraftId, DraftVersionId, TemplateTrainPathId, TrainType};
 use validated::Validated::Fail;
 
 use crate::edit_session::{
-    DraftTemplateSchedule, DraftTemplateTrainPath, TemplateScheduleValidationError,
+    DraftTemplateSchedule, DraftTemplateScheduleRestoreMap, DraftTemplateTrainPath,
+    TemplateScheduleValidationError, TemplateTrainPathOrSpaceTimeRestoreMap,
     ValidatedTemplateSchedule, ValidatedTemplateTrainPath,
 };
 
@@ -176,6 +177,43 @@ fn refuse_invalid_schedule_duration() {
                 e,
                 TemplateScheduleValidationError::InvalidScheduleDuration(_)
             )));
+        }
+        _ => panic!("Expected Fail"),
+    }
+}
+
+#[test]
+fn refuse_deleted_train_path() {
+    // given
+    let draft_restore = DraftTemplateScheduleRestoreMap {
+        draft_id: DraftId::new_v4(),
+        draft_version: DraftVersionId::default(),
+        schedule_id: None,
+        name: None,
+        note: None,
+        train_paths: vec![TemplateTrainPathOrSpaceTimeRestoreMap::DeletedTrainPath(
+            TemplateTrainPathId::new_v4(),
+        )],
+        start_time: None,
+    };
+
+    let mut draft = DraftTemplateSchedule::restore(draft_restore);
+    draft.set_name("test_schedule_1".to_string());
+    draft.set_start_time(start_time());
+
+    draft.push_train_path(minimal_train_path());
+    draft.push_train_path(minimal_train_path());
+
+    // when
+    let validated = ValidatedTemplateSchedule::from_draft(&draft);
+
+    // then
+    match validated {
+        Fail(errors) => {
+            assert_eq!(errors.iter().count(), 1);
+            assert!(errors
+                .iter()
+                .any(|e| matches!(e, TemplateScheduleValidationError::TrainPathNotFound { .. })));
         }
         _ => panic!("Expected Fail"),
     }

@@ -11,7 +11,6 @@ pub enum EditSessionInitOption {
     NewTemplateSchedule,
     RestoreTemplateSchedule {
         schedule_mapping: DraftTemplateScheduleRestoreMap,
-        validated_train_paths: Vec<ValidatedTemplateTrainPath>,
     },
     NewSchedule,
     RestoreTemplateTrainPath(DraftTemplateTrainPathMapping),

@@ -41,10 +41,9 @@ impl CoreEditSession {
         let draft = match option {
             EditSessionInitOption::NewTemplateTrainPath => Draft::new_template_train_path(),
             EditSessionInitOption::NewTemplateSchedule => Draft::new_template_schedule(),
-            EditSessionInitOption::RestoreTemplateSchedule {
-                schedule_mapping,
-                validated_train_paths,
-            } => Draft::from_template_schedule_mapping(schedule_mapping, validated_train_paths),
+            EditSessionInitOption::RestoreTemplateSchedule { schedule_mapping } => {
+                Draft::from_template_schedule_mapping(schedule_mapping)
+            }
             EditSessionInitOption::NewSchedule => Draft::new_schedule(),
             EditSessionInitOption::RestoreTemplateTrainPath(mapping) => {
                 Draft::from_template_train_path_mapping(mapping)

@@ -7,7 +7,7 @@ use crate::edit_session::{
 };
 
 #[derive(Debug, Clone)]
-pub(crate) struct ValidatedTimelineElement(ValidatedSegment, ValidatedBuffer);
+pub struct ValidatedTimelineElement(ValidatedSegment, ValidatedBuffer);
 impl ValidatedTimelineElement {
     pub(crate) fn from_draft(
         draft: &DraftTimelineElement,
@@ -26,7 +26,7 @@ impl ValidatedTimelineElement {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct ValidatedSegment {
+pub struct ValidatedSegment {
     id: TimelineElementId,
     name: String,
     note: Option<String>,
@@ -65,7 +65,7 @@ impl ValidatedSegment {
     }
 }
 #[derive(Debug, Clone)]
-pub(crate) struct ValidatedBuffer {
+pub struct ValidatedBuffer {
     id: TimelineElementId,
     name: Option<String>,
     duration: ValidatedTimeDelta,

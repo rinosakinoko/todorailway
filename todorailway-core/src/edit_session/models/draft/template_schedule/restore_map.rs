@@ -1,18 +1,17 @@
 use chrono::{NaiveTime, TimeDelta};
-use serde::{Deserialize, Serialize};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
-#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
-#[serde(rename_all = "camelCase")]
+use crate::edit_session::ValidatedTemplateTrainPath;
+
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub enum TemplateTrainPathOrSpaceTimeRestoreMap {
-    // todo: ここTemplateTrainPathMappingを保持したい
-    TrainPath(TemplateTrainPathId),
+    // todo: ここドメインモデルをおきたい
+    TrainPath(ValidatedTemplateTrainPath),
     DeletedTrainPath(TemplateTrainPathId),
     SpaceTime(TimeDelta),
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub struct DraftTemplateScheduleRestoreMap {
     pub schedule_id: Option<TemplateScheduleId>,
     pub draft_id: DraftId,
@@ -28,8 +27,8 @@ impl DraftTemplateScheduleRestoreMap {
         self.train_paths
             .iter()
             .filter_map(|train_path| match train_path {
-                TemplateTrainPathOrSpaceTimeRestoreMap::TrainPath(train_path_id) => {
-                    Some(*train_path_id)
+                TemplateTrainPathOrSpaceTimeRestoreMap::TrainPath(train_path) => {
+                    Some(train_path.id())
                 }
                 TemplateTrainPathOrSpaceTimeRestoreMap::DeletedTrainPath(train_path_id) => {
                     Some(*train_path_id)

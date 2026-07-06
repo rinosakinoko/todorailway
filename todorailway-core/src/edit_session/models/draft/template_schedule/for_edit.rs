@@ -44,10 +44,7 @@ impl Default for DraftTemplateSchedule {
 }
 
 impl DraftTemplateSchedule {
-    pub(crate) fn restore(
-        mapping: DraftTemplateScheduleRestoreMap,
-        train_paths: Vec<ValidatedTemplateTrainPath>,
-    ) -> Self {
+    pub(crate) fn restore(mapping: DraftTemplateScheduleRestoreMap) -> Self {
         Self {
             schedule_id: mapping.schedule_id,
             draft_id: mapping.draft_id,
@@ -59,14 +56,9 @@ impl DraftTemplateSchedule {
                 .train_paths
                 .into_iter()
                 .map(|mapping| match mapping {
-                    TemplateTrainPathOrSpaceTimeRestoreMap::TrainPath(train_path_id) => train_paths
-                        .iter()
-                        .find(|train_path| train_path.id() == train_path_id)
-                        .cloned()
-                        .map(TemplateTrainPathOrSpaceTime::TrainPath)
-                        .unwrap_or_else(|| {
-                            TemplateTrainPathOrSpaceTime::DeletedTrainPath(train_path_id)
-                        }),
+                    TemplateTrainPathOrSpaceTimeRestoreMap::TrainPath(path) => {
+                        TemplateTrainPathOrSpaceTime::TrainPath(path)
+                    }
                     TemplateTrainPathOrSpaceTimeRestoreMap::DeletedTrainPath(train_path_id) => {
                         TemplateTrainPathOrSpaceTime::DeletedTrainPath(train_path_id)
                     }

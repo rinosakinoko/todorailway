@@ -116,7 +116,10 @@ pub enum TemplateScheduleValidationError {
     WithoutStartTime,
 
     #[error("Train path with id {train_path_id} not found in schedule.")]
-    TrainPathNotFound { train_path_id: TemplateTrainPathId },
+    TrainPathNotFound {
+        index: usize,
+        train_path_id: TemplateTrainPathId,
+    },
 
     #[error("SpaceTime duration should be positive.")]
     SpaceTimeNotPositive(#[source] ValidatedTimeDeltaError),

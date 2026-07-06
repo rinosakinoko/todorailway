@@ -1,4 +1,5 @@
 mod error;
+mod rules;
 mod schedule;
 mod template_schedule;
 mod template_train_path;
@@ -6,6 +7,8 @@ mod time;
 mod utils;
 
 pub use error::ValidationError;
+
+pub use schedule::{DraftScheduleWarning, ValidatedSchedule};
 
 pub use template_schedule::{
     DraftTemplateScheduleWarning, ValidatedTemplateSchedule, ValidatedTemplateTrainPathOrSpaceTime,

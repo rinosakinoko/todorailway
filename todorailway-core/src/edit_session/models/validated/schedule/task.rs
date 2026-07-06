@@ -4,7 +4,7 @@ use validated::Validated;
 use crate::edit_session::{models::validated::error::TaskValidationError, DraftTask};
 
 #[derive(Debug, Clone)]
-pub(crate) struct ValidatedTask {
+pub struct ValidatedTask {
     id: TaskId,
     title: String,
     note: Option<String>,
