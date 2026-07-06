@@ -312,3 +312,45 @@ fn refuse_invalid_task() {
         _ => panic!("Expected Fail"),
     }
 }
+
+#[test]
+fn interval_calculated_correctly() {
+    // given
+    let mut draft = DraftSchedule::default();
+    draft.set_name("test_schedule_1".to_string());
+    draft.set_start_time(base_time());
+
+    draft.push_space_time(TimeDelta::minutes(10));
+    draft.push_train_path(minimal_train_path()); // index = 0
+    draft.push_space_time(TimeDelta::minutes(20));
+    draft.push_space_time(TimeDelta::minutes(10));
+    draft.push_train_path(minimal_train_path()); // index = 1
+    draft.push_space_time(TimeDelta::minutes(40));
+    draft.push_train_path(minimal_train_path()); // index = 2
+    draft.push_train_path(minimal_train_path()); // index = 3
+    draft.push_space_time(TimeDelta::minutes(50));
+
+    // when
+    let validated = ValidatedSchedule::from_draft(&draft).unwrap();
+
+    // then
+    assert_eq!(validated.train_paths().count(), 4);
+    let mut paths = validated.train_paths();
+    assert_eq!(
+        paths.next().unwrap().interval_from_previous(),
+        TimeDelta::minutes(10)
+    );
+    assert_eq!(
+        paths.next().unwrap().interval_from_previous(),
+        TimeDelta::minutes(30)
+    );
+    assert_eq!(
+        paths.next().unwrap().interval_from_previous(),
+        TimeDelta::minutes(40)
+    );
+    assert_eq!(
+        paths.next().unwrap().interval_from_previous(),
+        TimeDelta::minutes(0)
+    );
+    assert!(paths.next().is_none());
+}

@@ -9,7 +9,7 @@ use crate::edit_session::models::draft::template_train_path::for_edit::{
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateTrainPathView {
-    pub train_path_id: Option<TemplateTrainPathId>,
+    pub train_path_id: TemplateTrainPathId,
     pub draft_id: DraftId,
     pub draft_version: DraftVersionId,
     pub name: Option<String>,

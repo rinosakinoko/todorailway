@@ -8,7 +8,7 @@ use crate::{
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTemplateTrainPath {
-    train_path_id: Option<TemplateTrainPathId>,
+    train_path_id: TemplateTrainPathId,
     draft_id: DraftId,
     draft_version: DraftVersionId,
     name: Option<String>,
@@ -18,7 +18,7 @@ pub(crate) struct DraftTemplateTrainPath {
 impl Default for DraftTemplateTrainPath {
     fn default() -> Self {
         Self {
-            train_path_id: None,
+            train_path_id: TemplateTrainPathId::new_v4(),
             draft_id: DraftId::new_v4(),
             draft_version: DraftVersionId::default(),
             name: None,
@@ -55,7 +55,7 @@ impl DraftTemplateTrainPath {
         }
     }
 
-    pub(crate) fn train_path_id(&self) -> Option<TemplateTrainPathId> {
+    pub(crate) fn train_path_id(&self) -> TemplateTrainPathId {
         self.train_path_id
     }
     pub(crate) fn draft_id(&self) -> DraftId {

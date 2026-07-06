@@ -1,7 +1,9 @@
 mod for_edit;
 mod mapping;
 mod view;
-pub(crate) use for_edit::{DraftTemplateTimelineElement, DraftTemplateTrainPath};
+pub(crate) use for_edit::{
+    DraftTemplateBuffer, DraftTemplateSegment, DraftTemplateTimelineElement, DraftTemplateTrainPath,
+};
 
 pub use mapping::{
     DraftTemplateBufferMapping, DraftTemplateSegmentMapping, DraftTemplateTimelineElementMapping,

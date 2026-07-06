@@ -136,12 +136,25 @@ pub enum TemplateTrainPathValidationError {
     #[error("TrainPath has no timeline elements.")]
     EmptyTrainPath,
 
-    #[error("Timeline element should have a segment name.")]
-    NotNamedSegment { index: usize },
-
-    #[error("Timeline duration should be positive.")]
-    TimelineElementDurationNotPositive(#[source] ValidatedTimeDeltaError),
-
     #[error("TrainPath should have a total duration less than or equal to 24 hours.")]
     InvalidTotalDuration(#[source] ValidatedTimeDeltaError),
+
+    #[error("an error occurred while validating a timeline element")]
+    TimelineElement {
+        index: usize,
+        #[source]
+        source: TemplateTimelineElementValidationError,
+    },
+}
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum TemplateTimelineElementValidationError {
+    #[error("Timeline element should have a segment name.")]
+    NotNamedSegment,
+
+    #[error("Segment duration should be more than 0 and less than or equal to 24 hours.")]
+    InvalidSegmentDuration(#[source] ValidatedTimeDeltaError),
+
+    #[error("Buffer duration should be more than 0 and less than or equal to 24 hours.")]
+    InvalidBufferDuration(#[source] ValidatedTimeDeltaError),
 }

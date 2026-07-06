@@ -30,28 +30,33 @@ impl ValidatedTemplateSchedule {
     pub(crate) fn from_draft(
         draft: &DraftTemplateSchedule,
     ) -> Validated<Self, TemplateScheduleValidationError> {
-        let name_exists = Validated::from(domain_rules::name_exists(draft.name().map(Into::into)));
+        let name_and_start_time_exist = {
+            let name = Validated::from(domain_rules::name_exists(draft.name().map(Into::into)));
 
-        let start_time_exists =
-            Validated::from(domain_rules::start_time_exists(draft.start_time()));
+            let start_time = Validated::from(domain_rules::start_time_exists(draft.start_time()));
 
-        let train_paths_are_valid = Validated::from(
-            domain_rules::all_train_paths_exist_and_space_times_are_positive(
-                draft.train_paths().cloned().collect(),
-            )
-            .and_then(domain_rules::non_empty_train_path)
-            .and_then(domain_rules::schedule_duration_is_invalid),
-        );
+            Validated::map2(name, start_time, |name, start_time| (name, start_time))
+        };
+        let validated_train_paths_and_duration = {
+            let train_paths = domain_rules::parse_train_paths(draft.train_paths());
 
-        Validated::map3(
-            name_exists,
-            start_time_exists,
-            train_paths_are_valid,
-            |name, start, (paths, duration)| Self {
+            let duration = Validated::from(domain_rules::schedule_duration_is_invalid(
+                draft.train_paths(),
+            ));
+
+            Validated::map2(train_paths, duration, |train_paths, duration| {
+                (train_paths, duration)
+            })
+        };
+
+        Validated::map2(
+            name_and_start_time_exist,
+            validated_train_paths_and_duration,
+            |(name, start_time), (paths, duration)| Self {
                 id: draft.schedule_id().unwrap_or(TemplateScheduleId::new_v4()),
                 name,
                 note: draft.note().map(|n| n.to_string()),
-                start_time: start,
+                start_time,
                 train_paths: paths,
                 cached_duration: duration,
             },
@@ -117,6 +122,9 @@ pub(crate) fn warnings_for_template_schedule(
 }
 
 mod domain_rules {
+
+    use crate::edit_session::models::validated::utils::transpose_validated_nevec;
+
     use super::*;
 
     pub(super) fn name_exists(
@@ -129,64 +137,56 @@ mod domain_rules {
     ) -> Result<NaiveTime, TemplateScheduleValidationError> {
         start_time.ok_or(TemplateScheduleValidationError::WithoutStartTime)
     }
-    pub(super) fn all_train_paths_exist_and_space_times_are_positive(
-        train_paths: Vec<TemplateTrainPathOrSpaceTime>,
-    ) -> Result<Vec<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError> {
-        let mut validated_train_paths = Vec::new();
+    pub(super) fn parse_train_paths<'a>(
+        train_paths: impl Iterator<Item = &'a TemplateTrainPathOrSpaceTime>,
+    ) -> Validated<NEVec<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError>
+    {
+        let mut validateds = Vec::new();
         for p in train_paths {
-            match p {
-                TemplateTrainPathOrSpaceTime::TrainPath(p) => {
-                    validated_train_paths.push(ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p));
-                }
-                TemplateTrainPathOrSpaceTime::SpaceTime(d) => {
-                    let d = ValidatedTimeDelta::new(d)
-                        .map_err(TemplateScheduleValidationError::SpaceTimeNotPositive)?;
-                    validated_train_paths.push(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(d));
-                }
-                TemplateTrainPathOrSpaceTime::DeletedTrainPath(i) => {
-                    return Err(TemplateScheduleValidationError::TrainPathNotFound {
-                        train_path_id: i,
-                    });
-                }
-            }
+            validateds.push(Validated::from(validate_train_path(p.clone())));
         }
-        Ok(validated_train_paths)
-    }
-    pub(super) fn non_empty_train_path(
-        train_paths: Vec<ValidatedTemplateTrainPathOrSpaceTime>,
-    ) -> Result<NEVec<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError> {
-        if !train_paths
-            .iter()
-            .any(|p| matches!(p, ValidatedTemplateTrainPathOrSpaceTime::TrainPath(_)))
+
+        let nevec_paths = match NEVec::try_from_vec(validateds)
+            .ok_or(TemplateScheduleValidationError::EmptySchedule)
         {
-            return Err(TemplateScheduleValidationError::EmptySchedule);
-        }
-        let train_paths = NEVec::try_from_vec(train_paths)
-            .ok_or(TemplateScheduleValidationError::EmptySchedule)?;
-        Ok(train_paths)
+            Ok(nevec) => nevec,
+            Err(e) => return Validated::from(Err(e)),
+        };
+
+        transpose_validated_nevec(nevec_paths)
     }
 
-    pub(super) fn schedule_duration_is_invalid(
-        train_paths: NEVec<ValidatedTemplateTrainPathOrSpaceTime>,
-    ) -> Result<
-        (
-            NEVec<ValidatedTemplateTrainPathOrSpaceTime>,
-            ValidatedTimeDelta,
-        ),
-        TemplateScheduleValidationError,
-    > {
+    fn validate_train_path(
+        path: TemplateTrainPathOrSpaceTime,
+    ) -> Result<ValidatedTemplateTrainPathOrSpaceTime, TemplateScheduleValidationError> {
+        match path {
+            TemplateTrainPathOrSpaceTime::TrainPath(p) => {
+                Ok(ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p))
+            }
+            TemplateTrainPathOrSpaceTime::SpaceTime(d) => {
+                let d = ValidatedTimeDelta::new(d)
+                    .map_err(TemplateScheduleValidationError::SpaceTimeNotPositive)?;
+                Ok(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(d))
+            }
+            TemplateTrainPathOrSpaceTime::DeletedTrainPath(i) => {
+                Err(TemplateScheduleValidationError::TrainPathNotFound { train_path_id: i })
+            }
+        }
+    }
+
+    pub(super) fn schedule_duration_is_invalid<'a>(
+        train_paths: impl Iterator<Item = &'a TemplateTrainPathOrSpaceTime>,
+    ) -> Result<ValidatedTimeDelta, TemplateScheduleValidationError> {
         let total_duration = train_paths
-            .iter()
             .map(|p| match p {
-                ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p) => p.duration().as_time_delta(),
-                ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(d) => d.as_time_delta(),
+                TemplateTrainPathOrSpaceTime::TrainPath(p) => p.duration().as_time_delta(),
+                TemplateTrainPathOrSpaceTime::SpaceTime(d) => *d,
+                TemplateTrainPathOrSpaceTime::DeletedTrainPath(_) => TimeDelta::zero(),
             })
             .sum::<TimeDelta>();
 
-        let duration = ValidatedTimeDelta::new(total_duration)
-            .map_err(TemplateScheduleValidationError::InvalidScheduleDuration)?;
-
-        Ok((train_paths, duration))
+        ValidatedTimeDelta::new(total_duration)
+            .map_err(TemplateScheduleValidationError::InvalidScheduleDuration)
     }
 }
 
