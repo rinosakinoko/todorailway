@@ -1,10 +1,10 @@
 use validated::Validated;
 
+use super::super::rules::timeline_element::template as rules;
 use crate::edit_session::{
     models::validated::{error::TemplateTimelineElementValidationError, time::ValidatedTimeDelta},
     DraftTemplateBuffer, DraftTemplateSegment, DraftTemplateTimelineElement,
 };
-
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ValidatedTemplateTimelineElement(ValidatedTemplateSegment, ValidatedTemplateBuffer);
 impl ValidatedTemplateTimelineElement {
@@ -34,10 +34,8 @@ impl ValidatedTemplateSegment {
     pub(crate) fn from_draft(
         draft: &DraftTemplateSegment,
     ) -> Validated<Self, TemplateTimelineElementValidationError> {
-        let name = Validated::from(domain_rules::segment_name_exists(
-            draft.name().map(Into::into),
-        ));
-        let duration = Validated::from(domain_rules::segment_duration_is_valid(draft.duration()));
+        let name = Validated::from(rules::segment_name_exists(draft.name().map(Into::into)));
+        let duration = Validated::from(rules::segment_duration_is_valid(draft.duration()));
         Validated::map2(name, duration, |name, duration| Self {
             name,
             note: draft.note().map(|n| n.to_string()),
@@ -68,7 +66,7 @@ impl ValidatedTemplateBuffer {
     pub(crate) fn from_draft(
         draft: &DraftTemplateBuffer,
     ) -> Validated<Self, TemplateTimelineElementValidationError> {
-        let duration = Validated::from(domain_rules::buffer_duration_is_valid(draft.duration()));
+        let duration = Validated::from(rules::buffer_duration_is_valid(draft.duration()));
 
         Validated::map(duration, |duration| Self {
             name: draft.name().map(|n| n.to_string()),
@@ -115,34 +113,5 @@ pub(crate) fn warnings_for_timeline_element(
             .into_iter()
             .map(DraftTemplateTimelineElementWarning::from)
             .collect(),
-    }
-}
-
-mod domain_rules {
-
-    use chrono::TimeDelta;
-
-    use crate::edit_session::models::validated::{
-        error::TemplateTimelineElementValidationError, time::ValidatedTimeDelta,
-    };
-
-    pub(super) fn segment_name_exists(
-        name: Option<String>,
-    ) -> Result<String, TemplateTimelineElementValidationError> {
-        name.ok_or(TemplateTimelineElementValidationError::NotNamedSegment)
-    }
-
-    pub(super) fn segment_duration_is_valid(
-        duration: TimeDelta,
-    ) -> Result<ValidatedTimeDelta, TemplateTimelineElementValidationError> {
-        ValidatedTimeDelta::new(duration)
-            .map_err(TemplateTimelineElementValidationError::InvalidSegmentDuration)
-    }
-
-    pub(super) fn buffer_duration_is_valid(
-        duration: TimeDelta,
-    ) -> Result<ValidatedTimeDelta, TemplateTimelineElementValidationError> {
-        ValidatedTimeDelta::new(duration)
-            .map_err(TemplateTimelineElementValidationError::InvalidBufferDuration)
     }
 }

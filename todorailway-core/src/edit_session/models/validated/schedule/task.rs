@@ -1,6 +1,7 @@
 use todorailway_types::{TaskId, TimelineElementId};
 use validated::Validated;
 
+use super::super::rules::task::domain as rules;
 use crate::edit_session::{models::validated::error::TaskValidationError, DraftTask};
 
 #[derive(Debug, Clone)]
@@ -13,7 +14,7 @@ pub struct ValidatedTask {
 impl ValidatedTask {
     pub(crate) fn from_draft(draft: &DraftTask) -> Validated<Self, TaskValidationError> {
         let id = draft.id();
-        let title = Validated::from(domain_rules::title_exists(draft.title().map(Into::into)));
+        let title = Validated::from(rules::title_exists(draft.title().map(Into::into)));
 
         title.map(|t| ValidatedTask {
             id,
@@ -47,13 +48,5 @@ impl From<TaskValidationError> for DraftTaskWarning {
         match err {
             TaskValidationError::NotTitled => Self::NotTitled,
         }
-    }
-}
-
-mod domain_rules {
-    use crate::edit_session::models::validated::error::TaskValidationError;
-
-    pub(super) fn title_exists(title: Option<String>) -> Result<String, TaskValidationError> {
-        title.ok_or(TaskValidationError::NotTitled)
     }
 }

@@ -1,12 +1,10 @@
-use chrono::TimeDelta;
-
 use nonempty_collections::NEVec;
 use todorailway_types::{TemplateTrainPathId, TrainType};
 use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
-    models::validated::time::ValidatedTimeDelta, DraftTemplateTimelineElement,
-    DraftTemplateTrainPath, TemplateTrainPathValidationError,
+    models::validated::time::ValidatedTimeDelta, DraftTemplateTrainPath,
+    TemplateTrainPathValidationError,
 };
 
 use super::rules::train_path::template as rules;
@@ -29,10 +27,8 @@ impl ValidatedTemplateTrainPath {
         draft: &DraftTemplateTrainPath,
     ) -> Validated<Self, TemplateTrainPathValidationError> {
         let name = Validated::from(rules::name_exists(draft.name().map(Into::into)));
-        let train_type =
-            Validated::from(rules::train_type_exists(draft.train_type().cloned()));
-        let timeline_elements =
-            rules::validate_timeline_elements(draft.timeline_elements().cloned());
+        let train_type = Validated::from(rules::train_type_exists(draft.train_type().cloned()));
+        let timeline_elements = rules::parse_timeline_elements(draft.timeline_elements());
         let duration = Validated::from(rules::train_path_duration_is_invalid(
             draft.timeline_elements(),
         ));

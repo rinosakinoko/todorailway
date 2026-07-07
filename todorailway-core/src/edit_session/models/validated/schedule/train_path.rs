@@ -30,8 +30,7 @@ impl ValidatedTrainPath {
     ) -> Validated<Self, TrainPathValidationError> {
         let name = Validated::from(rules::name_exists(draft.name().map(Into::into)));
         let train_type = Validated::from(rules::train_type_exists(draft.train_type().cloned()));
-        let timeline_elements =
-            rules::validate_timeline_elements(draft.timeline_elements().cloned());
+        let timeline_elements = rules::parse_timeline_elements(draft.timeline_elements());
         let duration = Validated::from(rules::train_path_duration_is_invalid(
             draft.timeline_elements(),
         ));

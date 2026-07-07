@@ -1,13 +1,14 @@
 pub(crate) mod domain {
-    use chrono::TimeDelta;
-    use nonempty_collections::{nev, IntoNonEmptyIterator, NEVec, NonEmptyIterator};
+    use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
     use todorailway_types::TrainType;
     use validated::Validated;
 
     use crate::edit_session::{
         models::validated::{
-            error::TrainPathValidationError, schedule::ValidatedTimelineElement,
-            time::ValidatedTimeDelta, utils::transpose_validated_nevec,
+            error::TrainPathValidationError,
+            rules::utils::{ensure_non_empty, total_duration_is_invalid},
+            schedule::ValidatedTimelineElement,
+            time::ValidatedTimeDelta,
         },
         DraftTimelineElement,
     };
@@ -22,34 +23,13 @@ pub(crate) mod domain {
         train_type.ok_or(TrainPathValidationError::WithoutTrainType)
     }
 
-    pub(crate) fn validate_timeline_elements(
-        timeline_elements: impl Iterator<Item = DraftTimelineElement>,
+    pub(crate) fn parse_timeline_elements<'a>(
+        timeline_elements: impl Iterator<Item = &'a DraftTimelineElement>,
     ) -> Validated<NEVec<ValidatedTimelineElement>, TrainPathValidationError> {
-        let nonempty = match non_empty_timeline_elements(timeline_elements) {
-            Ok(n) => n,
-            Err(e) => return Validated::Fail(nev![e]),
-        };
-
-        parse_timeline_elements(nonempty)
-    }
-
-    fn non_empty_timeline_elements(
-        timeline_elements: impl Iterator<Item = DraftTimelineElement>,
-    ) -> Result<NEVec<DraftTimelineElement>, TrainPathValidationError> {
-        match NEVec::try_from_vec(timeline_elements.collect()) {
-            Some(non_empty) => Ok(non_empty),
-            None => Err(TrainPathValidationError::EmptyTrainPath),
-        }
-    }
-
-    fn parse_timeline_elements(
-        timeline_elements: NEVec<DraftTimelineElement>,
-    ) -> Validated<NEVec<ValidatedTimelineElement>, TrainPathValidationError> {
-        let validate_result: NEVec<Validated<_, _>> = timeline_elements
-            .into_nonempty_iter()
+        let validateds: Vec<Validated<_, _>> = timeline_elements
             .enumerate()
             .map(|(i, elem)| {
-                ValidatedTimelineElement::from_draft(&elem).map_err(|errs| {
+                ValidatedTimelineElement::from_draft(elem).map_err(|errs| {
                     // Validated<T,E>のEがNEVec<E>なので、index付きのエラーに変換する
                     errs.into_nonempty_iter()
                         .map(|e| TrainPathValidationError::TimelineElement {
@@ -61,30 +41,30 @@ pub(crate) mod domain {
             })
             .collect();
 
-        transpose_validated_nevec(validate_result)
+        ensure_non_empty(validateds, TrainPathValidationError::EmptyTrainPath)
     }
 
     pub(crate) fn train_path_duration_is_invalid<'a>(
         timeline_elements: impl Iterator<Item = &'a DraftTimelineElement>,
     ) -> Result<ValidatedTimeDelta, TrainPathValidationError> {
-        let total_duration = timeline_elements
-            .map(|elem| elem.segment().duration() + elem.buffer().duration())
-            .sum::<TimeDelta>();
-
-        ValidatedTimeDelta::new(total_duration)
-            .map_err(TrainPathValidationError::InvalidTotalDuration)
+        total_duration_is_invalid(
+            timeline_elements.map(|elem| elem.segment().duration() + elem.buffer().duration()),
+            TrainPathValidationError::InvalidTotalDuration,
+        )
     }
 }
 
 pub(crate) mod template {
 
-    use chrono::TimeDelta;
-    use nonempty_collections::{nev, IntoNonEmptyIterator, NEVec, NonEmptyIterator};
+    use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
     use todorailway_types::TrainType;
     use validated::Validated;
 
     use crate::edit_session::{
-        models::validated::{time::ValidatedTimeDelta, utils::transpose_validated_nevec},
+        models::validated::{
+            rules::utils::{ensure_non_empty, total_duration_is_invalid},
+            time::ValidatedTimeDelta,
+        },
         DraftTemplateTimelineElement, TemplateTrainPathValidationError,
         ValidatedTemplateTimelineElement,
     };
@@ -101,34 +81,13 @@ pub(crate) mod template {
         train_type.ok_or(TemplateTrainPathValidationError::WithoutTrainType)
     }
 
-    pub(crate) fn validate_timeline_elements(
-        timeline_elements: impl Iterator<Item = DraftTemplateTimelineElement>,
+    pub(crate) fn parse_timeline_elements<'a>(
+        timeline_elements: impl Iterator<Item = &'a DraftTemplateTimelineElement>,
     ) -> Validated<NEVec<ValidatedTemplateTimelineElement>, TemplateTrainPathValidationError> {
-        let nonempty = match non_empty_timeline_elements(timeline_elements) {
-            Ok(n) => n,
-            Err(e) => return Validated::Fail(nev![e]),
-        };
-
-        parse_timeline_elements(nonempty)
-    }
-
-    fn non_empty_timeline_elements(
-        timeline_elements: impl Iterator<Item = DraftTemplateTimelineElement>,
-    ) -> Result<NEVec<DraftTemplateTimelineElement>, TemplateTrainPathValidationError> {
-        match NEVec::try_from_vec(timeline_elements.collect()) {
-            Some(non_empty) => Ok(non_empty),
-            None => Err(TemplateTrainPathValidationError::EmptyTrainPath),
-        }
-    }
-
-    fn parse_timeline_elements(
-        timeline_elements: NEVec<DraftTemplateTimelineElement>,
-    ) -> Validated<NEVec<ValidatedTemplateTimelineElement>, TemplateTrainPathValidationError> {
-        let validate_result: NEVec<Validated<_, _>> = timeline_elements
-            .into_nonempty_iter()
+        let validateds: Vec<Validated<_, _>> = timeline_elements
             .enumerate()
             .map(|(i, elem)| {
-                ValidatedTemplateTimelineElement::from_draft(&elem).map_err(|errs| {
+                ValidatedTemplateTimelineElement::from_draft(elem).map_err(|errs| {
                     // Validated<T,E>のEがNEVec<E>なので、index付きのエラーに変換する
                     errs.into_nonempty_iter()
                         .map(|e| TemplateTrainPathValidationError::TimelineElement {
@@ -140,17 +99,15 @@ pub(crate) mod template {
             })
             .collect();
 
-        transpose_validated_nevec(validate_result)
+        ensure_non_empty(validateds, TemplateTrainPathValidationError::EmptyTrainPath)
     }
 
     pub(crate) fn train_path_duration_is_invalid<'a>(
         timeline_elements: impl Iterator<Item = &'a DraftTemplateTimelineElement>,
     ) -> Result<ValidatedTimeDelta, TemplateTrainPathValidationError> {
-        let total_duration = timeline_elements
-            .map(|elem| elem.segment().duration() + elem.buffer().duration())
-            .sum::<TimeDelta>();
-
-        ValidatedTimeDelta::new(total_duration)
-            .map_err(TemplateTrainPathValidationError::InvalidTotalDuration)
+        total_duration_is_invalid(
+            timeline_elements.map(|elem| elem.segment().duration() + elem.buffer().duration()),
+            TemplateTrainPathValidationError::InvalidTotalDuration,
+        )
     }
 }

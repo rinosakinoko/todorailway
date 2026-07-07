@@ -36,7 +36,7 @@ pub(crate) mod domain {
                 }
                 DraftTrainPathOrSpaceTime::TrainPath(draft) => {
                     let validated = match accumulate_space_time(previous_interval, index) {
-                        Ok(interval) => validate_train_path_item(&draft, interval, index),
+                        Ok(interval) => validate_train_path_item(draft, interval, index),
                         Err(e) => {
                             // ValidatedTimeDeltaがマイナスならエラー
                             Validated::from(Err(e))
