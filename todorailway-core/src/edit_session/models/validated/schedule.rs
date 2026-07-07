@@ -1,12 +1,15 @@
 use chrono::{DateTime, Utc};
 
-use nonempty_collections::NEVec;
+use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
 use todorailway_types::ScheduleKey;
 use validated::Validated;
 
-use crate::edit_session::{
-    models::validated::{error::ScheduleValidationError, time::ValidatedTimeDelta},
-    DraftSchedule,
+use crate::{
+    edit_session::{
+        models::validated::{error::ScheduleValidationError, time::ValidatedTimeDelta},
+        DraftSchedule,
+    },
+    models::checked_mapping::CheckedScheduleMapping,
 };
 
 use super::rules::schedule::domain as rules;
@@ -106,6 +109,25 @@ impl ValidatedSchedule {
 
     pub(crate) fn tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
         self.tasks.iter()
+    }
+}
+
+impl From<ValidatedSchedule> for CheckedScheduleMapping {
+    fn from(value: ValidatedSchedule) -> Self {
+        Self {
+            key: value.key,
+            name: value.name,
+            note: value.note,
+            is_archived: value.is_archived,
+            start_time: value.start_time,
+            train_paths: value
+                .train_paths
+                .into_nonempty_iter()
+                .map(Into::into)
+                .collect(),
+            tasks: value.tasks.into_iter().map(Into::into).collect(),
+            cached_duration: value.cached_duration.into(),
+        }
     }
 }
 

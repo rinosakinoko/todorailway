@@ -2,9 +2,14 @@ use todorailway_types::TimelineElementId;
 use validated::Validated;
 
 use super::super::rules::timeline_element::domain as rules;
-use crate::edit_session::{
-    models::validated::{error::TimelineElementValidationError, time::ValidatedTimeDelta},
-    DraftBuffer, DraftSegment, DraftTimelineElement,
+use crate::{
+    edit_session::{
+        models::validated::{error::TimelineElementValidationError, time::ValidatedTimeDelta},
+        DraftBuffer, DraftSegment, DraftTimelineElement,
+    },
+    models::checked_mapping::{
+        CheckedBufferMapping, CheckedSegmentMapping, CheckedTimelineElementMapping,
+    },
 };
 
 #[derive(Debug, Clone)]
@@ -23,6 +28,12 @@ impl ValidatedTimelineElement {
     }
     pub(crate) fn buffer(&self) -> &ValidatedBuffer {
         &self.1
+    }
+}
+
+impl From<ValidatedTimelineElement> for CheckedTimelineElementMapping {
+    fn from(value: ValidatedTimelineElement) -> Self {
+        Self(value.0.into(), value.1.into())
     }
 }
 
@@ -63,6 +74,17 @@ impl ValidatedSegment {
         self.duration
     }
 }
+impl From<ValidatedSegment> for CheckedSegmentMapping {
+    fn from(value: ValidatedSegment) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            note: value.note,
+            duration: value.duration.into(),
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct ValidatedBuffer {
     id: TimelineElementId,
@@ -91,6 +113,15 @@ impl ValidatedBuffer {
 
     pub(crate) fn name(&self) -> Option<&str> {
         self.name.as_deref()
+    }
+}
+impl From<ValidatedBuffer> for CheckedBufferMapping {
+    fn from(value: ValidatedBuffer) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            duration: value.duration.into(),
+        }
     }
 }
 

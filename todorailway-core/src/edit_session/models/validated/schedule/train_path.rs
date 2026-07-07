@@ -1,16 +1,19 @@
 use chrono::TimeDelta;
-use nonempty_collections::NEVec;
+use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
 use todorailway_types::{TrainPathId, TrainType};
 use validated::Validated;
 
 use super::super::rules::train_path::domain as rules;
-use crate::edit_session::{
-    models::validated::{
-        error::TrainPathValidationError,
-        schedule::timeline_element::{DraftTimelineElementWarning, ValidatedTimelineElement},
-        time::ValidatedTimeDelta,
+use crate::{
+    edit_session::{
+        models::validated::{
+            error::TrainPathValidationError,
+            schedule::timeline_element::{DraftTimelineElementWarning, ValidatedTimelineElement},
+            time::ValidatedTimeDelta,
+        },
+        DraftTrainPath,
     },
-    DraftTrainPath,
+    models::checked_mapping::CheckedTrainPathMapping,
 };
 
 #[derive(Debug, Clone)]
@@ -76,6 +79,22 @@ impl ValidatedTrainPath {
     }
 }
 
+impl From<ValidatedTrainPath> for CheckedTrainPathMapping {
+    fn from(value: ValidatedTrainPath) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            train_type: value.train_type,
+            timeline_elements: value
+                .timeline_elements
+                .into_nonempty_iter()
+                .map(Into::into)
+                .collect(),
+            interval_from_previous: value.interval_from_previous.map(Into::into),
+            cached_duration: value.cached_duration.into(),
+        }
+    }
+}
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTrainPathWarning {
     NotNamed,

@@ -2,7 +2,10 @@ use todorailway_types::{TaskId, TimelineElementId};
 use validated::Validated;
 
 use super::super::rules::task::domain as rules;
-use crate::edit_session::{models::validated::error::TaskValidationError, DraftTask};
+use crate::{
+    edit_session::{models::validated::error::TaskValidationError, DraftTask},
+    models::checked_mapping::CheckedTaskMapping,
+};
 
 #[derive(Debug, Clone)]
 pub struct ValidatedTask {
@@ -35,6 +38,17 @@ impl ValidatedTask {
     }
     pub(crate) fn segment_id(&self) -> Option<&TimelineElementId> {
         self.segment_id.as_ref()
+    }
+}
+
+impl From<ValidatedTask> for CheckedTaskMapping {
+    fn from(value: ValidatedTask) -> Self {
+        Self {
+            id: value.id,
+            title: value.title,
+            note: value.note,
+            segment_id: value.segment_id,
+        }
     }
 }
 
