@@ -26,6 +26,12 @@ pub enum InvalidOperationError {
     #[error("Invalid index for tasks: index {index} is out of bounds for length {length}")]
     InvalidIndexForTasks { length: usize, index: usize },
 
+    #[error("This command is not supported for Time Space.")]
+    AttemptToEditTimeSpaceWithCommandForTrainPath,
+
+    #[error("This command is not supported for Train Path.")]
+    AttemptToEditTrainPathWithCommandForTimeSpace,
+
     #[error("Invalid command for the current draft type")]
     NotSupportedCommandForThisDraftType,
 }

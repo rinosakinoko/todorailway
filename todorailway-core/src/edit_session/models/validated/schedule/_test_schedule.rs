@@ -4,24 +4,57 @@ use validated::Validated::Fail;
 
 use crate::edit_session::{
     models::validated::{error::ScheduleValidationError, schedule::ValidatedSchedule},
-    DraftSchedule, DraftTask, DraftTrainPath,
+    DraftSchedule, DraftTask, DraftTrainPath, DraftTrainPathOrSpaceTime,
 };
+
+// ==============👇️ヘルパー関数ここから👇️==================
 
 fn base_time() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
 }
 
-fn minimal_train_path() -> DraftTrainPath {
-    let mut draft = DraftTrainPath::default();
+fn minimal_train_path(draft: &mut DraftTrainPath) {
     draft.set_name("test_path_1".to_string());
     draft.set_train_type(TrainType::LimitedExpress);
     draft.push_timeline_element();
     draft
         .timeline_elements_mut()
         .for_each(|e| e.segment_mut().set_name("test_elem_1".to_string()));
-    draft
 }
-
+fn push_train_path<F>(draft: &mut DraftSchedule, f: F)
+where
+    F: Fn(&mut DraftTrainPath),
+{
+    draft.push_train_path();
+    let last_path = {
+        let DraftTrainPathOrSpaceTime::TrainPath(path) = draft.train_paths_mut().last().unwrap()
+        else {
+            panic!("Last path is not a train path");
+        };
+        path
+    };
+    f(last_path);
+}
+/// 【⚠️注意⚠️】`nth` は　space timeも含めてカウントします。space timeだった場合はpanicします。
+fn seg_ids_in_nth_path(draft: &DraftSchedule, n: usize) -> Vec<TimelineElementId> {
+    let path = draft
+        .train_paths()
+        .nth(n)
+        .expect("No train path at index n");
+    let DraftTrainPathOrSpaceTime::TrainPath(path) = path else {
+        panic!("The {n}th path is not a train path");
+    };
+    path.timeline_elements().map(|e| e.segment().id()).collect()
+}
+fn push_task<F>(draft: &mut DraftSchedule, f: F)
+where
+    F: Fn(&mut DraftTask),
+{
+    draft.push_task();
+    let last_task = draft.tasks_mut().last().unwrap();
+    f(last_task);
+}
+// ==============👆️ヘルパー関数ここまで👆️==================
 #[test]
 fn happy_path() {
     // given
@@ -29,26 +62,27 @@ fn happy_path() {
     draft.set_name("test_schedule_1".to_string());
     draft.set_start_time(base_time());
 
-    let (path1, path2) = (minimal_train_path(), minimal_train_path());
-    let (seg_id_1, seg_id_2) = (
-        path1.timeline_elements().last().unwrap().segment().id(),
-        path2.timeline_elements().last().unwrap().segment().id(),
-    );
     // train_path同士の間にはspace_timeがあってもなくてもいい。
-    draft.push_train_path(path1);
+    push_train_path(&mut draft, minimal_train_path);
     draft.push_space_time(TimeDelta::minutes(60));
-    draft.push_train_path(path2);
-    draft.push_train_path(minimal_train_path());
+    push_train_path(&mut draft, minimal_train_path);
+    push_train_path(&mut draft, minimal_train_path);
 
-    let mut task_1 = DraftTask::default();
-    task_1.set_title("test_task_1".to_string());
-    task_1.set_segment_id(Some(seg_id_1));
-    draft.push_task(task_1);
+    let (seg_id_1, seg_id_2) = {
+        (
+            seg_ids_in_nth_path(&draft, 0).pop().unwrap(),
+            seg_ids_in_nth_path(&draft, 2).pop().unwrap(),
+        )
+    };
 
-    let mut task_2 = DraftTask::default();
-    task_2.set_title("test_task_2".to_string());
-    task_2.set_segment_id(Some(seg_id_2));
-    draft.push_task(task_2);
+    push_task(&mut draft, |task_1| {
+        task_1.set_title("test_task_1".to_string());
+        task_1.set_segment_id(Some(seg_id_1));
+    });
+    push_task(&mut draft, |task_2| {
+        task_2.set_title("test_task_2".to_string());
+        task_2.set_segment_id(Some(seg_id_2));
+    });
 
     // when
     let validated = ValidatedSchedule::from_draft(&draft);
@@ -63,7 +97,7 @@ fn refuse_not_named() {
     let mut draft = DraftSchedule::default();
     // draft.set_name("test_schedule_1".to_string());
     draft.set_start_time(base_time());
-    draft.push_train_path(minimal_train_path());
+    push_train_path(&mut draft, minimal_train_path);
 
     // when
     let validated = ValidatedSchedule::from_draft(&draft);
@@ -86,7 +120,7 @@ fn refuse_without_start_time() {
     let mut draft = DraftSchedule::default();
     draft.set_name("test_schedule_1".to_string());
     // draft.set_start_time(base_time());
-    draft.push_train_path(minimal_train_path());
+    push_train_path(&mut draft, minimal_train_path);
 
     // when
     let validated = ValidatedSchedule::from_draft(&draft);
@@ -137,9 +171,9 @@ fn refuse_minus_train_path_interval() {
     draft.set_name("test_schedule_1".to_string());
     draft.set_start_time(base_time());
 
-    draft.push_train_path(minimal_train_path());
+    push_train_path(&mut draft, minimal_train_path);
     draft.push_space_time(TimeDelta::seconds(-30));
-    draft.push_train_path(minimal_train_path());
+    push_train_path(&mut draft, minimal_train_path);
 
     // when
     let validated = ValidatedSchedule::from_draft(&draft);
@@ -163,16 +197,15 @@ fn refuse_invalid_schedule_duration_without_interval() {
     draft.set_name("test_schedule_1".to_string());
     draft.set_start_time(base_time());
 
-    let too_long_train_path = {
-        let mut path = minimal_train_path();
-        path.timeline_elements_mut()
+    push_train_path(&mut draft, |p| {
+        minimal_train_path(p);
+        // 一番最後のsegmentのdurationを24時間以上にすることで、scheduleのdurationが24時間を超えるようにする
+        p.timeline_elements_mut()
             .last()
             .unwrap()
             .segment_mut()
             .set_duration(TimeDelta::hours(24) + TimeDelta::seconds(1));
-        path
-    };
-    draft.push_train_path(too_long_train_path);
+    });
 
     // when
     let validated = ValidatedSchedule::from_draft(&draft);
@@ -196,9 +229,9 @@ fn refuse_invalid_schedule_duration_with_interval() {
     draft.set_name("test_schedule_1".to_string());
     draft.set_start_time(base_time());
 
-    draft.push_train_path(minimal_train_path());
+    push_train_path(&mut draft, minimal_train_path);
     draft.push_space_time(TimeDelta::hours(24));
-    draft.push_train_path(minimal_train_path());
+    push_train_path(&mut draft, minimal_train_path);
 
     // when
     let validated = ValidatedSchedule::from_draft(&draft);
@@ -221,12 +254,12 @@ fn refuse_invalid_segment_id() {
     let mut draft = DraftSchedule::default();
     draft.set_name("test_schedule_1".to_string());
     draft.set_start_time(base_time());
-    draft.push_train_path(minimal_train_path());
+    push_train_path(&mut draft, minimal_train_path);
 
-    let mut task = DraftTask::default();
-    task.set_title("test_task_1".to_string());
-    task.set_segment_id(Some(TimelineElementId::new_v4()));
-    draft.push_task(task);
+    push_task(&mut draft, |task| {
+        task.set_title("test_task_1".to_string());
+        task.set_segment_id(Some(TimelineElementId::new_v4()));
+    });
 
     // when
     let validated = ValidatedSchedule::from_draft(&draft);
@@ -251,12 +284,13 @@ fn refuse_invalid_train_path() {
     draft.set_start_time(base_time());
 
     // 正常のも混ぜとく
-    draft.push_train_path(minimal_train_path());
+    push_train_path(&mut draft, minimal_train_path);
 
     // 空のtrain_path(=不正)を追加する
-    let mut train_path = minimal_train_path();
-    train_path.remove_timeline_element(0).unwrap();
-    draft.push_train_path(train_path);
+    push_train_path(&mut draft, |p| {
+        minimal_train_path(p);
+        p.remove_timeline_element(0).unwrap();
+    });
 
     // when
     let validated = ValidatedSchedule::from_draft(&draft);
@@ -279,25 +313,26 @@ fn refuse_invalid_task() {
     draft.set_name("test_schedule_1".to_string());
     draft.set_start_time(base_time());
 
-    let (path1, path2) = (minimal_train_path(), minimal_train_path());
-    let (seg_id_1, seg_id_2) = (
-        path1.timeline_elements().last().unwrap().segment().id(),
-        path2.timeline_elements().last().unwrap().segment().id(),
-    );
-    draft.push_train_path(path1);
+    push_train_path(&mut draft, minimal_train_path);
     draft.push_space_time(TimeDelta::minutes(60));
-    draft.push_train_path(path2);
-    draft.push_train_path(minimal_train_path());
+    push_train_path(&mut draft, minimal_train_path);
+    push_train_path(&mut draft, minimal_train_path);
 
-    let mut task_1 = DraftTask::default();
-    // task_1.set_title("test_task_1".to_string());
-    task_1.set_segment_id(Some(seg_id_1));
-    draft.push_task(task_1);
+    let (seg_id_1, seg_id_2) = {
+        (
+            seg_ids_in_nth_path(&draft, 0).pop().unwrap(),
+            seg_ids_in_nth_path(&draft, 2).pop().unwrap(),
+        )
+    };
 
-    let mut task_2 = DraftTask::default();
-    task_2.set_title("test_task_2".to_string());
-    task_2.set_segment_id(Some(seg_id_2));
-    draft.push_task(task_2);
+    push_task(&mut draft, |task_1| {
+        // task_1.set_title("test_task_1".to_string());
+        task_1.set_segment_id(Some(seg_id_1));
+    });
+    push_task(&mut draft, |task_2| {
+        task_2.set_title("test_task_2".to_string());
+        task_2.set_segment_id(Some(seg_id_2));
+    });
 
     // when
     let validated = ValidatedSchedule::from_draft(&draft);
@@ -321,13 +356,13 @@ fn interval_calculated_correctly() {
     draft.set_start_time(base_time());
 
     draft.push_space_time(TimeDelta::minutes(10));
-    draft.push_train_path(minimal_train_path()); // index = 0
+    push_train_path(&mut draft, minimal_train_path); // index = 0
     draft.push_space_time(TimeDelta::minutes(20));
     draft.push_space_time(TimeDelta::minutes(10));
-    draft.push_train_path(minimal_train_path()); // index = 1
+    push_train_path(&mut draft, minimal_train_path); // index = 1
     draft.push_space_time(TimeDelta::minutes(40));
-    draft.push_train_path(minimal_train_path()); // index = 2
-    draft.push_train_path(minimal_train_path()); // index = 3
+    push_train_path(&mut draft, minimal_train_path); // index = 2
+    push_train_path(&mut draft, minimal_train_path); // index = 3
     draft.push_space_time(TimeDelta::minutes(50));
 
     // when

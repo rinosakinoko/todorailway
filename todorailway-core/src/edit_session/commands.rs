@@ -95,7 +95,7 @@ mod domain {
         },
         EditTimelineElement {
             index: usize,
-            setting: EditCommandForTimelineElement,
+            command: EditCommandForTimelineElement,
         },
     }
     pub enum EditCommandForTimelineElement {
@@ -156,7 +156,7 @@ mod template {
         },
         EditTimelineElement {
             index: usize,
-            setting: EditCommandForTemplateTimelineElement,
+            command: EditCommandForTemplateTimelineElement,
         },
     }
 
