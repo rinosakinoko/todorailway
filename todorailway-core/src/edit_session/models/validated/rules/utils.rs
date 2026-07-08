@@ -1,9 +1,9 @@
 use chrono::TimeDelta;
-use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
-use validated::Validated;
+use nonempty_collections::{nev, IntoNonEmptyIterator, NEVec, NonEmptyIterator};
 
-use crate::edit_session::models::validated::{
-    error::ValidatedTimeDeltaError, time::ValidatedTimeDelta,
+use crate::edit_session::{
+    models::validated::{error::ValidatedTimeDeltaError, time::ValidatedTimeDelta},
+    MEResult,
 };
 
 pub(crate) fn total_duration_is_invalid<E, F>(
@@ -19,26 +19,48 @@ where
 }
 
 pub(crate) fn ensure_non_empty<V, E>(
-    vec: Vec<Validated<V, E>>,
+    vec: Vec<Result<V, E>>,
     empty_error: E,
-) -> Validated<NEVec<V>, E> {
+) -> MEResult<NEVec<V>, E> {
     let nevec_paths = match NEVec::try_from_vec(vec).ok_or(empty_error) {
         Ok(nevec) => nevec,
-        Err(e) => return Validated::from(Err(e)),
+        Err(e) => return Err(nev![e].into()),
     };
-    transpose_validated_nevec(nevec_paths)
+    transpose_results_to_meresult_nevec(nevec_paths)
 }
 
-fn transpose_validated_nevec<T, E>(nevec: NEVec<Validated<T, E>>) -> Validated<NEVec<T>, E> {
-    let (head_v, tail_iter) = nevec.into_nonempty_iter().next();
+fn transpose_results_to_meresult_nevec<T, E>(nevec: NEVec<Result<T, E>>) -> MEResult<NEVec<T>, E> {
+    let (head, tail_iter) = nevec.into_nonempty_iter().next();
 
-    let tail_v: Validated<Vec<T>, E> = tail_iter.collect();
+    match head {
+        Ok(h_val) => {
+            let mut oks = Vec::new();
+            let mut errs = Vec::new();
 
-    Validated::map2(head_v, tail_v, |head, tail| {
-        let mut result = NEVec::new(head);
-        result.extend(tail);
-        result
-    })
+            for item in tail_iter {
+                match item {
+                    Ok(val) => oks.push(val),
+                    Err(e) => errs.push(e),
+                }
+            }
+            if let Some(errs) = NEVec::try_from_vec(errs) {
+                Err(errs.into())
+            } else {
+                let mut vals = nev![h_val];
+                vals.extend(oks);
+                Ok(vals)
+            }
+        }
+        Err(h_e) => {
+            let mut errs = nev![h_e];
+            for item in tail_iter {
+                if let Err(e) = item {
+                    errs.push(e);
+                }
+            }
+            Err(errs.into())
+        }
+    }
 }
 
 #[cfg(test)]

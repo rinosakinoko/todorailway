@@ -2,13 +2,14 @@ use chrono::{NaiveTime, TimeDelta};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
 use crate::edit_session::{
+    error::InvalidOperationError,
     models::{
         draft::template_schedule::restore_map::{
             DraftTemplateScheduleRestoreMap, TemplateTrainPathOrSpaceTimeForDraftRestoreMap,
         },
         TemplateTrainPath,
     },
-    EditError,
+    CoreEditError,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -110,12 +111,13 @@ impl DraftTemplateSchedule {
         &mut self,
         index: usize,
         train_path: TemplateTrainPath,
-    ) -> Result<(), EditError> {
+    ) -> Result<(), CoreEditError> {
         if index > self.train_paths.len() {
-            return Err(EditError::InvalidIndexForTrainPaths {
+            return Err(InvalidOperationError::InvalidIndexForTrainPaths {
                 length: self.train_paths.len(),
                 index,
-            });
+            }
+            .into());
         }
         self.train_paths.insert(
             index,
@@ -132,12 +134,13 @@ impl DraftTemplateSchedule {
         &mut self,
         index: usize,
         duration: TimeDelta,
-    ) -> Result<(), EditError> {
+    ) -> Result<(), CoreEditError> {
         if index > self.train_paths.len() {
-            return Err(EditError::InvalidIndexForTrainPaths {
+            return Err(InvalidOperationError::InvalidIndexForTrainPaths {
                 length: self.train_paths.len(),
                 index,
-            });
+            }
+            .into());
         }
         self.train_paths.insert(
             index,
@@ -146,24 +149,30 @@ impl DraftTemplateSchedule {
         Ok(())
     }
 
-    pub(crate) fn reorder_train_path(&mut self, from: usize, to: usize) -> Result<(), EditError> {
+    pub(crate) fn reorder_train_path(
+        &mut self,
+        from: usize,
+        to: usize,
+    ) -> Result<(), CoreEditError> {
         if from >= self.train_paths.len() || to >= self.train_paths.len() {
-            return Err(EditError::InvalidIndexForTrainPaths {
+            return Err(InvalidOperationError::InvalidIndexForTrainPaths {
                 length: self.train_paths.len(),
                 index: from.max(to),
-            });
+            }
+            .into());
         }
         let element = self.train_paths.remove(from);
         self.train_paths.insert(to, element);
         Ok(())
     }
 
-    pub(crate) fn remove_from_train_paths(&mut self, index: usize) -> Result<(), EditError> {
+    pub(crate) fn remove_from_train_paths(&mut self, index: usize) -> Result<(), CoreEditError> {
         if index >= self.train_paths.len() {
-            return Err(EditError::InvalidIndexForTrainPaths {
+            return Err(InvalidOperationError::InvalidIndexForTrainPaths {
                 length: self.train_paths.len(),
                 index,
-            });
+            }
+            .into());
         }
         self.train_paths.remove(index);
         Ok(())

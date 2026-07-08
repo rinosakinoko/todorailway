@@ -3,7 +3,15 @@ use thiserror::Error;
 use crate::edit_session::ValidationError;
 
 #[derive(Debug, Error)]
-pub enum EditError {
+pub enum CoreEditError {
+    #[error(transparent)]
+    InvalidOperation(#[from] InvalidOperationError),
+
+    #[error(transparent)]
+    Validation(#[from] ValidationError),
+}
+#[derive(Debug, Error)]
+pub enum InvalidOperationError {
     #[error(
         "Invalid index for timeline elements: index {index} is out of bounds for length {length}"
     )]
@@ -16,8 +24,5 @@ pub enum EditError {
     InvalidIndexForTasks { length: usize, index: usize },
 
     #[error("Invalid command for the current draft type")]
-    InvalidDraftType,
-
-    #[error(transparent)]
-    Validation(#[from] ValidationError),
+    NotSupportedCommandForThisDraftType,
 }

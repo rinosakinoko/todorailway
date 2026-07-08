@@ -1,17 +1,63 @@
+use std::{fmt::Display, ops::Deref};
+
+use nonempty_collections::NEVec;
 use thiserror::Error;
 use todorailway_types::TemplateTrainPathId;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 
 pub enum ValidationError {
-    #[error(transparent)]
-    Schedule(#[from] ScheduleValidationError),
+    #[error("Failed to validate a schedule")]
+    Schedule {
+        #[source]
+        source: MultipleErrors<ScheduleValidationError>,
+    },
 
-    #[error(transparent)]
-    TemplateSchedule(#[from] TemplateScheduleValidationError),
+    #[error("Failed to validate a template schedule")]
+    TemplateSchedule {
+        #[source]
+        source: MultipleErrors<TemplateScheduleValidationError>,
+    },
 
-    #[error(transparent)]
-    TemplateTrainPath(#[from] TemplateTrainPathValidationError),
+    #[error("Failed to validate a template train path")]
+    TemplateTrainPath {
+        #[source]
+        source: MultipleErrors<TemplateTrainPathValidationError>,
+    },
+}
+
+pub(crate) type MEResult<T, E> = Result<T, MultipleErrors<E>>;
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct MultipleErrors<T>(NEVec<T>);
+impl<T> From<NEVec<T>> for MultipleErrors<T> {
+    fn from(errors: NEVec<T>) -> Self {
+        Self(errors)
+    }
+}
+impl<T> Deref for MultipleErrors<T> {
+    type Target = NEVec<T>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl<T: Display> Display for MultipleErrors<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (i, error) in self.0.iter().enumerate() {
+            if i > 0 {
+                write!(f, "; ")?; // エラー間の区切り
+            }
+            write!(f, "{}", error)?;
+        }
+        Ok(())
+    }
+}
+impl<T: std::error::Error + 'static> std::error::Error for MultipleErrors<T> {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        // 最初の1つのエラーを source として返す
+        Some(self.0.first())
+    }
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -44,18 +90,18 @@ pub enum ScheduleValidationError {
         source: ValidatedTimeDeltaError,
     },
 
-    #[error("an error occurred while validating a train path")]
+    #[error("some errors occurred while validating a train path")]
     TrainPath {
         index: usize,
         #[source]
-        source: TrainPathValidationError,
+        source: MultipleErrors<TrainPathValidationError>,
     },
 
-    #[error("an error occurred while validating a task")]
+    #[error("some errors occurred while validating a task")]
     Task {
         index: usize,
         #[source]
-        source: TaskValidationError,
+        source: MultipleErrors<TaskValidationError>,
     },
     #[error("Task has a invalid segment id.")]
     TaskHasInvalidSegmentId { index: usize },
@@ -81,11 +127,11 @@ pub enum TrainPathValidationError {
     #[error("TrainPath has no timeline elements.")]
     EmptyTrainPath,
 
-    #[error("an error occurred while validating a timeline element")]
+    #[error("some errors occurred while validating a timeline element")]
     TimelineElement {
         index: usize,
         #[source]
-        source: TimelineElementValidationError,
+        source: MultipleErrors<TimelineElementValidationError>,
     },
 
     #[error(transparent)]
@@ -142,11 +188,11 @@ pub enum TemplateTrainPathValidationError {
     #[error("TrainPath should have a total duration less than or equal to 24 hours.")]
     InvalidTotalDuration(#[source] ValidatedTimeDeltaError),
 
-    #[error("an error occurred while validating a timeline element")]
+    #[error("some errors occurred while validating a timeline element")]
     TimelineElement {
         index: usize,
         #[source]
-        source: TemplateTimelineElementValidationError,
+        source: MultipleErrors<TemplateTimelineElementValidationError>,
     },
 }
 

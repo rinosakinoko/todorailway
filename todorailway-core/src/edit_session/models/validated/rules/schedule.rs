@@ -1,8 +1,7 @@
 pub(crate) mod domain {
     use chrono::{DateTime, TimeDelta, Utc};
-    use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
+    use nonempty_collections::NEVec;
     use todorailway_types::TimelineElementId;
-    use validated::Validated;
 
     use crate::edit_session::{
         models::validated::{
@@ -11,7 +10,7 @@ pub(crate) mod domain {
             schedule::{ValidatedTask, ValidatedTrainPath},
             time::ValidatedTimeDelta,
         },
-        DraftTask, DraftTrainPath, DraftTrainPathOrSpaceTime,
+        DraftTask, DraftTrainPath, DraftTrainPathOrSpaceTime, MEResult,
     };
 
     pub(crate) fn name_exists(name: Option<String>) -> Result<String, ScheduleValidationError> {
@@ -25,7 +24,7 @@ pub(crate) mod domain {
 
     pub(crate) fn parse_train_paths<'a>(
         train_paths: impl Iterator<Item = &'a DraftTrainPathOrSpaceTime>,
-    ) -> Validated<NEVec<ValidatedTrainPath>, ScheduleValidationError> {
+    ) -> MEResult<NEVec<ValidatedTrainPath>, ScheduleValidationError> {
         let mut previous_interval = TimeDelta::zero();
         let mut validateds = Vec::new();
 
@@ -39,7 +38,7 @@ pub(crate) mod domain {
                         Ok(interval) => validate_train_path_item(draft, interval, index),
                         Err(e) => {
                             // ValidatedTimeDeltaがマイナスならエラー
-                            Validated::from(Err(e))
+                            Err(e)
                         }
                     };
                     validateds.push(validated);
@@ -73,12 +72,13 @@ pub(crate) mod domain {
         draft: &DraftTrainPath,
         interval: Option<ValidatedTimeDelta>,
         index: usize,
-    ) -> Validated<ValidatedTrainPath, ScheduleValidationError> {
-        ValidatedTrainPath::from_draft(draft, interval).map_err(|errs| {
-            errs.into_nonempty_iter()
-                .map(|e| ScheduleValidationError::TrainPath { index, source: e })
-                .collect()
-        })
+    ) -> Result<ValidatedTrainPath, ScheduleValidationError> {
+        ValidatedTrainPath::from_draft(draft, interval)
+            .ok()
+            .map_err(|errs| ScheduleValidationError::TrainPath {
+                index,
+                source: errs.into(),
+            })
     }
 
     pub(crate) fn duration_is_invalid<'a>(
@@ -97,18 +97,18 @@ pub(crate) mod domain {
         tasks: impl Iterator<Item = DraftTask>,
         segment_ids: &[TimelineElementId],
         // 学習メモ：今回の実装でIterを使用すると、ループごとにiterをcloneすることになるので、無理にIteratorを使わずにスライスをもらってからそれを各ループで不変参照したほうが筋が通る。意図が明確になる。
-    ) -> Validated<Vec<ValidatedTask>, ScheduleValidationError> {
+    ) -> MEResult<Vec<ValidatedTask>, ScheduleValidationError> {
         let mut validateds = Vec::new();
 
         for (index, draft) in tasks.enumerate() {
             let validated = match ensure_task_segment_id_exists(&draft, index, segment_ids) {
                 Ok(()) => validate_task_item(&draft, index),
-                Err(e) => Validated::from(Err(e)),
+                Err(e) => Err(e),
             };
             validateds.push(validated);
         }
 
-        validateds.into_iter().collect()
+        ensure_non_empty(validateds, ScheduleValidationError::EmptyTasks)
     }
 
     fn ensure_task_segment_id_exists(
@@ -131,12 +131,13 @@ pub(crate) mod domain {
     fn validate_task_item(
         draft: &DraftTask,
         index: usize,
-    ) -> Validated<ValidatedTask, ScheduleValidationError> {
-        ValidatedTask::from_draft(draft).map_err(|errs| {
-            errs.into_nonempty_iter()
-                .map(|e| ScheduleValidationError::Task { index, source: e })
-                .collect()
-        })
+    ) -> Result<ValidatedTask, ScheduleValidationError> {
+        ValidatedTask::from_draft(draft)
+            .ok()
+            .map_err(|errs| ScheduleValidationError::Task {
+                index,
+                source: errs.into(),
+            })
     }
 }
 
@@ -150,7 +151,7 @@ pub(crate) mod template {
             rules::utils::{ensure_non_empty, total_duration_is_invalid},
             time::ValidatedTimeDelta,
         },
-        TemplateScheduleValidationError, TemplateTrainPathOrSpaceTime,
+        MEResult, TemplateScheduleValidationError, TemplateTrainPathOrSpaceTime,
         TemplateTrainPathOrSpaceTimeForDraft, ValidatedTemplateTrainPathOrSpaceTime,
     };
 
@@ -167,12 +168,13 @@ pub(crate) mod template {
 
     pub(crate) fn parse_train_paths<'a>(
         train_paths: impl Iterator<Item = &'a TemplateTrainPathOrSpaceTimeForDraft>,
-    ) -> Validated<NEVec<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError>
+    ) -> MEResult<NEVec<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError>
     {
         let validateds = train_paths
             .enumerate()
-            .map(|(i, p)| validate_train_path(p.clone(), i))
+            .map(|(i, p)| validate_train_path(p.clone(), i).ok())
             .collect::<Vec<_>>();
+
         ensure_non_empty(validateds, TemplateScheduleValidationError::EmptySchedule)
     }
 

@@ -2,6 +2,7 @@ use nonempty_collections::{IntoNonEmptyIterator, NonEmptyIterator};
 
 use crate::edit_session::{
     commands::EditCommandForTemplateSchedule,
+    error::InvalidOperationError,
     models::{
         warnings_for_template_schedule, DraftTemplateScheduleWarning, ValidatedTemplateSchedule,
     },
@@ -14,10 +15,10 @@ impl CoreEditSession {
     pub fn edit_template_schedule(
         &mut self,
         command: EditCommandForTemplateSchedule,
-    ) -> Result<(DraftTemplateScheduleView, Vec<DraftTemplateScheduleWarning>), CoreError> {
+    ) -> Result<(DraftTemplateScheduleView, Vec<DraftTemplateScheduleWarning>), CoreEditError> {
         let draft = match &mut self.draft {
             Draft::TemplateSchedule(draft) => draft,
-            _ => return Err(EditError::InvalidDraftType.into()),
+            _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
         };
 
         apply_command_to_draft_template_schedule(draft, command)?;
@@ -26,17 +27,16 @@ impl CoreEditSession {
         Ok((DraftTemplateScheduleView::from(&*draft), warnings))
     }
 
-    pub fn finalize_template_schedule(&self) -> Result<ValidatedTemplateSchedule, CoreError> {
+    pub fn finalize_template_schedule(&self) -> Result<ValidatedTemplateSchedule, CoreEditError> {
         let draft = match &self.draft {
             Draft::TemplateSchedule(draft) => draft,
-            _ => return Err(EditError::InvalidDraftType.into()),
+            _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
         };
 
         ValidatedTemplateSchedule::from_draft(draft)
             .ok()
             .map_err(|e| e.into_nonempty_iter().next().0)
             .map_err(Into::<ValidationError>::into)
-            .map_err(Into::<EditError>::into)
             .map_err(Into::into)
     }
 }
@@ -44,7 +44,7 @@ impl CoreEditSession {
 fn apply_command_to_draft_template_schedule(
     draft: &mut DraftTemplateSchedule,
     command: EditCommandForTemplateSchedule,
-) -> Result<(), EditError> {
+) -> Result<(), CoreEditError> {
     match command {
         EditCommandForTemplateSchedule::SetName(n) => draft.set_name(n),
         EditCommandForTemplateSchedule::SetNote(n) => draft.set_note(n),

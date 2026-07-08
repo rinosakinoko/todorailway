@@ -1,7 +1,7 @@
 use thiserror::Error;
 
 use crate::{
-    dispatch_session::DispatchError, edit_session::EditError,
+    dispatch_session::DispatchError, edit_session::CoreEditError,
     models::validated::ValidationError as OldValidationError,
 };
 
@@ -11,7 +11,7 @@ pub enum CoreError {
     Dispatch(#[source] DispatchError),
 
     #[error("edit session error")]
-    Edit(#[source] EditError),
+    Edit(#[source] CoreEditError),
 
     #[error(transparent)]
     OldValidation(#[from] OldValidationError),
@@ -29,8 +29,8 @@ impl From<DispatchError> for CoreError {
     }
 }
 
-impl From<EditError> for CoreError {
-    fn from(error: EditError) -> Self {
+impl From<CoreEditError> for CoreError {
+    fn from(error: CoreEditError) -> Self {
         CoreError::Edit(error)
     }
 }

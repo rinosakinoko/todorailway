@@ -3,11 +3,12 @@ use nonempty_collections::NonEmptyIterator;
 use todorailway_types::{DraftId, DraftVersionId, TimelineElementId, TrainPathId, TrainType};
 
 use crate::edit_session::{
+    error::InvalidOperationError,
     models::draft::schedule::{
         for_edit::DraftTimelineElement,
         mapping::{DraftTrainPathMapping, DraftTrainPathOrSpaceTimeMapping},
     },
-    EditError, TemplateTrainPath, TemplateTrainPathOrSpaceTime,
+    CoreEditError, TemplateTrainPath, TemplateTrainPathOrSpaceTime,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -137,23 +138,25 @@ impl DraftTrainPath {
     ) -> impl Iterator<Item = &mut DraftTimelineElement> {
         self.timeline_elements.iter_mut()
     }
-    pub(crate) fn insert_timeline_element(&mut self, index: usize) -> Result<(), EditError> {
+    pub(crate) fn insert_timeline_element(&mut self, index: usize) -> Result<(), CoreEditError> {
         if index > self.timeline_elements.len() {
-            return Err(EditError::InvalidIndexForTimelineElements {
+            return Err(InvalidOperationError::InvalidIndexForTimelineElements {
                 length: self.timeline_elements.len(),
                 index,
-            });
+            }
+            .into());
         }
         self.timeline_elements
             .insert(index, DraftTimelineElement::default());
         Ok(())
     }
-    pub(crate) fn remove_timeline_element(&mut self, index: usize) -> Result<(), EditError> {
+    pub(crate) fn remove_timeline_element(&mut self, index: usize) -> Result<(), CoreEditError> {
         if index >= self.timeline_elements.len() {
-            return Err(EditError::InvalidIndexForTimelineElements {
+            return Err(InvalidOperationError::InvalidIndexForTimelineElements {
                 length: self.timeline_elements.len(),
                 index,
-            });
+            }
+            .into());
         }
         self.timeline_elements.remove(index);
         Ok(())
@@ -162,12 +165,13 @@ impl DraftTrainPath {
         &mut self,
         from: usize,
         to: usize,
-    ) -> Result<(), EditError> {
+    ) -> Result<(), CoreEditError> {
         if from >= self.timeline_elements.len() || to >= self.timeline_elements.len() {
-            return Err(EditError::InvalidIndexForTimelineElements {
+            return Err(InvalidOperationError::InvalidIndexForTimelineElements {
                 length: self.timeline_elements.len(),
                 index: from.max(to),
-            });
+            }
+            .into());
         }
         let element = self.timeline_elements.remove(from);
         self.timeline_elements.insert(to, element);
