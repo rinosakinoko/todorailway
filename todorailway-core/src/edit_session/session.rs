@@ -36,7 +36,7 @@ pub struct CoreEditSession {
 }
 
 impl CoreEditSession {
-    pub fn new(option: EditSessionInitOption) -> Self {
+    pub fn new(option: EditSessionInitOption) -> Result<Self, CoreEditError> {
         let draft = match option {
             EditSessionInitOption::NewTemplateSchedule => Draft::new_template_schedule(),
             EditSessionInitOption::RestoreTemplateSchedule(mapping) => {
@@ -49,17 +49,17 @@ impl CoreEditSession {
             }
 
             EditSessionInitOption::NewSchedule => Draft::new_schedule(),
-            EditSessionInitOption::NewScheduleFromTemplate(template) => {
-                Draft::new_schedule_from_template(template)
+            EditSessionInitOption::NewScheduleFromTemplate(template, date) => {
+                Draft::new_schedule_from_template(template, date)?
             }
             EditSessionInitOption::RestoreSchedule(mapping) => {
                 Draft::from_schedule_mapping(mapping)
             }
         };
-        Self {
+        Ok(Self {
             session_id: EditSessionId::new_v4(),
             draft,
-        }
+        })
     }
 
     pub fn session_id(&self) -> &EditSessionId {

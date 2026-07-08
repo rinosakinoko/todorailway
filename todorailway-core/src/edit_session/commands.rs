@@ -1,4 +1,4 @@
-use chrono::{Duration, NaiveTime};
+use chrono::{Duration, NaiveDate, NaiveTime};
 use todorailway_types::TrainType;
 
 use crate::edit_session::{
@@ -23,11 +23,12 @@ pub enum EditSessionInitOption {
     RestoreTemplateTrainPath(DraftTemplateTrainPathMapping),
 
     NewSchedule,
-    NewScheduleFromTemplate(TemplateScheduleRestoreMap),
+    NewScheduleFromTemplate(TemplateScheduleRestoreMap, NaiveDate),
     RestoreSchedule(DraftScheduleMapping),
 }
 
 mod domain {
+    use chrono::{DateTime, Utc};
     use todorailway_types::TimelineElementId;
 
     use super::*;
@@ -36,7 +37,7 @@ mod domain {
         SetName(String),
         SetNote(String),
         DeleteNote,
-        SetStartTime(NaiveTime),
+        SetStartTime(DateTime<Utc>),
         PushTrainPath,
         InsertTrainPath {
             index: usize,
@@ -61,6 +62,17 @@ mod domain {
         EditTrainPath {
             index: usize,
             command: EditCommandForTrainPath,
+        },
+        PushTask,
+        InsertTask {
+            index: usize,
+        },
+        ReorderTask {
+            from_index: usize,
+            to_index: usize,
+        },
+        RemoveTask {
+            index: usize,
         },
         EditTask {
             index: usize,

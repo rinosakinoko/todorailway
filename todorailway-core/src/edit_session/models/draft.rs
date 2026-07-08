@@ -23,11 +23,11 @@ impl Draft {
         date: NaiveDate,
     ) -> Result<Self, CoreEditError> {
         Ok(Self::Schedule(DraftSchedule::new_with_template(
-            template.try_into()?,
+            &template.try_into()?,
             date,
         )))
     }
-    pub(crate) fn restore_schedule(mapping: DraftScheduleMapping) -> Self {
+    pub(crate) fn from_schedule_mapping(mapping: DraftScheduleMapping) -> Self {
         Self::Schedule(DraftSchedule::restore(mapping))
     }
 
