@@ -58,17 +58,26 @@ fn apply_command_to_draft_template_schedule(
     type C = EditCommandForTemplateSchedule;
     match command {
         C::SetName(n) => draft.set_name(n),
+
         C::SetNote(n) => draft.set_note(Some(n)),
+
         C::DeleteNote => draft.set_note(None),
+
         C::SetStartTime(t) => draft.set_start_time(t),
+
         C::PushTrainPath(path) => draft.push_train_path(path.try_into()?),
+
         C::InsertTrainPath { index, path } => draft.insert_train_path(index, path.try_into()?)?,
+
         C::PushSpaceTime(duration) => draft.push_space_time(duration),
+
         C::InsertSpaceTime { index, duration } => draft.insert_space_time(index, duration)?,
+
         C::ReorderTrainPath {
             from_index,
             to_index,
         } => draft.reorder_train_path(from_index, to_index)?,
+
         C::RemoveFromTrainPaths { index } => draft.remove_from_train_paths(index)?,
     };
     Ok(())
