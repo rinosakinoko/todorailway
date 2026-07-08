@@ -2,7 +2,7 @@ use chrono::{Duration, NaiveTime};
 use todorailway_types::TrainType;
 
 use crate::edit_session::{
-    models::DraftTemplateTrainPathMapping, DraftTemplateScheduleRestoreMap,
+    models::DraftTemplateTrainPathMapping, DraftTemplateScheduleRestoreMap, TemplateTrainPath,
     ValidatedTemplateTrainPath,
 };
 
@@ -20,9 +20,9 @@ pub enum EditCommandForTemplateSchedule {
     SetName(String),
     SetNote(Option<String>),
     SetStartTime(NaiveTime),
-    PushTrainPath(ValidatedTemplateTrainPath),
+    PushTrainPath(TemplateTrainPath),
     InsertTrainPath {
-        path: ValidatedTemplateTrainPath,
+        path: TemplateTrainPath,
         index: usize,
     },
     PushSpaceTime(Duration),

@@ -7,8 +7,11 @@ use crate::{
         models::validated::{error::TimelineElementValidationError, time::ValidatedTimeDelta},
         DraftBuffer, DraftSegment, DraftTimelineElement,
     },
-    models::checked_mapping::{
-        CheckedBufferMapping, CheckedSegmentMapping, CheckedTimelineElementMapping,
+    models::{
+        checked_mapping::{
+            CheckedBufferMapping, CheckedSegmentMapping, CheckedTimelineElementMapping,
+        },
+        Buffer, Segment, TimelineElement,
     },
 };
 
@@ -34,6 +37,13 @@ impl ValidatedTimelineElement {
 impl From<ValidatedTimelineElement> for CheckedTimelineElementMapping {
     fn from(value: ValidatedTimelineElement) -> Self {
         Self(value.0.into(), value.1.into())
+    }
+}
+
+impl From<ValidatedTimelineElement> for TimelineElement {
+    fn from(value: ValidatedTimelineElement) -> Self {
+        let map = CheckedTimelineElementMapping::from(value);
+        map.into()
     }
 }
 
@@ -84,6 +94,12 @@ impl From<ValidatedSegment> for CheckedSegmentMapping {
         }
     }
 }
+impl From<ValidatedSegment> for Segment {
+    fn from(value: ValidatedSegment) -> Self {
+        let map = CheckedSegmentMapping::from(value);
+        map.into()
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct ValidatedBuffer {
@@ -122,6 +138,12 @@ impl From<ValidatedBuffer> for CheckedBufferMapping {
             name: value.name,
             duration: value.duration.into(),
         }
+    }
+}
+impl From<ValidatedBuffer> for Buffer {
+    fn from(value: ValidatedBuffer) -> Self {
+        let map = CheckedBufferMapping::from(value);
+        map.into()
     }
 }
 

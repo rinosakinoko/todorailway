@@ -1,4 +1,5 @@
 use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Utc};
+use nonempty_collections::NonEmptyIterator;
 use todorailway_types::{
     DraftId, DraftVersionId, ScheduleId, ScheduleVersionId, TimelineElementId,
 };
@@ -11,7 +12,7 @@ use crate::edit_session::{
         },
         mapping::DraftScheduleMapping,
     },
-    EditError, ValidatedTemplateSchedule,
+    EditError, TemplateSchedule,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -61,10 +62,7 @@ impl DraftSchedule {
         }
     }
 
-    pub(crate) fn new_with_template(
-        schedule: &ValidatedTemplateSchedule,
-        target_date: NaiveDate,
-    ) -> Self {
+    pub(crate) fn new_with_template(schedule: &TemplateSchedule, target_date: NaiveDate) -> Self {
         let start_naive_datetime = target_date.and_time(schedule.start_time());
         let start_datetime = Utc.from_utc_datetime(&start_naive_datetime);
         Self {

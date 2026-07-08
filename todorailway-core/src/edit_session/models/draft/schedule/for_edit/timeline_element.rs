@@ -2,7 +2,7 @@ use chrono::TimeDelta;
 use todorailway_types::TimelineElementId;
 
 use crate::edit_session::{
-    models::draft::schedule::mapping::DraftTimelineElementMapping, ValidatedTemplateTimelineElement,
+    models::draft::schedule::mapping::DraftTimelineElementMapping, TemplateTimelineElement,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq, Default)]
@@ -24,7 +24,7 @@ impl DraftTimelineElement {
         )
     }
 
-    pub(crate) fn new_with_template(template: &ValidatedTemplateTimelineElement) -> Self {
+    pub(crate) fn new_with_template(template: &TemplateTimelineElement) -> Self {
         Self(
             DraftSegment {
                 id: TimelineElementId::new_v4(),

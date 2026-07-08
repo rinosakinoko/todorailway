@@ -3,12 +3,12 @@ use serde::{Deserialize, Serialize};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
 use crate::edit_session::models::draft::template_schedule::for_edit::{
-    DraftTemplateSchedule, TemplateTrainPathOrSpaceTime,
+    DraftTemplateSchedule, TemplateTrainPathOrSpaceTimeForDraft,
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub enum TemplateTrainPathOrSpaceTimePersistMap {
+pub enum TemplateTrainPathOrSpaceTimeForDraftPersistMap {
     TrainPath(TemplateTrainPathId),
     DeletedTrainPath(TemplateTrainPathId),
     SpaceTime(TimeDelta),
@@ -23,7 +23,7 @@ pub struct DraftTemplateSchedulePersistMap {
     pub name: Option<String>,
     pub note: Option<String>,
     pub start_time: Option<NaiveTime>,
-    pub train_paths: Vec<TemplateTrainPathOrSpaceTimePersistMap>,
+    pub train_paths: Vec<TemplateTrainPathOrSpaceTimeForDraftPersistMap>,
 }
 
 impl DraftTemplateSchedulePersistMap {
@@ -31,13 +31,13 @@ impl DraftTemplateSchedulePersistMap {
         self.train_paths
             .iter()
             .filter_map(|train_path| match train_path {
-                TemplateTrainPathOrSpaceTimePersistMap::TrainPath(train_path_id) => {
+                TemplateTrainPathOrSpaceTimeForDraftPersistMap::TrainPath(train_path_id) => {
                     Some(*train_path_id)
                 }
-                TemplateTrainPathOrSpaceTimePersistMap::DeletedTrainPath(train_path_id) => {
+                TemplateTrainPathOrSpaceTimeForDraftPersistMap::DeletedTrainPath(train_path_id) => {
                     Some(*train_path_id)
                 }
-                TemplateTrainPathOrSpaceTimePersistMap::SpaceTime(_) => None,
+                TemplateTrainPathOrSpaceTimeForDraftPersistMap::SpaceTime(_) => None,
             })
             .collect()
     }
@@ -55,14 +55,18 @@ impl From<&DraftTemplateSchedule> for DraftTemplateSchedulePersistMap {
             train_paths: value
                 .train_paths()
                 .map(|train_path| match train_path {
-                    TemplateTrainPathOrSpaceTime::TrainPath(validated_train_path) => {
-                        TemplateTrainPathOrSpaceTimePersistMap::TrainPath(validated_train_path.id())
+                    TemplateTrainPathOrSpaceTimeForDraft::TrainPath(validated_train_path) => {
+                        TemplateTrainPathOrSpaceTimeForDraftPersistMap::TrainPath(
+                            validated_train_path.id(),
+                        )
                     }
-                    TemplateTrainPathOrSpaceTime::SpaceTime(duration) => {
-                        TemplateTrainPathOrSpaceTimePersistMap::SpaceTime(*duration)
+                    TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
+                        TemplateTrainPathOrSpaceTimeForDraftPersistMap::SpaceTime(*duration)
                     }
-                    TemplateTrainPathOrSpaceTime::DeletedTrainPath(train_path_id) => {
-                        TemplateTrainPathOrSpaceTimePersistMap::DeletedTrainPath(*train_path_id)
+                    TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(train_path_id) => {
+                        TemplateTrainPathOrSpaceTimeForDraftPersistMap::DeletedTrainPath(
+                            *train_path_id,
+                        )
                     }
                 })
                 .collect(),

@@ -4,17 +4,16 @@ use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTra
 use crate::edit_session::{
     models::{
         draft::template_schedule::restore_map::{
-            DraftTemplateScheduleRestoreMap, TemplateTrainPathOrSpaceTimeRestoreMap,
+            DraftTemplateScheduleRestoreMap, TemplateTrainPathOrSpaceTimeForDraftRestoreMap,
         },
-        ValidatedTemplateTrainPath,
+        TemplateTrainPath,
     },
     EditError,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) enum TemplateTrainPathOrSpaceTime {
-    // todo: ここTemplateTrainPathを保持したい。validatedじゃないやつ
-    TrainPath(ValidatedTemplateTrainPath),
+pub(crate) enum TemplateTrainPathOrSpaceTimeForDraft {
+    TrainPath(TemplateTrainPath),
     DeletedTrainPath(TemplateTrainPathId),
     SpaceTime(TimeDelta),
 }
@@ -27,7 +26,7 @@ pub(crate) struct DraftTemplateSchedule {
     name: Option<String>,
     note: Option<String>,
     start_time: Option<NaiveTime>,
-    train_paths: Vec<TemplateTrainPathOrSpaceTime>,
+    train_paths: Vec<TemplateTrainPathOrSpaceTimeForDraft>,
 }
 impl Default for DraftTemplateSchedule {
     fn default() -> Self {
@@ -56,14 +55,14 @@ impl DraftTemplateSchedule {
                 .train_paths
                 .into_iter()
                 .map(|mapping| match mapping {
-                    TemplateTrainPathOrSpaceTimeRestoreMap::TrainPath(path) => {
-                        TemplateTrainPathOrSpaceTime::TrainPath(path)
+                    TemplateTrainPathOrSpaceTimeForDraftRestoreMap::TrainPath(path) => {
+                        TemplateTrainPathOrSpaceTimeForDraft::TrainPath(path)
                     }
-                    TemplateTrainPathOrSpaceTimeRestoreMap::DeletedTrainPath(train_path_id) => {
-                        TemplateTrainPathOrSpaceTime::DeletedTrainPath(train_path_id)
-                    }
-                    TemplateTrainPathOrSpaceTimeRestoreMap::SpaceTime(duration) => {
-                        TemplateTrainPathOrSpaceTime::SpaceTime(duration)
+                    TemplateTrainPathOrSpaceTimeForDraftRestoreMap::DeletedTrainPath(
+                        train_path_id,
+                    ) => TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(train_path_id),
+                    TemplateTrainPathOrSpaceTimeForDraftRestoreMap::SpaceTime(duration) => {
+                        TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration)
                     }
                 })
                 .collect(),
@@ -88,7 +87,9 @@ impl DraftTemplateSchedule {
     pub(crate) fn start_time(&self) -> Option<NaiveTime> {
         self.start_time
     }
-    pub(crate) fn train_paths(&self) -> impl Iterator<Item = &TemplateTrainPathOrSpaceTime> {
+    pub(crate) fn train_paths(
+        &self,
+    ) -> impl Iterator<Item = &TemplateTrainPathOrSpaceTimeForDraft> {
         self.train_paths.iter()
     }
     pub(crate) fn set_name(&mut self, name: String) {
@@ -101,14 +102,14 @@ impl DraftTemplateSchedule {
         self.start_time = Some(start_time);
     }
 
-    pub(crate) fn push_train_path(&mut self, train_path: ValidatedTemplateTrainPath) {
+    pub(crate) fn push_train_path(&mut self, train_path: TemplateTrainPath) {
         self.train_paths
-            .push(TemplateTrainPathOrSpaceTime::TrainPath(train_path));
+            .push(TemplateTrainPathOrSpaceTimeForDraft::TrainPath(train_path));
     }
     pub(crate) fn insert_train_path(
         &mut self,
         index: usize,
-        train_path: ValidatedTemplateTrainPath,
+        train_path: TemplateTrainPath,
     ) -> Result<(), EditError> {
         if index > self.train_paths.len() {
             return Err(EditError::InvalidIndexForTrainPaths {
@@ -116,14 +117,16 @@ impl DraftTemplateSchedule {
                 index,
             });
         }
-        self.train_paths
-            .insert(index, TemplateTrainPathOrSpaceTime::TrainPath(train_path));
+        self.train_paths.insert(
+            index,
+            TemplateTrainPathOrSpaceTimeForDraft::TrainPath(train_path),
+        );
         Ok(())
     }
 
     pub(crate) fn push_space_time(&mut self, duration: TimeDelta) {
         self.train_paths
-            .push(TemplateTrainPathOrSpaceTime::SpaceTime(duration));
+            .push(TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration));
     }
     pub(crate) fn insert_space_time(
         &mut self,
@@ -136,8 +139,10 @@ impl DraftTemplateSchedule {
                 index,
             });
         }
-        self.train_paths
-            .insert(index, TemplateTrainPathOrSpaceTime::SpaceTime(duration));
+        self.train_paths.insert(
+            index,
+            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration),
+        );
         Ok(())
     }
 
@@ -167,13 +172,16 @@ impl DraftTemplateSchedule {
     pub(crate) fn count_train_paths_without_space_times_and_deleted(&self) -> usize {
         self.train_paths
             .iter()
-            .filter(|tp| matches!(tp, TemplateTrainPathOrSpaceTime::TrainPath(_)))
+            .filter(|tp| matches!(tp, TemplateTrainPathOrSpaceTimeForDraft::TrainPath(_)))
             .count()
     }
 
     pub(crate) fn has_deleted_train_paths(&self) -> bool {
-        self.train_paths
-            .iter()
-            .any(|tp| matches!(tp, TemplateTrainPathOrSpaceTime::DeletedTrainPath(_)))
+        self.train_paths.iter().any(|tp| {
+            matches!(
+                tp,
+                TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(_)
+            )
+        })
     }
 }

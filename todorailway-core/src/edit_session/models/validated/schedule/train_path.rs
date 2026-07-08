@@ -13,7 +13,7 @@ use crate::{
         },
         DraftTrainPath,
     },
-    models::checked_mapping::CheckedTrainPathMapping,
+    models::{checked_mapping::CheckedTrainPathMapping, TrainPath},
 };
 
 #[derive(Debug, Clone)]
@@ -95,6 +95,13 @@ impl From<ValidatedTrainPath> for CheckedTrainPathMapping {
         }
     }
 }
+impl From<ValidatedTrainPath> for TrainPath {
+    fn from(value: ValidatedTrainPath) -> Self {
+        let mapping: CheckedTrainPathMapping = value.into();
+        mapping.into()
+    }
+}
+
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTrainPathWarning {
     NotNamed,

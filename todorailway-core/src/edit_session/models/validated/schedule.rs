@@ -9,7 +9,7 @@ use crate::{
         models::validated::{error::ScheduleValidationError, time::ValidatedTimeDelta},
         DraftSchedule,
     },
-    models::checked_mapping::CheckedScheduleMapping,
+    models::{checked_mapping::CheckedScheduleMapping, Schedule},
 };
 
 use super::rules::schedule::domain as rules;
@@ -128,6 +128,12 @@ impl From<ValidatedSchedule> for CheckedScheduleMapping {
             tasks: value.tasks.into_iter().map(Into::into).collect(),
             cached_duration: value.cached_duration.into(),
         }
+    }
+}
+impl From<ValidatedSchedule> for Schedule {
+    fn from(value: ValidatedSchedule) -> Self {
+        let map = CheckedScheduleMapping::from(value);
+        map.into()
     }
 }
 

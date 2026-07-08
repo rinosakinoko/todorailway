@@ -4,7 +4,7 @@ use validated::Validated;
 use super::super::rules::task::domain as rules;
 use crate::{
     edit_session::{models::validated::error::TaskValidationError, DraftTask},
-    models::checked_mapping::CheckedTaskMapping,
+    models::{checked_mapping::CheckedTaskMapping, Task},
 };
 
 #[derive(Debug, Clone)]
@@ -49,6 +49,13 @@ impl From<ValidatedTask> for CheckedTaskMapping {
             note: value.note,
             segment_id: value.segment_id,
         }
+    }
+}
+
+impl From<ValidatedTask> for Task {
+    fn from(value: ValidatedTask) -> Self {
+        let map = CheckedTaskMapping::from(value);
+        map.into()
     }
 }
 

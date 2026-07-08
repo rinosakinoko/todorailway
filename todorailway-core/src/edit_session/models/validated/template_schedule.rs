@@ -4,22 +4,15 @@ use todorailway_types::TemplateScheduleId;
 use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
-    models::{
-        validated::time::ValidatedTimeDelta, TemplateScheduleValidationError,
-        ValidatedTemplateTrainPath,
-    },
-    DraftTemplateSchedule,
+    models::{validated::time::ValidatedTimeDelta, TemplateScheduleValidationError},
+    CheckedTemplateTrainPathOrSpaceTimeMapping, DraftTemplateSchedule, TemplateTrainPath,
+    TemplateTrainPathOrSpaceTime,
 };
 
 use super::rules::schedule::template as rules;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub enum ValidatedTemplateTrainPathOrSpaceTime {
-    TrainPath(ValidatedTemplateTrainPath),
-    SpaceTime(ValidatedTimeDelta),
-}
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct ValidatedTemplateSchedule {
+pub(crate) struct ValidatedTemplateSchedule {
     id: TemplateScheduleId,
     name: String,
     note: Option<String>,
@@ -84,6 +77,32 @@ impl ValidatedTemplateSchedule {
         self.train_paths.iter()
     }
 }
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub(crate) enum ValidatedTemplateTrainPathOrSpaceTime {
+    TrainPath(TemplateTrainPath),
+    SpaceTime(ValidatedTimeDelta),
+}
+
+impl From<ValidatedTemplateTrainPathOrSpaceTime> for CheckedTemplateTrainPathOrSpaceTimeMapping {
+    fn from(validated: ValidatedTemplateTrainPathOrSpaceTime) -> Self {
+        match validated {
+            ValidatedTemplateTrainPathOrSpaceTime::TrainPath(train_path) => {
+                Self::TrainPath(train_path)
+            }
+            ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(duration) => {
+                Self::SpaceTime(duration.into())
+            }
+        }
+    }
+}
+impl From<ValidatedTemplateTrainPathOrSpaceTime> for TemplateTrainPathOrSpaceTime {
+    fn from(validated: ValidatedTemplateTrainPathOrSpaceTime) -> Self {
+        let map = CheckedTemplateTrainPathOrSpaceTimeMapping::from(validated);
+        map.into()
+    }
+}
+
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTemplateScheduleWarning {
     NotNamed,

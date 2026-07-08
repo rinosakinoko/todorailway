@@ -3,10 +3,15 @@ use validated::Validated;
 use super::super::rules::timeline_element::template as rules;
 use crate::edit_session::{
     models::validated::{error::TemplateTimelineElementValidationError, time::ValidatedTimeDelta},
-    DraftTemplateBuffer, DraftTemplateSegment, DraftTemplateTimelineElement,
+    CheckedTemplateBufferMapping, CheckedTemplateSegmentMapping,
+    CheckedTemplateTimelineElementMapping, DraftTemplateBuffer, DraftTemplateSegment,
+    DraftTemplateTimelineElement, TemplateBuffer, TemplateSegment, TemplateTimelineElement,
 };
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct ValidatedTemplateTimelineElement(ValidatedTemplateSegment, ValidatedTemplateBuffer);
+pub(crate) struct ValidatedTemplateTimelineElement(
+    ValidatedTemplateSegment,
+    ValidatedTemplateBuffer,
+);
 impl ValidatedTemplateTimelineElement {
     pub(crate) fn from_draft(
         draft: &DraftTemplateTimelineElement,
@@ -23,9 +28,21 @@ impl ValidatedTemplateTimelineElement {
         &self.1
     }
 }
+impl From<ValidatedTemplateTimelineElement> for CheckedTemplateTimelineElementMapping {
+    fn from(validated: ValidatedTemplateTimelineElement) -> Self {
+        Self(validated.0.into(), validated.1.into())
+    }
+}
+
+impl From<ValidatedTemplateTimelineElement> for TemplateTimelineElement {
+    fn from(validated: ValidatedTemplateTimelineElement) -> Self {
+        let map = CheckedTemplateTimelineElementMapping::from(validated);
+        map.into()
+    }
+}
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct ValidatedTemplateSegment {
+pub(crate) struct ValidatedTemplateSegment {
     name: String,
     note: Option<String>,
     duration: ValidatedTimeDelta,
@@ -57,8 +74,25 @@ impl ValidatedTemplateSegment {
         self.duration
     }
 }
+
+impl From<ValidatedTemplateSegment> for CheckedTemplateSegmentMapping {
+    fn from(validated: ValidatedTemplateSegment) -> Self {
+        Self {
+            name: validated.name,
+            note: validated.note,
+            duration: validated.duration.into(),
+        }
+    }
+}
+impl From<ValidatedTemplateSegment> for TemplateSegment {
+    fn from(validated: ValidatedTemplateSegment) -> Self {
+        let map = CheckedTemplateSegmentMapping::from(validated);
+        map.into()
+    }
+}
+
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct ValidatedTemplateBuffer {
+pub(crate) struct ValidatedTemplateBuffer {
     name: Option<String>,
     duration: ValidatedTimeDelta,
 }
@@ -80,6 +114,21 @@ impl ValidatedTemplateBuffer {
 
     pub(crate) fn name(&self) -> Option<&str> {
         self.name.as_deref()
+    }
+}
+impl From<ValidatedTemplateBuffer> for CheckedTemplateBufferMapping {
+    fn from(validated: ValidatedTemplateBuffer) -> Self {
+        Self {
+            name: validated.name,
+            duration: validated.duration.into(),
+        }
+    }
+}
+
+impl From<ValidatedTemplateBuffer> for TemplateBuffer {
+    fn from(validated: ValidatedTemplateBuffer) -> Self {
+        let map = CheckedTemplateBufferMapping::from(validated);
+        map.into()
     }
 }
 

@@ -1,16 +1,13 @@
 use chrono::TimeDelta;
+use nonempty_collections::NonEmptyIterator;
 use todorailway_types::{DraftId, DraftVersionId, TimelineElementId, TrainPathId, TrainType};
-use uuid::Uuid;
 
 use crate::edit_session::{
-    models::{
-        draft::schedule::{
-            for_edit::DraftTimelineElement,
-            mapping::{DraftTrainPathMapping, DraftTrainPathOrSpaceTimeMapping},
-        },
-        ValidatedTemplateTrainPath,
+    models::draft::schedule::{
+        for_edit::DraftTimelineElement,
+        mapping::{DraftTrainPathMapping, DraftTrainPathOrSpaceTimeMapping},
     },
-    EditError, ValidatedTemplateTrainPathOrSpaceTime,
+    EditError, TemplateTrainPath, TemplateTrainPathOrSpaceTime,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -30,12 +27,12 @@ impl DraftTrainPathOrSpaceTime {
             }
         }
     }
-    pub(crate) fn new_with_template(template: &ValidatedTemplateTrainPathOrSpaceTime) -> Self {
+    pub(crate) fn new_with_template(template: &TemplateTrainPathOrSpaceTime) -> Self {
         match template {
-            ValidatedTemplateTrainPathOrSpaceTime::TrainPath(train_path) => {
+            TemplateTrainPathOrSpaceTime::TrainPath(train_path) => {
                 DraftTrainPathOrSpaceTime::TrainPath(DraftTrainPath::new_with_template(train_path))
             }
-            ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(duration) => {
+            TemplateTrainPathOrSpaceTime::SpaceTime(duration) => {
                 DraftTrainPathOrSpaceTime::SpaceTime(duration.as_time_delta())
             }
         }
@@ -79,7 +76,7 @@ impl DraftTrainPath {
         }
     }
 
-    pub(crate) fn new_with_template(template: &ValidatedTemplateTrainPath) -> Self {
+    pub(crate) fn new_with_template(template: &TemplateTrainPath) -> Self {
         Self {
             train_path_id: TrainPathId::new_v4(),
             draft_id: DraftId::new_v4(),

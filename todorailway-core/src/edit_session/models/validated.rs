@@ -12,14 +12,18 @@ pub use error::{
     ValidationError,
 };
 
-pub use schedule::{DraftScheduleWarning, ValidatedSchedule};
-
-pub use template_schedule::{
-    DraftTemplateScheduleWarning, ValidatedTemplateSchedule, ValidatedTemplateTrainPathOrSpaceTime,
+pub(crate) use schedule::ValidatedSchedule;
+pub use schedule::{
+    DraftScheduleWarning, DraftTaskWarning, DraftTimelineElementWarning, DraftTrainPathWarning,
 };
-pub use template_train_path::{
-    DraftTemplateTrainPathWarning, ValidatedTemplateBuffer, ValidatedTemplateSegment,
-    ValidatedTemplateTimelineElement, ValidatedTemplateTrainPath,
+pub use template_schedule::DraftTemplateScheduleWarning;
+pub(crate) use template_schedule::{
+    ValidatedTemplateSchedule, ValidatedTemplateTrainPathOrSpaceTime,
+};
+pub use template_train_path::{DraftTemplateTimelineElementWarning, DraftTemplateTrainPathWarning};
+pub(crate) use template_train_path::{
+    ValidatedTemplateBuffer, ValidatedTemplateSegment, ValidatedTemplateTimelineElement,
+    ValidatedTemplateTrainPath,
 };
 
 pub(crate) use template_schedule::warnings_for_template_schedule;

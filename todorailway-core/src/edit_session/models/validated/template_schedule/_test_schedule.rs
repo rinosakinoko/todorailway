@@ -4,15 +4,16 @@ use validated::Validated::Fail;
 
 use crate::edit_session::{
     DraftTemplateSchedule, DraftTemplateScheduleRestoreMap, DraftTemplateTrainPath,
-    TemplateScheduleValidationError, TemplateTrainPathOrSpaceTimeRestoreMap,
-    ValidatedTemplateSchedule, ValidatedTemplateTrainPath,
+    TemplateScheduleValidationError, TemplateTrainPath,
+    TemplateTrainPathOrSpaceTimeForDraftRestoreMap, ValidatedTemplateSchedule,
+    ValidatedTemplateTrainPath,
 };
 
 fn start_time() -> NaiveTime {
     NaiveTime::from_hms_opt(10, 0, 0).unwrap()
 }
 
-fn minimal_train_path() -> ValidatedTemplateTrainPath {
+fn minimal_train_path() -> TemplateTrainPath {
     let mut draft = DraftTemplateTrainPath::default();
     draft.set_name("test_path_1".to_string());
     draft.set_train_type(TrainType::LimitedExpress);
@@ -20,7 +21,9 @@ fn minimal_train_path() -> ValidatedTemplateTrainPath {
     draft
         .timeline_elements_mut()
         .for_each(|e| e.segment_mut().set_name("test_elem_1".to_string()));
-    ValidatedTemplateTrainPath::from_draft(&draft).unwrap()
+    ValidatedTemplateTrainPath::from_draft(&draft)
+        .unwrap()
+        .into()
 }
 
 #[test]
@@ -150,7 +153,7 @@ fn refuse_invalid_schedule_duration() {
     let mut draft = DraftTemplateSchedule::default();
     draft.set_name("test_schedule_1".to_string());
     draft.set_start_time(start_time());
-    let long_path = {
+    let long_path: TemplateTrainPath = {
         let mut draft = DraftTemplateTrainPath::default();
         draft.set_name("test_path_1".to_string());
         draft.set_train_type(TrainType::LimitedExpress);
@@ -160,7 +163,9 @@ fn refuse_invalid_schedule_duration() {
             e.segment_mut().set_duration(TimeDelta::hours(10));
         });
 
-        ValidatedTemplateTrainPath::from_draft(&draft).unwrap()
+        ValidatedTemplateTrainPath::from_draft(&draft)
+            .unwrap()
+            .into()
     };
     draft.push_train_path(long_path.clone());
     draft.push_space_time(TimeDelta::hours(1));
@@ -191,9 +196,11 @@ fn refuse_deleted_train_path() {
         schedule_id: None,
         name: None,
         note: None,
-        train_paths: vec![TemplateTrainPathOrSpaceTimeRestoreMap::DeletedTrainPath(
-            TemplateTrainPathId::new_v4(),
-        )],
+        train_paths: vec![
+            TemplateTrainPathOrSpaceTimeForDraftRestoreMap::DeletedTrainPath(
+                TemplateTrainPathId::new_v4(),
+            ),
+        ],
         start_time: None,
     };
 

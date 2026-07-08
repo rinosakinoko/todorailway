@@ -151,7 +151,7 @@ pub(crate) mod template {
             time::ValidatedTimeDelta,
         },
         TemplateScheduleValidationError, TemplateTrainPathOrSpaceTime,
-        ValidatedTemplateTrainPathOrSpaceTime,
+        TemplateTrainPathOrSpaceTimeForDraft, ValidatedTemplateTrainPathOrSpaceTime,
     };
 
     pub(crate) fn name_exists(
@@ -166,7 +166,7 @@ pub(crate) mod template {
     }
 
     pub(crate) fn parse_train_paths<'a>(
-        train_paths: impl Iterator<Item = &'a TemplateTrainPathOrSpaceTime>,
+        train_paths: impl Iterator<Item = &'a TemplateTrainPathOrSpaceTimeForDraft>,
     ) -> Validated<NEVec<ValidatedTemplateTrainPathOrSpaceTime>, TemplateScheduleValidationError>
     {
         let validateds = train_paths
@@ -177,21 +177,21 @@ pub(crate) mod template {
     }
 
     fn validate_train_path(
-        path: TemplateTrainPathOrSpaceTime,
+        path: TemplateTrainPathOrSpaceTimeForDraft,
         index: usize,
     ) -> Validated<ValidatedTemplateTrainPathOrSpaceTime, TemplateScheduleValidationError> {
         match path {
-            TemplateTrainPathOrSpaceTime::TrainPath(p) => {
+            TemplateTrainPathOrSpaceTimeForDraft::TrainPath(p) => {
                 Good(ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p))
             }
-            TemplateTrainPathOrSpaceTime::SpaceTime(duration) => {
+            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
                 let path_or_space = ValidatedTimeDelta::new(duration)
                     .map(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime)
                     .map_err(TemplateScheduleValidationError::SpaceTimeNotPositive);
 
                 Validated::from(path_or_space)
             }
-            TemplateTrainPathOrSpaceTime::DeletedTrainPath(id) => {
+            TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(id) => {
                 Fail(nev![TemplateScheduleValidationError::TrainPathNotFound {
                     train_path_id: id,
                     index
@@ -201,13 +201,13 @@ pub(crate) mod template {
     }
 
     pub(crate) fn duration_is_invalid<'a>(
-        train_paths: impl Iterator<Item = &'a TemplateTrainPathOrSpaceTime>,
+        train_paths: impl Iterator<Item = &'a TemplateTrainPathOrSpaceTimeForDraft>,
     ) -> Result<ValidatedTimeDelta, TemplateScheduleValidationError> {
         total_duration_is_invalid(
             train_paths.map(|p| match p {
-                TemplateTrainPathOrSpaceTime::TrainPath(p) => p.duration().as_time_delta(),
-                TemplateTrainPathOrSpaceTime::SpaceTime(d) => *d,
-                TemplateTrainPathOrSpaceTime::DeletedTrainPath(_) => TimeDelta::zero(),
+                TemplateTrainPathOrSpaceTimeForDraft::TrainPath(p) => p.duration().as_time_delta(),
+                TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(d) => *d,
+                TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(_) => TimeDelta::zero(),
             }),
             TemplateScheduleValidationError::InvalidScheduleDuration,
         )

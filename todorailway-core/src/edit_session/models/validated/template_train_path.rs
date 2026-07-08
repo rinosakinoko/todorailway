@@ -1,21 +1,21 @@
-use nonempty_collections::NEVec;
+use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
 use todorailway_types::{TemplateTrainPathId, TrainType};
 use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
-    models::validated::time::ValidatedTimeDelta, DraftTemplateTrainPath,
-    TemplateTrainPathValidationError,
+    models::validated::time::ValidatedTimeDelta, CheckedTemplateTrainPathMapping,
+    DraftTemplateTrainPath, TemplateTrainPath, TemplateTrainPathValidationError,
 };
 
 use super::rules::train_path::template as rules;
 mod timeline_element;
-pub use timeline_element::{
-    DraftTemplateTimelineElementWarning, ValidatedTemplateBuffer, ValidatedTemplateSegment,
-    ValidatedTemplateTimelineElement,
+pub use timeline_element::DraftTemplateTimelineElementWarning;
+pub(crate) use timeline_element::{
+    ValidatedTemplateBuffer, ValidatedTemplateSegment, ValidatedTemplateTimelineElement,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct ValidatedTemplateTrainPath {
+pub(crate) struct ValidatedTemplateTrainPath {
     id: TemplateTrainPathId,
     name: String,
     train_type: TrainType,
@@ -68,6 +68,27 @@ impl ValidatedTemplateTrainPath {
         &self,
     ) -> impl Iterator<Item = &ValidatedTemplateTimelineElement> {
         self.timeline_elements.iter()
+    }
+}
+impl From<ValidatedTemplateTrainPath> for CheckedTemplateTrainPathMapping {
+    fn from(validated: ValidatedTemplateTrainPath) -> Self {
+        Self {
+            id: validated.id,
+            name: validated.name,
+            train_type: validated.train_type,
+            timeline_elements: validated
+                .timeline_elements
+                .into_nonempty_iter()
+                .map(|mapping| mapping.into())
+                .collect(),
+            cached_duration: validated.cached_duration.into(),
+        }
+    }
+}
+impl From<ValidatedTemplateTrainPath> for TemplateTrainPath {
+    fn from(validated: ValidatedTemplateTrainPath) -> Self {
+        let map = CheckedTemplateTrainPathMapping::from(validated);
+        map.into()
     }
 }
 
