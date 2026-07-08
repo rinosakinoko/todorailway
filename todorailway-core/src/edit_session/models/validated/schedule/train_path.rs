@@ -7,7 +7,7 @@ use super::super::rules::train_path::domain as rules;
 use crate::{
     edit_session::{
         models::validated::{
-            error::TrainPathValidationError,
+            error::{FromMEReult, TrainPathValidationError},
             schedule::timeline_element::{DraftTimelineElementWarning, ValidatedTimelineElement},
             time::ValidatedTimeDelta,
         },
@@ -15,7 +15,6 @@ use crate::{
     },
     models::{checked_mapping::CheckedTrainPathMapping, TrainPath},
 };
-
 #[derive(Debug, Clone)]
 pub struct ValidatedTrainPath {
     id: TrainPathId,
@@ -33,7 +32,8 @@ impl ValidatedTrainPath {
     ) -> Validated<Self, TrainPathValidationError> {
         let name = Validated::from(rules::name_exists(draft.name().map(Into::into)));
         let train_type = Validated::from(rules::train_type_exists(draft.train_type().cloned()));
-        let timeline_elements = rules::parse_timeline_elements(draft.timeline_elements());
+        let timeline_elements =
+            Validated::from_meresult(rules::parse_timeline_elements(draft.timeline_elements()));
         let duration = Validated::from(rules::train_path_duration_is_invalid(
             draft.timeline_elements(),
         ));
@@ -109,7 +109,7 @@ pub enum DraftTrainPathWarning {
     EmptyTrainPath,
     TimelineElement {
         index: usize,
-        detail: DraftTimelineElementWarning,
+        detail: NEVec<DraftTimelineElementWarning>,
     },
     InvalidTotalDuration,
 }
@@ -122,7 +122,11 @@ impl From<TrainPathValidationError> for DraftTrainPathWarning {
             TrainPathValidationError::EmptyTrainPath => Self::EmptyTrainPath,
             TrainPathValidationError::TimelineElement { index, source } => Self::TimelineElement {
                 index,
-                detail: source.into(),
+                detail: source
+                    .into_nevec()
+                    .into_nonempty_iter()
+                    .map(Into::into)
+                    .collect(),
             },
             TrainPathValidationError::InvalidTotalDuration(_) => Self::InvalidTotalDuration,
         }

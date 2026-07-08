@@ -6,7 +6,7 @@ use crate::edit_session::{
     models::{
         warnings_for_template_schedule, DraftTemplateScheduleWarning, ValidatedTemplateSchedule,
     },
-    DraftTemplateSchedule, DraftTemplateScheduleView, ValidationError,
+    DraftTemplateSchedule, DraftTemplateScheduleView, IntoMEReult, ValidationError,
 };
 
 use super::*;
@@ -34,8 +34,7 @@ impl CoreEditSession {
         };
 
         ValidatedTemplateSchedule::from_draft(draft)
-            .ok()
-            .map_err(|e| e.into_nonempty_iter().next().0)
+            .into_meresult()
             .map_err(Into::<ValidationError>::into)
             .map_err(Into::into)
     }

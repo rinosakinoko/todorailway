@@ -4,7 +4,7 @@ use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
     models::validated::time::ValidatedTimeDelta, CheckedTemplateTrainPathMapping,
-    DraftTemplateTrainPath, TemplateTrainPath, TemplateTrainPathValidationError,
+    DraftTemplateTrainPath, FromMEReult, TemplateTrainPath, TemplateTrainPathValidationError,
 };
 
 use super::rules::train_path::template as rules;
@@ -28,7 +28,8 @@ impl ValidatedTemplateTrainPath {
     ) -> Validated<Self, TemplateTrainPathValidationError> {
         let name = Validated::from(rules::name_exists(draft.name().map(Into::into)));
         let train_type = Validated::from(rules::train_type_exists(draft.train_type().cloned()));
-        let timeline_elements = rules::parse_timeline_elements(draft.timeline_elements());
+        let timeline_elements =
+            Validated::from_meresult(rules::parse_timeline_elements(draft.timeline_elements()));
         let duration = Validated::from(rules::train_path_duration_is_invalid(
             draft.timeline_elements(),
         ));
@@ -100,7 +101,7 @@ pub enum DraftTemplateTrainPathWarning {
     InvalidTotalDuration,
     TimelineElement {
         index: usize,
-        details: DraftTemplateTimelineElementWarning,
+        details: NEVec<DraftTemplateTimelineElementWarning>,
     },
 }
 
@@ -114,7 +115,11 @@ impl From<TemplateTrainPathValidationError> for DraftTemplateTrainPathWarning {
             TemplateTrainPathValidationError::TimelineElement { index, source } => {
                 Self::TimelineElement {
                     index,
-                    details: source.into(),
+                    details: source
+                        .into_nevec()
+                        .into_nonempty_iter()
+                        .map(Into::into)
+                        .collect(),
                 }
             }
         }

@@ -108,7 +108,23 @@ pub(crate) mod domain {
             validateds.push(validated);
         }
 
-        ensure_non_empty(validateds, ScheduleValidationError::EmptyTasks)
+        let transposed = {
+            let mut oks = Vec::new();
+            let mut errs = Vec::new();
+
+            for item in validateds {
+                match item {
+                    Ok(val) => oks.push(val),
+                    Err(e) => errs.push(e),
+                }
+            }
+            if let Some(errs) = NEVec::try_from_vec(errs) {
+                Err(errs.into())
+            } else {
+                Ok(oks)
+            }
+        };
+        transposed
     }
 
     fn ensure_task_segment_id_exists(
@@ -143,8 +159,7 @@ pub(crate) mod domain {
 
 pub(crate) mod template {
     use chrono::{NaiveTime, TimeDelta};
-    use nonempty_collections::{nev, NEVec};
-    use validated::Validated::{self, Fail, Good};
+    use nonempty_collections::NEVec;
 
     use crate::edit_session::{
         models::validated::{
@@ -172,7 +187,7 @@ pub(crate) mod template {
     {
         let validateds = train_paths
             .enumerate()
-            .map(|(i, p)| validate_train_path(p.clone(), i).ok())
+            .map(|(i, p)| validate_train_path(p.clone(), i))
             .collect::<Vec<_>>();
 
         ensure_non_empty(validateds, TemplateScheduleValidationError::EmptySchedule)
@@ -181,23 +196,21 @@ pub(crate) mod template {
     fn validate_train_path(
         path: TemplateTrainPathOrSpaceTimeForDraft,
         index: usize,
-    ) -> Validated<ValidatedTemplateTrainPathOrSpaceTime, TemplateScheduleValidationError> {
+    ) -> Result<ValidatedTemplateTrainPathOrSpaceTime, TemplateScheduleValidationError> {
         match path {
             TemplateTrainPathOrSpaceTimeForDraft::TrainPath(p) => {
-                Good(ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p))
+                Ok(ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p))
             }
             TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
-                let path_or_space = ValidatedTimeDelta::new(duration)
+                ValidatedTimeDelta::new(duration)
                     .map(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime)
-                    .map_err(TemplateScheduleValidationError::SpaceTimeNotPositive);
-
-                Validated::from(path_or_space)
+                    .map_err(TemplateScheduleValidationError::SpaceTimeNotPositive)
             }
             TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(id) => {
-                Fail(nev![TemplateScheduleValidationError::TrainPathNotFound {
+                Err(TemplateScheduleValidationError::TrainPathNotFound {
                     train_path_id: id,
-                    index
-                }])
+                    index,
+                })
             }
         }
     }

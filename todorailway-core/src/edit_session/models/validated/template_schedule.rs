@@ -5,8 +5,8 @@ use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
     models::{validated::time::ValidatedTimeDelta, TemplateScheduleValidationError},
-    CheckedTemplateTrainPathOrSpaceTimeMapping, DraftTemplateSchedule, TemplateTrainPath,
-    TemplateTrainPathOrSpaceTime,
+    CheckedTemplateTrainPathOrSpaceTimeMapping, DraftTemplateSchedule, FromMEReult,
+    TemplateTrainPath, TemplateTrainPathOrSpaceTime,
 };
 
 use super::rules::schedule::template as rules;
@@ -33,7 +33,8 @@ impl ValidatedTemplateSchedule {
             Validated::map2(name, start_time, |name, start_time| (name, start_time))
         };
         let validated_train_paths_and_duration = {
-            let train_paths = rules::parse_train_paths(draft.train_paths());
+            let train_paths =
+                Validated::from_meresult(rules::parse_train_paths(draft.train_paths()));
 
             let duration = Validated::from(rules::duration_is_invalid(draft.train_paths()));
 

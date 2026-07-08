@@ -7,7 +7,7 @@ use validated::Validated;
 use crate::{
     edit_session::{
         models::validated::{error::ScheduleValidationError, time::ValidatedTimeDelta},
-        DraftSchedule,
+        DraftSchedule, FromMEReult,
     },
     models::{checked_mapping::CheckedScheduleMapping, Schedule},
 };
@@ -46,14 +46,15 @@ impl ValidatedSchedule {
         };
 
         let validated_train_paths_and_duration_and_tasks = {
-            let train_paths = rules::parse_train_paths(draft.train_paths());
+            let train_paths =
+                Validated::from_meresult(rules::parse_train_paths(draft.train_paths()));
 
             let duration = Validated::from(rules::duration_is_invalid(draft.train_paths()));
 
-            let tasks = rules::parse_tasks(
+            let tasks = Validated::from_meresult(rules::parse_tasks(
                 draft.tasks().cloned(),
                 &draft.segment_ids().collect::<Vec<_>>(),
-            );
+            ));
 
             Validated::map3(
                 train_paths,
@@ -147,11 +148,11 @@ pub enum DraftScheduleWarning {
     },
     TrainPath {
         index: usize,
-        details: DraftTrainPathWarning,
+        details: NEVec<DraftTrainPathWarning>,
     },
     Task {
         index: usize,
-        details: DraftTaskWarning,
+        details: NEVec<DraftTaskWarning>,
     },
     TaskHasInvalidSegmentId {
         index: usize,
@@ -170,11 +171,19 @@ impl From<ScheduleValidationError> for DraftScheduleWarning {
             }
             ScheduleValidationError::TrainPath { index, source } => Self::TrainPath {
                 index,
-                details: source.into(),
+                details: source
+                    .into_nevec()
+                    .into_nonempty_iter()
+                    .map(Into::into)
+                    .collect(),
             },
             ScheduleValidationError::Task { index, source } => Self::Task {
                 index,
-                details: source.into(),
+                details: source
+                    .into_nevec()
+                    .into_nonempty_iter()
+                    .map(Into::into)
+                    .collect(),
             },
             ScheduleValidationError::TaskHasInvalidSegmentId { index } => {
                 Self::TaskHasInvalidSegmentId { index }

@@ -5,7 +5,7 @@ mod template_schedule;
 mod template_train_path;
 mod time;
 
-pub(crate) use error::MEResult;
+pub(crate) use error::{FromMEReult, IntoMEReult, MEResult};
 pub use error::{
     MultipleErrors, ScheduleValidationError, TaskValidationError, TemplateScheduleValidationError,
     TemplateTimelineElementValidationError, TemplateTrainPathValidationError,
