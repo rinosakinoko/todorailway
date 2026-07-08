@@ -2,67 +2,158 @@ use chrono::{Duration, NaiveTime};
 use todorailway_types::TrainType;
 
 use crate::edit_session::{
-    models::DraftTemplateTrainPathMapping, DraftTemplateScheduleRestoreMap, TemplateTrainPath,
-    ValidatedTemplateTrainPath,
+    models::DraftTemplateTrainPathMapping, DraftScheduleMapping, DraftTemplateScheduleRestoreMap,
+    TemplateScheduleRestoreMap, TemplateTrainPathRestoreMap,
+};
+
+pub use domain::{
+    EditCommandForSchedule, EditCommandForTask, EditCommandForTimelineElement,
+    EditCommandForTrainPath,
+};
+pub use template::{
+    EditCommandForTemplateSchedule, EditCommandForTemplateTimelineElement,
+    EditCommandForTemplateTrainPath,
 };
 
 pub enum EditSessionInitOption {
-    NewTemplateTrainPath,
     NewTemplateSchedule,
-    RestoreTemplateSchedule {
-        schedule_mapping: DraftTemplateScheduleRestoreMap,
-    },
-    NewSchedule,
+    RestoreTemplateSchedule(DraftTemplateScheduleRestoreMap),
+
+    NewTemplateTrainPath,
     RestoreTemplateTrainPath(DraftTemplateTrainPathMapping),
+
+    NewSchedule,
+    NewScheduleFromTemplate(TemplateScheduleRestoreMap),
+    RestoreSchedule(DraftScheduleMapping),
 }
 
-pub enum EditCommandForTemplateSchedule {
-    SetName(String),
-    SetNote(Option<String>),
-    SetStartTime(NaiveTime),
-    PushTrainPath(TemplateTrainPath),
-    InsertTrainPath {
-        path: TemplateTrainPath,
-        index: usize,
-    },
-    PushSpaceTime(Duration),
-    InsertSpaceTime {
-        duration: Duration,
-        index: usize,
-    },
-    ReorderTrainPath {
-        from_index: usize,
-        to_index: usize,
-    },
-    RemoveFromTrainPaths {
-        index: usize,
-    },
-}
+mod domain {
+    use todorailway_types::TimelineElementId;
 
-pub enum EditCommandForTemplateTrainPath {
-    SetName(String),
-    SetTrainType(TrainType),
-    PushNewTimelineElement,
-    InsertNewTimelineElement {
-        index: usize,
-    },
-    RemoveTimelineElement {
-        index: usize,
-    },
-    ReorderTimelineElement {
-        from_index: usize,
-        to_index: usize,
-    },
-    EditTimelineElement {
-        index: usize,
-        setting: TimelineElementSetting,
-    },
-}
+    use super::*;
 
-pub enum TimelineElementSetting {
-    SegmentName(String),
-    SegmentNote(Option<String>),
-    SegmentDuration(Duration),
-    BufferName(String),
-    BufferDuration(Duration),
+    pub enum EditCommandForSchedule {
+        SetName(String),
+        SetNote(String),
+        DeleteNote,
+        SetStartTime(NaiveTime),
+        PushTrainPath,
+        InsertTrainPath {
+            index: usize,
+        },
+        PushTrainPathFromTemplate(TemplateTrainPathRestoreMap),
+        InsertTrainPathFromTemplate {
+            template: TemplateTrainPathRestoreMap,
+            index: usize,
+        },
+        PushSpaceTime(Duration),
+        InsertSpaceTime {
+            duration: Duration,
+            index: usize,
+        },
+        ReorderTrainPath {
+            from_index: usize,
+            to_index: usize,
+        },
+        RemoveFromTrainPaths {
+            index: usize,
+        },
+        EditTrainPath {
+            index: usize,
+            command: EditCommandForTrainPath,
+        },
+        EditTask {
+            index: usize,
+            command: EditCommandForTask,
+        },
+    }
+    pub enum EditCommandForTrainPath {
+        SetName(String),
+        SetTrainType(TrainType),
+        PushNewTimelineElement,
+        InsertNewTimelineElement {
+            index: usize,
+        },
+        RemoveTimelineElement {
+            index: usize,
+        },
+        ReorderTimelineElement {
+            from_index: usize,
+            to_index: usize,
+        },
+        EditTimelineElement {
+            index: usize,
+            setting: EditCommandForTimelineElement,
+        },
+    }
+    pub enum EditCommandForTimelineElement {
+        SegmentName(String),
+        SegmentNote(String),
+        DeleteSegmentNote,
+        SegmentDuration(Duration),
+        BufferName(String),
+        BufferDuration(Duration),
+    }
+    pub enum EditCommandForTask {
+        SetTitle(String),
+        SetNote(String),
+        DeleteNote,
+        SetSegment(TimelineElementId),
+        DeleteSegment,
+    }
+}
+mod template {
+    use super::*;
+    pub enum EditCommandForTemplateSchedule {
+        SetName(String),
+        SetNote(String),
+        DeleteNote,
+        SetStartTime(NaiveTime),
+        PushTrainPath(TemplateTrainPathRestoreMap),
+        InsertTrainPath {
+            path: TemplateTrainPathRestoreMap,
+            index: usize,
+        },
+        PushSpaceTime(Duration),
+        InsertSpaceTime {
+            duration: Duration,
+            index: usize,
+        },
+        ReorderTrainPath {
+            from_index: usize,
+            to_index: usize,
+        },
+        RemoveFromTrainPaths {
+            index: usize,
+        },
+    }
+
+    pub enum EditCommandForTemplateTrainPath {
+        SetName(String),
+        SetTrainType(TrainType),
+        PushNewTimelineElement,
+        InsertNewTimelineElement {
+            index: usize,
+        },
+        RemoveTimelineElement {
+            index: usize,
+        },
+        ReorderTimelineElement {
+            from_index: usize,
+            to_index: usize,
+        },
+        EditTimelineElement {
+            index: usize,
+            setting: EditCommandForTemplateTimelineElement,
+        },
+    }
+
+    pub enum EditCommandForTemplateTimelineElement {
+        SegmentName(String),
+        SegmentNote(String),
+        DeleteSegmentNote,
+        SegmentDuration(Duration),
+        BufferName(String),
+        BufferDuration(Duration),
+    }
 }

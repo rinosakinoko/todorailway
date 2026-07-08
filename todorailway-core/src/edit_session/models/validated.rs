@@ -27,7 +27,7 @@ pub(crate) use template_train_path::{
     ValidatedTemplateTrainPath,
 };
 
+pub(crate) use schedule::warnings_for_schedule;
 pub(crate) use template_schedule::warnings_for_template_schedule;
 pub(crate) use template_train_path::warnings_for_template_train_path;
-
 pub(crate) use time::ValidatedTimeDelta;

@@ -9,6 +9,9 @@ pub enum CoreEditError {
 
     #[error(transparent)]
     Validation(#[from] ValidationError),
+
+    #[error("Restore failed. Broken data detected.")]
+    Restore(#[source] Box<dyn std::error::Error + Send + Sync>),
 }
 #[derive(Debug, Error)]
 pub enum InvalidOperationError {

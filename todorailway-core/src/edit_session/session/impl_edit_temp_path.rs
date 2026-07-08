@@ -1,9 +1,8 @@
-use nonempty_collections::{IntoNonEmptyIterator, NonEmptyIterator};
-
 use crate::edit_session::{
     error::InvalidOperationError,
     models::{warnings_for_template_train_path, DraftTemplateTrainPathWarning},
-    DraftTemplateTrainPathView, IntoMEReult, ValidatedTemplateTrainPath, ValidationError,
+    DraftTemplateTrainPathMapping, DraftTemplateTrainPathView, IntoMEReult, TemplateTrainPath,
+    TemplateTrainPathPersistMap, ValidatedTemplateTrainPath, ValidationError,
 };
 
 use super::*;
@@ -16,6 +15,7 @@ impl CoreEditSession {
         (
             DraftTemplateTrainPathView,
             Vec<DraftTemplateTrainPathWarning>,
+            DraftTemplateTrainPathMapping,
         ),
         CoreEditError,
     > {
@@ -25,14 +25,17 @@ impl CoreEditSession {
         };
 
         apply_command_to_draft_template_train_path(draft, command)?;
-        let warnings = warnings_for_template_train_path(draft);
 
-        Ok((DraftTemplateTrainPathView::from(&*draft), warnings))
+        Ok((
+            DraftTemplateTrainPathView::from(&*draft),
+            warnings_for_template_train_path(draft),
+            DraftTemplateTrainPathMapping::from(&*draft),
+        ))
     }
 
     pub fn finalize_template_train_path(
         &self,
-    ) -> Result<ValidatedTemplateTrainPath, CoreEditError> {
+    ) -> Result<TemplateTrainPathPersistMap, CoreEditError> {
         let draft = match &self.draft {
             Draft::TemplateTrainPath(draft) => draft,
             _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
@@ -40,6 +43,8 @@ impl CoreEditSession {
 
         ValidatedTemplateTrainPath::from_draft(draft)
             .into_meresult()
+            .map(Into::<TemplateTrainPath>::into)
+            .map(Into::into)
             .map_err(Into::<ValidationError>::into)
             .map_err(Into::into)
     }
@@ -69,11 +74,24 @@ fn apply_command_to_draft_template_train_path(
                 InvalidOperationError::InvalidIndexForTimelineElements { length: len, index },
             )?;
             match setting {
-                TimelineElementSetting::SegmentName(n) => elem.segment_mut().set_name(n),
-                TimelineElementSetting::SegmentNote(n) => elem.segment_mut().set_note(n),
-                TimelineElementSetting::SegmentDuration(d) => elem.segment_mut().set_duration(d),
-                TimelineElementSetting::BufferName(n) => elem.buffer_mut().set_name(n),
-                TimelineElementSetting::BufferDuration(d) => elem.buffer_mut().set_duration(d),
+                EditCommandForTemplateTimelineElement::SegmentName(n) => {
+                    elem.segment_mut().set_name(n)
+                }
+                EditCommandForTemplateTimelineElement::SegmentNote(n) => {
+                    elem.segment_mut().set_note(Some(n))
+                }
+                EditCommandForTemplateTimelineElement::DeleteSegmentNote => {
+                    elem.segment_mut().set_note(None)
+                }
+                EditCommandForTemplateTimelineElement::SegmentDuration(d) => {
+                    elem.segment_mut().set_duration(d)
+                }
+                EditCommandForTemplateTimelineElement::BufferName(n) => {
+                    elem.buffer_mut().set_name(n)
+                }
+                EditCommandForTemplateTimelineElement::BufferDuration(d) => {
+                    elem.buffer_mut().set_duration(d)
+                }
             }
         }
     };

@@ -4,6 +4,7 @@ use todorailway_types::{TrainPathId, TrainType};
 use crate::models::{
     checked_mapping::CheckedTrainPathMapping,
     domain::{time::PositiveTimeDelta, timeline_element::TimelineElement},
+    RestoreError, TrainPathMapping,
 };
 
 #[derive(Debug, Clone)]
@@ -14,23 +15,6 @@ pub(crate) struct TrainPath {
     timeline_elements: NEVec<TimelineElement>,
     interval_from_previous: Option<PositiveTimeDelta>,
     cached_duration: PositiveTimeDelta,
-}
-
-impl From<CheckedTrainPathMapping> for TrainPath {
-    fn from(checked_train_path: CheckedTrainPathMapping) -> Self {
-        Self {
-            id: checked_train_path.id,
-            name: checked_train_path.name,
-            train_type: checked_train_path.train_type,
-            timeline_elements: checked_train_path
-                .timeline_elements
-                .into_nonempty_iter()
-                .map(Into::into)
-                .collect(),
-            interval_from_previous: checked_train_path.interval_from_previous,
-            cached_duration: checked_train_path.cached_duration,
-        }
-    }
 }
 
 impl TrainPath {
@@ -53,5 +37,70 @@ impl TrainPath {
     }
     pub(crate) fn cached_duration(&self) -> PositiveTimeDelta {
         self.cached_duration
+    }
+}
+
+impl From<CheckedTrainPathMapping> for TrainPath {
+    fn from(checked_train_path: CheckedTrainPathMapping) -> Self {
+        Self {
+            id: checked_train_path.id,
+            name: checked_train_path.name,
+            train_type: checked_train_path.train_type,
+            timeline_elements: checked_train_path
+                .timeline_elements
+                .into_nonempty_iter()
+                .map(Into::into)
+                .collect(),
+            interval_from_previous: checked_train_path.interval_from_previous,
+            cached_duration: checked_train_path.cached_duration,
+        }
+    }
+}
+impl From<TrainPath> for TrainPathMapping {
+    fn from(train_path: TrainPath) -> Self {
+        Self {
+            id: train_path.id,
+            name: train_path.name,
+            train_type: train_path.train_type,
+            timeline_elements: train_path
+                .timeline_elements
+                .into_nonempty_iter()
+                .map(Into::into)
+                .collect(),
+            interval_from_previous: train_path.interval_from_previous.map(|d| d.as_time_delta()),
+            cached_duration: train_path.cached_duration.as_time_delta(),
+        }
+    }
+}
+
+impl TryFrom<TrainPathMapping> for TrainPath {
+    type Error = crate::models::error::RestoreError;
+
+    fn try_from(train_path: TrainPathMapping) -> Result<Self, Self::Error> {
+        let timeline_elements = {
+            let elems = train_path
+                .timeline_elements
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            NEVec::try_from_vec(elems).ok_or(RestoreError::EmptyTrainPaths)?
+        };
+        let interval_from_previous = train_path
+            .interval_from_previous
+            .map(PositiveTimeDelta::new)
+            .ok_or(RestoreError::NotPositiveTimeDelta)?;
+
+        let cached_duration = PositiveTimeDelta::new(train_path.cached_duration)
+            .ok_or(RestoreError::NotPositiveTimeDelta)?;
+
+        Ok(Self {
+            id: train_path.id,
+            name: train_path.name,
+            train_type: train_path.train_type,
+            timeline_elements,
+            interval_from_previous,
+            cached_duration,
+        })
     }
 }

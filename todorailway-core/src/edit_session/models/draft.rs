@@ -1,9 +1,12 @@
 mod schedule;
 mod template_schedule;
 mod template_train_path;
+use chrono::NaiveDate;
 pub use schedule::*;
 pub use template_schedule::*;
 pub use template_train_path::*;
+
+use crate::edit_session::{CoreEditError, TemplateScheduleRestoreMap};
 
 #[derive(Debug)]
 pub(crate) enum Draft {
@@ -15,10 +18,22 @@ impl Draft {
     pub(crate) fn new_schedule() -> Self {
         Self::Schedule(DraftSchedule::default())
     }
+    pub(crate) fn new_schedule_from_template(
+        template: TemplateScheduleRestoreMap,
+        date: NaiveDate,
+    ) -> Result<Self, CoreEditError> {
+        Ok(Self::Schedule(DraftSchedule::new_with_template(
+            template.try_into()?,
+            date,
+        )))
+    }
+    pub(crate) fn restore_schedule(mapping: DraftScheduleMapping) -> Self {
+        Self::Schedule(DraftSchedule::restore(mapping))
+    }
+
     pub(crate) fn new_template_schedule() -> Self {
         Self::TemplateSchedule(DraftTemplateSchedule::default())
     }
-
     pub(crate) fn new_template_train_path() -> Self {
         Self::TemplateTrainPath(DraftTemplateTrainPath::default())
     }
@@ -26,7 +41,6 @@ impl Draft {
     pub(crate) fn from_template_schedule_mapping(mapping: DraftTemplateScheduleRestoreMap) -> Self {
         Self::TemplateSchedule(DraftTemplateSchedule::restore(mapping))
     }
-
     pub(crate) fn from_template_train_path_mapping(mapping: DraftTemplateTrainPathMapping) -> Self {
         Self::TemplateTrainPath(DraftTemplateTrainPath::restore(mapping))
     }

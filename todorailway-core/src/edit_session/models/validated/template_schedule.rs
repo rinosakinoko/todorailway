@@ -1,12 +1,13 @@
 use chrono::NaiveTime;
-use nonempty_collections::NEVec;
+use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
 use todorailway_types::TemplateScheduleId;
 use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
     models::{validated::time::ValidatedTimeDelta, TemplateScheduleValidationError},
-    CheckedTemplateTrainPathOrSpaceTimeMapping, DraftTemplateSchedule, FromMEReult,
-    TemplateTrainPath, TemplateTrainPathOrSpaceTime,
+    CheckedTemplateScheduleMapping, CheckedTemplateTrainPathOrSpaceTimeMapping,
+    DraftTemplateSchedule, FromMEReult, TemplateSchedule, TemplateTrainPath,
+    TemplateTrainPathOrSpaceTime,
 };
 
 use super::rules::schedule::template as rules;
@@ -76,6 +77,29 @@ impl ValidatedTemplateSchedule {
         &self,
     ) -> impl Iterator<Item = &ValidatedTemplateTrainPathOrSpaceTime> {
         self.train_paths.iter()
+    }
+}
+
+impl From<ValidatedTemplateSchedule> for CheckedTemplateScheduleMapping {
+    fn from(value: ValidatedTemplateSchedule) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            note: value.note,
+            start_time: value.start_time,
+            train_paths: value
+                .train_paths
+                .into_nonempty_iter()
+                .map(Into::into)
+                .collect(),
+            cached_duration: value.cached_duration.into(),
+        }
+    }
+}
+impl From<ValidatedTemplateSchedule> for TemplateSchedule {
+    fn from(value: ValidatedTemplateSchedule) -> Self {
+        let map = CheckedTemplateScheduleMapping::from(value);
+        map.into()
     }
 }
 

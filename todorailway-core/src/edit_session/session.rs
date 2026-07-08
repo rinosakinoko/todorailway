@@ -1,17 +1,16 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+mod impl_edit_schedule;
 mod impl_edit_temp_path;
 mod impl_edit_temp_schedule;
 
-use crate::{
-    edit_session::{
-        commands::{
-            EditCommandForTemplateTrainPath, EditSessionInitOption, TimelineElementSetting,
-        },
-        models::Draft,
-        CoreEditError, DraftTemplateTrainPath,
+use crate::edit_session::{
+    commands::{
+        EditCommandForTemplateTimelineElement, EditCommandForTemplateTrainPath,
+        EditSessionInitOption,
     },
-    CoreError,
+    models::Draft,
+    CoreEditError, DraftTemplateTrainPath,
 };
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
@@ -39,14 +38,22 @@ pub struct CoreEditSession {
 impl CoreEditSession {
     pub fn new(option: EditSessionInitOption) -> Self {
         let draft = match option {
-            EditSessionInitOption::NewTemplateTrainPath => Draft::new_template_train_path(),
             EditSessionInitOption::NewTemplateSchedule => Draft::new_template_schedule(),
-            EditSessionInitOption::RestoreTemplateSchedule { schedule_mapping } => {
-                Draft::from_template_schedule_mapping(schedule_mapping)
+            EditSessionInitOption::RestoreTemplateSchedule(mapping) => {
+                Draft::from_template_schedule_mapping(mapping)
             }
-            EditSessionInitOption::NewSchedule => Draft::new_schedule(),
+
+            EditSessionInitOption::NewTemplateTrainPath => Draft::new_template_train_path(),
             EditSessionInitOption::RestoreTemplateTrainPath(mapping) => {
                 Draft::from_template_train_path_mapping(mapping)
+            }
+
+            EditSessionInitOption::NewSchedule => Draft::new_schedule(),
+            EditSessionInitOption::NewScheduleFromTemplate(template) => {
+                Draft::new_schedule_from_template(template)
+            }
+            EditSessionInitOption::RestoreSchedule(mapping) => {
+                Draft::from_schedule_mapping(mapping)
             }
         };
         Self {

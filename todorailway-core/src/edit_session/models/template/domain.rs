@@ -7,9 +7,12 @@ use crate::{
         CheckedTemplateBufferMapping, CheckedTemplateScheduleMapping,
         CheckedTemplateSegmentMapping, CheckedTemplateTimelineElementMapping,
         CheckedTemplateTrainPathMapping, CheckedTemplateTrainPathOrSpaceTimeMapping,
-        TemplateBufferPersistMap, TemplateSchedulePersistMap, TemplateSegmentPersistMap,
-        TemplateTimelineElementPersistMap, TemplateTrainPathOrSpaceTimePersistMap,
-        TemplateTrainPathPersistMap,
+        TemplateBufferPersistMap, TemplateBufferRestoreMap, TemplateRestoreError,
+        TemplateSchedulePersistMap, TemplateScheduleRestoreMap, TemplateSegmentPersistMap,
+        TemplateSegmentRestoreMap, TemplateTimelineElementPersistMap,
+        TemplateTimelineElementRestoreMap, TemplateTrainPathOrSpaceTimePersistMap,
+        TemplateTrainPathOrSpaceTimeRestoreMap, TemplateTrainPathPersistMap,
+        TemplateTrainPathRestoreMap,
     },
     models::PositiveTimeDelta,
 };
@@ -76,6 +79,34 @@ impl From<TemplateSchedule> for TemplateSchedulePersistMap {
     }
 }
 
+impl TryFrom<TemplateScheduleRestoreMap> for TemplateSchedule {
+    type Error = TemplateRestoreError;
+
+    fn try_from(restore_map: TemplateScheduleRestoreMap) -> Result<Self, Self::Error> {
+        let train_paths = {
+            let paths = restore_map
+                .train_paths
+                .into_iter()
+                .map(TemplateTrainPathOrSpaceTime::try_from)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            NEVec::try_from_vec(paths).ok_or(TemplateRestoreError::EmptySchedule)?
+        };
+
+        let duration = PositiveTimeDelta::new(restore_map.cached_duration)
+            .ok_or(TemplateRestoreError::NotPositiveTimeDelta)?;
+
+        Ok(Self {
+            id: restore_map.id,
+            name: restore_map.name,
+            note: restore_map.note,
+            start_time: restore_map.start_time,
+            train_paths,
+            cached_duration: duration,
+        })
+    }
+}
+
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) enum TemplateTrainPathOrSpaceTime {
     TrainPath(TemplateTrainPath),
@@ -101,6 +132,23 @@ impl From<TemplateTrainPathOrSpaceTime> for TemplateTrainPathOrSpaceTimePersistM
             }
             TemplateTrainPathOrSpaceTime::SpaceTime(duration) => {
                 Self::SpaceTime(duration.as_time_delta())
+            }
+        }
+    }
+}
+impl TryFrom<TemplateTrainPathOrSpaceTimeRestoreMap> for TemplateTrainPathOrSpaceTime {
+    type Error = TemplateRestoreError;
+
+    fn try_from(restore_map: TemplateTrainPathOrSpaceTimeRestoreMap) -> Result<Self, Self::Error> {
+        match restore_map {
+            TemplateTrainPathOrSpaceTimeRestoreMap::TrainPath(train_path) => {
+                let train_path = TemplateTrainPath::try_from(train_path)?;
+                Ok(Self::TrainPath(train_path))
+            }
+            TemplateTrainPathOrSpaceTimeRestoreMap::SpaceTime(duration) => {
+                let duration = PositiveTimeDelta::new(duration)
+                    .ok_or(TemplateRestoreError::NotPositiveTimeDelta)?;
+                Ok(Self::SpaceTime(duration))
             }
         }
     }
@@ -162,6 +210,33 @@ impl From<TemplateTrainPath> for TemplateTrainPathPersistMap {
     }
 }
 
+impl TryFrom<TemplateTrainPathRestoreMap> for TemplateTrainPath {
+    type Error = TemplateRestoreError;
+
+    fn try_from(restore_map: TemplateTrainPathRestoreMap) -> Result<Self, Self::Error> {
+        let timeline_elements = {
+            let elems = restore_map
+                .timeline_elements
+                .into_iter()
+                .map(TemplateTimelineElement::try_from)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            NEVec::try_from_vec(elems).ok_or(TemplateRestoreError::EmptyTrainPaths)?
+        };
+
+        let duration = PositiveTimeDelta::new(restore_map.cached_duration)
+            .ok_or(TemplateRestoreError::NotPositiveTimeDelta)?;
+
+        Ok(Self {
+            id: restore_map.id,
+            name: restore_map.name,
+            train_type: restore_map.train_type,
+            timeline_elements,
+            cached_duration: duration,
+        })
+    }
+}
+
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct TemplateTimelineElement(TemplateSegment, TemplateBuffer);
 impl TemplateTimelineElement {
@@ -184,6 +259,17 @@ impl From<CheckedTemplateTimelineElementMapping> for TemplateTimelineElement {
 impl From<TemplateTimelineElement> for TemplateTimelineElementPersistMap {
     fn from(timeline_element: TemplateTimelineElement) -> Self {
         Self(timeline_element.0.into(), timeline_element.1.into())
+    }
+}
+
+impl TryFrom<TemplateTimelineElementRestoreMap> for TemplateTimelineElement {
+    type Error = TemplateRestoreError;
+
+    fn try_from(persist_map: TemplateTimelineElementRestoreMap) -> Result<Self, Self::Error> {
+        let segment = TemplateSegment::try_from(persist_map.0)?;
+        let buffer = TemplateBuffer::try_from(persist_map.1)?;
+
+        Ok(Self(segment, buffer))
     }
 }
 
@@ -223,6 +309,20 @@ impl From<TemplateSegment> for TemplateSegmentPersistMap {
         }
     }
 }
+impl TryFrom<TemplateSegmentRestoreMap> for TemplateSegment {
+    type Error = TemplateRestoreError;
+
+    fn try_from(persist_map: TemplateSegmentRestoreMap) -> Result<Self, Self::Error> {
+        let duration = PositiveTimeDelta::new(persist_map.duration)
+            .ok_or(TemplateRestoreError::NotPositiveTimeDelta)?;
+
+        Ok(Self {
+            name: persist_map.name,
+            note: persist_map.note,
+            duration,
+        })
+    }
+}
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct TemplateBuffer {
@@ -251,5 +351,19 @@ impl From<TemplateBuffer> for TemplateBufferPersistMap {
             name: buffer.name,
             duration: buffer.duration.as_time_delta(),
         }
+    }
+}
+
+impl TryFrom<TemplateBufferRestoreMap> for TemplateBuffer {
+    type Error = TemplateRestoreError;
+
+    fn try_from(restore_map: TemplateBufferRestoreMap) -> Result<Self, Self::Error> {
+        let duration = PositiveTimeDelta::new(restore_map.duration)
+            .ok_or(TemplateRestoreError::NotPositiveTimeDelta)?;
+
+        Ok(Self {
+            name: restore_map.name,
+            duration,
+        })
     }
 }

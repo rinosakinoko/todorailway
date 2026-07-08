@@ -1,8 +1,8 @@
 mod checked_mapping;
 mod domain;
+mod error;
 mod persist_map;
 mod restore_map;
-
 pub(crate) use checked_mapping::{
     CheckedTemplateBufferMapping, CheckedTemplateScheduleMapping, CheckedTemplateSegmentMapping,
     CheckedTemplateTimelineElementMapping, CheckedTemplateTrainPathMapping,
@@ -24,3 +24,5 @@ pub use persist_map::{
     TemplateTimelineElementPersistMap, TemplateTrainPathOrSpaceTimePersistMap,
     TemplateTrainPathPersistMap,
 };
+
+pub(crate) use error::TemplateRestoreError;
