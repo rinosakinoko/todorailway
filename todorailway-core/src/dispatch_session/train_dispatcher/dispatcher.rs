@@ -1,16 +1,18 @@
 use chrono::{DateTime, Utc};
+use nonempty_collections::NonEmptyIterator;
 
 use crate::{
     dispatch_session::{
         dto::{actual::CoreActualDataDelta, dispatcher_snapshot::CoreDispatcherSnapshot},
         error::InvariantViolatedError,
+        inspect_schedule::{
+            find_next_timeline_element_based_on_id, find_next_train_path_based_on_id,
+            find_train_path_from_id,
+        },
         train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
-        DispatchError,
+        CoreDispatchError,
     },
-    models::{
-        validated::{ValidatedSchedule, ValidatedTimelineElement, ValidatedTrainPath},
-        ValidatedTimeRange,
-    },
+    models::{ Schedule, TimelineElement, TrainPath, ValidatedTimeRange},
 };
 use todorailway_types::{ScheduleKey, TimelineElementId, TrainPathId};
 
@@ -45,8 +47,8 @@ impl TrainDispatcher {
     pub(crate) fn start(
         &mut self,
         now: DateTime<Utc>,
-        schedule: &ValidatedSchedule,
-    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), DispatchError> {
+        schedule: &Schedule,
+    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), CoreDispatchError> {
         self.apply(TrainDispatchCommand::Start { now }, schedule)
     }
     /// ## Errors
@@ -55,8 +57,8 @@ impl TrainDispatcher {
     pub(crate) fn next(
         &mut self,
         now: DateTime<Utc>,
-        schedule: &ValidatedSchedule,
-    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), DispatchError> {
+        schedule: &Schedule,
+    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), CoreDispatchError> {
         self.apply(TrainDispatchCommand::Next { now }, schedule)
     }
 
@@ -67,8 +69,8 @@ impl TrainDispatcher {
     fn apply(
         &mut self,
         command: TrainDispatchCommand,
-        schedule: &ValidatedSchedule,
-    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), DispatchError> {
+        schedule: &Schedule,
+    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), CoreDispatchError> {
         let mut deltas = Vec::<CoreActualDataDelta>::new();
 
         match (&self.status, command) {
@@ -88,7 +90,7 @@ impl TrainDispatcher {
                     .into());
                 };
 
-                let next_elem = next_path.find_first_timeline_element();
+                let next_elem = next_path.timeline_elements().next().0;
 
                 self.status = DispatcherInternalStatus::Running {
                     path_id: *next_path.id(),
@@ -105,8 +107,7 @@ impl TrainDispatcher {
                 },
                 TrainDispatchCommand::Next { now },
             ) => {
-                let cur_path = schedule
-                    .find_train_path_from_id(*path_id)
+                let cur_path = find_train_path_from_id(schedule, *path_id)
                     .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id: *path_id })?;
                 let next_elem = Self::find_next_elem(cur_path, *elem_id)?;
 
@@ -144,7 +145,7 @@ impl TrainDispatcher {
             }
 
             (status, command) => {
-                return Err(DispatchError::NotSupportedCommand {
+                return Err(CoreDispatchError::NotSupportedCommand {
                     command: format!("{:?}", command),
                     status: format!("{:?}", status),
                 })
@@ -157,25 +158,25 @@ impl TrainDispatcher {
     }
 
     fn find_next_path(
-        schedule: &ValidatedSchedule,
+        schedule: &Schedule,
         prev_path_id: Option<TrainPathId>,
-    ) -> Result<Option<&ValidatedTrainPath>, InvariantViolatedError> {
+    ) -> Result<Option<&TrainPath>, InvariantViolatedError> {
         match prev_path_id {
-            Some(id) => schedule
-                .find_next_train_path_based_on_id(id)
+            Some(id) => find_next_train_path_based_on_id(schedule, id)
                 .map_err(|_| InvariantViolatedError::TrainPathRefBroken { path_id: id }),
-            None => Ok(Some(schedule.find_first_train_path())),
+            None => Ok(Some(schedule.train_paths().next().0)),
         }
     }
 
     fn find_next_elem(
-        path: &ValidatedTrainPath,
+        path: &TrainPath,
         prev_elem_id: TimelineElementId,
-    ) -> Result<Option<&ValidatedTimelineElement>, InvariantViolatedError> {
-        path.find_next_timeline_element_based_on_id(prev_elem_id)
-            .map_err(|_| InvariantViolatedError::TimelineElementRefBroken {
+    ) -> Result<Option<&TimelineElement>, InvariantViolatedError> {
+        find_next_timeline_element_based_on_id(path, prev_elem_id).map_err(|_| {
+            InvariantViolatedError::TimelineElementRefBroken {
                 element_id: prev_elem_id,
-            })
+            }
+        })
     }
 }
 
@@ -188,7 +189,7 @@ mod tests {
             command::TrainDispatchCommand, dispatcher::TrainDispatcher,
             status::DispatcherInternalStatus,
         },
-        models::validated::ValidatedSchedule,
+        models::validated::Schedule,
         test_fixture::raw::{schedule_1path_2elem_set, schedule_2path_each_1elem_set},
     };
 
@@ -199,7 +200,7 @@ mod tests {
     #[test]
     fn start_from_before_first_path() {
         let raw = schedule_1path_2elem_set(base_time());
-        let schedule: ValidatedSchedule = raw.try_into().unwrap();
+        let schedule: Schedule = raw.try_into().unwrap();
         let mut dispatcher = TrainDispatcher::new(*schedule.key());
 
         assert!(matches!(
@@ -220,7 +221,7 @@ mod tests {
     #[test]
     fn next_moves_to_next_elem_and_emits_material() {
         let raw = schedule_1path_2elem_set(base_time());
-        let schedule: ValidatedSchedule = raw.try_into().unwrap();
+        let schedule: Schedule = raw.try_into().unwrap();
         let mut dispatcher = TrainDispatcher::new(*schedule.key());
         dispatcher
             .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
@@ -235,7 +236,7 @@ mod tests {
     #[test]
     fn next_on_last_elem_on_last_path_moves_to_finished_and_emits_material() {
         let raw = schedule_1path_2elem_set(base_time());
-        let schedule: ValidatedSchedule = raw.try_into().unwrap();
+        let schedule: Schedule = raw.try_into().unwrap();
         let mut dispatcher = TrainDispatcher::new(*schedule.key());
         dispatcher
             .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
@@ -257,7 +258,7 @@ mod tests {
     #[test]
     fn next_on_last_elem_moves_to_before_and_emits_material() {
         let raw = schedule_2path_each_1elem_set(base_time());
-        let schedule: ValidatedSchedule = raw.try_into().unwrap();
+        let schedule: Schedule = raw.try_into().unwrap();
         let mut dispatcher = TrainDispatcher::new(*schedule.key());
         dispatcher
             .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
@@ -278,7 +279,7 @@ mod tests {
     #[test]
     fn next_with_time_backward_returns_error() {
         let raw = schedule_2path_each_1elem_set(base_time());
-        let schedule: ValidatedSchedule = raw.try_into().unwrap();
+        let schedule: Schedule = raw.try_into().unwrap();
         let mut dispatcher = TrainDispatcher::new(*schedule.key());
         dispatcher
             .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)

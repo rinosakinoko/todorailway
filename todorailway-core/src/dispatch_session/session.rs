@@ -5,7 +5,7 @@
 //! CoreDispatchSessionは、ユースケース層から呼び出される。ユースケース層は、CoreDispatchSessionのメソッドを呼び出すことで、状態遷移を行い、その結果得られるCoreDispatcherViewとCorePersistenceRequestを受け取る。
 // !
 // ! ## Error
-//! - 主に発生するのは`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreError>()`。内部状態に応じて対応していないコマンド呼び出し時に発生。発生条件等は各メソッドのドキュメント参照。
+//! - 主に発生するのは`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreDispatchError>()`。内部状態に応じて対応していないコマンド呼び出し時に発生。発生条件等は各メソッドのドキュメント参照。
 //! - また、復元時にschedule,snapshot,actualの内容が不整合な場合は、その内容に応じたエラーを発生させる。発生条件等は`restore`メソッドのドキュメント参照。
 //! - それ以外のエラーが発生した場合は、内部状態が不正になっているのでアプリの再起動を推奨。
 
@@ -21,11 +21,14 @@ use crate::{
             CoreActualData, CoreDispatcherSnapshot, CoreDispatcherView, CorePersistenceRequest,
         },
         error::BrokenRestoreTripletError,
+        inspect_schedule::{
+            find_task_from_id, find_timeline_element_from_id,
+            find_timeline_element_from_id_in_schedule, find_train_path_from_id,
+        },
         train_dispatcher::dispatcher::TrainDispatcher,
-        DispatchError,
+        CoreDispatchError,
     },
-    models::{validated::ValidatedSchedule, RawSchedule},
-    CoreError,
+    models::{Schedule, ScheduleMapping},
 };
 
 pub type CoreDispatchSessionResponse = (CoreDispatcherView, CorePersistenceRequest);
@@ -48,7 +51,7 @@ impl DispatchSessionId {
 
 #[derive(Debug, Clone)]
 pub struct CoreRestoreTriplet {
-    pub schedule: RawSchedule,
+    pub schedule: ScheduleMapping,
     pub snapshot: CoreDispatcherSnapshot,
     pub actual: CoreActualData,
 }
@@ -57,7 +60,7 @@ pub struct CoreRestoreTriplet {
 pub struct CoreDispatchSession {
     session_id: DispatchSessionId,
     dispatcher: TrainDispatcher,
-    schedule: ValidatedSchedule,
+    schedule: Schedule,
     actual: CoreActualData,
 }
 
@@ -65,10 +68,10 @@ impl CoreDispatchSession {
     // --------------->
     // コンストラクタ
     /// ## Errors
-    /// - scheduleの内容が不正な場合は、`CoreError::ValidationError`を返す。
-    pub fn new(schedule: RawSchedule) -> Result<Self, CoreError> {
+    /// - scheduleの内容が不正な場合は、`CoreDispatchError::ValidationError`を返す。
+    pub fn new(schedule: ScheduleMapping) -> Result<Self, CoreDispatchError> {
         let session_id = DispatchSessionId::new_v4();
-        let schedule = ValidatedSchedule::try_from(schedule)?;
+        let schedule = Schedule::try_from(schedule)?;
         let dispatcher = TrainDispatcher::new(*schedule.key());
         let actual = CoreActualData::new(*schedule.key());
         Ok(Self {
@@ -81,11 +84,11 @@ impl CoreDispatchSession {
 
     //　整合性チェックはこの関数内に集約。その他の関数では整合性チェックを行わない。ノイズなので。
     /// ## Errors
-    /// - scheduleのkeyがすべて同じでない場合は正常ではないので、`BrokenRestoreTripletError::InconsistentScheduleKey.into::<DispatchError>().into::<CoreError>()`を返す。
-    /// - snapshotがすでに完了済みのelem_idを保持している場合、`BrokenRestoreTripletError::SnapshotHasAlreadyFinishedTimelineElement.into::<DispatchError>().into::<CoreError>()`を返す。
-    /// - その他、snapshotやactualがscheduleに存在しないidを保持している場合もエラー(`BrokenRestoreTripletError::****HasBroken**Ref.into::<DispatchError>().into::<CoreError>()`)。
-    pub fn restore(triplet: CoreRestoreTriplet) -> Result<Self, CoreError> {
-        let schedule = ValidatedSchedule::try_from(triplet.schedule)?;
+    /// - scheduleのkeyがすべて同じでない場合は正常ではないので、`BrokenRestoreTripletError::InconsistentScheduleKey.into::<CoreDispatchError>().into::<CoreDispatchError>()`を返す。
+    /// - snapshotがすでに完了済みのelem_idを保持している場合、`BrokenRestoreTripletError::SnapshotHasAlreadyFinishedTimelineElement.into::<CoreDispatchError>().into::<CoreDispatchError>()`を返す。
+    /// - その他、snapshotやactualがscheduleに存在しないidを保持している場合もエラー(`BrokenRestoreTripletError::****HasBroken**Ref.into::<CoreDispatchError>().into::<CoreDispatchError>()`)。
+    pub fn restore(triplet: CoreRestoreTriplet) -> Result<Self, CoreDispatchError> {
+        let schedule = Schedule::try_from(triplet.schedule)?;
         Self::check_key_consistency(&schedule, &triplet.snapshot, &triplet.actual)?;
         Self::check_snapshot_consistency(&schedule, &triplet.snapshot)?;
         Self::check_actual_consistency(&schedule, &triplet.actual)?;
@@ -100,10 +103,10 @@ impl CoreDispatchSession {
     }
 
     fn check_key_consistency(
-        schedule: &ValidatedSchedule,
+        schedule: &Schedule,
         snapshot: &CoreDispatcherSnapshot,
         actual: &CoreActualData,
-    ) -> Result<(), DispatchError> {
+    ) -> Result<(), CoreDispatchError> {
         if schedule.key() != snapshot.schedule_key() || schedule.key() != actual.schedule_key() {
             return Err(BrokenRestoreTripletError::InconsistentScheduleKey {
                 dispatcher_schedule_key: *snapshot.schedule_key(),
@@ -116,13 +119,13 @@ impl CoreDispatchSession {
     }
 
     fn check_snapshot_consistency(
-        schedule: &ValidatedSchedule,
+        schedule: &Schedule,
         snapshot: &CoreDispatcherSnapshot,
-    ) -> Result<(), DispatchError> {
+    ) -> Result<(), CoreDispatchError> {
         match *snapshot {
             CoreDispatcherSnapshot::BeforeDeparture { prev_path_id, .. } => {
                 if let Some(prev_path_id) = prev_path_id {
-                    if schedule.find_train_path_from_id(prev_path_id).is_none() {
+                    if find_train_path_from_id(schedule, prev_path_id).is_none() {
                         return Err(BrokenRestoreTripletError::SnapshotHasBrokenTrainPathIdRef {
                             path_id: prev_path_id,
                         }
@@ -133,11 +136,11 @@ impl CoreDispatchSession {
             CoreDispatcherSnapshot::Running {
                 path_id, elem_id, ..
             } => {
-                let cur_path = schedule.find_train_path_from_id(path_id).ok_or(
+                let cur_path = find_train_path_from_id(schedule, path_id).ok_or(
                     BrokenRestoreTripletError::SnapshotHasBrokenTrainPathIdRef { path_id },
                 )?;
 
-                cur_path.find_timeline_element_from_id(elem_id).ok_or(
+                find_timeline_element_from_id(cur_path, elem_id).ok_or(
                     BrokenRestoreTripletError::SnapshotHasBrokenTimelineElementIdRef {
                         element_id: elem_id,
                     },
@@ -149,11 +152,11 @@ impl CoreDispatchSession {
     }
 
     fn check_actual_consistency(
-        schedule: &ValidatedSchedule,
+        schedule: &Schedule,
         actual: &CoreActualData,
-    ) -> Result<(), DispatchError> {
+    ) -> Result<(), CoreDispatchError> {
         for (id, _) in actual.tasks_completed_at() {
-            if schedule.find_task_from_id(*id).is_none() {
+            if find_task_from_id(schedule, *id).is_none() {
                 return Err(
                     BrokenRestoreTripletError::CoreActualDataHasBrokenTaskIdRef { task_id: *id }
                         .into(),
@@ -161,7 +164,7 @@ impl CoreDispatchSession {
             }
         }
         for (id, _) in actual.timeline_elements() {
-            if schedule.find_timeline_element_from_id(*id).is_none() {
+            if find_timeline_element_from_id_in_schedule(schedule, *id).is_none() {
                 return Err(
                     BrokenRestoreTripletError::CoreActualDataHasBrokenTimelineElementIdRef {
                         element_id: *id,
@@ -176,7 +179,7 @@ impl CoreDispatchSession {
     fn check_snapshot_and_actual_consistency(
         snapshot: &CoreDispatcherSnapshot,
         actual: &CoreActualData,
-    ) -> Result<(), DispatchError> {
+    ) -> Result<(), CoreDispatchError> {
         let CoreDispatcherSnapshot::Running { elem_id, .. } = *snapshot else {
             return Ok(());
         };
@@ -202,18 +205,24 @@ impl CoreDispatchSession {
     // --------------->
     // ユースケースメソッド
     /// ## Errors
-    /// - BeforeDeparture以外の状態で呼び出すと、`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreError>()`を返す。
+    /// - BeforeDeparture以外の状態で呼び出すと、`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreDispatchError>()`を返す。
     /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動
-    pub fn start(&mut self, now: DateTime<Utc>) -> Result<CoreDispatchSessionResponse, CoreError> {
+    pub fn start(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Result<CoreDispatchSessionResponse, CoreDispatchError> {
         let (snapshot, deltas) = self.dispatcher.start(now, &self.schedule)?;
         self.actual.upsert_from_deltas(&deltas);
         self.derive_view_req_tuple(&snapshot, &deltas)
     }
 
     /// ## Errors
-    /// - Running以外の状態で呼び出すと、`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreError>()`を返す。
+    /// - Running以外の状態で呼び出すと、`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreDispatchError>()`を返す。
     /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動。
-    pub fn next(&mut self, now: DateTime<Utc>) -> Result<CoreDispatchSessionResponse, CoreError> {
+    pub fn next(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Result<CoreDispatchSessionResponse, CoreDispatchError> {
         let (snapshot, deltas) = self.dispatcher.next(now, &self.schedule)?;
         self.actual.upsert_from_deltas(&deltas);
         self.derive_view_req_tuple(&snapshot, &deltas)
@@ -227,7 +236,7 @@ impl CoreDispatchSession {
         &self,
         snapshot: &CoreDispatcherSnapshot,
         deltas: &[CoreActualDataDelta],
-    ) -> Result<CoreDispatchSessionResponse, CoreError> {
+    ) -> Result<CoreDispatchSessionResponse, CoreDispatchError> {
         let mut req_builder = CorePersistenceRequestBuilder::new(*self.schedule.key());
         req_builder.push_insert_dispatcher_snapshot(*snapshot);
         req_builder.push_from_actual_data_deltas(deltas);
@@ -244,7 +253,7 @@ impl CoreDispatchSession {
         &mut self,
         id: TaskId,
         now: DateTime<Utc>,
-    ) -> Result<CoreDispatchSessionResponse, CoreError> {
+    ) -> Result<CoreDispatchSessionResponse, CoreDispatchError> {
         self.actual.upsert_task_completed_at(id, now);
 
         let mut req_builder = CorePersistenceRequestBuilder::new(*self.schedule.key());
@@ -273,7 +282,7 @@ impl CoreDispatchSession {
     pub fn session_id(&self) -> &DispatchSessionId {
         &self.session_id
     }
-    pub fn view(&self) -> Result<CoreDispatcherView, CoreError> {
+    pub fn view(&self) -> Result<CoreDispatcherView, CoreDispatchError> {
         CoreDispatcherView::from(&self.dispatcher.snapshot(), &self.schedule, &self.actual)
             .map_err(Into::into)
     }

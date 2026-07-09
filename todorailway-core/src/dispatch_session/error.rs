@@ -2,16 +2,24 @@ use thiserror::Error;
 
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 
+use crate::models::RestoreError;
+
 #[derive(Debug, Error)]
-pub enum DispatchError {
+pub enum CoreDispatchError {
     #[error(transparent)]
     InvariantViolated(#[from] InvariantViolatedError),
 
     #[error(transparent)]
-    BrokenRestoreTriplet(#[from] BrokenRestoreTripletError),
+    Restore(#[from] BrokenRestoreTripletError),
+
+    #[error(transparent)]
+    Initization(#[from] RestoreError),
 
     #[error("the given command is not supported in current state")]
     NotSupportedCommand { command: String, status: String },
+
+    #[error(transparent)]
+    Inspect(#[from] InspectError),
 }
 
 #[derive(Debug, Error)]
@@ -62,4 +70,16 @@ pub enum BrokenRestoreTripletError {
 
     #[error("Snapshot has already finished timeline element")]
     SnapshotHasAlreadyFinishedTimelineElement { element_id: TimelineElementId },
+}
+
+#[derive(Debug, Error)]
+pub enum InspectError {
+    #[error("train path reference is broken")]
+    TrainPathRefBroken { path_id: TrainPathId },
+
+    #[error("timeline element reference is broken")]
+    TimelineElementRefBroken { element_id: TimelineElementId },
+
+    #[error("task reference is broken")]
+    TaskRefBroken { task_id: TaskId },
 }
