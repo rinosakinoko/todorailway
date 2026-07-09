@@ -122,8 +122,8 @@ pub enum TrainPathValidationError {
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TimelineElementValidationError {
-    #[error("Timeline element should have a segment name.")]
-    NotNamedSegment,
+    #[error("Timeline element should have a  name.")]
+    NotNamed,
 
     #[error("Segment duration should be more than 0 and less than or equal to 24 hours.")]
     InvalidSegmentDuration(#[source] ValidatedTimeDeltaError),
@@ -179,8 +179,8 @@ pub enum TemplateTrainPathValidationError {
 }
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TemplateTimelineElementValidationError {
-    #[error("Timeline element should have a segment name.")]
-    NotNamedSegment,
+    #[error("Timeline element should have a  name.")]
+    NotNamed,
 
     #[error("Segment duration should be more than 0 and less than or equal to 24 hours.")]
     InvalidSegmentDuration(#[source] ValidatedTimeDeltaError),

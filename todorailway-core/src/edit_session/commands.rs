@@ -99,11 +99,10 @@ mod domain {
         },
     }
     pub enum EditCommandForTimelineElement {
-        SegmentName(String),
-        SegmentNote(String),
-        DeleteSegmentNote,
+        Name(String),
+        Note(String),
+        DeleteNote,
         SegmentDuration(Duration),
-        BufferName(String),
         BufferDuration(Duration),
     }
     pub enum EditCommandForTask {
@@ -161,11 +160,10 @@ mod template {
     }
 
     pub enum EditCommandForTemplateTimelineElement {
-        SegmentName(String),
-        SegmentNote(String),
-        DeleteSegmentNote,
+        Name(String),
+        Note(String),
+        DeleteNote,
         SegmentDuration(Duration),
-        BufferName(String),
         BufferDuration(Duration),
     }
 }

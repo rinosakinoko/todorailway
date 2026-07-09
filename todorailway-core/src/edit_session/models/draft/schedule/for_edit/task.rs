@@ -7,7 +7,7 @@ pub(crate) struct DraftTask {
     id: TaskId,
     title: Option<String>,
     note: Option<String>,
-    segment_id: Option<TimelineElementId>,
+    element_id: Option<TimelineElementId>,
 }
 impl Default for DraftTask {
     fn default() -> Self {
@@ -15,7 +15,7 @@ impl Default for DraftTask {
             id: TaskId::new_v4(),
             title: None,
             note: None,
-            segment_id: None,
+            element_id: None,
         }
     }
 }
@@ -25,7 +25,7 @@ impl DraftTask {
             id: mapping.id,
             title: mapping.title,
             note: mapping.note,
-            segment_id: mapping.segment_id,
+            element_id: mapping.element_id,
         }
     }
     pub(crate) fn id(&self) -> TaskId {
@@ -37,8 +37,8 @@ impl DraftTask {
     pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub(crate) fn segment_id(&self) -> Option<&TimelineElementId> {
-        self.segment_id.as_ref()
+    pub(crate) fn element_id(&self) -> Option<&TimelineElementId> {
+        self.element_id.as_ref()
     }
     pub(crate) fn set_title(&mut self, title: String) {
         self.title = Some(title);
@@ -46,7 +46,7 @@ impl DraftTask {
     pub(crate) fn set_note(&mut self, note: Option<String>) {
         self.note = note;
     }
-    pub(crate) fn set_segment_id(&mut self, segment_id: Option<TimelineElementId>) {
-        self.segment_id = segment_id;
+    pub(crate) fn set_element_id(&mut self, element_id: Option<TimelineElementId>) {
+        self.element_id = element_id;
     }
 }

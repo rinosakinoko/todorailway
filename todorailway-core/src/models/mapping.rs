@@ -23,20 +23,12 @@ pub struct TrainPathMapping {
 }
 
 #[derive(Debug, Clone)]
-pub struct TimelineElementMapping(pub SegmentMapping, pub BufferMapping);
-#[derive(Debug, Clone)]
-pub struct SegmentMapping {
+pub struct TimelineElementMapping {
     pub id: TimelineElementId,
     pub name: String,
     pub note: Option<String>,
-    pub duration: TimeDelta,
-}
-
-#[derive(Debug, Clone)]
-pub struct BufferMapping {
-    pub id: TimelineElementId,
-    pub name: Option<String>,
-    pub duration: TimeDelta,
+    pub segment: TimeDelta,
+    pub buffer: TimeDelta,
 }
 
 #[derive(Debug, Clone)]
@@ -44,5 +36,5 @@ pub struct TaskMapping {
     pub id: TaskId,
     pub title: String,
     pub note: Option<String>,
-    pub segment_id: Option<TimelineElementId>,
+    pub element_id: Option<TimelineElementId>,
 }

@@ -107,10 +107,10 @@ impl TryFrom<ScheduleMapping> for Schedule {
         };
 
         let tasks = {
-            let seg_ids = train_paths
+            let elem_ids = train_paths
                 .iter()
                 .flat_map(|tp: &TrainPath| tp.timeline_elements())
-                .map(|tl| *tl.segment().id())
+                .map(|tl| *tl.id())
                 .collect::<Vec<_>>();
 
             schedule
@@ -118,11 +118,11 @@ impl TryFrom<ScheduleMapping> for Schedule {
                 .into_iter()
                 .map(|tm| {
                     let id_is_valid = tm
-                        .segment_id
-                        .map(|s_id| seg_ids.contains(&s_id))
+                        .element_id
+                        .map(|e_id| elem_ids.contains(&e_id))
                         .unwrap_or(true); // そもそも持ってないならvalidとみなす
                     if !id_is_valid {
-                        return Err(RestoreError::InvalidTaskSegmentId);
+                        return Err(RestoreError::InvalidElementIdInTask);
                     }
                     TryFrom::try_from(tm)
                 })

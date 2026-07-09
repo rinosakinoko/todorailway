@@ -6,10 +6,7 @@ use todorailway_types::{
 };
 
 use crate::edit_session::models::draft::schedule::{
-    for_edit::{
-        DraftBuffer, DraftSegment, DraftTask, DraftTimelineElement, DraftTrainPath,
-        DraftTrainPathOrSpaceTime,
-    },
+    for_edit::{DraftTask, DraftTimelineElement, DraftTrainPath, DraftTrainPathOrSpaceTime},
     DraftSchedule,
 };
 
@@ -92,48 +89,21 @@ impl From<&DraftTrainPath> for DraftTrainPathView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct DraftTimelineElementView(pub DraftSegmentView, pub DraftBufferView);
-impl From<&DraftTimelineElement> for DraftTimelineElementView {
-    fn from(timeline_element: &DraftTimelineElement) -> Self {
-        Self(
-            DraftSegmentView::from(timeline_element.segment()),
-            DraftBufferView::from(timeline_element.buffer()),
-        )
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct DraftSegmentView {
+pub struct DraftTimelineElementView {
     pub id: TimelineElementId,
     pub name: Option<String>,
     pub note: Option<String>,
-    pub duration: TimeDelta,
+    pub segment: TimeDelta,
+    pub buffer: TimeDelta,
 }
-impl From<&DraftSegment> for DraftSegmentView {
-    fn from(buffer: &DraftSegment) -> Self {
+impl From<&DraftTimelineElement> for DraftTimelineElementView {
+    fn from(timeline_element: &DraftTimelineElement) -> Self {
         Self {
-            id: buffer.id(),
-            name: buffer.name().map(|n| n.to_string()),
-            note: buffer.note().map(|n| n.to_string()),
-            duration: buffer.duration(),
-        }
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct DraftBufferView {
-    pub id: TimelineElementId,
-    pub name: Option<String>,
-    pub duration: TimeDelta,
-}
-impl From<&DraftBuffer> for DraftBufferView {
-    fn from(buffer: &DraftBuffer) -> Self {
-        Self {
-            id: buffer.id(),
-            name: buffer.name().map(|n| n.to_string()),
-            duration: buffer.duration(),
+            id: timeline_element.id(),
+            name: timeline_element.name().map(|s| s.to_string()),
+            note: timeline_element.note().map(|s| s.to_string()),
+            segment: timeline_element.segment(),
+            buffer: timeline_element.buffer(),
         }
     }
 }
@@ -144,7 +114,7 @@ pub struct DraftTaskView {
     pub id: TaskId,
     pub title: Option<String>,
     pub note: Option<String>,
-    pub segment_id: Option<TimelineElementId>,
+    pub element_id: Option<TimelineElementId>,
 }
 impl From<&DraftTask> for DraftTaskView {
     fn from(task: &DraftTask) -> Self {
@@ -152,7 +122,7 @@ impl From<&DraftTask> for DraftTaskView {
             id: task.id(),
             title: task.title().map(|t| t.to_string()),
             note: task.note().map(|n| n.to_string()),
-            segment_id: task.segment_id().cloned(),
+            element_id: task.element_id().cloned(),
         }
     }
 }

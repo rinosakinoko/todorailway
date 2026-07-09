@@ -44,7 +44,7 @@ pub(crate) mod domain {
         timeline_elements: impl Iterator<Item = &'a DraftTimelineElement>,
     ) -> Result<ValidatedTimeDelta, TrainPathValidationError> {
         total_duration_is_invalid(
-            timeline_elements.map(|elem| elem.segment().duration() + elem.buffer().duration()),
+            timeline_elements.map(|elem| elem.total_duration()),
             TrainPathValidationError::InvalidTotalDuration,
         )
     }
@@ -98,7 +98,7 @@ pub(crate) mod template {
         timeline_elements: impl Iterator<Item = &'a DraftTemplateTimelineElement>,
     ) -> Result<ValidatedTimeDelta, TemplateTrainPathValidationError> {
         total_duration_is_invalid(
-            timeline_elements.map(|elem| elem.segment().duration() + elem.buffer().duration()),
+            timeline_elements.map(|elem| elem.segment() + elem.buffer()),
             TemplateTrainPathValidationError::InvalidTotalDuration,
         )
     }

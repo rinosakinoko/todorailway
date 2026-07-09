@@ -7,7 +7,7 @@ pub(crate) struct Task {
     id: TaskId,
     title: String,
     note: Option<String>,
-    segment_id: Option<TimelineElementId>,
+    element_id: Option<TimelineElementId>,
 }
 
 impl Task {
@@ -20,8 +20,8 @@ impl Task {
     pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub(crate) fn segment_id(&self) -> Option<TimelineElementId> {
-        self.segment_id
+    pub(crate) fn element_id(&self) -> Option<TimelineElementId> {
+        self.element_id
     }
 }
 impl From<CheckedTaskMapping> for Task {
@@ -30,7 +30,7 @@ impl From<CheckedTaskMapping> for Task {
             id: checked_task.id,
             title: checked_task.title,
             note: checked_task.note,
-            segment_id: checked_task.segment_id,
+            element_id: checked_task.element_id,
         }
     }
 }
@@ -40,7 +40,7 @@ impl From<Task> for TaskMapping {
             id: task.id,
             title: task.title,
             note: task.note,
-            segment_id: task.segment_id,
+            element_id: task.element_id,
         }
     }
 }
@@ -53,7 +53,7 @@ impl TryFrom<TaskMapping> for Task {
             id: value.id,
             title: value.title,
             note: value.note,
-            segment_id: value.segment_id,
+            element_id: value.element_id,
         })
     }
 }

@@ -88,17 +88,11 @@ fn apply_command_to_draft_template_timeline_element(
 
     type C = EditCommandForTemplateTimelineElement;
     match command {
-        C::SegmentName(n) => elem.segment_mut().set_name(n),
-
-        C::SegmentNote(n) => elem.segment_mut().set_note(Some(n)),
-
-        C::DeleteSegmentNote => elem.segment_mut().set_note(None),
-
-        C::SegmentDuration(d) => elem.segment_mut().set_duration(d),
-
-        C::BufferName(n) => elem.buffer_mut().set_name(n),
-
-        C::BufferDuration(d) => elem.buffer_mut().set_duration(d),
+        C::Name(n) => elem.set_name(n),
+        C::Note(n) => elem.set_note(Some(n)),
+        C::DeleteNote => elem.set_note(None),
+        C::SegmentDuration(d) => elem.set_segment(d),
+        C::BufferDuration(d) => elem.set_buffer(d),
     }
     Ok(())
 }

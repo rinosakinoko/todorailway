@@ -8,8 +8,5 @@ pub use raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, R
 
 pub(crate) use domain::*;
 pub(crate) use error::RestoreError;
-pub use mapping::{
-    BufferMapping, ScheduleMapping, SegmentMapping, TaskMapping, TimelineElementMapping,
-    TrainPathMapping,
-};
+pub use mapping::{ScheduleMapping, TaskMapping, TimelineElementMapping, TrainPathMapping};
 pub use validated::*;

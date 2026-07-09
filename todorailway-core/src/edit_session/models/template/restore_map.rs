@@ -28,20 +28,9 @@ pub struct TemplateTrainPathRestoreMap {
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct TemplateTimelineElementRestoreMap(
-    pub TemplateSegmentRestoreMap,
-    pub TemplateBufferRestoreMap,
-);
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct TemplateSegmentRestoreMap {
+pub struct TemplateTimelineElementRestoreMap {
     pub name: String,
     pub note: Option<String>,
-    pub duration: TimeDelta,
-}
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct TemplateBufferRestoreMap {
-    pub name: Option<String>,
-    pub duration: TimeDelta,
+    pub segment: TimeDelta,
+    pub buffer: TimeDelta,
 }

@@ -150,12 +150,11 @@ fn apply_command_to_draft_timeline_element(
 
     type C = EditCommandForTimelineElement;
     match command {
-        C::SegmentName(n) => elem.segment_mut().set_name(n),
-        C::SegmentDuration(d) => elem.segment_mut().set_duration(d),
-        C::SegmentNote(n) => elem.segment_mut().set_note(Some(n)),
-        C::DeleteSegmentNote => elem.segment_mut().set_note(None),
-        C::BufferName(n) => elem.buffer_mut().set_name(n),
-        C::BufferDuration(d) => elem.buffer_mut().set_duration(d),
+        C::Name(n) => elem.set_name(n),
+        C::Note(n) => elem.set_note(Some(n)),
+        C::DeleteNote => elem.set_note(None),
+        C::SegmentDuration(d) => elem.set_segment(d),
+        C::BufferDuration(d) => elem.set_buffer(d),
     }
     Ok(())
 }
@@ -175,8 +174,8 @@ fn apply_command_to_draft_task(
         C::SetTitle(n) => task.set_title(n),
         C::SetNote(n) => task.set_note(Some(n)),
         C::DeleteNote => task.set_note(None),
-        C::SetSegment(id) => task.set_segment_id(Some(id)),
-        C::DeleteSegment => task.set_segment_id(None),
+        C::SetSegment(id) => task.set_element_id(Some(id)),
+        C::DeleteSegment => task.set_element_id(None),
     }
     Ok(())
 }

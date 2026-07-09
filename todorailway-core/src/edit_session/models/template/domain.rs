@@ -4,15 +4,12 @@ use todorailway_types::{TemplateScheduleId, TemplateTrainPathId, TrainType};
 
 use crate::{
     edit_session::{
-        CheckedTemplateBufferMapping, CheckedTemplateScheduleMapping,
-        CheckedTemplateSegmentMapping, CheckedTemplateTimelineElementMapping,
+        CheckedTemplateScheduleMapping, CheckedTemplateTimelineElementMapping,
         CheckedTemplateTrainPathMapping, CheckedTemplateTrainPathOrSpaceTimeMapping,
-        TemplateBufferPersistMap, TemplateBufferRestoreMap, TemplateRestoreError,
-        TemplateSchedulePersistMap, TemplateScheduleRestoreMap, TemplateSegmentPersistMap,
-        TemplateSegmentRestoreMap, TemplateTimelineElementPersistMap,
-        TemplateTimelineElementRestoreMap, TemplateTrainPathOrSpaceTimePersistMap,
-        TemplateTrainPathOrSpaceTimeRestoreMap, TemplateTrainPathPersistMap,
-        TemplateTrainPathRestoreMap,
+        TemplateRestoreError, TemplateSchedulePersistMap, TemplateScheduleRestoreMap,
+        TemplateTimelineElementPersistMap, TemplateTimelineElementRestoreMap,
+        TemplateTrainPathOrSpaceTimePersistMap, TemplateTrainPathOrSpaceTimeRestoreMap,
+        TemplateTrainPathPersistMap, TemplateTrainPathRestoreMap,
     },
     models::PositiveTimeDelta,
 };
@@ -238,27 +235,45 @@ impl TryFrom<TemplateTrainPathRestoreMap> for TemplateTrainPath {
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct TemplateTimelineElement(TemplateSegment, TemplateBuffer);
+pub(crate) struct TemplateTimelineElement {
+    name: String,
+    note: Option<String>,
+    segment: PositiveTimeDelta,
+    buffer: PositiveTimeDelta,
+}
 impl TemplateTimelineElement {
-    pub(crate) fn segment(&self) -> &TemplateSegment {
-        &self.0
+    pub(crate) fn name(&self) -> &str {
+        &self.name
     }
-    pub(crate) fn buffer(&self) -> &TemplateBuffer {
-        &self.1
+    pub(crate) fn note(&self) -> Option<&str> {
+        self.note.as_deref()
+    }
+    pub(crate) fn segment(&self) -> PositiveTimeDelta {
+        self.segment
+    }
+    pub(crate) fn buffer(&self) -> PositiveTimeDelta {
+        self.buffer
     }
 }
 impl From<CheckedTemplateTimelineElementMapping> for TemplateTimelineElement {
     fn from(checked_timeline_element: CheckedTemplateTimelineElementMapping) -> Self {
-        Self(
-            checked_timeline_element.0.into(),
-            checked_timeline_element.1.into(),
-        )
+        Self {
+            name: checked_timeline_element.name,
+            note: checked_timeline_element.note,
+            segment: checked_timeline_element.segment,
+            buffer: checked_timeline_element.buffer,
+        }
     }
 }
 
 impl From<TemplateTimelineElement> for TemplateTimelineElementPersistMap {
     fn from(timeline_element: TemplateTimelineElement) -> Self {
-        Self(timeline_element.0.into(), timeline_element.1.into())
+        Self {
+            name: timeline_element.name,
+            note: timeline_element.note,
+            segment: timeline_element.segment.as_time_delta(),
+            buffer: timeline_element.buffer.as_time_delta(),
+        }
     }
 }
 
@@ -266,104 +281,16 @@ impl TryFrom<TemplateTimelineElementRestoreMap> for TemplateTimelineElement {
     type Error = TemplateRestoreError;
 
     fn try_from(persist_map: TemplateTimelineElementRestoreMap) -> Result<Self, Self::Error> {
-        let segment = TemplateSegment::try_from(persist_map.0)?;
-        let buffer = TemplateBuffer::try_from(persist_map.1)?;
-
-        Ok(Self(segment, buffer))
-    }
-}
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct TemplateSegment {
-    name: String,
-    note: Option<String>,
-    duration: PositiveTimeDelta,
-}
-
-impl TemplateSegment {
-    pub(crate) fn name(&self) -> &str {
-        &self.name
-    }
-    pub(crate) fn note(&self) -> Option<&str> {
-        self.note.as_deref()
-    }
-    pub(crate) fn duration(&self) -> PositiveTimeDelta {
-        self.duration
-    }
-}
-impl From<CheckedTemplateSegmentMapping> for TemplateSegment {
-    fn from(checked_segment: CheckedTemplateSegmentMapping) -> Self {
-        Self {
-            name: checked_segment.name,
-            note: checked_segment.note,
-            duration: checked_segment.duration,
-        }
-    }
-}
-impl From<TemplateSegment> for TemplateSegmentPersistMap {
-    fn from(segment: TemplateSegment) -> Self {
-        Self {
-            name: segment.name,
-            note: segment.note,
-            duration: segment.duration.as_time_delta(),
-        }
-    }
-}
-impl TryFrom<TemplateSegmentRestoreMap> for TemplateSegment {
-    type Error = TemplateRestoreError;
-
-    fn try_from(persist_map: TemplateSegmentRestoreMap) -> Result<Self, Self::Error> {
-        let duration = PositiveTimeDelta::new(persist_map.duration)
+        let segment = PositiveTimeDelta::new(persist_map.segment)
+            .ok_or(TemplateRestoreError::NotPositiveTimeDelta)?;
+        let buffer = PositiveTimeDelta::new(persist_map.buffer)
             .ok_or(TemplateRestoreError::NotPositiveTimeDelta)?;
 
         Ok(Self {
             name: persist_map.name,
             note: persist_map.note,
-            duration,
-        })
-    }
-}
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct TemplateBuffer {
-    name: Option<String>,
-    duration: PositiveTimeDelta,
-}
-impl TemplateBuffer {
-    pub(crate) fn name(&self) -> Option<&str> {
-        self.name.as_deref()
-    }
-    pub(crate) fn duration(&self) -> PositiveTimeDelta {
-        self.duration
-    }
-}
-impl From<CheckedTemplateBufferMapping> for TemplateBuffer {
-    fn from(checked_buffer: CheckedTemplateBufferMapping) -> Self {
-        Self {
-            name: checked_buffer.name,
-            duration: checked_buffer.duration,
-        }
-    }
-}
-impl From<TemplateBuffer> for TemplateBufferPersistMap {
-    fn from(buffer: TemplateBuffer) -> Self {
-        Self {
-            name: buffer.name,
-            duration: buffer.duration.as_time_delta(),
-        }
-    }
-}
-
-impl TryFrom<TemplateBufferRestoreMap> for TemplateBuffer {
-    type Error = TemplateRestoreError;
-
-    fn try_from(restore_map: TemplateBufferRestoreMap) -> Result<Self, Self::Error> {
-        let duration = PositiveTimeDelta::new(restore_map.duration)
-            .ok_or(TemplateRestoreError::NotPositiveTimeDelta)?;
-
-        Ok(Self {
-            name: restore_map.name,
-            duration,
+            segment,
+            buffer,
         })
     }
 }

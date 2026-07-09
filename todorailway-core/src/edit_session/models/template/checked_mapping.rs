@@ -30,20 +30,9 @@ pub(crate) struct CheckedTemplateTrainPathMapping {
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct CheckedTemplateTimelineElementMapping(
-    pub CheckedTemplateSegmentMapping,
-    pub CheckedTemplateBufferMapping,
-);
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct CheckedTemplateSegmentMapping {
+pub(crate) struct CheckedTemplateTimelineElementMapping {
     pub name: String,
     pub note: Option<String>,
-    pub duration: PositiveTimeDelta,
-}
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct CheckedTemplateBufferMapping {
-    pub name: Option<String>,
-    pub duration: PositiveTimeDelta,
+    pub segment: PositiveTimeDelta,
+    pub buffer: PositiveTimeDelta,
 }

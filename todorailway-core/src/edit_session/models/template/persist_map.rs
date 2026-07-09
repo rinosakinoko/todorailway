@@ -27,20 +27,9 @@ pub struct TemplateTrainPathPersistMap {
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct TemplateTimelineElementPersistMap(
-    pub TemplateSegmentPersistMap,
-    pub TemplateBufferPersistMap,
-);
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct TemplateSegmentPersistMap {
+pub struct TemplateTimelineElementPersistMap {
     pub name: String,
     pub note: Option<String>,
-    pub duration: TimeDelta,
-}
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct TemplateBufferPersistMap {
-    pub name: Option<String>,
-    pub duration: TimeDelta,
+    pub segment: TimeDelta,
+    pub buffer: TimeDelta,
 }

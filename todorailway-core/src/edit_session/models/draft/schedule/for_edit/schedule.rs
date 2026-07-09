@@ -114,7 +114,7 @@ impl DraftSchedule {
     pub(crate) fn tasks_len(&self) -> usize {
         self.tasks.len()
     }
-    pub(crate) fn segment_ids<'a>(
+    pub(crate) fn element_ids<'a>(
         &'a self,
     ) -> impl Iterator<Item = TimelineElementId> + 'a + Clone {
         self.train_paths
@@ -123,7 +123,7 @@ impl DraftSchedule {
                 DraftTrainPathOrSpaceTime::TrainPath(p) => Some(p),
                 DraftTrainPathOrSpaceTime::SpaceTime(_) => None,
             })
-            .flat_map(|p| p.segment_ids())
+            .flat_map(|p| p.element_ids())
     }
 
     pub(crate) fn set_name(&mut self, name: String) {

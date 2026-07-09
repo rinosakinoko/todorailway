@@ -112,15 +112,15 @@ impl DraftTrainPath {
     pub(crate) fn timeline_elements_len(&self) -> usize {
         self.timeline_elements.len()
     }
-    pub(crate) fn segment_ids<'a>(
+    pub(crate) fn element_ids<'a>(
         &'a self,
     ) -> impl Iterator<Item = TimelineElementId> + 'a + Clone {
-        self.timeline_elements.iter().map(|e| e.segment().id())
+        self.timeline_elements.iter().map(|e| e.id())
     }
     pub(crate) fn duration(&self) -> TimeDelta {
         self.timeline_elements
             .iter()
-            .map(|e| e.segment().duration() + e.buffer().duration())
+            .map(|e| e.total_duration())
             .sum()
     }
 

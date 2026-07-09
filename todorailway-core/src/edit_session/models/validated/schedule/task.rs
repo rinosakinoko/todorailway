@@ -12,7 +12,7 @@ pub struct ValidatedTask {
     id: TaskId,
     title: String,
     note: Option<String>,
-    segment_id: Option<TimelineElementId>,
+    element_id: Option<TimelineElementId>,
 }
 impl ValidatedTask {
     pub(crate) fn from_draft(draft: &DraftTask) -> Validated<Self, TaskValidationError> {
@@ -23,7 +23,7 @@ impl ValidatedTask {
             id,
             title: t,
             note: draft.note().map(Into::into),
-            segment_id: draft.segment_id().cloned(),
+            element_id: draft.element_id().cloned(),
         })
     }
 }
@@ -34,7 +34,7 @@ impl From<ValidatedTask> for CheckedTaskMapping {
             id: value.id,
             title: value.title,
             note: value.note,
-            segment_id: value.segment_id,
+            element_id: value.element_id,
         }
     }
 }

@@ -132,7 +132,7 @@ pub(crate) mod domain {
         index: usize,
         segment_ids: &[TimelineElementId],
     ) -> Result<(), ScheduleValidationError> {
-        let seg_ref = match task.segment_id() {
+        let seg_ref = match task.element_id() {
             Some(seg_ref) => seg_ref,
             None => return Ok(()),
         };

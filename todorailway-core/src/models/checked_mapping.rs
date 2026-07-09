@@ -26,23 +26,12 @@ pub(crate) struct CheckedTrainPathMapping {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct CheckedTimelineElementMapping(
-    pub CheckedSegmentMapping,
-    pub CheckedBufferMapping,
-);
-#[derive(Debug, Clone)]
-pub(crate) struct CheckedSegmentMapping {
+pub(crate) struct CheckedTimelineElementMapping {
     pub id: TimelineElementId,
     pub name: String,
     pub note: Option<String>,
-    pub duration: PositiveTimeDelta,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct CheckedBufferMapping {
-    pub id: TimelineElementId,
-    pub name: Option<String>,
-    pub duration: PositiveTimeDelta,
+    pub segment: PositiveTimeDelta,
+    pub buffer: PositiveTimeDelta,
 }
 
 #[derive(Debug, Clone)]
@@ -50,5 +39,5 @@ pub(crate) struct CheckedTaskMapping {
     pub id: TaskId,
     pub title: String,
     pub note: Option<String>,
-    pub segment_id: Option<TimelineElementId>,
+    pub element_id: Option<TimelineElementId>,
 }

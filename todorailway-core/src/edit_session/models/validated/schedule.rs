@@ -19,7 +19,8 @@ mod timeline_element;
 mod train_path;
 
 pub use task::{DraftTaskWarning, ValidatedTask};
-pub use timeline_element::{DraftTimelineElementWarning, ValidatedTimelineElement};
+pub use timeline_element::DraftTimelineElementWarning;
+pub(crate) use timeline_element::ValidatedTimelineElement;
 pub use train_path::{DraftTrainPathWarning, ValidatedTrainPath};
 
 #[derive(Debug, Clone)]
@@ -51,7 +52,7 @@ impl ValidatedSchedule {
 
             let tasks = Validated::from_meresult(rules::parse_tasks(
                 draft.tasks().cloned(),
-                &draft.segment_ids().collect::<Vec<_>>(),
+                &draft.element_ids().collect::<Vec<_>>(),
             ));
 
             Validated::map3(

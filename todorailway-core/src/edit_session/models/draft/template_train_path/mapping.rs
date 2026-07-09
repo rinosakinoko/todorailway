@@ -15,22 +15,9 @@ pub struct DraftTemplateTrainPathMapping {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct DraftTemplateTimelineElementMapping(
-    pub DraftTemplateSegmentMapping,
-    pub DraftTemplateBufferMapping,
-);
-
-#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct DraftTemplateSegmentMapping {
+pub struct DraftTemplateTimelineElementMapping {
     pub name: Option<String>,
     pub note: Option<String>,
-    pub duration: TimeDelta,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct DraftTemplateBufferMapping {
-    pub name: Option<String>,
-    pub duration: TimeDelta,
+    pub segment: TimeDelta,
+    pub buffer: TimeDelta,
 }

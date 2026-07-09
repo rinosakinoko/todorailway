@@ -5,5 +5,5 @@ mod train_path;
 
 pub(crate) use schedule::DraftSchedule;
 pub(crate) use task::DraftTask;
-pub(crate) use timeline_element::{DraftBuffer, DraftSegment, DraftTimelineElement};
+pub(crate) use timeline_element::DraftTimelineElement;
 pub(crate) use train_path::{DraftTrainPath, DraftTrainPathOrSpaceTime};
