@@ -84,7 +84,7 @@ impl TryFrom<TrainPathMapping> for TrainPath {
                 .map(TryInto::try_into)
                 .collect::<Result<Vec<_>, _>>()?;
 
-            NEVec::try_from_vec(elems).ok_or(RestoreError::EmptyTrainPaths)?
+            NEVec::try_from_vec(elems).ok_or(RestoreError::EmptyTrainPath)?
         };
         let interval_from_previous = train_path
             .interval_from_previous

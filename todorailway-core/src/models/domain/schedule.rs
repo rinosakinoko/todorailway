@@ -103,7 +103,7 @@ impl TryFrom<ScheduleMapping> for Schedule {
                 .map(TryFrom::try_from)
                 .collect::<Result<Vec<_>, _>>()?;
 
-            NEVec::try_from_vec(paths).ok_or(RestoreError::EmptyTrainPaths)?
+            NEVec::try_from_vec(paths).ok_or(RestoreError::EmptySchedule)?
         };
 
         let cached_duration = PositiveTimeDelta::new(schedule.cached_duration)

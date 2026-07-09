@@ -6,7 +6,7 @@ use crate::edit_session::CoreEditError;
 
 pub(crate) enum RestoreError {
     #[error("the train path has no timeline elements")]
-    EmptyTrainPaths,
+    EmptyTrainPath,
 
     #[error("the schedule has no train paths")]
     EmptySchedule,
