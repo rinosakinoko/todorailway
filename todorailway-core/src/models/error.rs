@@ -11,6 +11,9 @@ pub(crate) enum RestoreError {
     #[error("the schedule has no train paths")]
     EmptySchedule,
 
+    #[error("a task has invalid segment id")]
+    InvalidTaskSegmentId,
+
     #[error("TimeDelta is NOT positive")]
     NotPositiveTimeDelta,
 }

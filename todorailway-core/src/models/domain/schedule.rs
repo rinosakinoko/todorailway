@@ -93,17 +93,40 @@ impl From<Schedule> for ScheduleMapping {
 }
 
 impl TryFrom<ScheduleMapping> for Schedule {
-    type Error = crate::models::error::RestoreError;
+    type Error = RestoreError;
 
     fn try_from(schedule: ScheduleMapping) -> Result<Self, Self::Error> {
         let train_paths = {
-            let paths = schedule
+            let paths: Vec<_> = schedule
                 .train_paths
                 .into_iter()
                 .map(TryFrom::try_from)
                 .collect::<Result<Vec<_>, _>>()?;
 
             NEVec::try_from_vec(paths).ok_or(RestoreError::EmptySchedule)?
+        };
+
+        let tasks = {
+            let seg_ids = train_paths
+                .iter()
+                .flat_map(|tp: &TrainPath| tp.timeline_elements())
+                .map(|tl| *tl.segment().id())
+                .collect::<Vec<_>>();
+
+            schedule
+                .tasks
+                .into_iter()
+                .map(|tm| {
+                    let id_is_valid = tm
+                        .segment_id
+                        .map(|s_id| seg_ids.contains(&s_id))
+                        .unwrap_or(true); // そもそも持ってないならvalidとみなす
+                    if !id_is_valid {
+                        return Err(RestoreError::InvalidTaskSegmentId);
+                    }
+                    TryFrom::try_from(tm)
+                })
+                .collect::<Result<Vec<_>, _>>()?
         };
 
         let cached_duration = PositiveTimeDelta::new(schedule.cached_duration)
@@ -116,11 +139,7 @@ impl TryFrom<ScheduleMapping> for Schedule {
             is_archived: schedule.is_archived,
             start_time: schedule.start_time,
             train_paths,
-            tasks: schedule
-                .tasks
-                .into_iter()
-                .map(TryFrom::try_from)
-                .collect::<Result<Vec<_>, _>>()?,
+            tasks,
             cached_duration,
         })
     }
