@@ -26,19 +26,6 @@ impl ValidatedTask {
             segment_id: draft.segment_id().cloned(),
         })
     }
-
-    pub(crate) fn id(&self) -> &TaskId {
-        &self.id
-    }
-    pub(crate) fn title(&self) -> &str {
-        &self.title
-    }
-    pub(crate) fn note(&self) -> Option<&str> {
-        self.note.as_deref()
-    }
-    pub(crate) fn segment_id(&self) -> Option<&TimelineElementId> {
-        self.segment_id.as_ref()
-    }
 }
 
 impl From<ValidatedTask> for CheckedTaskMapping {

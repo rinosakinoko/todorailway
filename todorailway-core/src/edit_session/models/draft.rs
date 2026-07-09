@@ -38,8 +38,12 @@ impl Draft {
         Self::TemplateTrainPath(DraftTemplateTrainPath::default())
     }
 
-    pub(crate) fn from_template_schedule_mapping(mapping: DraftTemplateScheduleRestoreMap) -> Self {
-        Self::TemplateSchedule(DraftTemplateSchedule::restore(mapping))
+    pub(crate) fn from_template_schedule_mapping(
+        mapping: DraftTemplateScheduleRestoreMap,
+    ) -> Result<Self, CoreEditError> {
+        Ok(Self::TemplateSchedule(DraftTemplateSchedule::restore(
+            mapping,
+        )?))
     }
     pub(crate) fn from_template_train_path_mapping(mapping: DraftTemplateTrainPathMapping) -> Self {
         Self::TemplateTrainPath(DraftTemplateTrainPath::restore(mapping))

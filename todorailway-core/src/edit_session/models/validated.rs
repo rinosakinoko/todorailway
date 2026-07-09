@@ -23,8 +23,7 @@ pub(crate) use template_schedule::{
 };
 pub use template_train_path::{DraftTemplateTimelineElementWarning, DraftTemplateTrainPathWarning};
 pub(crate) use template_train_path::{
-    ValidatedTemplateBuffer, ValidatedTemplateSegment, ValidatedTemplateTimelineElement,
-    ValidatedTemplateTrainPath,
+    ValidatedTemplateTimelineElement, ValidatedTemplateTrainPath,
 };
 
 pub(crate) use schedule::warnings_for_schedule;

@@ -44,8 +44,10 @@ impl Default for DraftTemplateSchedule {
 }
 
 impl DraftTemplateSchedule {
-    pub(crate) fn restore(mapping: DraftTemplateScheduleRestoreMap) -> Self {
-        Self {
+    pub(crate) fn restore(mapping: DraftTemplateScheduleRestoreMap) -> Result<Self, CoreEditError> {
+        type POrTMap = TemplateTrainPathOrSpaceTimeForDraftRestoreMap;
+        type POrT = TemplateTrainPathOrSpaceTimeForDraft;
+        Ok(Self {
             schedule_id: mapping.schedule_id,
             draft_id: mapping.draft_id,
             draft_version: mapping.draft_version,
@@ -56,18 +58,14 @@ impl DraftTemplateSchedule {
                 .train_paths
                 .into_iter()
                 .map(|mapping| match mapping {
-                    TemplateTrainPathOrSpaceTimeForDraftRestoreMap::TrainPath(path) => {
-                        TemplateTrainPathOrSpaceTimeForDraft::TrainPath(path)
+                    POrTMap::TrainPath(path) => path.try_into().map(POrT::TrainPath),
+                    POrTMap::DeletedTrainPath(train_path_id) => {
+                        Ok(POrT::DeletedTrainPath(train_path_id))
                     }
-                    TemplateTrainPathOrSpaceTimeForDraftRestoreMap::DeletedTrainPath(
-                        train_path_id,
-                    ) => TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(train_path_id),
-                    TemplateTrainPathOrSpaceTimeForDraftRestoreMap::SpaceTime(duration) => {
-                        TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration)
-                    }
+                    POrTMap::SpaceTime(duration) => Ok(POrT::SpaceTime(duration)),
                 })
-                .collect(),
-        }
+                .collect::<Result<Vec<_>, _>>()?,
+        })
     }
 
     pub(crate) fn schedule_id(&self) -> Option<TemplateScheduleId> {
@@ -176,21 +174,5 @@ impl DraftTemplateSchedule {
         }
         self.train_paths.remove(index);
         Ok(())
-    }
-
-    pub(crate) fn count_train_paths_without_space_times_and_deleted(&self) -> usize {
-        self.train_paths
-            .iter()
-            .filter(|tp| matches!(tp, TemplateTrainPathOrSpaceTimeForDraft::TrainPath(_)))
-            .count()
-    }
-
-    pub(crate) fn has_deleted_train_paths(&self) -> bool {
-        self.train_paths.iter().any(|tp| {
-            matches!(
-                tp,
-                TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(_)
-            )
-        })
     }
 }

@@ -204,7 +204,7 @@ fn refuse_deleted_train_path() {
         start_time: None,
     };
 
-    let mut draft = DraftTemplateSchedule::restore(draft_restore);
+    let mut draft = DraftTemplateSchedule::restore(draft_restore).unwrap();
     draft.set_name("test_schedule_1".to_string());
     draft.set_start_time(start_time());
 

@@ -1,4 +1,3 @@
-use chrono::TimeDelta;
 use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
 use todorailway_types::{TrainPathId, TrainType};
 use validated::Validated;
@@ -53,30 +52,6 @@ impl ValidatedTrainPath {
             },
         )
     }
-
-    pub(crate) fn id(&self) -> &TrainPathId {
-        &self.id
-    }
-    pub(crate) fn name(&self) -> &str {
-        &self.name
-    }
-    pub(crate) fn train_type(&self) -> &TrainType {
-        &self.train_type
-    }
-
-    pub(crate) fn timeline_elements(&self) -> impl Iterator<Item = &ValidatedTimelineElement> {
-        self.timeline_elements.iter()
-    }
-
-    pub(crate) fn interval_from_previous(&self) -> TimeDelta {
-        match self.interval_from_previous {
-            Some(delta) => delta.as_time_delta(),
-            None => TimeDelta::zero(),
-        }
-    }
-    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
-        self.cached_duration
-    }
 }
 
 impl From<ValidatedTrainPath> for CheckedTrainPathMapping {
@@ -130,19 +105,5 @@ impl From<TrainPathValidationError> for DraftTrainPathWarning {
             },
             TrainPathValidationError::InvalidTotalDuration(_) => Self::InvalidTotalDuration,
         }
-    }
-}
-
-pub(crate) fn warnings_for_train_path(
-    draft: &DraftTrainPath,
-    delta: Option<ValidatedTimeDelta>,
-) -> Vec<DraftTrainPathWarning> {
-    let result = ValidatedTrainPath::from_draft(draft, delta);
-    match result {
-        Validated::Good(_) => Vec::new(),
-        Validated::Fail(errors) => errors
-            .into_iter()
-            .map(DraftTrainPathWarning::from)
-            .collect(),
     }
 }

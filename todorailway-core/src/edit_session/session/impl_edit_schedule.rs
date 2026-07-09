@@ -1,17 +1,13 @@
 use crate::{
     edit_session::{
         commands::{
-            EditCommandForSchedule, EditCommandForTask, EditCommandForTemplateSchedule,
-            EditCommandForTimelineElement, EditCommandForTrainPath,
+            EditCommandForSchedule, EditCommandForTask, EditCommandForTimelineElement,
+            EditCommandForTrainPath,
         },
         error::InvalidOperationError,
-        models::{
-            warnings_for_template_schedule, DraftTemplateScheduleWarning, ValidatedTemplateSchedule,
-        },
         warnings_for_schedule, DraftSchedule, DraftScheduleMapping, DraftScheduleView,
-        DraftScheduleWarning, DraftTemplateSchedule, DraftTemplateSchedulePersistMap,
-        DraftTemplateScheduleView, DraftTrainPath, DraftTrainPathOrSpaceTime, IntoMEReult,
-        TemplateSchedule, TemplateSchedulePersistMap, ValidatedSchedule, ValidationError,
+        DraftScheduleWarning, DraftTrainPath, DraftTrainPathOrSpaceTime, IntoMEReult,
+        ValidatedSchedule, ValidationError,
     },
     models::{Schedule, ScheduleMapping},
 };

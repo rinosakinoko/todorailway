@@ -19,21 +19,6 @@ impl ValidatedTimeDelta {
         }
     }
 
-    pub fn calc<F>(&mut self, f: F) -> Result<TimeDelta, ValidatedTimeDeltaError>
-    where
-        F: FnOnce(TimeDelta) -> TimeDelta,
-    {
-        let new_delta = f(self.0);
-        if new_delta <= TimeDelta::zero() {
-            Err(ValidatedTimeDeltaError::NotPositive)
-        } else if new_delta > MAX_TIMEDELTA {
-            Err(ValidatedTimeDeltaError::TooLong)
-        } else {
-            self.0 = new_delta;
-            Ok(new_delta)
-        }
-    }
-
     pub fn as_time_delta(&self) -> TimeDelta {
         self.0
     }
@@ -82,43 +67,5 @@ mod tests {
             ValidatedTimeDelta::new(too_long_delta),
             Err(ValidatedTimeDeltaError::TooLong)
         ));
-    }
-
-    #[test]
-    fn calc_positive_time_delta() {
-        let mut positive_delta = ValidatedTimeDelta::new(TimeDelta::seconds(10)).unwrap();
-        let new_delta = positive_delta.calc(|d| d + TimeDelta::seconds(5)).unwrap();
-        assert_eq!(new_delta, TimeDelta::seconds(15));
-        assert_eq!(positive_delta.as_time_delta(), TimeDelta::seconds(15));
-    }
-
-    #[test]
-    fn calc_negative_time_delta_rejected() {
-        let mut positive_delta = ValidatedTimeDelta::new(TimeDelta::seconds(10)).unwrap();
-        assert!(matches!(
-            positive_delta.calc(|d| d - TimeDelta::seconds(15)),
-            Err(ValidatedTimeDeltaError::NotPositive)
-        ));
-        assert_eq!(positive_delta.as_time_delta(), TimeDelta::seconds(10));
-    }
-
-    #[test]
-    fn calc_zero_time_delta_rejected() {
-        let mut positive_delta = ValidatedTimeDelta::new(TimeDelta::seconds(10)).unwrap();
-        assert!(matches!(
-            positive_delta.calc(|d| d - TimeDelta::seconds(10)),
-            Err(ValidatedTimeDeltaError::NotPositive)
-        ));
-        assert_eq!(positive_delta.as_time_delta(), TimeDelta::seconds(10));
-    }
-
-    #[test]
-    fn calc_too_long_time_delta_rejected() {
-        let mut positive_delta = ValidatedTimeDelta::new(TimeDelta::seconds(1)).unwrap();
-        assert!(matches!(
-            positive_delta.calc(|d| d + TimeDelta::hours(24)),
-            Err(ValidatedTimeDeltaError::TooLong)
-        ));
-        assert_eq!(positive_delta.as_time_delta(), TimeDelta::seconds(1));
     }
 }

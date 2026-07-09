@@ -25,13 +25,6 @@ impl ValidatedTimelineElement {
         let buf = ValidatedBuffer::from_draft(draft.buffer());
         Validated::map2(seg, buf, Self)
     }
-
-    pub(crate) fn segment(&self) -> &ValidatedSegment {
-        &self.0
-    }
-    pub(crate) fn buffer(&self) -> &ValidatedBuffer {
-        &self.1
-    }
 }
 
 impl From<ValidatedTimelineElement> for CheckedTimelineElementMapping {
@@ -66,22 +59,6 @@ impl ValidatedSegment {
             note: draft.note().map(|n| n.to_string()),
             duration,
         })
-    }
-
-    // ----------------------
-    // ゲッター
-    // ----------------------
-    pub(crate) fn id(&self) -> &TimelineElementId {
-        &self.id
-    }
-    pub(crate) fn name(&self) -> &str {
-        &self.name
-    }
-    pub(crate) fn note(&self) -> Option<&str> {
-        self.note.as_deref()
-    }
-    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
-        self.duration
     }
 }
 impl From<ValidatedSegment> for CheckedSegmentMapping {
@@ -119,17 +96,6 @@ impl ValidatedBuffer {
             duration,
         })
     }
-
-    pub(crate) fn id(&self) -> &TimelineElementId {
-        &self.id
-    }
-    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
-        self.duration
-    }
-
-    pub(crate) fn name(&self) -> Option<&str> {
-        self.name.as_deref()
-    }
 }
 impl From<ValidatedBuffer> for CheckedBufferMapping {
     fn from(value: ValidatedBuffer) -> Self {
@@ -162,18 +128,5 @@ impl From<TimelineElementValidationError> for DraftTimelineElementWarning {
             }
             TimelineElementValidationError::InvalidBufferDuration(_) => Self::InvalidBufferDuration,
         }
-    }
-}
-
-pub(crate) fn warnings_for_timeline_element(
-    draft: &DraftTimelineElement,
-) -> Vec<DraftTimelineElementWarning> {
-    let result = ValidatedTimelineElement::from_draft(draft);
-    match result {
-        Validated::Good(_) => Vec::new(),
-        Validated::Fail(errors) => errors
-            .into_iter()
-            .map(DraftTimelineElementWarning::from)
-            .collect(),
     }
 }

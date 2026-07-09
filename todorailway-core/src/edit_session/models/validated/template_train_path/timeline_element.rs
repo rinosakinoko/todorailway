@@ -20,13 +20,6 @@ impl ValidatedTemplateTimelineElement {
         let buf = ValidatedTemplateBuffer::from_draft(draft.buffer());
         Validated::map2(seg, buf, Self)
     }
-
-    pub(crate) fn segment(&self) -> &ValidatedTemplateSegment {
-        &self.0
-    }
-    pub(crate) fn buffer(&self) -> &ValidatedTemplateBuffer {
-        &self.1
-    }
 }
 impl From<ValidatedTemplateTimelineElement> for CheckedTemplateTimelineElementMapping {
     fn from(validated: ValidatedTemplateTimelineElement) -> Self {
@@ -58,20 +51,6 @@ impl ValidatedTemplateSegment {
             note: draft.note().map(|n| n.to_string()),
             duration,
         })
-    }
-
-    // ----------------------
-    // ゲッター
-    // ----------------------
-
-    pub(crate) fn name(&self) -> &str {
-        &self.name
-    }
-    pub(crate) fn note(&self) -> Option<&str> {
-        self.note.as_deref()
-    }
-    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
-        self.duration
     }
 }
 
@@ -107,14 +86,6 @@ impl ValidatedTemplateBuffer {
             duration,
         })
     }
-
-    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
-        self.duration
-    }
-
-    pub(crate) fn name(&self) -> Option<&str> {
-        self.name.as_deref()
-    }
 }
 impl From<ValidatedTemplateBuffer> for CheckedTemplateBufferMapping {
     fn from(validated: ValidatedTemplateBuffer) -> Self {
@@ -149,18 +120,5 @@ impl From<TemplateTimelineElementValidationError> for DraftTemplateTimelineEleme
                 Self::InvalidBufferDuration
             }
         }
-    }
-}
-
-pub(crate) fn warnings_for_timeline_element(
-    draft: &DraftTemplateTimelineElement,
-) -> Vec<DraftTemplateTimelineElementWarning> {
-    let result = ValidatedTemplateTimelineElement::from_draft(draft);
-    match result {
-        Validated::Good(_) => Vec::new(),
-        Validated::Fail(errors) => errors
-            .into_iter()
-            .map(DraftTemplateTimelineElementWarning::from)
-            .collect(),
     }
 }

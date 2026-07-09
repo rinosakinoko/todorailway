@@ -10,9 +10,7 @@ use crate::edit_session::{
 use super::rules::train_path::template as rules;
 mod timeline_element;
 pub use timeline_element::DraftTemplateTimelineElementWarning;
-pub(crate) use timeline_element::{
-    ValidatedTemplateBuffer, ValidatedTemplateSegment, ValidatedTemplateTimelineElement,
-};
+pub(crate) use timeline_element::ValidatedTemplateTimelineElement;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct ValidatedTemplateTrainPath {
@@ -47,28 +45,6 @@ impl ValidatedTemplateTrainPath {
                 cached_duration,
             },
         )
-    }
-
-    pub(crate) fn id(&self) -> TemplateTrainPathId {
-        self.id
-    }
-
-    pub(crate) fn name(&self) -> &str {
-        &self.name
-    }
-
-    pub(crate) fn train_type(&self) -> &TrainType {
-        &self.train_type
-    }
-
-    pub(crate) fn duration(&self) -> ValidatedTimeDelta {
-        self.cached_duration
-    }
-
-    pub(crate) fn timeline_elements(
-        &self,
-    ) -> impl Iterator<Item = &ValidatedTemplateTimelineElement> {
-        self.timeline_elements.iter()
     }
 }
 impl From<ValidatedTemplateTrainPath> for CheckedTemplateTrainPathMapping {

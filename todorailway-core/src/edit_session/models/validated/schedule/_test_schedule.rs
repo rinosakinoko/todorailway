@@ -2,9 +2,12 @@ use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 use todorailway_types::{TimelineElementId, TrainType};
 use validated::Validated::Fail;
 
-use crate::edit_session::{
-    models::validated::{error::ScheduleValidationError, schedule::ValidatedSchedule},
-    DraftSchedule, DraftTask, DraftTrainPath, DraftTrainPathOrSpaceTime,
+use crate::{
+    edit_session::{
+        models::validated::{error::ScheduleValidationError, schedule::ValidatedSchedule},
+        DraftSchedule, DraftTask, DraftTrainPath, DraftTrainPathOrSpaceTime,
+    },
+    models::checked_mapping::CheckedScheduleMapping,
 };
 
 // ==============👇️ヘルパー関数ここから👇️==================
@@ -366,26 +369,38 @@ fn interval_calculated_correctly() {
     draft.push_space_time(TimeDelta::minutes(50));
 
     // when
-    let validated = ValidatedSchedule::from_draft(&draft).unwrap();
+    let validated: CheckedScheduleMapping = ValidatedSchedule::from_draft(&draft).unwrap().into();
 
     // then
-    assert_eq!(validated.train_paths().count(), 4);
-    let mut paths = validated.train_paths();
+    assert_eq!(validated.train_paths.iter().len(), 4);
+    let mut paths = validated.train_paths.iter();
     assert_eq!(
-        paths.next().unwrap().interval_from_previous(),
+        paths
+            .next()
+            .and_then(|p| p.interval_from_previous)
+            .map(|d| d.as_time_delta())
+            .unwrap(),
         TimeDelta::minutes(10)
     );
     assert_eq!(
-        paths.next().unwrap().interval_from_previous(),
+        paths
+            .next()
+            .and_then(|p| p.interval_from_previous)
+            .map(|d| d.as_time_delta())
+            .unwrap(),
         TimeDelta::minutes(30)
     );
     assert_eq!(
-        paths.next().unwrap().interval_from_previous(),
+        paths
+            .next()
+            .and_then(|p| p.interval_from_previous)
+            .map(|d| d.as_time_delta())
+            .unwrap(),
         TimeDelta::minutes(40)
     );
-    assert_eq!(
-        paths.next().unwrap().interval_from_previous(),
-        TimeDelta::minutes(0)
-    );
+    assert!(paths
+        .next()
+        .and_then(|p| p.interval_from_previous)
+        .is_none());
     assert!(paths.next().is_none());
 }

@@ -1,11 +1,11 @@
 use chrono::{NaiveTime, TimeDelta};
 use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
 
-use crate::edit_session::TemplateTrainPath;
+use crate::edit_session::TemplateTrainPathRestoreMap;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum TemplateTrainPathOrSpaceTimeForDraftRestoreMap {
-    TrainPath(TemplateTrainPath),
+    TrainPath(TemplateTrainPathRestoreMap),
 
     DeletedTrainPath(TemplateTrainPathId),
     SpaceTime(TimeDelta),
@@ -24,16 +24,13 @@ pub struct DraftTemplateScheduleRestoreMap {
 
 impl DraftTemplateScheduleRestoreMap {
     pub fn train_path_ids(&self) -> Vec<TemplateTrainPathId> {
+        type PathOrTime = TemplateTrainPathOrSpaceTimeForDraftRestoreMap;
         self.train_paths
             .iter()
             .filter_map(|train_path| match train_path {
-                TemplateTrainPathOrSpaceTimeForDraftRestoreMap::TrainPath(train_path) => {
-                    Some(train_path.id())
-                }
-                TemplateTrainPathOrSpaceTimeForDraftRestoreMap::DeletedTrainPath(train_path_id) => {
-                    Some(*train_path_id)
-                }
-                TemplateTrainPathOrSpaceTimeForDraftRestoreMap::SpaceTime(_) => None,
+                PathOrTime::TrainPath(train_path) => Some(train_path.id),
+                PathOrTime::DeletedTrainPath(train_path_id) => Some(*train_path_id),
+                PathOrTime::SpaceTime(_) => None,
             })
             .collect()
     }

@@ -13,7 +13,7 @@ use crate::edit_session::{
         },
         mapping::DraftScheduleMapping,
     },
-    CoreEditError, Draft, TemplateSchedule, TemplateTrainPath, TemplateTrainPathRestoreMap,
+    CoreEditError, TemplateSchedule, TemplateTrainPath,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]

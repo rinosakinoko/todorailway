@@ -19,9 +19,7 @@ mod timeline_element;
 mod train_path;
 
 pub use task::{DraftTaskWarning, ValidatedTask};
-pub use timeline_element::{
-    DraftTimelineElementWarning, ValidatedBuffer, ValidatedSegment, ValidatedTimelineElement,
-};
+pub use timeline_element::{DraftTimelineElementWarning, ValidatedTimelineElement};
 pub use train_path::{DraftTrainPathWarning, ValidatedTrainPath};
 
 #[derive(Debug, Clone)]
@@ -83,33 +81,6 @@ impl ValidatedSchedule {
                 cached_duration: duration,
             },
         )
-    }
-
-    pub(crate) fn key(&self) -> &ScheduleKey {
-        &self.key
-    }
-
-    pub(crate) fn name(&self) -> &str {
-        &self.name
-    }
-    pub(crate) fn note(&self) -> Option<&str> {
-        self.note.as_deref()
-    }
-    pub(crate) fn is_archived(&self) -> bool {
-        self.is_archived
-    }
-    pub(crate) fn start_time(&self) -> DateTime<Utc> {
-        self.start_time
-    }
-    pub(crate) fn train_paths(&self) -> impl Iterator<Item = &ValidatedTrainPath> {
-        // 学習メモ：イテレータを返すことで、内部のNEVecを隠蔽し、カプセル化を強固にすることができる。それに使い手からしてもVecにもNEVecにもcollectできるから便利。
-        // impl Iterator<Item = T>という書き方は比較新西なもの。
-        // ジェネリック型引数の部分で関連型を指定しているのですな。
-        self.train_paths.iter()
-    }
-
-    pub(crate) fn tasks(&self) -> impl Iterator<Item = &ValidatedTask> {
-        self.tasks.iter()
     }
 }
 

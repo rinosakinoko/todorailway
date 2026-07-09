@@ -108,7 +108,8 @@ pub(crate) mod domain {
             validateds.push(validated);
         }
 
-        let transposed = {
+        {
+            // transpose Vec<Result<T, E>> to Result<Vec<T>, Vec<E>>
             let mut oks = Vec::new();
             let mut errs = Vec::new();
 
@@ -123,8 +124,7 @@ pub(crate) mod domain {
             } else {
                 Ok(oks)
             }
-        };
-        transposed
+        }
     }
 
     fn ensure_task_segment_id_exists(
@@ -166,8 +166,8 @@ pub(crate) mod template {
             rules::utils::{ensure_non_empty, total_duration_is_invalid},
             time::ValidatedTimeDelta,
         },
-        MEResult, TemplateScheduleValidationError, TemplateTrainPathOrSpaceTime,
-        TemplateTrainPathOrSpaceTimeForDraft, ValidatedTemplateTrainPathOrSpaceTime,
+        MEResult, TemplateScheduleValidationError, TemplateTrainPathOrSpaceTimeForDraft,
+        ValidatedTemplateTrainPathOrSpaceTime,
     };
 
     pub(crate) fn name_exists(

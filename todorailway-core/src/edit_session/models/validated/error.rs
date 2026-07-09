@@ -1,7 +1,4 @@
-use std::{
-    fmt::Display,
-    ops::{Deref, Mul},
-};
+use std::{fmt::Display, ops::Deref};
 
 use nonempty_collections::NEVec;
 use thiserror::Error;

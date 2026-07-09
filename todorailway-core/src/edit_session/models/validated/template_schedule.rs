@@ -57,27 +57,6 @@ impl ValidatedTemplateSchedule {
             },
         )
     }
-
-    pub(crate) fn id(&self) -> TemplateScheduleId {
-        self.id
-    }
-
-    pub(crate) fn name(&self) -> &str {
-        &self.name
-    }
-
-    pub(crate) fn note(&self) -> Option<&str> {
-        self.note.as_deref()
-    }
-
-    pub(crate) fn start_time(&self) -> NaiveTime {
-        self.start_time
-    }
-    pub(crate) fn train_paths(
-        &self,
-    ) -> impl Iterator<Item = &ValidatedTemplateTrainPathOrSpaceTime> {
-        self.train_paths.iter()
-    }
 }
 
 impl From<ValidatedTemplateSchedule> for CheckedTemplateScheduleMapping {
