@@ -18,11 +18,6 @@ pub(crate) enum DispatcherInternalStatus {
 }
 
 impl DispatcherInternalStatus {
-    /// 初期状態を生成するためのコンストラクタ。BeforeDeparture状態で、prev_pathはNoneに初期化される。
-    pub(crate) fn new() -> Self {
-        Self::BeforeDeparture { prev_path_id: None }
-    }
-
     pub(crate) fn restore(snapshot: CoreDispatcherSnapshot) -> Self {
         match snapshot {
             CoreDispatcherSnapshot::BeforeDeparture { prev_path_id, .. } => {
@@ -45,6 +40,6 @@ impl DispatcherInternalStatus {
 
 impl Default for DispatcherInternalStatus {
     fn default() -> Self {
-        Self::new()
+        Self::BeforeDeparture { prev_path_id: None }
     }
 }

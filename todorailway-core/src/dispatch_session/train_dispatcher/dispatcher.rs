@@ -5,14 +5,14 @@ use crate::{
     dispatch_session::{
         dto::{actual::CoreActualDataDelta, dispatcher_snapshot::CoreDispatcherSnapshot},
         error::InvariantViolatedError,
-        inspect_schedule::{
+        inspector::{
             find_next_timeline_element_based_on_id, find_next_train_path_based_on_id,
             find_train_path_from_id,
         },
         train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
         CoreDispatchError,
     },
-    models::{ Schedule, TimelineElement, TrainPath, ValidatedTimeRange},
+    models::{Schedule, TimelineElement, TrainPath, ValidatedTimeRange},
 };
 use todorailway_types::{ScheduleKey, TimelineElementId, TrainPathId};
 
@@ -26,7 +26,7 @@ impl TrainDispatcher {
     pub(crate) fn new(schedule_key: ScheduleKey) -> Self {
         Self {
             schedule_key,
-            status: DispatcherInternalStatus::new(),
+            status: DispatcherInternalStatus::default(),
         }
     }
 

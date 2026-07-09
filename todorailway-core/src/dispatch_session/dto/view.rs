@@ -8,17 +8,14 @@ use crate::{
     dispatch_session::{
         dto::{CoreActualData, CoreDispatcherSnapshot},
         error::InvariantViolatedError,
-        inspect_schedule::{
+        inspector::{
             find_following_timeline_elements_after_id, find_following_train_paths_after_id,
-            find_next_train_path_based_on_id, find_timeline_element_from_id,
-            find_timeline_element_from_id_in_schedule, find_train_path_from_id,
+            find_next_train_path_based_on_id, find_timeline_element_from_id_in_schedule,
+            find_train_path_from_id,
         },
         CoreDispatchError,
     },
-    models::{
-        validated::{ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath},
-        Buffer, Schedule, Segment, Task, TimelineElement,
-    },
+    models::{Schedule, Task, TimelineElement, TrainPath},
 };
 
 /// App側にもDTOとして露出させる。Dispatcherの状態をUIに表示する際に必要となりそうな情報をまとめておく。
@@ -194,14 +191,14 @@ pub struct CoreTrainPathView {
     pub end: DateTime<Utc>,
 }
 
-impl From<&ValidatedTrainPath> for CoreTrainPathView {
-    fn from(valdated: &ValidatedTrainPath) -> Self {
+impl From<&TrainPath> for CoreTrainPathView {
+    fn from(path: &TrainPath) -> Self {
         Self {
-            id: *valdated.id(),
-            name: valdated.name().into(),
-            train_type: valdated.train_type().clone(),
-            start: valdated.time_range().start(),
-            end: valdated.time_range().end(),
+            id: *path.id(),
+            name: path.name().into(),
+            train_type: path.train_type().clone(),
+            start: path.time_range().start(),
+            end: path.time_range().end(),
         }
     }
 }
@@ -239,24 +236,7 @@ impl CoreActivatedTimelineElementView {
         }
     }
 
-    pub(crate) fn from(validated: &ValidatedTimelineElement, started: DateTime<Utc>) -> Self {
-        match validated {
-            ValidatedTimelineElement::Segment(s) => CoreActivatedTimelineElementView::Segment {
-                id: *s.id(),
-                name: s.name().into(),
-                started,
-                start: s.time_range().start(),
-                end: s.time_range().end(),
-            },
-            ValidatedTimelineElement::Buffer(b) => CoreActivatedTimelineElementView::Buffer {
-                id: *b.id(),
-                name: b.name().map(Into::into),
-                started,
-                start: b.time_range().start(),
-                end: b.time_range().end(),
-            },
-        }
-    }
+    pub(crate) fn from(validated: &TimelineElement, started: DateTime<Utc>) -> Self {}
 }
 /// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]

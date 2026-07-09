@@ -1,5 +1,5 @@
 mod error;
-mod inspect_schedule;
+mod inspector;
 mod session;
 pub(crate) mod train_dispatcher;
 

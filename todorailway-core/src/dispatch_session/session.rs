@@ -21,7 +21,7 @@ use crate::{
             CoreActualData, CoreDispatcherSnapshot, CoreDispatcherView, CorePersistenceRequest,
         },
         error::BrokenRestoreTripletError,
-        inspect_schedule::{
+        inspector::{
             find_task_from_id, find_timeline_element_from_id,
             find_timeline_element_from_id_in_schedule, find_train_path_from_id,
         },
