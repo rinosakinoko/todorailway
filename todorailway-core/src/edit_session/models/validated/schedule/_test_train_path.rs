@@ -4,7 +4,7 @@ use crate::edit_session::{
     },
     DraftTrainPath,
 };
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 use todorailway_types::TrainType;
 use validated::Validated::Fail;
 
@@ -16,9 +16,13 @@ fn push_minimal_elem(
 ) {
     draft.push_timeline_element();
     let elem = draft.timeline_elements_mut().last().unwrap();
-    elem.segment_mut().set_name(name.to_string());
-    elem.segment_mut().set_duration(segment_duration);
-    elem.buffer_mut().set_duration(buffer_duration);
+    elem.set_name(name.to_string());
+    elem.set_segment(segment_duration);
+    elem.set_buffer(buffer_duration);
+}
+
+fn base_time() -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
 }
 
 #[test]
@@ -41,7 +45,7 @@ fn happy_path() {
     );
 
     // when
-    let validated = ValidatedTrainPath::from_draft(&draft, None);
+    let validated = ValidatedTrainPath::from_draft(&draft, None, base_time());
 
     // then
     assert!(validated.is_good());
@@ -61,7 +65,7 @@ fn refuse_not_named() {
     );
 
     // when
-    let validated = ValidatedTrainPath::from_draft(&draft, None);
+    let validated = ValidatedTrainPath::from_draft(&draft, None, base_time());
 
     // then
     match validated {
@@ -89,7 +93,7 @@ fn refuse_without_train_type() {
     );
 
     // when
-    let validated = ValidatedTrainPath::from_draft(&draft, None);
+    let validated = ValidatedTrainPath::from_draft(&draft, None, base_time());
 
     // then
     match validated {
@@ -111,7 +115,7 @@ fn refuse_empty_train_path() {
     draft.set_train_type(TrainType::LimitedExpress);
 
     // when
-    let validated = ValidatedTrainPath::from_draft(&draft, None);
+    let validated = ValidatedTrainPath::from_draft(&draft, None, base_time());
 
     // then
     match validated {
@@ -148,7 +152,7 @@ fn refuse_invalid_total_duration() {
     );
 
     // when
-    let validated = ValidatedTrainPath::from_draft(&draft, None);
+    let validated = ValidatedTrainPath::from_draft(&draft, None, base_time());
 
     // then
     match validated {
@@ -172,8 +176,8 @@ fn refuse_invalid_timeline_elements() {
         // push not named element
         draft.push_timeline_element();
         let elem = draft.timeline_elements_mut().last().unwrap();
-        elem.segment_mut().set_duration(TimeDelta::minutes(25));
-        elem.buffer_mut().set_duration(TimeDelta::minutes(5));
+        elem.set_segment(TimeDelta::minutes(25));
+        elem.set_buffer(TimeDelta::minutes(5));
     }
     push_minimal_elem(
         &mut draft,
@@ -183,7 +187,7 @@ fn refuse_invalid_timeline_elements() {
     );
 
     // when
-    let validated = ValidatedTrainPath::from_draft(&draft, None);
+    let validated = ValidatedTrainPath::from_draft(&draft, None, base_time());
 
     // then
     match validated {

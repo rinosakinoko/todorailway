@@ -14,9 +14,9 @@ fn push_minimal_elem(
 ) {
     draft.push_timeline_element();
     let elem = draft.timeline_elements_mut().last().unwrap();
-    elem.segment_mut().set_name(name.to_string());
-    elem.segment_mut().set_duration(segment_duration);
-    elem.buffer_mut().set_duration(buffer_duration);
+    elem.set_name(name.to_string());
+    elem.set_segment(segment_duration);
+    elem.set_buffer(buffer_duration);
 }
 
 #[test]
@@ -170,8 +170,8 @@ fn refuse_invalid_timeline_elements() {
         // push not named element
         draft.push_timeline_element();
         let elem = draft.timeline_elements_mut().last().unwrap();
-        elem.segment_mut().set_duration(TimeDelta::minutes(25));
-        elem.buffer_mut().set_duration(TimeDelta::minutes(5));
+        elem.set_segment(TimeDelta::minutes(25));
+        elem.set_buffer(TimeDelta::minutes(5));
     }
     push_minimal_elem(
         &mut draft,

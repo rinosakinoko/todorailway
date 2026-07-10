@@ -22,7 +22,7 @@ fn minimal_train_path(draft: &mut DraftTrainPath) {
     draft.push_timeline_element();
     draft
         .timeline_elements_mut()
-        .for_each(|e| e.segment_mut().set_name("test_elem_1".to_string()));
+        .for_each(|e| e.set_name("test_elem_1".to_string()));
 }
 fn n_min_train_path(draft: &mut DraftTrainPath, minutes: i64) {
     draft.set_name("test_path_1".to_string());
@@ -62,7 +62,7 @@ fn seg_ids_in_nth_path(draft: &DraftSchedule, n: usize) -> Vec<TimelineElementId
     let DraftTrainPathOrSpaceTime::TrainPath(path) = path else {
         panic!("The {n}th path is not a train path");
     };
-    path.timeline_elements().map(|e| e.segment().id()).collect()
+    path.timeline_elements().map(|e| e.id()).collect()
 }
 fn push_task<F>(draft: &mut DraftSchedule, f: F)
 where
@@ -76,9 +76,8 @@ where
 #[test]
 fn happy_path() {
     // given
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(base_time());
 
     // train_path同士の間にはspace_timeがあってもなくてもいい。
     push_train_path(&mut draft, minimal_train_path);
@@ -95,11 +94,11 @@ fn happy_path() {
 
     push_task(&mut draft, |task_1| {
         task_1.set_title("test_task_1".to_string());
-        task_1.set_segment_id(Some(seg_id_1));
+        task_1.set_element_id(Some(seg_id_1));
     });
     push_task(&mut draft, |task_2| {
         task_2.set_title("test_task_2".to_string());
-        task_2.set_segment_id(Some(seg_id_2));
+        task_2.set_element_id(Some(seg_id_2));
     });
 
     // when
@@ -112,9 +111,8 @@ fn happy_path() {
 #[test]
 fn refuse_not_named() {
     // given
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     // draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(base_time());
     push_train_path(&mut draft, minimal_train_path);
 
     // when
@@ -133,34 +131,10 @@ fn refuse_not_named() {
 }
 
 #[test]
-fn refuse_without_start_time() {
-    // given
-    let mut draft = DraftSchedule::default();
-    draft.set_name("test_schedule_1".to_string());
-    // draft.set_start_time(base_time());
-    push_train_path(&mut draft, minimal_train_path);
-
-    // when
-    let validated = ValidatedSchedule::from_draft(&draft);
-
-    // then
-    match validated {
-        Fail(errors) => {
-            assert_eq!(errors.iter().count(), 1);
-            assert!(errors
-                .iter()
-                .any(|e| matches!(e, ScheduleValidationError::WithoutStartTime)));
-        }
-        _ => panic!("Expected Fail"),
-    }
-}
-
-#[test]
 fn refuse_empty_schedule() {
     // given
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(base_time());
     // draft.push_train_path(minimal_train_path());
 
     // when
@@ -185,9 +159,8 @@ fn refuse_empty_schedule() {
 #[test]
 fn refuse_minus_train_path_interval() {
     // given
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(base_time());
 
     push_train_path(&mut draft, minimal_train_path);
     draft.push_space_time(TimeDelta::seconds(-30));
@@ -211,9 +184,8 @@ fn refuse_minus_train_path_interval() {
 #[test]
 fn refuse_invalid_schedule_duration_without_interval() {
     // given
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(base_time());
 
     push_train_path(&mut draft, |p| {
         minimal_train_path(p);
@@ -221,8 +193,7 @@ fn refuse_invalid_schedule_duration_without_interval() {
         p.timeline_elements_mut()
             .last()
             .unwrap()
-            .segment_mut()
-            .set_duration(TimeDelta::hours(24) + TimeDelta::seconds(1));
+            .set_segment(TimeDelta::hours(24) + TimeDelta::seconds(1));
     });
 
     // when
@@ -243,9 +214,8 @@ fn refuse_invalid_schedule_duration_without_interval() {
 #[test]
 fn refuse_invalid_schedule_duration_with_interval() {
     // given
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(base_time());
 
     push_train_path(&mut draft, minimal_train_path);
     draft.push_space_time(TimeDelta::hours(24));
@@ -267,16 +237,16 @@ fn refuse_invalid_schedule_duration_with_interval() {
 }
 
 #[test]
-fn refuse_invalid_segment_id() {
+fn refuse_invalid_element_id() {
     // given
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(base_time());
+
     push_train_path(&mut draft, minimal_train_path);
 
     push_task(&mut draft, |task| {
         task.set_title("test_task_1".to_string());
-        task.set_segment_id(Some(TimelineElementId::new_v4()));
+        task.set_element_id(Some(TimelineElementId::new_v4()));
     });
 
     // when
@@ -297,9 +267,8 @@ fn refuse_invalid_segment_id() {
 #[test]
 fn refuse_invalid_train_path() {
     // given
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(base_time());
 
     // 正常のも混ぜとく
     push_train_path(&mut draft, minimal_train_path);
@@ -327,9 +296,8 @@ fn refuse_invalid_train_path() {
 #[test]
 fn refuse_invalid_task() {
     // given
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(base_time());
 
     push_train_path(&mut draft, minimal_train_path);
     draft.push_space_time(TimeDelta::minutes(60));
@@ -345,11 +313,11 @@ fn refuse_invalid_task() {
 
     push_task(&mut draft, |task_1| {
         // task_1.set_title("test_task_1".to_string());
-        task_1.set_segment_id(Some(seg_id_1));
+        task_1.set_element_id(Some(seg_id_1));
     });
     push_task(&mut draft, |task_2| {
         task_2.set_title("test_task_2".to_string());
-        task_2.set_segment_id(Some(seg_id_2));
+        task_2.set_element_id(Some(seg_id_2));
     });
 
     // when
@@ -369,9 +337,8 @@ fn refuse_invalid_task() {
 #[test]
 fn interval_calculated_correctly() {
     // given
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(base_time());
 
     draft.push_space_time(TimeDelta::minutes(10));
     push_train_path(&mut draft, minimal_train_path); // index = 0
@@ -424,7 +391,7 @@ fn interval_calculated_correctly() {
 fn cache_calculated_correctly() {
     // given
     let start_time = base_time();
-    let mut draft = DraftSchedule::default();
+    let mut draft = DraftSchedule::new(base_time());
     let path_dur_min = 30;
     draft.set_name("test_schedule_1".to_string());
     draft.set_start_time(start_time);
@@ -450,25 +417,25 @@ fn cache_calculated_correctly() {
 
     accum_delta += TimeDelta::minutes(10);
     assert_eq!(
-        paths.next().map(|p| p.cached_start_time()).unwrap(),
+        paths.next().map(|p| p.cached_start_time).unwrap(),
         start_time + accum_delta
     );
 
     accum_delta += TimeDelta::minutes(path_dur_min + 20 + 10);
     assert_eq!(
-        paths.next().map(|p| p.cached_start_time()).unwrap(),
+        paths.next().map(|p| p.cached_start_time).unwrap(),
         start_time + accum_delta
     );
 
     accum_delta += TimeDelta::minutes(path_dur_min + 40);
     assert_eq!(
-        paths.next().map(|p| p.cached_start_time()).unwrap(),
+        paths.next().map(|p| p.cached_start_time).unwrap(),
         start_time + accum_delta
     );
 
     accum_delta += TimeDelta::minutes(path_dur_min);
     assert_eq!(
-        paths.next().map(|p| p.cached_start_time()).unwrap(),
+        paths.next().map(|p| p.cached_start_time).unwrap(),
         start_time + accum_delta
     );
     assert!(paths

@@ -10,9 +10,9 @@ use crate::edit_session::{
 fn happy_path() {
     // given
     let mut draft = DraftTemplateTimelineElement::default();
-    draft.segment_mut().set_name("test_elem_1".to_string());
-    draft.segment_mut().set_duration(TimeDelta::minutes(10));
-    draft.buffer_mut().set_duration(TimeDelta::minutes(5));
+    draft.set_name("test_elem_1".to_string());
+    draft.set_segment(TimeDelta::minutes(10));
+    draft.set_buffer(TimeDelta::minutes(5));
 
     // when
     let validated = ValidatedTemplateTimelineElement::from_draft(&draft);
@@ -25,8 +25,8 @@ fn happy_path() {
 fn refuse_not_named_segment() {
     // given
     let mut draft = DraftTemplateTimelineElement::default();
-    draft.segment_mut().set_duration(TimeDelta::minutes(10));
-    draft.buffer_mut().set_duration(TimeDelta::minutes(5));
+    draft.set_segment(TimeDelta::minutes(10));
+    draft.set_buffer(TimeDelta::minutes(5));
 
     // when
     let validated = ValidatedTemplateTimelineElement::from_draft(&draft);
@@ -37,7 +37,7 @@ fn refuse_not_named_segment() {
             assert_eq!(errors.iter().count(), 1);
             assert!(errors
                 .iter()
-                .any(|e| matches!(e, TemplateTimelineElementValidationError::NotNamedSegment)));
+                .any(|e| matches!(e, TemplateTimelineElementValidationError::NotNamed)));
         }
         _ => panic!("Expected Fail"),
     }
@@ -47,9 +47,9 @@ fn refuse_not_named_segment() {
 fn refuse_0_duration_segment() {
     // given
     let mut draft = DraftTemplateTimelineElement::default();
-    draft.segment_mut().set_name("test_elem_1".to_string());
-    draft.segment_mut().set_duration(TimeDelta::zero());
-    draft.buffer_mut().set_duration(TimeDelta::minutes(5));
+    draft.set_name("test_elem_1".to_string());
+    draft.set_segment(TimeDelta::zero());
+    draft.set_buffer(TimeDelta::minutes(5));
 
     // when
     let validated = ValidatedTemplateTimelineElement::from_draft(&draft);
@@ -71,11 +71,9 @@ fn refuse_0_duration_segment() {
 fn refuse_too_long_duration_segment() {
     // given
     let mut draft = DraftTemplateTimelineElement::default();
-    draft.segment_mut().set_name("test_elem_1".to_string());
-    draft
-        .segment_mut()
-        .set_duration(TimeDelta::hours(24) + TimeDelta::seconds(1));
-    draft.buffer_mut().set_duration(TimeDelta::minutes(5));
+    draft.set_name("test_elem_1".to_string());
+    draft.set_segment(TimeDelta::hours(24) + TimeDelta::seconds(1));
+    draft.set_buffer(TimeDelta::minutes(5));
 
     // when
     let validated = ValidatedTemplateTimelineElement::from_draft(&draft);
@@ -97,9 +95,9 @@ fn refuse_too_long_duration_segment() {
 fn refuse_0_duration_buffer() {
     // given
     let mut draft = DraftTemplateTimelineElement::default();
-    draft.segment_mut().set_name("test_elem_1".to_string());
-    draft.segment_mut().set_duration(TimeDelta::minutes(10));
-    draft.buffer_mut().set_duration(TimeDelta::zero());
+    draft.set_name("test_elem_1".to_string());
+    draft.set_segment(TimeDelta::minutes(10));
+    draft.set_buffer(TimeDelta::zero());
 
     // when
     let validated = ValidatedTemplateTimelineElement::from_draft(&draft);
@@ -121,11 +119,9 @@ fn refuse_0_duration_buffer() {
 fn refuse_too_long_duration_buffer() {
     // given
     let mut draft = DraftTemplateTimelineElement::default();
-    draft.segment_mut().set_name("test_elem_1".to_string());
-    draft.segment_mut().set_duration(TimeDelta::minutes(25));
-    draft
-        .buffer_mut()
-        .set_duration(TimeDelta::hours(24) + TimeDelta::seconds(1));
+    draft.set_name("test_elem_1".to_string());
+    draft.set_segment(TimeDelta::minutes(25));
+    draft.set_buffer(TimeDelta::hours(24) + TimeDelta::seconds(1));
 
     // when
     let validated = ValidatedTemplateTimelineElement::from_draft(&draft);

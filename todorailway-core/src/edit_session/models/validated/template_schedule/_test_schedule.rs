@@ -20,7 +20,7 @@ fn minimal_train_path() -> TemplateTrainPath {
     draft.push_timeline_element();
     draft
         .timeline_elements_mut()
-        .for_each(|e| e.segment_mut().set_name("test_elem_1".to_string()));
+        .for_each(|e| e.set_name("test_elem_1".to_string()));
     ValidatedTemplateTrainPath::from_draft(&draft)
         .unwrap()
         .into()
@@ -159,8 +159,8 @@ fn refuse_invalid_schedule_duration() {
         draft.set_train_type(TrainType::LimitedExpress);
         draft.push_timeline_element();
         draft.timeline_elements_mut().for_each(|e| {
-            e.segment_mut().set_name("test_elem_1".to_string());
-            e.segment_mut().set_duration(TimeDelta::hours(10));
+            e.set_name("test_elem_1".to_string());
+            e.set_segment(TimeDelta::hours(10));
         });
 
         ValidatedTemplateTrainPath::from_draft(&draft)
