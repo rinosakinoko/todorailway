@@ -122,15 +122,25 @@ impl TryFrom<ScheduleMapping> for Schedule {
                         .map(|e_id| elem_ids.contains(&e_id))
                         .unwrap_or(true); // そもそも持ってないならvalidとみなす
                     if !id_is_valid {
-                        return Err(RestoreError::InvalidElementIdInTask);
+                        return Err(RestoreError::InvalidElementIdInTask {
+                            details: format!(
+                                "Task has invalid element id: {}",
+                                tm.element_id
+                                    .map(|e| e.to_string())
+                                    .unwrap_or_else(|| "None".to_string())
+                            ),
+                        });
                     }
                     TryFrom::try_from(tm)
                 })
                 .collect::<Result<Vec<_>, _>>()?
         };
 
-        let cached_duration = PositiveTimeDelta::new(schedule.cached_duration)
-            .ok_or(RestoreError::NotPositiveTimeDelta)?;
+        let cached_duration = PositiveTimeDelta::new(schedule.cached_duration).ok_or(
+            RestoreError::NotPositiveTimeDelta {
+                details: "Cached duration in schedule must be positive".into(),
+            },
+        )?;
 
         Ok(Self {
             key: schedule.key,

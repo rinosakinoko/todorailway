@@ -2,12 +2,22 @@ use chrono::TimeDelta;
 
 use crate::edit_session::{DraftTemplateTimelineElementMapping, DraftTemplateTimelineElementView};
 
-#[derive(Debug, Clone, Eq, PartialEq, Default)]
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTemplateTimelineElement {
     name: Option<String>,
     note: Option<String>,
     segment: TimeDelta,
     buffer: TimeDelta,
+}
+impl Default for DraftTemplateTimelineElement {
+    fn default() -> Self {
+        Self {
+            name: None,
+            note: None,
+            segment: TimeDelta::minutes(25),
+            buffer: TimeDelta::minutes(5),
+        }
+    }
 }
 impl DraftTemplateTimelineElement {
     pub(crate) fn name(&self) -> Option<&str> {

@@ -3,7 +3,7 @@ use nonempty_collections::NonEmptyIterator;
 use todorailway_types::TimelineElementId;
 
 use crate::{
-    dispatch_session::error::InspectError,
+    dispatch_session::error::BrokenRefError,
     models::{TimelineElement, TrainPath},
 };
 
@@ -17,31 +17,31 @@ pub(crate) fn find_timeline_element_from_id(
 pub(crate) fn find_next_timeline_element_based_on_id(
     path: &TrainPath,
     id: TimelineElementId,
-) -> Result<Option<&TimelineElement>, InspectError> {
+) -> Result<Option<&TimelineElement>, BrokenRefError> {
     let mut elems = path.timeline_elements().into_iter();
 
     elems
         .find(|elem| elem.id() == &id)
-        .ok_or(InspectError::TimelineElementRefBroken { element_id: id })?;
+        .ok_or(BrokenRefError::TimelineElement { element_id: id })?;
 
     Ok(elems.next())
 }
 pub(crate) fn find_following_timeline_elements_after_id(
     path: &TrainPath,
     id: TimelineElementId,
-) -> Result<impl Iterator<Item = &TimelineElement>, InspectError> {
+) -> Result<impl Iterator<Item = &TimelineElement>, BrokenRefError> {
     let mut elems = path.timeline_elements().into_iter();
 
     elems
         .find(|elem| elem.id() == &id)
-        .ok_or(InspectError::TimelineElementRefBroken { element_id: id })?;
+        .ok_or(BrokenRefError::TimelineElement { element_id: id })?;
 
     Ok(elems)
 }
 pub(crate) fn calc_timeline_element_start_time(
     path: &TrainPath,
     elem_id: TimelineElementId,
-) -> Result<DateTime<Utc>, InspectError> {
+) -> Result<DateTime<Utc>, BrokenRefError> {
     let mut accum_elems_duration = TimeDelta::zero();
     let start_time = path.cached_start_time();
 
@@ -52,7 +52,5 @@ pub(crate) fn calc_timeline_element_start_time(
         accum_elems_duration += elem.segment().as_time_delta() + elem.buffer().as_time_delta();
     }
 
-    Err(InspectError::TimelineElementRefBroken {
-        element_id: elem_id,
-    })
+    Err(BrokenRefError::TimelineElement { element_id: elem_id })
 }

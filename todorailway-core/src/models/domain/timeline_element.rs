@@ -59,9 +59,13 @@ impl TryFrom<TimelineElementMapping> for TimelineElement {
 
     fn try_from(value: TimelineElementMapping) -> Result<Self, Self::Error> {
         let segment =
-            PositiveTimeDelta::new(value.segment).ok_or(RestoreError::NotPositiveTimeDelta)?;
+            PositiveTimeDelta::new(value.segment).ok_or(RestoreError::NotPositiveTimeDelta {
+                details: "Segment in timeline element must be positive".into(),
+            })?;
         let buffer =
-            PositiveTimeDelta::new(value.buffer).ok_or(RestoreError::NotPositiveTimeDelta)?;
+            PositiveTimeDelta::new(value.buffer).ok_or(RestoreError::NotPositiveTimeDelta {
+                details: "Buffer in timeline element must be positive".into(),
+            })?;
 
         Ok(Self {
             id: value.id,

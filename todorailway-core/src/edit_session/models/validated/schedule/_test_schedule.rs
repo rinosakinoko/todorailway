@@ -34,10 +34,10 @@ fn n_min_train_path(draft: &mut DraftTrainPath, minutes: i64) {
         seg_min > 0,
         "5分を超過する時間を指定してください。seg_min = minutes - 5 = {seg_min}"
     );
-    draft.timeline_elements_mut().last().map(|e| {
-        e.set_segment(TimeDelta::minutes(seg_min));
-        e.set_buffer(TimeDelta::minutes(minutes - seg_min));
-    });
+    let elem = draft.timeline_elements_mut().last().unwrap();
+    elem.set_name("test_elem_1".to_string());
+    elem.set_segment(TimeDelta::minutes(seg_min));
+    elem.set_buffer(TimeDelta::minutes(minutes - seg_min));
 }
 fn push_train_path<F>(draft: &mut DraftSchedule, f: F)
 where

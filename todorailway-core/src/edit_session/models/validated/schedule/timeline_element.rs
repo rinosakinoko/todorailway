@@ -27,7 +27,7 @@ impl ValidatedTimelineElement {
         let buffer = Validated::from(rules::buffer_duration_is_valid(draft.buffer()));
 
         Validated::map3(name, segment, buffer, |name, segment, buffer| Self {
-            id: TimelineElementId::new_v4(),
+            id: draft.id(),
             name,
             note: draft.note().map(|n| n.to_string()),
             segment,

@@ -21,9 +21,14 @@ fn minimal_train_path() -> TemplateTrainPath {
     draft
         .timeline_elements_mut()
         .for_each(|e| e.set_name("test_elem_1".to_string()));
-    ValidatedTemplateTrainPath::from_draft(&draft)
-        .unwrap()
-        .into()
+    // ValidatedTemplateTrainPath::from_draft(&draft)
+    //     .unwrap()
+    //     .into()
+
+    let validated = ValidatedTemplateTrainPath::from_draft(&draft);
+
+    eprintln!("{:?}", validated);
+    validated.unwrap().into()
 }
 
 #[test]

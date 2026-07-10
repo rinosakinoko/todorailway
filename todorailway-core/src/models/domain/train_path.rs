@@ -95,11 +95,13 @@ impl TryFrom<TrainPathMapping> for TrainPath {
         };
         let interval_from_previous = train_path
             .interval_from_previous
-            .map(PositiveTimeDelta::new)
-            .ok_or(RestoreError::NotPositiveTimeDelta)?;
+            .and_then(PositiveTimeDelta::new); // This is optional, so if it's not positive, we just treat it as None.
 
-        let cached_duration = PositiveTimeDelta::new(train_path.cached_duration)
-            .ok_or(RestoreError::NotPositiveTimeDelta)?;
+        let cached_duration = PositiveTimeDelta::new(train_path.cached_duration).ok_or(
+            RestoreError::NotPositiveTimeDelta {
+                details: "Cached duration in train path must be positive".into(),
+            },
+        )?;
 
         Ok(Self {
             id: train_path.id,

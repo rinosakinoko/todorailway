@@ -15,11 +15,16 @@ pub enum CoreDispatchError {
     #[error(transparent)]
     InvariantViolated(#[from] InvariantViolatedError),
 
-    #[error(transparent)]
-    Initization(#[from] RestoreError),
+    #[error("initialization error: {0}")]
+    Initization(#[source] Box<dyn std::error::Error + Send + Sync + 'static>),
 
     #[error(transparent)]
-    Inspect(#[from] InspectError),
+    BrokenRef(#[from] BrokenRefError),
+}
+impl From<RestoreError> for CoreDispatchError {
+    fn from(err: RestoreError) -> Self {
+        Self::Initization(Box::new(err))
+    }
 }
 
 #[derive(Debug, Error)]
@@ -73,15 +78,15 @@ pub enum BrokenRestoreTripletError {
 }
 
 #[derive(Debug, Error)]
-pub enum InspectError {
+pub enum BrokenRefError {
     #[error("train path reference is broken")]
-    TrainPathRefBroken { path_id: TrainPathId },
+    TrainPath { path_id: TrainPathId },
 
     #[error("timeline element reference is broken")]
-    TimelineElementRefBroken { element_id: TimelineElementId },
+    TimelineElement { element_id: TimelineElementId },
 
     #[error("task reference is broken")]
-    TaskRefBroken { task_id: TaskId },
+    Task { task_id: TaskId },
 }
 
 #[derive(Debug, Error)]

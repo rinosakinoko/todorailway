@@ -11,11 +11,11 @@ pub(crate) enum RestoreError {
     #[error("the schedule has no train paths")]
     EmptySchedule,
 
-    #[error("a task has invalid element id")]
-    InvalidElementIdInTask,
+    #[error("a task has invalid element id: {details}")]
+    InvalidElementIdInTask { details: String },
 
-    #[error("TimeDelta is NOT positive")]
-    NotPositiveTimeDelta,
+    #[error("TimeDelta is NOT positive: {details}")]
+    NotPositiveTimeDelta { details: String },
 }
 
 impl From<RestoreError> for CoreEditError {

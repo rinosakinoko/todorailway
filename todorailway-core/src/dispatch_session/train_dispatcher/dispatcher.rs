@@ -281,7 +281,7 @@ mod status_tests {
             .unwrap();
 
         // when
-        let result = dispatcher.progress(base_time_plus_minutes(20), &schedule);
+        let result = dispatcher.progress(base_time_plus_minutes(40), &schedule);
         // then
         assert!(matches!(
             dispatcher.status,
@@ -300,11 +300,11 @@ mod status_tests {
             .progress(base_time_plus_minutes(20), &schedule)
             .unwrap();
         dispatcher
-            .progress(base_time_plus_minutes(20), &schedule)
+            .progress(base_time_plus_minutes(40), &schedule)
             .unwrap();
 
         // when
-        let result = dispatcher.progress(base_time_plus_minutes(20), &schedule);
+        let result = dispatcher.progress(base_time_plus_minutes(60), &schedule);
         // then
         assert!(matches!(
             dispatcher.status,
@@ -323,11 +323,11 @@ mod status_tests {
             .progress(base_time_plus_minutes(20), &schedule)
             .unwrap();
         dispatcher
-            .progress(base_time_plus_minutes(20), &schedule)
+            .progress(base_time_plus_minutes(40), &schedule)
             .unwrap();
 
         // when
-        let result = dispatcher.progress(base_time_plus_minutes(20), &schedule);
+        let result = dispatcher.progress(base_time_plus_minutes(60), &schedule);
 
         // then
         assert!(matches!(
@@ -348,11 +348,11 @@ mod status_tests {
             .progress(base_time_plus_minutes(20), &schedule)
             .unwrap();
         dispatcher
-            .progress(base_time_plus_minutes(20), &schedule)
+            .progress(base_time_plus_minutes(40), &schedule)
             .unwrap();
 
         // when
-        let result = dispatcher.progress(base_time_plus_minutes(20), &schedule);
+        let result = dispatcher.progress(base_time_plus_minutes(60), &schedule);
         // then
         assert!(matches!(
             dispatcher.status,

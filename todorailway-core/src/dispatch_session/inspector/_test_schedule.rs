@@ -1,54 +1,45 @@
-use chrono::{DateTime, TimeZone, Utc};
-use todorailway_types::TrainPathId;
+use chrono::{DateTime, Duration, TimeZone, Utc};
 
-use crate::{edit_session::DraftSchedule, models::Schedule};
+use crate::dispatch_session::error::BrokenRefError;
+use crate::test_fixture::set_up_schedule;
+use nonempty_collections::NonEmptyIterator;
+
+use super::schedule::{
+    find_following_train_paths_after_id, find_next_train_path_based_on_id, find_task_from_id,
+    find_timeline_element_from_id_in_schedule, find_train_path_from_id,
+};
+use todorailway_types::{TaskId, TimelineElementId, TrainPathId};
 
 fn base_time() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
 }
-
-fn set_up_schedule() -> (Schedule, Vec<TrainPathId>) {
-    let schedule = {
-        let mut draft = DraftSchedule::default();
-        draft.set_name("test_schedule".to_string());
-        draft.set_start_time(base_time());
-        draft.push_train_path();
-        {
-            let mut path = draft.train_paths_mut().last().unwrap();
-            path.push_timeline_element();
-
-            path.push_timeline_element();
-        }
-    };
-
-    let path_ids: Vec<_> = schedule.train_paths().map(|p| *p.id()).collect();
-
-    (schedule, path_ids)
+fn base_time_plus_minutes(minutes: i64) -> DateTime<Utc> {
+    base_time() + Duration::minutes(minutes)
 }
 
 #[cfg(test)]
 mod find_train_path_from_id {
-    use todorailway_types::TrainPathId;
 
-    use crate::models::validated::schedule::search_tests::set_up_schedule;
+    use super::*;
 
     #[test]
     fn correctly_works() {
-        let (schedule, path_ids_vec) = set_up_schedule();
+        let schedule = set_up_schedule(base_time(), 4, 1, 0);
+        let path_ids_vec: Vec<_> = schedule.train_paths().map(|p| *p.id()).collect();
 
         for path_id in path_ids_vec {
-            let result = schedule.find_train_path_from_id(path_id);
+            let result = find_train_path_from_id(&schedule, path_id);
             assert!(result.is_some_and(|p| *p.id() == path_id));
         }
     }
 
     #[test]
     fn invalid_id_returns_none() {
-        let (schedule, _) = set_up_schedule();
+        let schedule = set_up_schedule(base_time(), 4, 1, 0);
 
         let invalid_id = TrainPathId::new_v4();
 
-        let result = schedule.find_train_path_from_id(invalid_id);
+        let result = find_train_path_from_id(&schedule, invalid_id);
 
         assert!(result.is_none());
     }
@@ -56,18 +47,16 @@ mod find_train_path_from_id {
 
 #[cfg(test)]
 mod find_next_train_path_based_on_id {
-    use todorailway_types::TrainPathId;
 
-    use crate::models::validated::{
-        error::InvalidIdError, schedule::search_tests::set_up_schedule,
-    };
+    use super::*;
 
     #[test]
     fn correctly_works() {
-        let (schedule, path_ids_vec) = set_up_schedule();
+        let schedule = set_up_schedule(base_time(), 4, 1, 0);
+        let path_ids_vec: Vec<_> = schedule.train_paths().map(|p| *p.id()).collect();
 
         for (i, path_id) in path_ids_vec.iter().enumerate() {
-            let next_path = schedule.find_next_train_path_based_on_id(*path_id);
+            let next_path = find_next_train_path_based_on_id(&schedule, *path_id);
 
             let is_last_item = i == path_ids_vec.len() - 1;
             if is_last_item {
@@ -81,32 +70,30 @@ mod find_next_train_path_based_on_id {
     }
     #[test]
     fn invalid_id_fails() {
-        let (schedule, _) = set_up_schedule();
+        let schedule = set_up_schedule(base_time(), 4, 1, 0);
 
         let invalid_id = TrainPathId::new_v4();
 
-        let result = schedule.find_next_train_path_based_on_id(invalid_id);
+        let result = find_next_train_path_based_on_id(&schedule, invalid_id);
 
         assert!(
-            matches!(result, Err(InvalidIdError::TrainPath { path_id }) if path_id == invalid_id)
+            matches!(result, Err(BrokenRefError::TrainPath { path_id }) if path_id == invalid_id)
         );
     }
 }
 
 #[cfg(test)]
 mod find_following_train_paths_after_id {
-    use todorailway_types::TrainPathId;
 
-    use crate::models::validated::{
-        error::InvalidIdError, schedule::search_tests::set_up_schedule,
-    };
+    use super::*;
 
     #[test]
     fn correctly_works() {
-        let (schedule, path_ids_vec) = set_up_schedule();
+        let schedule = set_up_schedule(base_time(), 4, 1, 0);
+        let path_ids_vec: Vec<_> = schedule.train_paths().map(|p| *p.id()).collect();
 
         for (base_path_idx, base_path_id) in path_ids_vec.iter().enumerate() {
-            let following_paths = schedule.find_following_train_paths_after_id(*base_path_id);
+            let following_paths = find_following_train_paths_after_id(&schedule, *base_path_id);
 
             let expected_following_paths_id_vec = &path_ids_vec[base_path_idx + 1..];
 
@@ -119,14 +106,14 @@ mod find_following_train_paths_after_id {
 
     #[test]
     fn invalid_id_fails() {
-        let (schedule, _) = set_up_schedule();
+        let schedule = set_up_schedule(base_time(), 4, 1, 0);
 
         let invalid_id = TrainPathId::new_v4();
 
-        let result = schedule.find_following_train_paths_after_id(invalid_id);
+        let result = find_following_train_paths_after_id(&schedule, invalid_id);
 
         assert!(
-            matches!(result, Err(InvalidIdError::TrainPath { path_id }) if path_id == invalid_id)
+            matches!(result, Err(BrokenRefError::TrainPath { path_id }) if path_id == invalid_id)
         );
     }
 }
@@ -134,72 +121,55 @@ mod find_following_train_paths_after_id {
 #[cfg(test)]
 mod find_task_from_id {
 
-    use todorailway_types::TaskId;
-
-    use crate::{
-        models::{validated::schedule::search_tests::base_time, ValidatedSchedule},
-        test_fixture::raw::schedule_2path_each_1elem_set_2tasks_each_seg,
-    };
+    use super::*;
 
     #[test]
     fn correctly_works() {
-        let raw = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
-        let task_ids: Vec<_> = raw.tasks.iter().map(|t| t.id).collect();
-
-        let schedule = ValidatedSchedule::try_from(raw.clone()).unwrap();
+        let schedule = set_up_schedule(base_time(), 2, 1, 2);
+        let task_ids: Vec<_> = schedule.tasks().map(|t| *t.id()).collect();
 
         for task_id in task_ids {
-            let result = schedule.find_task_from_id(task_id);
+            let result = find_task_from_id(&schedule, task_id);
             assert!(result.is_some_and(|t| *t.id() == task_id));
         }
     }
 
     #[test]
     fn invalid_id_returns_none() {
-        let raw = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
-        let schedule = ValidatedSchedule::try_from(raw.clone()).unwrap();
+        let schedule = set_up_schedule(base_time(), 2, 1, 2);
 
         let invalid_id = TaskId::new_v4();
 
-        let task = schedule.find_task_from_id(invalid_id);
+        let task = find_task_from_id(&schedule, invalid_id);
         assert!(task.is_none());
     }
 }
 
 #[cfg(test)]
 mod find_timeline_element_from_id {
-    use todorailway_types::TimelineElementId;
 
-    use crate::{
-        models::{validated::schedule::search_tests::base_time, ValidatedSchedule},
-        test_fixture::raw::schedule_1path_2elem_set,
-    };
+    use super::*;
 
     #[test]
     fn correctly_works() {
-        let raw = schedule_1path_2elem_set(base_time());
-        let elem_ids: Vec<_> = raw
-            .train_paths
-            .iter()
-            .flat_map(|p| p.timeline_elements.iter().map(|t| t.id()))
+        let schedule = set_up_schedule(base_time(), 2, 2, 0);
+        let elem_ids: Vec<_> = schedule
+            .train_paths()
+            .flat_map(|p| p.timeline_elements().map(|t| t.id()))
             .collect();
 
-        let schedule = ValidatedSchedule::try_from(raw).unwrap();
-
         for elem_id in elem_ids {
-            let element = schedule.find_timeline_element_from_id(elem_id);
-            assert!(element.is_some_and(|e| *e.id() == elem_id));
+            let element = find_timeline_element_from_id_in_schedule(&schedule, *elem_id);
+            assert!(element.is_some_and(|e| *e.id() == *elem_id));
         }
     }
 
     #[test]
     fn invalid_id_returns_none() {
-        let raw = schedule_1path_2elem_set(base_time());
-        let schedule = ValidatedSchedule::try_from(raw).unwrap();
-
+        let schedule = set_up_schedule(base_time(), 2, 2, 0);
         let invalid_id = TimelineElementId::new_v4();
 
-        let element = schedule.find_timeline_element_from_id(invalid_id);
+        let element = find_timeline_element_from_id_in_schedule(&schedule, invalid_id);
         assert!(element.is_none());
     }
 }
