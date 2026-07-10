@@ -274,7 +274,6 @@ impl CoreDispatchSession {
     }
     pub fn view(&self) -> Result<CoreDispatcherView, CoreDispatchError> {
         CoreDispatcherView::from(&self.dispatcher.snapshot(), &self.schedule, &self.actual)
-            .map_err(Into::into)
     }
 
     pub fn schedule_key(&self) -> ScheduleKey {
@@ -307,7 +306,7 @@ impl CoreDispatchSession {
 }
 
 #[cfg(test)]
-mod restore_tests;
+mod _test_restore;
 
 #[cfg(test)]
-mod usecase_tests;
+mod _test_usecase;

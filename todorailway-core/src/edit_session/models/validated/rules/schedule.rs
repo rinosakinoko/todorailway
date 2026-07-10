@@ -16,11 +16,6 @@ pub(crate) mod domain {
     pub(crate) fn name_exists(name: Option<String>) -> Result<String, ScheduleValidationError> {
         name.ok_or(ScheduleValidationError::NotNamed)
     }
-    pub(crate) fn start_time_exists(
-        start_time: Option<DateTime<Utc>>,
-    ) -> Result<DateTime<Utc>, ScheduleValidationError> {
-        start_time.ok_or(ScheduleValidationError::WithoutStartTime)
-    }
 
     pub(crate) fn parse_train_paths<'a>(
         train_paths: impl Iterator<Item = &'a DraftTrainPathOrSpaceTime>,

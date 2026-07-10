@@ -190,124 +190,191 @@ impl TrainDispatcher {
 }
 
 #[cfg(test)]
-mod tests {
-    use chrono::{DateTime, Duration, Utc};
+mod status_tests {
+
+    use chrono::{DateTime, Duration, TimeZone, Utc};
     use nonempty_collections::NonEmptyIterator;
+    use todorailway_types::TrainType;
 
     use crate::{
         dispatch_session::train_dispatcher::{
-            command::TrainDispatchCommand, dispatcher::TrainDispatcher,
-            status::DispatcherInternalStatus,
+            dispatcher::TrainDispatcher, status::DispatcherInternalStatus,
         },
-        models::{validated::Schedule, Schedule},
-        test_fixture::raw::{schedule_1path_2elem_set, schedule_2path_each_1elem_set},
+        edit_session::{DraftSchedule, DraftTrainPathOrSpaceTime, ValidatedSchedule},
+        models::Schedule,
     };
 
     fn base_time() -> DateTime<Utc> {
-        Utc::now()
+        Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
     }
     fn base_time_plus_minutes(minutes: i64) -> DateTime<Utc> {
         base_time() + Duration::minutes(minutes)
     }
+    fn set_up_schedule(path_num: usize, elem_num_for_each_path: usize) -> Schedule {
+        let mut draft = DraftSchedule::new(base_time());
+        draft.set_name("test".to_string());
+        for i in 0..path_num {
+            draft.push_train_path();
+            {
+                let DraftTrainPathOrSpaceTime::TrainPath(path) =
+                    draft.train_paths_mut().last().unwrap()
+                else {
+                    panic!("Expected TrainPath");
+                };
+                path.set_name(format!("path_{i}"));
+                path.set_train_type(TrainType::LimitedExpress);
+
+                for j in 0..elem_num_for_each_path {
+                    path.push_timeline_element();
+                    {
+                        let elem = path.timeline_elements_mut().last().unwrap();
+                        elem.set_name(format!("elem_{i}_{j}"));
+                    }
+                }
+            }
+        }
+        ValidatedSchedule::from_draft(&draft).unwrap().into()
+    }
 
     #[test]
     fn start_from_before_first_path() {
-        let raw = schedule_1path_2elem_set(base_time());
-        let schedule: Schedule = raw.try_into().unwrap();
+        // given
+        let schedule = set_up_schedule(1, 1);
         let first_path_id = *schedule.train_paths().next().0.id();
-        let mut dispatcher = TrainDispatcher::new(&schedule);
 
+        // when
+        let dispatcher = TrainDispatcher::new(&schedule);
+        // then
         assert!(matches!(
             dispatcher.status,
             DispatcherInternalStatus::BeforeDeparture {
                 prev_path_id: None,
-                next_path_id: first_path_id,
-            }
+                next_path_id,
+            } if next_path_id == first_path_id
         ));
+    }
 
-        dispatcher
-            .progress(base_time_plus_minutes(20), &schedule)
-            .unwrap();
+    #[test]
+    fn progress_from_before_departure_to_segment_running() {
+        // given
+        let schedule = set_up_schedule(1, 1);
+        let mut dispatcher = TrainDispatcher::new(&schedule);
 
+        // when
+        let result = dispatcher.progress(base_time_plus_minutes(20), &schedule);
+        // then
         assert!(matches!(
             dispatcher.status,
             DispatcherInternalStatus::SegmentRunning { .. }
         ));
+        assert!(result.is_ok());
+        assert!(!result.unwrap().1.is_empty());
     }
 
     #[test]
-    fn next_moves_to_next_elem_and_emits_material() {
+    fn progress_from_segment_running_to_buffer_running() {
         // given
-        let raw = schedule_1path_2elem_set(base_time());
-        let schedule: Schedule = raw.try_into().unwrap();
+        let schedule = set_up_schedule(1, 1);
         let mut dispatcher = TrainDispatcher::new(&schedule);
-
         dispatcher
-            .progress(base_time_plus_minutes(25), &schedule)
+            .progress(base_time_plus_minutes(20), &schedule)
             .unwrap();
 
         // when
-        let result = dispatcher.progress(base_time_plus_minutes(25), &schedule);
+        let result = dispatcher.progress(base_time_plus_minutes(20), &schedule);
+        // then
+        assert!(matches!(
+            dispatcher.status,
+            DispatcherInternalStatus::BufferRunning { .. }
+        ));
+        assert!(result.is_ok());
+        assert!(!result.unwrap().1.is_empty());
+    }
+
+    #[test]
+    fn progress_from_buffer_running_to_segment_running_if_more_elements_exist() {
+        // given
+        let schedule = set_up_schedule(1, 2);
+        let mut dispatcher = TrainDispatcher::new(&schedule);
+        dispatcher
+            .progress(base_time_plus_minutes(20), &schedule)
+            .unwrap();
+        dispatcher
+            .progress(base_time_plus_minutes(20), &schedule)
+            .unwrap();
+
+        // when
+        let result = dispatcher.progress(base_time_plus_minutes(20), &schedule);
+        // then
+        assert!(matches!(
+            dispatcher.status,
+            DispatcherInternalStatus::SegmentRunning { .. }
+        ));
+        assert!(result.is_ok());
+        assert!(!result.unwrap().1.is_empty());
+    }
+
+    #[test]
+    fn progress_from_buffer_running_to_finished_if_no_more_elements_and_no_more_paths() {
+        // given
+        let schedule = set_up_schedule(1, 1);
+        let mut dispatcher = TrainDispatcher::new(&schedule);
+        dispatcher
+            .progress(base_time_plus_minutes(20), &schedule)
+            .unwrap();
+        dispatcher
+            .progress(base_time_plus_minutes(20), &schedule)
+            .unwrap();
+
+        // when
+        let result = dispatcher.progress(base_time_plus_minutes(20), &schedule);
 
         // then
-        assert!(result.is_ok());
-        assert!(!result.unwrap().1.is_empty());
-    }
-
-    #[test]
-    fn next_on_last_elem_on_last_path_moves_to_finished_and_emits_material() {
-        let raw = schedule_1path_2elem_set(base_time());
-        let schedule: Schedule = raw.try_into().unwrap();
-        let mut dispatcher = TrainDispatcher::new(&schedule);
-        dispatcher
-            .progress(base_time_plus_minutes(20), &schedule)
-            .unwrap();
-
-        let _ = dispatcher.progress(base_time_plus_minutes(45), &schedule);
-        let _ = dispatcher.progress(base_time_plus_minutes(50), &schedule);
-        let _ = dispatcher.progress(base_time_plus_minutes(55), &schedule);
-        let result = dispatcher.progress(base_time_plus_minutes(60), &schedule);
-
         assert!(matches!(
             dispatcher.status,
-            DispatcherInternalStatus::Finished,
+            DispatcherInternalStatus::Finished
         ));
         assert!(result.is_ok());
         assert!(!result.unwrap().1.is_empty());
     }
 
     #[test]
-    fn next_on_last_elem_moves_to_before_and_emits_material() {
-        let raw = schedule_2path_each_1elem_set(base_time());
-        let schedule: Schedule = raw.try_into().unwrap();
+    fn progress_from_buffer_running_to_before_departure_if_no_more_elements_left_but_more_paths_exist(
+    ) {
+        // given
+        let schedule = set_up_schedule(2, 1);
         let mut dispatcher = TrainDispatcher::new(&schedule);
         dispatcher
             .progress(base_time_plus_minutes(20), &schedule)
             .unwrap();
+        dispatcher
+            .progress(base_time_plus_minutes(20), &schedule)
+            .unwrap();
 
-        let _ = dispatcher.progress(base_time_plus_minutes(45), &schedule);
-        let result = dispatcher.progress(base_time_plus_minutes(50), &schedule);
-
+        // when
+        let result = dispatcher.progress(base_time_plus_minutes(20), &schedule);
+        // then
         assert!(matches!(
             dispatcher.status,
-            DispatcherInternalStatus::BeforeDeparture { .. },
+            DispatcherInternalStatus::BeforeDeparture { .. }
         ));
-
         assert!(result.is_ok());
         assert!(!result.unwrap().1.is_empty());
     }
 
     #[test]
-    fn next_with_time_backward_returns_error() {
-        let raw = schedule_2path_each_1elem_set(base_time());
-        let schedule: Schedule = raw.try_into().unwrap();
+    fn progress_with_time_backward_returns_error() {
+        // given
+        let schedule = set_up_schedule(2, 1);
         let mut dispatcher = TrainDispatcher::new(&schedule);
         dispatcher
             .progress(base_time_plus_minutes(20), &schedule)
             .unwrap();
 
-        let result = dispatcher.progress(base_time_plus_minutes(15), &schedule);
+        // when
+        let result = dispatcher.progress(base_time_plus_minutes(-15), &schedule);
 
+        // then
         assert!(result.is_err());
     }
 }
