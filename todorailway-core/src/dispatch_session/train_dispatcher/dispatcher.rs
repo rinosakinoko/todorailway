@@ -116,6 +116,7 @@ impl TrainDispatcher {
         let new_status = DispatcherInternalStatus::BufferRunning {
             path_id,
             elem_id,
+            segment_started_at: started_at,
             started_at: now,
         };
         Ok((new_status, delta))

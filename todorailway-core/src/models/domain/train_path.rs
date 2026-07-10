@@ -40,6 +40,9 @@ impl TrainPath {
     pub(crate) fn cached_duration(&self) -> PositiveTimeDelta {
         self.cached_duration
     }
+    pub(crate) fn cached_start_time(&self) -> DateTime<Utc> {
+        self.cached_start_time
+    }
 }
 
 impl From<CheckedTrainPathMapping> for TrainPath {

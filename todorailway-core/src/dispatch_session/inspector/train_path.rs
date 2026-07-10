@@ -1,3 +1,4 @@
+use chrono::{DateTime, TimeDelta, Utc};
 use nonempty_collections::NonEmptyIterator;
 use todorailway_types::TimelineElementId;
 
@@ -36,4 +37,22 @@ pub(crate) fn find_following_timeline_elements_after_id(
         .ok_or(InspectError::TimelineElementRefBroken { element_id: id })?;
 
     Ok(elems)
+}
+pub(crate) fn calc_timeline_element_start_time(
+    path: &TrainPath,
+    elem_id: TimelineElementId,
+) -> Result<DateTime<Utc>, InspectError> {
+    let mut accum_elems_duration = TimeDelta::zero();
+    let start_time = path.cached_start_time();
+
+    for elem in path.timeline_elements() {
+        if elem.id() == &elem_id {
+            return Ok(start_time + accum_elems_duration);
+        }
+        accum_elems_duration += elem.segment().as_time_delta() + elem.buffer().as_time_delta();
+    }
+
+    Err(InspectError::TimelineElementRefBroken {
+        element_id: elem_id,
+    })
 }

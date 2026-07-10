@@ -23,6 +23,7 @@ pub enum CoreDispatcherSnapshot {
         schedule_key: ScheduleKey,
         path_id: TrainPathId,
         elem_id: TimelineElementId,
+        segment_started_at: DateTime<Utc>,
         started_at: DateTime<Utc>,
     },
     Finished {
@@ -54,11 +55,13 @@ impl CoreDispatcherSnapshot {
             DispatcherInternalStatus::BufferRunning {
                 path_id,
                 elem_id,
+                segment_started_at,
                 started_at,
             } => Self::BufferRunning {
                 schedule_key,
                 path_id,
                 elem_id,
+                segment_started_at,
                 started_at,
             },
             DispatcherInternalStatus::Finished => Self::Finished { schedule_key },
