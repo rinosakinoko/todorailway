@@ -36,17 +36,13 @@ pub struct ValidatedSchedule {
 }
 impl ValidatedSchedule {
     pub(crate) fn from_draft(draft: &DraftSchedule) -> Validated<Self, ScheduleValidationError> {
-        let name_and_start_time_exist = {
-            let name = Validated::from(rules::name_exists(draft.name().map(Into::into)));
-
-            let start_time = Validated::from(rules::start_time_exists(draft.start_time()));
-
-            Validated::map2(name, start_time, |name, start_time| (name, start_time))
-        };
+        let name_exist = { Validated::from(rules::name_exists(draft.name().map(Into::into))) };
 
         let validated_train_paths_and_duration_and_tasks = {
-            let train_paths =
-                Validated::from_meresult(rules::parse_train_paths(draft.train_paths()));
+            let train_paths = Validated::from_meresult(rules::parse_train_paths(
+                draft.train_paths(),
+                draft.start_time(),
+            ));
 
             let duration = Validated::from(rules::duration_is_invalid(draft.train_paths()));
 
@@ -69,14 +65,14 @@ impl ValidatedSchedule {
         };
 
         Validated::map2(
-            name_and_start_time_exist,
+            name_exist,
             validated_train_paths_and_duration_and_tasks,
-            |(name, start_time), (train_paths, duration, tasks)| Self {
+            |name, (train_paths, duration, tasks)| Self {
                 key,
                 name,
                 note: draft.note().map(|n| n.to_string()),
                 is_archived: draft.is_archived().unwrap_or(false),
-                start_time,
+                start_time: draft.start_time(),
                 train_paths,
                 tasks,
                 cached_duration: duration,

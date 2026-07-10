@@ -20,6 +20,7 @@ pub struct TrainPathMapping {
     pub timeline_elements: Vec<TimelineElementMapping>,
     pub interval_from_previous: Option<TimeDelta>,
     pub cached_duration: TimeDelta,
+    pub cached_start_time: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone)]

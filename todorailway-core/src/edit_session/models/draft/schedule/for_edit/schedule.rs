@@ -24,12 +24,13 @@ pub(crate) struct DraftSchedule {
     name: Option<String>,
     note: Option<String>,
     is_archived: Option<bool>,
-    start_time: Option<DateTime<Utc>>,
+    start_time: DateTime<Utc>,
     train_paths: Vec<DraftTrainPathOrSpaceTime>,
     tasks: Vec<DraftTask>,
 }
-impl Default for DraftSchedule {
-    fn default() -> Self {
+
+impl DraftSchedule {
+    pub(crate) fn new(start_time: DateTime<Utc>) -> Self {
         Self {
             schedule_key: (ScheduleId::new_v4(), ScheduleVersionId::default()),
             draft_id: DraftId::new_v4(),
@@ -37,14 +38,11 @@ impl Default for DraftSchedule {
             name: None,
             note: None,
             is_archived: None,
-            start_time: None,
+            start_time,
             train_paths: Vec::new(),
             tasks: Vec::new(),
         }
     }
-}
-
-impl DraftSchedule {
     pub(crate) fn restore(mapping: DraftScheduleMapping) -> Self {
         Self {
             schedule_key: mapping.schedule_key,
@@ -73,7 +71,7 @@ impl DraftSchedule {
             name: schedule.name().to_string().into(),
             note: schedule.note().map(Into::into),
             is_archived: None,
-            start_time: Some(start_datetime),
+            start_time: start_datetime,
             train_paths: schedule
                 .train_paths()
                 .map(DraftTrainPathOrSpaceTime::new_with_template)
@@ -99,7 +97,7 @@ impl DraftSchedule {
     pub(crate) fn is_archived(&self) -> Option<bool> {
         self.is_archived
     }
-    pub(crate) fn start_time(&self) -> Option<DateTime<Utc>> {
+    pub(crate) fn start_time(&self) -> DateTime<Utc> {
         self.start_time
     }
     pub(crate) fn train_paths(&self) -> impl Iterator<Item = &DraftTrainPathOrSpaceTime> {
@@ -133,7 +131,7 @@ impl DraftSchedule {
         self.note = note;
     }
     pub(crate) fn set_start_time(&mut self, start_time: DateTime<Utc>) {
-        self.start_time = Some(start_time);
+        self.start_time = start_time;
     }
     pub(crate) fn train_paths_mut(
         &mut self,

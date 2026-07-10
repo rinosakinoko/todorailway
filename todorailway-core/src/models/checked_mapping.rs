@@ -23,6 +23,7 @@ pub(crate) struct CheckedTrainPathMapping {
     pub timeline_elements: NEVec<CheckedTimelineElementMapping>,
     pub interval_from_previous: Option<PositiveTimeDelta>,
     pub cached_duration: PositiveTimeDelta,
+    pub cached_start_time: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone)]

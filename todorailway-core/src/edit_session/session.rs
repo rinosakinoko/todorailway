@@ -48,7 +48,7 @@ impl CoreEditSession {
                 Draft::from_template_train_path_mapping(mapping)
             }
 
-            EditSessionInitOption::NewSchedule => Draft::new_schedule(),
+            EditSessionInitOption::NewSchedule(start_time) => Draft::new_schedule(start_time),
             EditSessionInitOption::NewScheduleFromTemplate(template, date) => {
                 Draft::new_schedule_from_template(template, date)?
             }

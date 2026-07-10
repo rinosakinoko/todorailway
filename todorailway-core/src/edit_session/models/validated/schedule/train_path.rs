@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
 use todorailway_types::{TrainPathId, TrainType};
 use validated::Validated;
@@ -23,11 +24,13 @@ pub struct ValidatedTrainPath {
     // 前のTrainPathとの間隔。なければNone
     interval_from_previous: Option<ValidatedTimeDelta>,
     cached_duration: ValidatedTimeDelta,
+    cached_start_time: DateTime<Utc>,
 }
 impl ValidatedTrainPath {
     pub(crate) fn from_draft(
         draft: &DraftTrainPath,
         interval_from_previous: Option<ValidatedTimeDelta>,
+        cached_start_time: DateTime<Utc>,
     ) -> Validated<Self, TrainPathValidationError> {
         let name = Validated::from(rules::name_exists(draft.name().map(Into::into)));
         let train_type = Validated::from(rules::train_type_exists(draft.train_type().cloned()));
@@ -49,6 +52,7 @@ impl ValidatedTrainPath {
                 timeline_elements,
                 interval_from_previous,
                 cached_duration,
+                cached_start_time,
             },
         )
     }
@@ -67,6 +71,7 @@ impl From<ValidatedTrainPath> for CheckedTrainPathMapping {
                 .collect(),
             interval_from_previous: value.interval_from_previous.map(Into::into),
             cached_duration: value.cached_duration.into(),
+            cached_start_time: value.cached_start_time,
         }
     }
 }

@@ -55,20 +55,20 @@ impl Schedule {
 }
 
 impl From<CheckedScheduleMapping> for Schedule {
-    fn from(value: CheckedScheduleMapping) -> Self {
+    fn from(schedule: CheckedScheduleMapping) -> Self {
         Self {
-            key: value.key,
-            name: value.name,
-            note: value.note,
-            is_archived: value.is_archived,
-            start_time: value.start_time,
-            train_paths: value
+            key: schedule.key,
+            name: schedule.name,
+            note: schedule.note,
+            is_archived: schedule.is_archived,
+            start_time: schedule.start_time,
+            train_paths: schedule
                 .train_paths
                 .into_nonempty_iter()
                 .map(Into::into)
                 .collect(),
-            tasks: value.tasks.into_iter().map(Into::into).collect(),
-            cached_duration: value.cached_duration,
+            tasks: schedule.tasks.into_iter().map(Into::into).collect(),
+            cached_duration: schedule.cached_duration,
         }
     }
 }

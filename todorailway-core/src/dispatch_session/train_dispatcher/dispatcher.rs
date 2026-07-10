@@ -4,12 +4,12 @@ use nonempty_collections::NonEmptyIterator;
 use crate::{
     dispatch_session::{
         dto::{actual::CoreActualDataDelta, dispatcher_snapshot::CoreDispatcherSnapshot},
-        error::InvariantViolatedError,
+        error::{InvalidOperationError, InvariantViolatedError},
         inspector::{
             find_next_timeline_element_based_on_id, find_next_train_path_based_on_id,
             find_train_path_from_id,
         },
-        train_dispatcher::{command::TrainDispatchCommand, status::DispatcherInternalStatus},
+        train_dispatcher::status::DispatcherInternalStatus,
         CoreDispatchError,
     },
     models::{Schedule, TimelineElement, TrainPath, ValidatedTimeRange},
@@ -23,10 +23,11 @@ pub(crate) struct TrainDispatcher {
 }
 
 impl TrainDispatcher {
-    pub(crate) fn new(schedule_key: ScheduleKey) -> Self {
+    pub(crate) fn new(schedule: &Schedule) -> Self {
+        let first_path_id = *schedule.train_paths().next().0.id();
         Self {
-            schedule_key,
-            status: DispatcherInternalStatus::default(),
+            schedule_key: *schedule.key(),
+            status: DispatcherInternalStatus::new(first_path_id),
         }
     }
 
@@ -41,120 +42,127 @@ impl TrainDispatcher {
         CoreDispatcherSnapshot::from(self.schedule_key, self.status.clone())
     }
 
-    /// ## Errors
-    /// - BeforeDeparture以外の状態で呼び出すと、DispatcherError::CommandIsNotSupportedInThisStateを返す。
-    /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動
-    pub(crate) fn start(
+    pub(crate) fn progress(
         &mut self,
         now: DateTime<Utc>,
         schedule: &Schedule,
     ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), CoreDispatchError> {
-        self.apply(TrainDispatchCommand::Start { now }, schedule)
-    }
-    /// ## Errors
-    /// - Running以外の状態で呼び出すと、DispatcherError::CommandIsNotSupportedInThisStateを返す。
-    /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動。
-    pub(crate) fn next(
-        &mut self,
-        now: DateTime<Utc>,
-        schedule: &Schedule,
-    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), CoreDispatchError> {
-        self.apply(TrainDispatchCommand::Next { now }, schedule)
-    }
-
-    /// ## Errors
-    /// - NextPathが見つからないのにFinishedに遷移していないことが確認されたら`Dispatcher::Error::InvariantViolated`を返す。`next_on_last_elem_on_last_path_moves_to_finished_and_emits_material`でテストしているので、テストが通っているならこのエラーは発生しないとかんがえてもろて。もしこのエラーが発生したら、apply関数以外でstatusを変更している可能性が高いので要注意。
-    /// - その他、scheduleに存在しないpath_idやelement_idを参照している場合はScheduleError::TrainPathRefBrokenやScheduleError::TimelineElementRefBrokenを返す。ただし、dispatcherSessionの初期化時に整合性チェックをしているのでエラーになることは無いと考えていい。もしエラーが発生したら、DispatcherSessionの初期化時の整合性チェックに問題がある、またはScheduleを途中で書き換えている可能性が高いので要注意。
-    /// - コマンドが現在の状態でサポートされていない場合は、DispatcherError::CommandIsNotSupportedInThisStateを返す。
-    fn apply(
-        &mut self,
-        command: TrainDispatchCommand,
-        schedule: &Schedule,
-    ) -> Result<(CoreDispatcherSnapshot, Vec<CoreActualDataDelta>), CoreDispatchError> {
-        let mut deltas = Vec::<CoreActualDataDelta>::new();
-
-        match (&self.status, command) {
-            (
-                DispatcherInternalStatus::BeforeDeparture { prev_path_id },
-                TrainDispatchCommand::Start { now },
-            ) => {
-                // find_next_pathは、prev_path_idが孤児であればエラー。
-                // ただし、dispatcherSessionの初期化時に整合性チェックをしているのでエラーになることは無いと考えていい。もしエラーが発生したら、DispatcherSessionの初期化時の整合性チェックに問題がある、またはScheduleを途中で書き換えている可能性が高いので要注意。
-                let next_path = Self::find_next_path(schedule, *prev_path_id)?;
-                let Some(next_path) = next_path else {
-                    return Err(InvariantViolatedError::InvalidDispatcherState {
-                        details:
-                            "next_pathが無いにもかかわらず、適切にFinishedに遷移できていません。"
-                                .to_string(),
-                    }
-                    .into());
-                };
-
-                let next_elem = next_path.timeline_elements().next().0;
-
-                self.status = DispatcherInternalStatus::Running {
-                    path_id: *next_path.id(),
-                    elem_id: *next_elem.id(),
-                    elem_start: now,
-                };
-            }
-            (
-                DispatcherInternalStatus::Running {
-                    path_id,
-                    elem_id,
-                    elem_start,
-                    ..
-                },
-                TrainDispatchCommand::Next { now },
-            ) => {
-                let cur_path = find_train_path_from_id(schedule, *path_id)
-                    .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id: *path_id })?;
-                let next_elem = Self::find_next_elem(cur_path, *elem_id)?;
-
-                deltas.push(CoreActualDataDelta::TimelineElement {
-                    element_id: *elem_id,
-                    time_range: ValidatedTimeRange::new(*elem_start, now).map_err(|e| {
-                        InvariantViolatedError::InvalidCoreActualData {
-                            details: "the timelyne element ends before stars".to_string(),
-                            source: Some(Box::new(e)),
-                        }
-                    })?,
-                });
-
-                match next_elem {
-                    Some(next_elem) => {
-                        self.status = DispatcherInternalStatus::Running {
-                            path_id: *path_id,
-                            elem_id: *next_elem.id(),
-                            elem_start: now,
-                        };
-                    }
-
-                    None => {
-                        let next_path = Self::find_next_path(schedule, Some(*path_id))?;
-
-                        if next_path.is_some() {
-                            self.status = DispatcherInternalStatus::BeforeDeparture {
-                                prev_path_id: Some(*path_id),
-                            }
-                        } else {
-                            self.status = DispatcherInternalStatus::Finished {};
-                        }
-                    }
-                }
+        let (new_status, deltas) = match &self.status {
+            DispatcherInternalStatus::BeforeDeparture { next_path_id, .. } => {
+                Self::progress_from_before_departure(*next_path_id, now, schedule)?
             }
 
-            (status, command) => {
-                return Err(CoreDispatchError::NotSupportedCommand {
-                    command: format!("{:?}", command),
-                    status: format!("{:?}", status),
-                })
+            DispatcherInternalStatus::SegmentRunning {
+                path_id,
+                elem_id,
+                started_at,
+                ..
+            } => Self::progress_from_segment_running(*path_id, *elem_id, *started_at, now)?,
+
+            DispatcherInternalStatus::BufferRunning {
+                path_id,
+                elem_id,
+                started_at,
+                ..
+            } => {
+                Self::progress_from_buffer_running(*path_id, *elem_id, *started_at, now, schedule)?
+            }
+
+            DispatcherInternalStatus::Finished => {
+                return Err(InvalidOperationError::AlreadyFinished.into());
             }
         };
 
+        self.status = new_status;
         let snapshot = self.snapshot();
-
         Ok((snapshot, deltas))
+    }
+    fn progress_from_before_departure(
+        next_path_id: TrainPathId,
+        now: DateTime<Utc>,
+        schedule: &Schedule,
+    ) -> Result<(DispatcherInternalStatus, Vec<CoreActualDataDelta>), CoreDispatchError> {
+        let next_path = find_train_path_from_id(schedule, next_path_id).ok_or(
+            InvariantViolatedError::TrainPathRefBroken {
+                path_id: next_path_id,
+            },
+        )?;
+        let first_elem = next_path.timeline_elements().next().0;
+
+        let new_status = DispatcherInternalStatus::SegmentRunning {
+            path_id: *next_path.id(),
+            elem_id: *first_elem.id(),
+            started_at: now,
+        };
+        Ok((new_status, Vec::new()))
+    }
+
+    fn progress_from_segment_running(
+        path_id: TrainPathId,
+        elem_id: TimelineElementId,
+        started_at: DateTime<Utc>,
+        now: DateTime<Utc>,
+    ) -> Result<(DispatcherInternalStatus, Vec<CoreActualDataDelta>), CoreDispatchError> {
+        let delta = vec![CoreActualDataDelta::TimelineElement {
+            element_id: elem_id,
+            time_range: ValidatedTimeRange::new(started_at, now).map_err(|e| {
+                InvariantViolatedError::InvalidCoreActualData {
+                    details: "the timelyne element ends before stars".to_string(),
+                    source: Some(Box::new(e)),
+                }
+            })?,
+        }];
+
+        let new_status = DispatcherInternalStatus::BufferRunning {
+            path_id,
+            elem_id,
+            started_at: now,
+        };
+        Ok((new_status, delta))
+    }
+
+    fn progress_from_buffer_running(
+        path_id: TrainPathId,
+        elem_id: TimelineElementId,
+        started_at: DateTime<Utc>,
+        now: DateTime<Utc>,
+        schedule: &Schedule,
+    ) -> Result<(DispatcherInternalStatus, Vec<CoreActualDataDelta>), CoreDispatchError> {
+        let cur_path = find_train_path_from_id(schedule, path_id)
+            .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id })?;
+        let next_elem = Self::find_next_elem(cur_path, elem_id)?;
+
+        let deltas = vec![CoreActualDataDelta::TimelineElement {
+            element_id: elem_id,
+            time_range: ValidatedTimeRange::new(started_at, now).map_err(|e| {
+                InvariantViolatedError::InvalidCoreActualData {
+                    details: "the timelyne element ends before stars".to_string(),
+                    source: Some(Box::new(e)),
+                }
+            })?,
+        }];
+
+        let new_status = match next_elem {
+            Some(next_elem) => DispatcherInternalStatus::SegmentRunning {
+                path_id,
+                elem_id: *next_elem.id(),
+                started_at: now,
+            },
+
+            None => {
+                let next_path = Self::find_next_path(schedule, Some(path_id))?;
+
+                match next_path {
+                    Some(next_path) => DispatcherInternalStatus::BeforeDeparture {
+                        prev_path_id: Some(path_id),
+                        next_path_id: *next_path.id(),
+                    },
+                    None => DispatcherInternalStatus::Finished {},
+                }
+            }
+        };
+
+        Ok((new_status, deltas))
     }
 
     fn find_next_path(
@@ -183,52 +191,64 @@ impl TrainDispatcher {
 #[cfg(test)]
 mod tests {
     use chrono::{DateTime, Duration, Utc};
+    use nonempty_collections::NonEmptyIterator;
 
     use crate::{
         dispatch_session::train_dispatcher::{
             command::TrainDispatchCommand, dispatcher::TrainDispatcher,
             status::DispatcherInternalStatus,
         },
-        models::validated::Schedule,
+        models::{validated::Schedule, Schedule},
         test_fixture::raw::{schedule_1path_2elem_set, schedule_2path_each_1elem_set},
     };
 
     fn base_time() -> DateTime<Utc> {
         Utc::now()
     }
+    fn base_time_plus_minutes(minutes: i64) -> DateTime<Utc> {
+        base_time() + Duration::minutes(minutes)
+    }
 
     #[test]
     fn start_from_before_first_path() {
         let raw = schedule_1path_2elem_set(base_time());
         let schedule: Schedule = raw.try_into().unwrap();
-        let mut dispatcher = TrainDispatcher::new(*schedule.key());
+        let first_path_id = *schedule.train_paths().next().0.id();
+        let mut dispatcher = TrainDispatcher::new(&schedule);
 
         assert!(matches!(
             dispatcher.status,
-            DispatcherInternalStatus::BeforeDeparture { prev_path_id: None }
+            DispatcherInternalStatus::BeforeDeparture {
+                prev_path_id: None,
+                next_path_id: first_path_id,
+            }
         ));
 
         dispatcher
-            .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
+            .progress(base_time_plus_minutes(20), &schedule)
             .unwrap();
 
         assert!(matches!(
             dispatcher.status,
-            DispatcherInternalStatus::Running { .. }
+            DispatcherInternalStatus::SegmentRunning { .. }
         ));
     }
 
     #[test]
     fn next_moves_to_next_elem_and_emits_material() {
+        // given
         let raw = schedule_1path_2elem_set(base_time());
         let schedule: Schedule = raw.try_into().unwrap();
-        let mut dispatcher = TrainDispatcher::new(*schedule.key());
+        let mut dispatcher = TrainDispatcher::new(&schedule);
+
         dispatcher
-            .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
+            .progress(base_time_plus_minutes(25), &schedule)
             .unwrap();
 
-        let result = dispatcher.apply(TrainDispatchCommand::Next { now: Utc::now() }, &schedule);
+        // when
+        let result = dispatcher.progress(base_time_plus_minutes(25), &schedule);
 
+        // then
         assert!(result.is_ok());
         assert!(!result.unwrap().1.is_empty());
     }
@@ -237,15 +257,15 @@ mod tests {
     fn next_on_last_elem_on_last_path_moves_to_finished_and_emits_material() {
         let raw = schedule_1path_2elem_set(base_time());
         let schedule: Schedule = raw.try_into().unwrap();
-        let mut dispatcher = TrainDispatcher::new(*schedule.key());
+        let mut dispatcher = TrainDispatcher::new(&schedule);
         dispatcher
-            .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
+            .progress(base_time_plus_minutes(20), &schedule)
             .unwrap();
 
-        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
-        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
-        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
-        let result = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
+        let _ = dispatcher.progress(base_time_plus_minutes(45), &schedule);
+        let _ = dispatcher.progress(base_time_plus_minutes(50), &schedule);
+        let _ = dispatcher.progress(base_time_plus_minutes(55), &schedule);
+        let result = dispatcher.progress(base_time_plus_minutes(60), &schedule);
 
         assert!(matches!(
             dispatcher.status,
@@ -259,13 +279,13 @@ mod tests {
     fn next_on_last_elem_moves_to_before_and_emits_material() {
         let raw = schedule_2path_each_1elem_set(base_time());
         let schedule: Schedule = raw.try_into().unwrap();
-        let mut dispatcher = TrainDispatcher::new(*schedule.key());
+        let mut dispatcher = TrainDispatcher::new(&schedule);
         dispatcher
-            .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
+            .progress(base_time_plus_minutes(20), &schedule)
             .unwrap();
 
-        let _ = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
-        let result = dispatcher.apply(TrainDispatchCommand::Next { now: base_time() }, &schedule);
+        let _ = dispatcher.progress(base_time_plus_minutes(45), &schedule);
+        let result = dispatcher.progress(base_time_plus_minutes(50), &schedule);
 
         assert!(matches!(
             dispatcher.status,
@@ -280,17 +300,12 @@ mod tests {
     fn next_with_time_backward_returns_error() {
         let raw = schedule_2path_each_1elem_set(base_time());
         let schedule: Schedule = raw.try_into().unwrap();
-        let mut dispatcher = TrainDispatcher::new(*schedule.key());
+        let mut dispatcher = TrainDispatcher::new(&schedule);
         dispatcher
-            .apply(TrainDispatchCommand::Start { now: base_time() }, &schedule)
+            .progress(base_time_plus_minutes(20), &schedule)
             .unwrap();
 
-        let result = dispatcher.apply(
-            TrainDispatchCommand::Next {
-                now: Utc::now() - Duration::hours(1),
-            },
-            &schedule,
-        );
+        let result = dispatcher.progress(base_time_plus_minutes(15), &schedule);
 
         assert!(result.is_err());
     }

@@ -72,7 +72,7 @@ impl CoreDispatchSession {
     pub fn new(schedule: ScheduleMapping) -> Result<Self, CoreDispatchError> {
         let session_id = DispatchSessionId::new_v4();
         let schedule = Schedule::try_from(schedule)?;
-        let dispatcher = TrainDispatcher::new(*schedule.key());
+        let dispatcher = TrainDispatcher::new(&schedule);
         let actual = CoreActualData::new(*schedule.key());
         Ok(Self {
             session_id,
@@ -133,7 +133,10 @@ impl CoreDispatchSession {
                     }
                 }
             }
-            CoreDispatcherSnapshot::Running {
+            CoreDispatcherSnapshot::SegmentRunning {
+                path_id, elem_id, ..
+            }
+            | CoreDispatcherSnapshot::BufferRunning {
                 path_id, elem_id, ..
             } => {
                 let cur_path = find_train_path_from_id(schedule, path_id).ok_or(
@@ -180,7 +183,7 @@ impl CoreDispatchSession {
         snapshot: &CoreDispatcherSnapshot,
         actual: &CoreActualData,
     ) -> Result<(), CoreDispatchError> {
-        let CoreDispatcherSnapshot::Running { elem_id, .. } = *snapshot else {
+        let CoreDispatcherSnapshot::SegmentRunning { elem_id, .. } = *snapshot else {
             return Ok(());
         };
 
@@ -205,25 +208,12 @@ impl CoreDispatchSession {
     // --------------->
     // ユースケースメソッド
     /// ## Errors
-    /// - BeforeDeparture以外の状態で呼び出すと、`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreDispatchError>()`を返す。
-    /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動
-    pub fn start(
+    /// - Finished状態でprogressを呼び出すと、`CoreDispatchError::InvalidOperation(InvalidOperationError::AlreadyFinished)`を返す。
+    pub fn progress(
         &mut self,
         now: DateTime<Utc>,
     ) -> Result<CoreDispatchSessionResponse, CoreDispatchError> {
-        let (snapshot, deltas) = self.dispatcher.start(now, &self.schedule)?;
-        self.actual.upsert_from_deltas(&deltas);
-        self.derive_view_req_tuple(&snapshot, &deltas)
-    }
-
-    /// ## Errors
-    /// - Running以外の状態で呼び出すと、`DispatcherError::CommandIsNotSupportedInThisState.into::<CoreDispatchError>()`を返す。
-    /// - それ以外のエラーが返ってきたら、深刻なエラーなのでアプリを再起動。
-    pub fn next(
-        &mut self,
-        now: DateTime<Utc>,
-    ) -> Result<CoreDispatchSessionResponse, CoreDispatchError> {
-        let (snapshot, deltas) = self.dispatcher.next(now, &self.schedule)?;
+        let (snapshot, deltas) = self.dispatcher.progress(now, &self.schedule)?;
         self.actual.upsert_from_deltas(&deltas);
         self.derive_view_req_tuple(&snapshot, &deltas)
     }

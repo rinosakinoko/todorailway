@@ -24,8 +24,10 @@ pub(crate) mod domain {
 
     pub(crate) fn parse_train_paths<'a>(
         train_paths: impl Iterator<Item = &'a DraftTrainPathOrSpaceTime>,
+        start_time: DateTime<Utc>,
     ) -> MEResult<NEVec<ValidatedTrainPath>, ScheduleValidationError> {
         let mut previous_interval = TimeDelta::zero();
+        let mut accum_duration_from_start = TimeDelta::zero();
         let mut validateds = Vec::new();
 
         train_paths.enumerate().for_each(|(index, path_or_space)| {
@@ -35,7 +37,22 @@ pub(crate) mod domain {
                 }
                 DraftTrainPathOrSpaceTime::TrainPath(draft) => {
                     let validated = match accumulate_space_time(previous_interval, index) {
-                        Ok(interval) => validate_train_path_item(draft, interval, index),
+                        Ok(interval) => {
+                            let path_start_time = {
+                                // 前のTrainPathとの間隔を加算する
+                                accum_duration_from_start += previous_interval;
+
+                                // TrainPathの開始時刻を計算する
+                                let next_start_at = start_time + accum_duration_from_start;
+
+                                // TrainPathの所要時間を加算する
+                                accum_duration_from_start += draft.duration();
+
+                                next_start_at
+                            };
+
+                            validate_train_path_item(draft, interval, path_start_time, index)
+                        }
                         Err(e) => {
                             // ValidatedTimeDeltaがマイナスならエラー
                             Err(e)
@@ -71,9 +88,10 @@ pub(crate) mod domain {
     fn validate_train_path_item(
         draft: &DraftTrainPath,
         interval: Option<ValidatedTimeDelta>,
+        cached_start_time: DateTime<Utc>,
         index: usize,
     ) -> Result<ValidatedTrainPath, ScheduleValidationError> {
-        ValidatedTrainPath::from_draft(draft, interval)
+        ValidatedTrainPath::from_draft(draft, interval, cached_start_time)
             .ok()
             .map_err(|errs| ScheduleValidationError::TrainPath {
                 index,

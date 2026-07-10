@@ -24,6 +24,21 @@ fn minimal_train_path(draft: &mut DraftTrainPath) {
         .timeline_elements_mut()
         .for_each(|e| e.segment_mut().set_name("test_elem_1".to_string()));
 }
+fn n_min_train_path(draft: &mut DraftTrainPath, minutes: i64) {
+    draft.set_name("test_path_1".to_string());
+    draft.set_train_type(TrainType::LimitedExpress);
+    draft.push_timeline_element();
+    assert!(draft.timeline_elements().count() == 1);
+    let seg_min = minutes - 5;
+    assert!(
+        seg_min > 0,
+        "5分を超過する時間を指定してください。seg_min = minutes - 5 = {seg_min}"
+    );
+    draft.timeline_elements_mut().last().map(|e| {
+        e.set_segment(TimeDelta::minutes(seg_min));
+        e.set_buffer(TimeDelta::minutes(minutes - seg_min));
+    });
+}
 fn push_train_path<F>(draft: &mut DraftSchedule, f: F)
 where
     F: Fn(&mut DraftTrainPath),
@@ -397,6 +412,64 @@ fn interval_calculated_correctly() {
             .map(|d| d.as_time_delta())
             .unwrap(),
         TimeDelta::minutes(40)
+    );
+    assert!(paths
+        .next()
+        .and_then(|p| p.interval_from_previous)
+        .is_none());
+    assert!(paths.next().is_none());
+}
+
+#[test]
+fn cache_calculated_correctly() {
+    // given
+    let start_time = base_time();
+    let mut draft = DraftSchedule::default();
+    let path_dur_min = 30;
+    draft.set_name("test_schedule_1".to_string());
+    draft.set_start_time(start_time);
+
+    draft.push_space_time(TimeDelta::minutes(10));
+    push_train_path(&mut draft, |d| n_min_train_path(d, path_dur_min)); // index = 0
+    draft.push_space_time(TimeDelta::minutes(20));
+    draft.push_space_time(TimeDelta::minutes(10));
+    push_train_path(&mut draft, |d| n_min_train_path(d, path_dur_min)); // index = 1
+    draft.push_space_time(TimeDelta::minutes(40));
+    push_train_path(&mut draft, |d| n_min_train_path(d, path_dur_min)); // index = 2
+    push_train_path(&mut draft, |d| n_min_train_path(d, path_dur_min)); // index = 3
+    draft.push_space_time(TimeDelta::minutes(50));
+
+    // when
+    let validated: CheckedScheduleMapping = ValidatedSchedule::from_draft(&draft).unwrap().into();
+
+    // then
+    assert_eq!(validated.train_paths.iter().len(), 4);
+
+    let mut accum_delta = TimeDelta::zero();
+    let mut paths = validated.train_paths.iter();
+
+    accum_delta += TimeDelta::minutes(10);
+    assert_eq!(
+        paths.next().map(|p| p.cached_start_time()).unwrap(),
+        start_time + accum_delta
+    );
+
+    accum_delta += TimeDelta::minutes(path_dur_min + 20 + 10);
+    assert_eq!(
+        paths.next().map(|p| p.cached_start_time()).unwrap(),
+        start_time + accum_delta
+    );
+
+    accum_delta += TimeDelta::minutes(path_dur_min + 40);
+    assert_eq!(
+        paths.next().map(|p| p.cached_start_time()).unwrap(),
+        start_time + accum_delta
+    );
+
+    accum_delta += TimeDelta::minutes(path_dur_min);
+    assert_eq!(
+        paths.next().map(|p| p.cached_start_time()).unwrap(),
+        start_time + accum_delta
     );
     assert!(paths
         .next()

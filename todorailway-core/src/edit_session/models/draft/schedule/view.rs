@@ -19,7 +19,7 @@ pub struct DraftScheduleView {
     pub name: Option<String>,
     pub note: Option<String>,
     pub is_archived: Option<bool>,
-    pub start_time: Option<DateTime<Utc>>,
+    pub start_time: DateTime<Utc>,
     pub train_paths: Vec<DraftTrainPathOrSpaceTimeView>,
     pub tasks: Vec<DraftTaskView>,
 }

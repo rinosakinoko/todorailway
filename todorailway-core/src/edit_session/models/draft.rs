@@ -1,7 +1,7 @@
 mod schedule;
 mod template_schedule;
 mod template_train_path;
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 pub use schedule::*;
 pub use template_schedule::*;
 pub use template_train_path::*;
@@ -15,8 +15,8 @@ pub(crate) enum Draft {
     TemplateTrainPath(DraftTemplateTrainPath),
 }
 impl Draft {
-    pub(crate) fn new_schedule() -> Self {
-        Self::Schedule(DraftSchedule::default())
+    pub(crate) fn new_schedule(start_time: DateTime<Utc>) -> Self {
+        Self::Schedule(DraftSchedule::new(start_time))
     }
     pub(crate) fn new_schedule_from_template(
         template: TemplateScheduleRestoreMap,

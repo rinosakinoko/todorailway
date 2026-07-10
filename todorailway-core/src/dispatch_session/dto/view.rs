@@ -52,21 +52,14 @@ impl CoreDispatcherView {
         match snapshot {
             CoreDispatcherSnapshot::BeforeDeparture {
                 prev_path_id: Some(prev_path_id),
+                next_path_id,
                 ..
             } => {
-                let Some(next_train_path) =
-                    find_next_train_path_based_on_id(schedule, *prev_path_id).map_err(|_| {
-                        InvariantViolatedError::TrainPathRefBroken {
-                            path_id: *prev_path_id,
-                        }
-                    })?
-                else {
-                    return Err(InvariantViolatedError::InvalidDispatcherState {
-                        details: "next pathがないにもかかわらず、Finishedに遷移できていません。"
-                            .to_string(),
-                    }
-                    .into());
-                };
+                let next_train_path = find_train_path_from_id(schedule, *next_path_id).ok_or(
+                    InvariantViolatedError::TrainPathRefBroken {
+                        path_id: *next_path_id,
+                    },
+                )?;
 
                 Ok(Self::BeforeDeparture {
                     schedule: CoreSchedueleView::from(schedule),
@@ -83,9 +76,15 @@ impl CoreDispatcherView {
                 })
             }
             CoreDispatcherSnapshot::BeforeDeparture {
-                prev_path_id: None, ..
+                prev_path_id: None,
+                next_path_id,
+                ..
             } => {
-                let next_train_path = schedule.train_paths().next().0;
+                let next_train_path = find_train_path_from_id(schedule, *next_path_id).ok_or(
+                    InvariantViolatedError::TrainPathRefBroken {
+                        path_id: *next_path_id,
+                    },
+                )?;
 
                 Ok(Self::BeforeDeparture {
                     schedule: CoreSchedueleView::from(schedule),
@@ -101,10 +100,10 @@ impl CoreDispatcherView {
                     .collect(),
                 })
             }
-            CoreDispatcherSnapshot::Running {
+            CoreDispatcherSnapshot::SegmentRunning {
                 path_id,
                 elem_id,
-                elem_start,
+                started_at,
                 ..
             } => {
                 let Some(train_path) = find_train_path_from_id(schedule, *path_id) else {
@@ -136,7 +135,7 @@ impl CoreDispatcherView {
                     .collect(),
                     timeline_element: CoreActivatedTimelineElementView::from(
                         timeline_element,
-                        *elem_start,
+                        *started_at,
                     ),
                     following_timeline_elements: find_following_timeline_elements_after_id(
                         train_path, *elem_id,

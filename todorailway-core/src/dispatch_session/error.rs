@@ -7,16 +7,16 @@ use crate::models::RestoreError;
 #[derive(Debug, Error)]
 pub enum CoreDispatchError {
     #[error(transparent)]
-    InvariantViolated(#[from] InvariantViolatedError),
+    InvalidOperation(#[from] InvalidOperationError),
 
     #[error(transparent)]
     Restore(#[from] BrokenRestoreTripletError),
 
     #[error(transparent)]
-    Initization(#[from] RestoreError),
+    InvariantViolated(#[from] InvariantViolatedError),
 
-    #[error("the given command is not supported in current state")]
-    NotSupportedCommand { command: String, status: String },
+    #[error(transparent)]
+    Initization(#[from] RestoreError),
 
     #[error(transparent)]
     Inspect(#[from] InspectError),
@@ -82,4 +82,10 @@ pub enum InspectError {
 
     #[error("task reference is broken")]
     TaskRefBroken { task_id: TaskId },
+}
+
+#[derive(Debug, Error)]
+pub enum InvalidOperationError {
+    #[error("already finished. Cannot apply any commands anymore.")]
+    AlreadyFinished,
 }

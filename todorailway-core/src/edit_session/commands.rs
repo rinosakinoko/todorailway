@@ -1,4 +1,4 @@
-use chrono::{Duration, NaiveDate, NaiveTime};
+use chrono::{DateTime, Duration, NaiveDate, NaiveTime, Utc};
 use todorailway_types::TrainType;
 
 use crate::edit_session::{
@@ -22,7 +22,7 @@ pub enum EditSessionInitOption {
     NewTemplateTrainPath,
     RestoreTemplateTrainPath(DraftTemplateTrainPathMapping),
 
-    NewSchedule,
+    NewSchedule(DateTime<Utc>),
     NewScheduleFromTemplate(TemplateScheduleRestoreMap, NaiveDate),
     RestoreSchedule(DraftScheduleMapping),
 }

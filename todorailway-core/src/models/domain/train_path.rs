@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use nonempty_collections::{vector::Iter, IntoNonEmptyIterator, NEVec, NonEmptyIterator};
 use todorailway_types::{TrainPathId, TrainType};
 
@@ -15,6 +16,7 @@ pub(crate) struct TrainPath {
     timeline_elements: NEVec<TimelineElement>,
     interval_from_previous: Option<PositiveTimeDelta>,
     cached_duration: PositiveTimeDelta,
+    cached_start_time: DateTime<Utc>,
 }
 
 impl TrainPath {
@@ -53,6 +55,7 @@ impl From<CheckedTrainPathMapping> for TrainPath {
                 .collect(),
             interval_from_previous: checked_train_path.interval_from_previous,
             cached_duration: checked_train_path.cached_duration,
+            cached_start_time: checked_train_path.cached_start_time,
         }
     }
 }
@@ -69,6 +72,7 @@ impl From<TrainPath> for TrainPathMapping {
                 .collect(),
             interval_from_previous: train_path.interval_from_previous.map(|d| d.as_time_delta()),
             cached_duration: train_path.cached_duration.as_time_delta(),
+            cached_start_time: train_path.cached_start_time,
         }
     }
 }
@@ -101,6 +105,7 @@ impl TryFrom<TrainPathMapping> for TrainPath {
             timeline_elements,
             interval_from_previous,
             cached_duration,
+            cached_start_time: train_path.cached_start_time,
         })
     }
 }
