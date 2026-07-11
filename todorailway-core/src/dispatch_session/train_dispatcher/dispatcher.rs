@@ -12,7 +12,7 @@ use crate::{
         train_dispatcher::status::DispatcherInternalStatus,
         CoreDispatchError,
     },
-    models::{Schedule, TimelineElement, TrainPath, ValidatedTimeRange},
+    models::{Schedule, TimelineElement, TrainPath},
 };
 use todorailway_types::{ScheduleKey, TimelineElementId, TrainPathId};
 
@@ -62,11 +62,17 @@ impl TrainDispatcher {
             DispatcherInternalStatus::BufferRunning {
                 path_id,
                 elem_id,
+                segment_started_at,
                 started_at,
                 ..
-            } => {
-                Self::progress_from_buffer_running(*path_id, *elem_id, *started_at, now, schedule)?
-            }
+            } => Self::progress_from_buffer_running(
+                *path_id,
+                *elem_id,
+                *segment_started_at,
+                *started_at,
+                now,
+                schedule,
+            )?,
 
             DispatcherInternalStatus::Finished => {
                 return Err(InvalidOperationError::AlreadyFinished.into());
@@ -105,12 +111,9 @@ impl TrainDispatcher {
     ) -> Result<(DispatcherInternalStatus, Vec<CoreActualDataDelta>), CoreDispatchError> {
         let delta = vec![CoreActualDataDelta::TimelineElement {
             element_id: elem_id,
-            time_range: ValidatedTimeRange::new(started_at, now).map_err(|e| {
-                InvariantViolatedError::InvalidCoreActualData {
-                    details: "the timelyne element ends before stars".to_string(),
-                    source: Some(Box::new(e)),
-                }
-            })?,
+            segment_started_at: started_at,
+            buffer_started_at: Some(now),
+            ended_at: None,
         }];
 
         let new_status = DispatcherInternalStatus::BufferRunning {
@@ -125,6 +128,7 @@ impl TrainDispatcher {
     fn progress_from_buffer_running(
         path_id: TrainPathId,
         elem_id: TimelineElementId,
+        segment_started_at: DateTime<Utc>,
         started_at: DateTime<Utc>,
         now: DateTime<Utc>,
         schedule: &Schedule,
@@ -135,12 +139,9 @@ impl TrainDispatcher {
 
         let deltas = vec![CoreActualDataDelta::TimelineElement {
             element_id: elem_id,
-            time_range: ValidatedTimeRange::new(started_at, now).map_err(|e| {
-                InvariantViolatedError::InvalidCoreActualData {
-                    details: "the timelyne element ends before stars".to_string(),
-                    source: Some(Box::new(e)),
-                }
-            })?,
+            segment_started_at,
+            buffer_started_at: Some(started_at),
+            ended_at: Some(now),
         }];
 
         let new_status = match next_elem {
@@ -268,7 +269,8 @@ mod status_tests {
             DispatcherInternalStatus::SegmentRunning { .. }
         ));
         assert!(result.is_ok());
-        assert!(!result.unwrap().1.is_empty());
+        // 完了したわけではないので、実績は空であるというのが現状
+        assert!(result.unwrap().1.is_empty());
     }
 
     #[test]

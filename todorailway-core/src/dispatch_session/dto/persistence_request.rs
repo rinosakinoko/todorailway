@@ -1,11 +1,8 @@
 use chrono::{DateTime, Utc};
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
-use crate::{
-    dispatch_session::dto::{
-        actual::CoreActualDataDelta, dispatcher_snapshot::CoreDispatcherSnapshot, CoreActualData,
-    },
-    models::ValidatedTimeRange,
+use crate::dispatch_session::dto::{
+    actual::CoreActualDataDelta, dispatcher_snapshot::CoreDispatcherSnapshot, CoreActualData,
 };
 
 /// App側にもDTOとして露出させる。永続化のためのリクエスト。CoreDispatcherSnapshotやCoreActualDataDeltaを永続化するための操作を保持する。毎回CoreActualData全体を保存するのは冗長なので、変更分のみを保存するための構造。
@@ -39,7 +36,9 @@ pub enum CorePersistOp {
     InsertCoreDispatcherSnapshot(CoreDispatcherSnapshot),
     UpsertTimelineElementActual {
         element_id: TimelineElementId,
-        range: ValidatedTimeRange,
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: Option<DateTime<Utc>>,
+        ended_at: Option<DateTime<Utc>>,
     },
     UpsertTaskCompletion {
         task_id: TaskId,
@@ -75,10 +74,16 @@ impl CorePersistenceRequestBuilder {
     pub(crate) fn push_upsert_timeline_element_actual(
         &mut self,
         element_id: TimelineElementId,
-        range: ValidatedTimeRange,
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: Option<DateTime<Utc>>,
+        ended_at: Option<DateTime<Utc>>,
     ) {
-        self.ops
-            .push(CorePersistOp::UpsertTimelineElementActual { element_id, range });
+        self.ops.push(CorePersistOp::UpsertTimelineElementActual {
+            element_id,
+            segment_started_at,
+            buffer_started_at,
+            ended_at,
+        });
     }
 
     pub(crate) fn push_upsert_task_completion(
@@ -97,8 +102,15 @@ impl CorePersistenceRequestBuilder {
             match delta {
                 CoreActualDataDelta::TimelineElement {
                     element_id,
-                    time_range,
-                } => self.push_upsert_timeline_element_actual(*element_id, *time_range),
+                    segment_started_at,
+                    buffer_started_at,
+                    ended_at,
+                } => self.push_upsert_timeline_element_actual(
+                    *element_id,
+                    *segment_started_at,
+                    *buffer_started_at,
+                    *ended_at,
+                ),
                 CoreActualDataDelta::TaskCompleted {
                     task_id,
                     completed_at,

@@ -1,7 +1,7 @@
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 use crate::{
-    dispatch_session::{dto::CorePersistOp, CoreDispatchError, CoreDispatchSession},
+    dispatch_session::{dto::CorePersistOp, CoreDispatchSession},
     test_fixture::set_up_schedule,
 };
 fn base_time() -> DateTime<Utc> {
@@ -19,6 +19,9 @@ fn setup_session() -> CoreDispatchSession {
         }
     }
 }
+
+// 現状、以下のテストは、dispatcherの状態遷移の正しさを証明するテストで賄えているので、最悪なくてもいい。
+// ここで確認スべきは、状態遷移のあとに、しっかり意図した通りの返り値を返しているかを確認するべきだよ！！と、言いたいところだけど、dispatcherの返り値をview二変換したものを返すだけなので、それも不要かな。全部dispatcherのstatus_testで確認できているのが現状
 
 #[test]
 fn progress_after_new_succeeds() {
@@ -57,21 +60,4 @@ fn progress_after_progress_succeeds() {
         .ops()
         .iter()
         .any(|op| { matches!(op, CorePersistOp::UpsertTimelineElementActual { .. }) }));
-}
-
-#[test]
-fn double_progress_after_new_fail() {
-    let mut session = setup_session();
-    let _ = session.progress(base_time()).unwrap();
-    let err = session.progress(base_time()).unwrap_err();
-
-    assert!(matches!(err, CoreDispatchError::InvalidOperation(_)));
-}
-
-#[test]
-fn progress_after_new_fail() {
-    let mut session = setup_session();
-    let err = session.progress(Utc::now()).unwrap_err();
-
-    assert!(matches!(err, CoreDispatchError::InvalidOperation(_)));
 }

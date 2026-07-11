@@ -7,7 +7,6 @@ use crate::{
         train_dispatcher::status::DispatcherInternalStatus,
         CoreDispatchError, CoreDispatchSession,
     },
-    models::ValidatedTimeRange,
     test_fixture::{disp_session_triplet::triplet_after, set_up_schedule},
 };
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
@@ -63,9 +62,14 @@ fn actual_with_wrong_key(actual: CoreActualData) -> CoreActualData {
     actual
         .tasks_completed_at()
         .for_each(|t| wrong_actual.upsert_task_completed_at(*t.0, *t.1));
-    actual
-        .timeline_elements()
-        .for_each(|e| wrong_actual.upsert_timeline_element_actual(*e.0, *e.1));
+    actual.timeline_elements().for_each(|e| {
+        wrong_actual.upsert_timeline_element_actual(
+            *e.0,
+            e.1.segment_started_at,
+            e.1.buffer_started_at,
+            e.1.ended_at,
+        )
+    });
     wrong_actual
 }
 
@@ -182,7 +186,9 @@ fn actual_with_wrong_task_id(actual: &mut CoreActualData) {
 fn actual_with_wrong_elem_id(actual: &mut CoreActualData) {
     actual.upsert_timeline_element_actual(
         TimelineElementId::new_v4(),
-        ValidatedTimeRange::new(Utc::now(), Utc::now() + Duration::minutes(5)).unwrap(),
+        Utc::now(),
+        Some(Utc::now() + Duration::seconds(10)),
+        None,
     );
 }
 
