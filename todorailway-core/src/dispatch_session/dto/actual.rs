@@ -7,21 +7,28 @@ use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 // timeline_elementがどのpathに所属しているかの把握はscheduleの責任。
 /// App側にもDTOとして露出させる。実績入出力に使用する。
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct CoreActualData {
+pub struct ActualData {
     schedule_key: ScheduleKey,
-    timeline_elements: HashMap<TimelineElementId, CoreTimelineElementActual>,
+    timeline_elements: HashMap<TimelineElementId, TimelineElementActualState>,
     tasks_completed_at: HashMap<TaskId, DateTime<Utc>>,
 }
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct CoreTimelineElementActual {
-    pub segment_started_at: DateTime<Utc>,
-    pub buffer_started_at: Option<DateTime<Utc>>,
-    pub ended_at: Option<DateTime<Utc>>,
+pub enum TimelineElementActualState {
+    SegmentRunning {
+        segment_started_at: DateTime<Utc>,
+    },
+    BufferRunning {
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
+    },
+    Finished {
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
+        ended_at: DateTime<Utc>,
+    },
 }
-pub type CoreTimelineElementActualParts =
-    (DateTime<Utc>, Option<DateTime<Utc>>, Option<DateTime<Utc>>);
 
-impl CoreActualData {
+impl ActualData {
     pub fn new(schedule_key: ScheduleKey) -> Self {
         Self {
             schedule_key,
@@ -36,7 +43,7 @@ impl CoreActualData {
 
     pub fn timeline_elements(
         &self,
-    ) -> impl Iterator<Item = (&TimelineElementId, &CoreTimelineElementActual)> {
+    ) -> impl Iterator<Item = (&TimelineElementId, &TimelineElementActualState)> {
         self.timeline_elements.iter()
     }
 
@@ -44,42 +51,50 @@ impl CoreActualData {
         self.tasks_completed_at.iter()
     }
 
-    pub fn into_parts(
-        self,
-    ) -> (
-        ScheduleKey,
-        HashMap<TimelineElementId, CoreTimelineElementActualParts>,
-        HashMap<TaskId, DateTime<Utc>>,
-    ) {
-        (
-            self.schedule_key,
-            self.timeline_elements
-                .into_iter()
-                .map(|(id, actual)| {
-                    (
-                        id,
-                        (
-                            actual.segment_started_at,
-                            actual.buffer_started_at,
-                            actual.ended_at,
-                        ),
-                    )
-                })
-                .collect(),
-            self.tasks_completed_at,
-        )
-    }
-
     pub fn upsert_timeline_element_actual(
         &mut self,
         element_id: TimelineElementId,
+        element_state: TimelineElementActualState,
+    ) {
+        self.timeline_elements.insert(element_id, element_state);
+    }
+
+    pub fn upsert_segment_running_actual(
+        &mut self,
+        element_id: TimelineElementId,
         segment_started_at: DateTime<Utc>,
-        buffer_started_at: Option<DateTime<Utc>>,
-        ended_at: Option<DateTime<Utc>>,
     ) {
         self.timeline_elements.insert(
             element_id,
-            CoreTimelineElementActual {
+            TimelineElementActualState::SegmentRunning { segment_started_at },
+        );
+    }
+
+    pub fn upsert_buffer_running_actual(
+        &mut self,
+        element_id: TimelineElementId,
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
+    ) {
+        self.timeline_elements.insert(
+            element_id,
+            TimelineElementActualState::BufferRunning {
+                segment_started_at,
+                buffer_started_at,
+            },
+        );
+    }
+
+    pub fn upsert_finished_actual(
+        &mut self,
+        element_id: TimelineElementId,
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
+        ended_at: DateTime<Utc>,
+    ) {
+        self.timeline_elements.insert(
+            element_id,
+            TimelineElementActualState::Finished {
                 segment_started_at,
                 buffer_started_at,
                 ended_at,
@@ -91,21 +106,14 @@ impl CoreActualData {
         self.tasks_completed_at.insert(task_id, completed_at);
     }
 
-    pub(crate) fn upsert_from_deltas(&mut self, deltas: &[CoreActualDataDelta]) {
+    pub(crate) fn upsert_from_deltas(&mut self, deltas: &[ActualDataDelta]) {
         for delta in deltas {
             match delta {
-                CoreActualDataDelta::TimelineElement {
+                ActualDataDelta::TimelineElement {
                     element_id,
-                    segment_started_at,
-                    buffer_started_at,
-                    ended_at,
-                } => self.upsert_timeline_element_actual(
-                    *element_id,
-                    *segment_started_at,
-                    *buffer_started_at,
-                    *ended_at,
-                ),
-                CoreActualDataDelta::TaskCompleted {
+                    element_state,
+                } => self.upsert_timeline_element_actual(*element_id, element_state.clone()),
+                ActualDataDelta::TaskCompleted {
                     task_id,
                     completed_at,
                 } => self.upsert_task_completed_at(*task_id, *completed_at),
@@ -115,12 +123,10 @@ impl CoreActualData {
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) enum CoreActualDataDelta {
+pub(crate) enum ActualDataDelta {
     TimelineElement {
         element_id: TimelineElementId,
-        segment_started_at: DateTime<Utc>,
-        buffer_started_at: Option<DateTime<Utc>>,
-        ended_at: Option<DateTime<Utc>>,
+        element_state: TimelineElementActualState,
     },
     TaskCompleted {
         task_id: TaskId,

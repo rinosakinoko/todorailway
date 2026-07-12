@@ -36,9 +36,7 @@ pub enum CorePersistOp {
     InsertCoreDispatcherSnapshot(CoreDispatcherSnapshot),
     UpsertTimelineElementActual {
         element_id: TimelineElementId,
-        segment_started_at: DateTime<Utc>,
-        buffer_started_at: Option<DateTime<Utc>>,
-        ended_at: Option<DateTime<Utc>>,
+        elem_state: TimelineElementActualState,
     },
     UpsertTaskCompletion {
         task_id: TaskId,
@@ -47,6 +45,21 @@ pub enum CorePersistOp {
     Full {
         snapshot: CoreDispatcherSnapshot,
         actual: CoreActualData,
+    },
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TimelineElementActualState {
+    SegmentRunning {
+        segment_started_at: DateTime<Utc>,
+    },
+    BufferRunning {
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
+    },
+    Finished {
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
+        ended_at: DateTime<Utc>,
     },
 }
 
@@ -71,18 +84,46 @@ impl CorePersistenceRequestBuilder {
             .push(CorePersistOp::InsertCoreDispatcherSnapshot(snapshot));
     }
 
-    pub(crate) fn push_upsert_timeline_element_actual(
+    pub(crate) fn push_upsert_segment_running(
         &mut self,
         element_id: TimelineElementId,
         segment_started_at: DateTime<Utc>,
-        buffer_started_at: Option<DateTime<Utc>>,
-        ended_at: Option<DateTime<Utc>>,
     ) {
         self.ops.push(CorePersistOp::UpsertTimelineElementActual {
             element_id,
-            segment_started_at,
-            buffer_started_at,
-            ended_at,
+            elem_state: TimelineElementActualState::SegmentRunning { segment_started_at },
+        });
+    }
+
+    pub(crate) fn push_upsert_buffer_running(
+        &mut self,
+        element_id: TimelineElementId,
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
+    ) {
+        self.ops.push(CorePersistOp::UpsertTimelineElementActual {
+            element_id,
+            elem_state: TimelineElementActualState::BufferRunning {
+                segment_started_at,
+                buffer_started_at,
+            },
+        });
+    }
+
+    pub(crate) fn push_upsert_timeline_element_finished(
+        &mut self,
+        element_id: TimelineElementId,
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
+        ended_at: DateTime<Utc>,
+    ) {
+        self.ops.push(CorePersistOp::UpsertTimelineElementActual {
+            element_id,
+            elem_state: TimelineElementActualState::Finished {
+                segment_started_at,
+                buffer_started_at,
+                ended_at,
+            },
         });
     }
 
