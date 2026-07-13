@@ -11,9 +11,6 @@
 //!
 //!
 
-mod error;
-
-pub use error::CoreError;
 pub mod dispatch_session;
 pub mod edit_session;
 pub mod models;
