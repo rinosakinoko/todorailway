@@ -17,8 +17,9 @@ use uuid::Uuid;
 use crate::{
     dispatch_session::{
         dto::{
-            actual::CoreActualDataDelta, persistence_request::CorePersistenceRequestBuilder,
-            CoreActualData, CoreDispatcherSnapshot, CoreDispatcherView, CorePersistenceRequest,
+            dispatcher_snapshot::DispatcherSnapshot,
+            persistence_request::{PersistenceRequest, PersistenceRequestBuilder},
+            view::DispatcherView,
         },
         error::BrokenRestoreTripletError,
         inspector::{
@@ -30,8 +31,10 @@ use crate::{
     },
     models::{Schedule, ScheduleMapping},
 };
+mod actual;
+pub(crate) use actual::{ActualData, ActualDataDelta, TimelineElementActualState};
 
-pub type CoreDispatchSessionResponse = (CoreDispatcherView, CorePersistenceRequest);
+pub type DispatchSessionResponse = (DispatcherView, PersistenceRequest);
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
 pub struct DispatchSessionId(Uuid);
@@ -50,21 +53,21 @@ impl DispatchSessionId {
 }
 
 #[derive(Debug, Clone)]
-pub struct CoreRestoreTriplet {
+pub struct RestoreTriplet {
     pub schedule: ScheduleMapping,
-    pub snapshot: CoreDispatcherSnapshot,
-    pub actual: CoreActualData,
+    pub snapshot: DispatcherSnapshot,
+    pub actual: ActualData,
 }
 
 #[derive(Debug)]
-pub struct CoreDispatchSession {
+pub struct DispatchSession {
     session_id: DispatchSessionId,
     dispatcher: TrainDispatcher,
     schedule: Schedule,
-    actual: CoreActualData,
+    actual: ActualData,
 }
 
-impl CoreDispatchSession {
+impl DispatchSession {
     // --------------->
     // コンストラクタ
     /// ## Errors
@@ -73,7 +76,7 @@ impl CoreDispatchSession {
         let session_id = DispatchSessionId::new_v4();
         let schedule = Schedule::try_from(schedule)?;
         let dispatcher = TrainDispatcher::new(&schedule);
-        let actual = CoreActualData::new(*schedule.key());
+        let actual = ActualData::new(*schedule.key());
         Ok(Self {
             session_id,
             dispatcher,
@@ -87,7 +90,7 @@ impl CoreDispatchSession {
     /// - scheduleのkeyがすべて同じでない場合は正常ではないので、`BrokenRestoreTripletError::InconsistentScheduleKey.into::<CoreDispatchError>().into::<CoreDispatchError>()`を返す。
     /// - snapshotがすでに完了済みのelem_idを保持している場合、`BrokenRestoreTripletError::SnapshotHasAlreadyFinishedTimelineElement.into::<CoreDispatchError>().into::<CoreDispatchError>()`を返す。
     /// - その他、snapshotやactualがscheduleに存在しないidを保持している場合もエラー(`BrokenRestoreTripletError::****HasBroken**Ref.into::<CoreDispatchError>().into::<CoreDispatchError>()`)。
-    pub fn restore(triplet: CoreRestoreTriplet) -> Result<Self, CoreDispatchError> {
+    pub fn restore(triplet: RestoreTriplet) -> Result<Self, CoreDispatchError> {
         let schedule = Schedule::try_from(triplet.schedule)?;
         Self::check_key_consistency(&schedule, &triplet.snapshot, &triplet.actual)?;
         Self::check_snapshot_consistency(&schedule, &triplet.snapshot)?;
@@ -104,8 +107,8 @@ impl CoreDispatchSession {
 
     fn check_key_consistency(
         schedule: &Schedule,
-        snapshot: &CoreDispatcherSnapshot,
-        actual: &CoreActualData,
+        snapshot: &DispatcherSnapshot,
+        actual: &ActualData,
     ) -> Result<(), CoreDispatchError> {
         if schedule.key() != snapshot.schedule_key() || schedule.key() != actual.schedule_key() {
             return Err(BrokenRestoreTripletError::InconsistentScheduleKey {
@@ -120,10 +123,11 @@ impl CoreDispatchSession {
 
     fn check_snapshot_consistency(
         schedule: &Schedule,
-        snapshot: &CoreDispatcherSnapshot,
+        snapshot: &DispatcherSnapshot,
     ) -> Result<(), CoreDispatchError> {
+        type S = DispatcherSnapshot;
         match *snapshot {
-            CoreDispatcherSnapshot::BeforeDeparture { prev_path_id, .. } => {
+            S::BeforeDeparture { prev_path_id, .. } => {
                 if let Some(prev_path_id) = prev_path_id {
                     if find_train_path_from_id(schedule, prev_path_id).is_none() {
                         return Err(BrokenRestoreTripletError::SnapshotHasBrokenTrainPathIdRef {
@@ -133,10 +137,10 @@ impl CoreDispatchSession {
                     }
                 }
             }
-            CoreDispatcherSnapshot::SegmentRunning {
+            S::SegmentRunning {
                 path_id, elem_id, ..
             }
-            | CoreDispatcherSnapshot::BufferRunning {
+            | S::BufferRunning {
                 path_id, elem_id, ..
             } => {
                 let cur_path = find_train_path_from_id(schedule, path_id).ok_or(
@@ -149,27 +153,27 @@ impl CoreDispatchSession {
                     },
                 )?;
             }
-            CoreDispatcherSnapshot::Finished { .. } => {}
+            S::Finished { .. } => {}
         }
         Ok(())
     }
 
     fn check_actual_consistency(
         schedule: &Schedule,
-        actual: &CoreActualData,
+        actual: &ActualData,
     ) -> Result<(), CoreDispatchError> {
         for (id, _) in actual.tasks_completed_at() {
             if find_task_from_id(schedule, *id).is_none() {
-                return Err(
-                    BrokenRestoreTripletError::CoreActualDataHasBrokenTaskIdRef { task_id: *id }
-                        .into(),
-                );
+                return Err(BrokenRestoreTripletError::ActualDataHasBrokenTaskIdRef {
+                    task_id: *id,
+                }
+                .into());
             }
         }
         for (id, _) in actual.timeline_elements() {
             if find_timeline_element_from_id_in_schedule(schedule, *id).is_none() {
                 return Err(
-                    BrokenRestoreTripletError::CoreActualDataHasBrokenTimelineElementIdRef {
+                    BrokenRestoreTripletError::ActualDataHasBrokenTimelineElementIdRef {
                         element_id: *id,
                     }
                     .into(),
@@ -180,10 +184,10 @@ impl CoreDispatchSession {
     }
 
     fn check_snapshot_and_actual_consistency(
-        snapshot: &CoreDispatcherSnapshot,
-        actual: &CoreActualData,
+        snapshot: &DispatcherSnapshot,
+        actual: &ActualData,
     ) -> Result<(), CoreDispatchError> {
-        let CoreDispatcherSnapshot::SegmentRunning { elem_id, .. } = *snapshot else {
+        let DispatcherSnapshot::SegmentRunning { elem_id, .. } = *snapshot else {
             return Ok(());
         };
 
@@ -212,7 +216,7 @@ impl CoreDispatchSession {
     pub fn progress(
         &mut self,
         now: DateTime<Utc>,
-    ) -> Result<CoreDispatchSessionResponse, CoreDispatchError> {
+    ) -> Result<DispatchSessionResponse, CoreDispatchError> {
         let (snapshot, deltas) = self.dispatcher.progress(now, &self.schedule)?;
         self.actual.upsert_from_deltas(&deltas);
         self.derive_view_req_tuple(&snapshot, &deltas)
@@ -224,15 +228,15 @@ impl CoreDispatchSession {
     // - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、ScheduleError::TrainPathNotFoundやScheduleError::TimelineElementNotFound
     fn derive_view_req_tuple(
         &self,
-        snapshot: &CoreDispatcherSnapshot,
-        deltas: &[CoreActualDataDelta],
-    ) -> Result<CoreDispatchSessionResponse, CoreDispatchError> {
-        let mut req_builder = CorePersistenceRequestBuilder::new(*self.schedule.key());
+        snapshot: &DispatcherSnapshot,
+        deltas: &[ActualDataDelta],
+    ) -> Result<DispatchSessionResponse, CoreDispatchError> {
+        let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
         req_builder.push_insert_dispatcher_snapshot(*snapshot);
         req_builder.push_from_actual_data_deltas(deltas);
         let req = req_builder.build();
 
-        let view = CoreDispatcherView::from(snapshot, &self.schedule, &self.actual)?;
+        let view = DispatcherView::from(snapshot, &self.schedule, &self.actual)?;
 
         Ok((view, req))
     }
@@ -243,16 +247,15 @@ impl CoreDispatchSession {
         &mut self,
         id: TaskId,
         now: DateTime<Utc>,
-    ) -> Result<CoreDispatchSessionResponse, CoreDispatchError> {
+    ) -> Result<DispatchSessionResponse, CoreDispatchError> {
         self.actual.upsert_task_completed_at(id, now);
 
-        let mut req_builder = CorePersistenceRequestBuilder::new(*self.schedule.key());
+        let mut req_builder = PersistenceRequestBuilder::new(*self.schedule.key());
         req_builder.push_upsert_task_completion(id, now);
         let req = req_builder.build();
 
         // taskの完了はDispatcherの状態遷移に影響しないため、snapshotは現状のまま使用可能。
-        let view =
-            CoreDispatcherView::from(&self.dispatcher.snapshot(), &self.schedule, &self.actual)?;
+        let view = DispatcherView::from(&self.dispatcher.snapshot(), &self.schedule, &self.actual)?;
 
         Ok((view, req))
     }
@@ -261,19 +264,19 @@ impl CoreDispatchSession {
 
     // --------------->
     // ゲッター
-    pub fn dispatcher_snapshot(&self) -> CoreDispatcherSnapshot {
+    pub fn dispatcher_snapshot(&self) -> DispatcherSnapshot {
         self.dispatcher.snapshot()
     }
 
-    pub fn actual_data(&self) -> &CoreActualData {
+    pub fn actual_data(&self) -> &ActualData {
         &self.actual
     }
 
     pub fn session_id(&self) -> &DispatchSessionId {
         &self.session_id
     }
-    pub fn view(&self) -> Result<CoreDispatcherView, CoreDispatchError> {
-        CoreDispatcherView::from(&self.dispatcher.snapshot(), &self.schedule, &self.actual)
+    pub fn view(&self) -> Result<DispatcherView, CoreDispatchError> {
+        DispatcherView::from(&self.dispatcher.snapshot(), &self.schedule, &self.actual)
     }
 
     pub fn schedule_key(&self) -> ScheduleKey {
@@ -285,17 +288,17 @@ impl CoreDispatchSession {
 
     // ---------------->
     // デストラクタ
-    pub fn close(self) -> CorePersistenceRequest {
+    pub fn close(self) -> PersistenceRequest {
         let schedule_key = *self.schedule.key();
         let triplet = self.into_restore_triplet();
 
-        let mut builder = CorePersistenceRequestBuilder::new(schedule_key);
+        let mut builder = PersistenceRequestBuilder::new(schedule_key);
         builder.push_full(triplet.snapshot, triplet.actual);
         builder.build()
     }
 
-    pub fn into_restore_triplet(self) -> CoreRestoreTriplet {
-        CoreRestoreTriplet {
+    pub fn into_restore_triplet(self) -> RestoreTriplet {
+        RestoreTriplet {
             schedule: self.schedule.into(),
             snapshot: self.dispatcher.snapshot(),
             actual: self.actual,

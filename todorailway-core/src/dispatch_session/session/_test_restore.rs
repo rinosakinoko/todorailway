@@ -3,9 +3,8 @@ use uuid::Uuid;
 
 use crate::{
     dispatch_session::{
-        dto::{CoreActualData, CoreDispatcherSnapshot},
-        train_dispatcher::status::DispatcherInternalStatus,
-        CoreDispatchError, CoreDispatchSession,
+        dto::DispatcherSnapshot, session::ActualData,
+        train_dispatcher::status::DispatcherInternalStatus, CoreDispatchError, DispatchSession,
     },
     test_fixture::{disp_session_triplet::triplet_after, set_up_schedule},
 };
@@ -17,9 +16,9 @@ fn base_time() -> DateTime<Utc> {
 fn base_time_plus_minutes(minutes: i64) -> DateTime<Utc> {
     base_time() + Duration::minutes(minutes)
 }
-fn snapshot_with_wrong_key(snapshot: CoreDispatcherSnapshot) -> CoreDispatcherSnapshot {
+fn snapshot_with_wrong_key(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
     let status = match snapshot {
-        CoreDispatcherSnapshot::BeforeDeparture {
+        DispatcherSnapshot::BeforeDeparture {
             prev_path_id,
             next_path_id,
             ..
@@ -27,7 +26,7 @@ fn snapshot_with_wrong_key(snapshot: CoreDispatcherSnapshot) -> CoreDispatcherSn
             prev_path_id,
             next_path_id,
         },
-        CoreDispatcherSnapshot::SegmentRunning {
+        DispatcherSnapshot::SegmentRunning {
             path_id,
             elem_id,
             started_at,
@@ -37,7 +36,7 @@ fn snapshot_with_wrong_key(snapshot: CoreDispatcherSnapshot) -> CoreDispatcherSn
             elem_id,
             started_at,
         },
-        CoreDispatcherSnapshot::BufferRunning {
+        DispatcherSnapshot::BufferRunning {
             path_id,
             elem_id,
             segment_started_at,
@@ -49,26 +48,21 @@ fn snapshot_with_wrong_key(snapshot: CoreDispatcherSnapshot) -> CoreDispatcherSn
             segment_started_at,
             started_at,
         },
-        CoreDispatcherSnapshot::Finished { .. } => DispatcherInternalStatus::Finished,
+        DispatcherSnapshot::Finished { .. } => DispatcherInternalStatus::Finished,
     };
 
     let key = ScheduleKey::from_raw_parts(Uuid::new_v4(), 1);
-    CoreDispatcherSnapshot::from(key, status)
+    DispatcherSnapshot::from(key, status)
 }
 
-fn actual_with_wrong_key(actual: CoreActualData) -> CoreActualData {
+fn actual_with_wrong_key(actual: ActualData) -> ActualData {
     let key = ScheduleKey::from_raw_parts(Uuid::new_v4(), 1);
-    let mut wrong_actual = CoreActualData::new(key);
+    let mut wrong_actual = ActualData::new(key);
     actual
         .tasks_completed_at()
         .for_each(|t| wrong_actual.upsert_task_completed_at(*t.0, *t.1));
     actual.timeline_elements().for_each(|e| {
-        wrong_actual.upsert_timeline_element_actual(
-            *e.0,
-            e.1.segment_started_at,
-            e.1.buffer_started_at,
-            e.1.ended_at,
-        )
+        wrong_actual.upsert_timeline_element_actual(*e.0, e.1.clone());
     });
     wrong_actual
 }
@@ -83,7 +77,7 @@ fn inconsistent_schedule_key_in_snapshot_restore_fail() {
     let wrong_snapshot = snapshot_with_wrong_key(triplet.snapshot);
     triplet.snapshot = wrong_snapshot;
 
-    let err = CoreDispatchSession::restore(triplet).unwrap_err();
+    let err = DispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(err, CoreDispatchError::Restore(_)));
 }
 #[test]
@@ -96,7 +90,7 @@ fn inconsistent_schedule_key_in_actual_restore_fail() {
     let wrong_actual = actual_with_wrong_key(triplet.actual);
     triplet.actual = wrong_actual;
 
-    let err = CoreDispatchSession::restore(triplet).unwrap_err();
+    let err = DispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(err, CoreDispatchError::Restore(_)));
 }
 
@@ -112,7 +106,7 @@ fn inconsistent_schedule_key_in_both_snapshot_and_actual_restore_fail() {
     triplet.snapshot = wrong_snapshot;
     triplet.actual = wrong_actual;
 
-    let err = CoreDispatchSession::restore(triplet).unwrap_err();
+    let err = DispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(err, CoreDispatchError::Restore(_)));
 }
 
@@ -123,15 +117,15 @@ fn consistent_schedule_key_restore_succeeds() {
         session.progress(base_time_plus_minutes(5))
     });
 
-    let session = CoreDispatchSession::restore(triplet);
+    let session = DispatchSession::restore(triplet);
     assert!(session.is_ok());
 }
 
 fn snapshot_with_wrong_prev_path_id_at_before_depature(
-    snapshot: CoreDispatcherSnapshot,
-) -> CoreDispatcherSnapshot {
+    snapshot: DispatcherSnapshot,
+) -> DispatcherSnapshot {
     let status = match snapshot {
-        CoreDispatcherSnapshot::BeforeDeparture { next_path_id, .. } => {
+        DispatcherSnapshot::BeforeDeparture { next_path_id, .. } => {
             DispatcherInternalStatus::BeforeDeparture {
                 prev_path_id: Some(TrainPathId::new_v4()),
                 next_path_id,
@@ -140,13 +134,11 @@ fn snapshot_with_wrong_prev_path_id_at_before_depature(
         _ => panic!("snapshotの状態がBeforeDepartureではありません。"),
     };
 
-    CoreDispatcherSnapshot::from(*snapshot.schedule_key(), status)
+    DispatcherSnapshot::from(*snapshot.schedule_key(), status)
 }
-fn snapshot_with_wrong_path_id_at_running(
-    snapshot: CoreDispatcherSnapshot,
-) -> CoreDispatcherSnapshot {
+fn snapshot_with_wrong_path_id_at_running(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
     let status = match snapshot {
-        CoreDispatcherSnapshot::SegmentRunning {
+        DispatcherSnapshot::SegmentRunning {
             elem_id,
             started_at,
             ..
@@ -158,13 +150,11 @@ fn snapshot_with_wrong_path_id_at_running(
         _ => panic!("snapshotの状態がBeforeDepartureではありません。"),
     };
 
-    CoreDispatcherSnapshot::from(*snapshot.schedule_key(), status)
+    DispatcherSnapshot::from(*snapshot.schedule_key(), status)
 }
-fn snapshot_with_wrong_elem_id_at_running(
-    snapshot: CoreDispatcherSnapshot,
-) -> CoreDispatcherSnapshot {
+fn snapshot_with_wrong_elem_id_at_running(snapshot: DispatcherSnapshot) -> DispatcherSnapshot {
     let status = match snapshot {
-        CoreDispatcherSnapshot::SegmentRunning {
+        DispatcherSnapshot::SegmentRunning {
             path_id,
             started_at,
             ..
@@ -176,19 +166,18 @@ fn snapshot_with_wrong_elem_id_at_running(
         _ => panic!("snapshotの状態がBeforeDepartureではありません。"),
     };
 
-    CoreDispatcherSnapshot::from(*snapshot.schedule_key(), status)
+    DispatcherSnapshot::from(*snapshot.schedule_key(), status)
 }
 
-fn actual_with_wrong_task_id(actual: &mut CoreActualData) {
+fn actual_with_wrong_task_id(actual: &mut ActualData) {
     actual.upsert_task_completed_at(TaskId::new_v4(), Utc::now());
 }
 
-fn actual_with_wrong_elem_id(actual: &mut CoreActualData) {
-    actual.upsert_timeline_element_actual(
+fn actual_with_wrong_elem_id(actual: &mut ActualData) {
+    actual.upsert_buffer_running_actual(
         TimelineElementId::new_v4(),
         Utc::now(),
-        Some(Utc::now() + Duration::seconds(10)),
-        None,
+        Utc::now() + Duration::seconds(10),
     );
 }
 
@@ -205,7 +194,7 @@ fn inconsistent_prev_path_id_in_snapshot_at_before_depature_restore_fail() {
 
     triplet.snapshot = wrong_snapshot;
 
-    let err = CoreDispatchSession::restore(triplet).unwrap_err();
+    let err = DispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(err, CoreDispatchError::Restore(_)));
 }
 
@@ -219,7 +208,7 @@ fn inconsistent_path_id_in_snapshot_at_running_restore_fail() {
     let wrong_snapshot = snapshot_with_wrong_path_id_at_running(triplet.snapshot);
     triplet.snapshot = wrong_snapshot;
 
-    let err = CoreDispatchSession::restore(triplet).unwrap_err();
+    let err = DispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(err, CoreDispatchError::Restore(_)));
 }
 
@@ -232,7 +221,7 @@ fn inconsistent_elem_id_in_snapshot_at_running_restore_fail() {
     let wrong_snapshot = snapshot_with_wrong_elem_id_at_running(triplet.snapshot);
     triplet.snapshot = wrong_snapshot;
 
-    let err = CoreDispatchSession::restore(triplet).unwrap_err();
+    let err = DispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(err, CoreDispatchError::Restore(_)));
 }
 
@@ -244,7 +233,7 @@ fn inconsistent_task_id_in_actual_restore_fail() {
     });
     actual_with_wrong_task_id(&mut triplet.actual);
 
-    let err = CoreDispatchSession::restore(triplet).unwrap_err();
+    let err = DispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(err, CoreDispatchError::Restore(_)));
 }
 
@@ -258,7 +247,7 @@ fn inconsistent_elem_id_in_actual_restore_fail() {
 
     actual_with_wrong_elem_id(&mut triplet.actual);
 
-    let err = CoreDispatchSession::restore(triplet).unwrap_err();
+    let err = DispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(err, CoreDispatchError::Restore(_)));
 }
 
@@ -272,12 +261,12 @@ fn already_finished_elem_id_in_snapshot_restore_fail() {
     let finished_elem_id = triplet.actual.timeline_elements().next().unwrap().0;
 
     triplet.snapshot = match triplet.snapshot {
-        CoreDispatcherSnapshot::SegmentRunning {
+        DispatcherSnapshot::SegmentRunning {
             path_id,
             elem_id: _,
             started_at,
             ..
-        } => CoreDispatcherSnapshot::from(
+        } => DispatcherSnapshot::from(
             *triplet.snapshot.schedule_key(),
             DispatcherInternalStatus::SegmentRunning {
                 path_id,
@@ -288,6 +277,6 @@ fn already_finished_elem_id_in_snapshot_restore_fail() {
         _ => panic!("snapshotの状態がRunningではありません。"),
     };
 
-    let err = CoreDispatchSession::restore(triplet).unwrap_err();
+    let err = DispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(err, CoreDispatchError::Restore(_)));
 }

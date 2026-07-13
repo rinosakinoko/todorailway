@@ -1,7 +1,7 @@
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 use crate::{
-    dispatch_session::{dto::CorePersistOp, CoreDispatchSession},
+    dispatch_session::{dto::PersistOp, DispatchSession},
     test_fixture::set_up_schedule,
 };
 fn base_time() -> DateTime<Utc> {
@@ -10,9 +10,9 @@ fn base_time() -> DateTime<Utc> {
 fn base_time_plus_minutes(minutes: i64) -> DateTime<Utc> {
     base_time() + Duration::minutes(minutes)
 }
-fn setup_session() -> CoreDispatchSession {
+fn setup_session() -> DispatchSession {
     let schedule = set_up_schedule(base_time(), 2, 2, 2).into();
-    match CoreDispatchSession::new(schedule) {
+    match DispatchSession::new(schedule) {
         Ok(s) => s,
         Err(e) => {
             panic!("failed to setup session: {:?}", e);
@@ -36,7 +36,7 @@ fn progress_after_new_succeeds() {
     assert_eq!(req.ops().len(), 1);
     assert!(matches!(
         req.ops().first(),
-        Some(CorePersistOp::InsertCoreDispatcherSnapshot(_))
+        Some(PersistOp::InsertDispatcherSnapshot(_))
     ));
 }
 
@@ -55,9 +55,9 @@ fn progress_after_progress_succeeds() {
     assert!(req
         .ops()
         .iter()
-        .any(|op| matches!(op, CorePersistOp::InsertCoreDispatcherSnapshot(_))));
+        .any(|op| matches!(op, PersistOp::InsertDispatcherSnapshot(_))));
     assert!(req
         .ops()
         .iter()
-        .any(|op| { matches!(op, CorePersistOp::UpsertTimelineElementActual { .. }) }));
+        .any(|op| { matches!(op, PersistOp::UpsertTimelineElementActual { .. }) }));
 }

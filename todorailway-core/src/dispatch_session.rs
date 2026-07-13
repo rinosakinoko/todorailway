@@ -7,6 +7,4 @@ pub(crate) mod train_dispatcher;
 
 pub mod dto;
 pub use error::CoreDispatchError;
-pub use session::{
-    CoreDispatchSession, CoreDispatchSessionResponse, CoreRestoreTriplet, DispatchSessionId,
-};
+pub use session::{DispatchSession, DispatchSessionId, DispatchSessionResponse, RestoreTriplet};

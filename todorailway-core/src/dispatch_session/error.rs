@@ -42,7 +42,7 @@ pub enum InvariantViolatedError {
     InvalidDispatcherState { details: String },
 
     #[error("Invalid actual data: {details}")]
-    InvalidCoreActualData {
+    InvalidActualData {
         details: String,
         #[source]
         source: Option<Box<dyn std::error::Error + Send + Sync>>,
@@ -62,10 +62,10 @@ pub enum BrokenRestoreTripletError {
     InconsistentSnapshotAndActual { details: String },
 
     #[error("Actual data has broken task_id reference")]
-    CoreActualDataHasBrokenTaskIdRef { task_id: TaskId },
+    ActualDataHasBrokenTaskIdRef { task_id: TaskId },
 
     #[error("Actual data has broken timeline_element_id reference")]
-    CoreActualDataHasBrokenTimelineElementIdRef { element_id: TimelineElementId },
+    ActualDataHasBrokenTimelineElementIdRef { element_id: TimelineElementId },
 
     #[error("Snapshot has broken train_path_id reference")]
     SnapshotHasBrokenTrainPathIdRef { path_id: TrainPathId },

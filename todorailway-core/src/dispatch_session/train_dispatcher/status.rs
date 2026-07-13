@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{TimelineElementId, TrainPathId};
 
-use crate::dispatch_session::dto::CoreDispatcherSnapshot;
+use crate::dispatch_session::dto::DispatcherSnapshot;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum DispatcherInternalStatus {
@@ -31,9 +31,10 @@ impl DispatcherInternalStatus {
             next_path_id,
         }
     }
-    pub(crate) fn restore(snapshot: CoreDispatcherSnapshot) -> Self {
+    pub(crate) fn restore(snapshot: DispatcherSnapshot) -> Self {
+        type S = DispatcherSnapshot;
         match snapshot {
-            CoreDispatcherSnapshot::BeforeDeparture {
+            S::BeforeDeparture {
                 prev_path_id,
                 next_path_id,
                 ..
@@ -41,7 +42,7 @@ impl DispatcherInternalStatus {
                 prev_path_id,
                 next_path_id,
             },
-            CoreDispatcherSnapshot::SegmentRunning {
+            S::SegmentRunning {
                 path_id,
                 elem_id,
                 started_at,
@@ -51,7 +52,7 @@ impl DispatcherInternalStatus {
                 elem_id,
                 started_at,
             },
-            CoreDispatcherSnapshot::BufferRunning {
+            S::BufferRunning {
                 path_id,
                 elem_id,
                 segment_started_at,
@@ -63,7 +64,7 @@ impl DispatcherInternalStatus {
                 segment_started_at,
                 started_at,
             },
-            CoreDispatcherSnapshot::Finished { .. } => Self::Finished,
+            S::Finished { .. } => Self::Finished,
         }
     }
 }

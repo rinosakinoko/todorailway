@@ -7,7 +7,7 @@ use crate::dispatch_session::train_dispatcher::status::DispatcherInternalStatus;
 /// App側にもDTOとして露出させる。Dispatcherの状態を保存するためのスナップショット。主にDispatchSesionの復元に使用する。
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum CoreDispatcherSnapshot {
+pub enum DispatcherSnapshot {
     BeforeDeparture {
         schedule_key: ScheduleKey,
         prev_path_id: Option<TrainPathId>,
@@ -31,7 +31,7 @@ pub enum CoreDispatcherSnapshot {
     },
 }
 
-impl CoreDispatcherSnapshot {
+impl DispatcherSnapshot {
     pub(crate) fn from(schedule_key: ScheduleKey, status: DispatcherInternalStatus) -> Self {
         match status {
             DispatcherInternalStatus::BeforeDeparture {
@@ -70,10 +70,10 @@ impl CoreDispatcherSnapshot {
 
     pub fn schedule_key(&self) -> &ScheduleKey {
         match self {
-            CoreDispatcherSnapshot::BeforeDeparture { schedule_key, .. } => schedule_key,
-            CoreDispatcherSnapshot::SegmentRunning { schedule_key, .. } => schedule_key,
-            CoreDispatcherSnapshot::BufferRunning { schedule_key, .. } => schedule_key,
-            CoreDispatcherSnapshot::Finished { schedule_key } => schedule_key,
+            DispatcherSnapshot::BeforeDeparture { schedule_key, .. } => schedule_key,
+            DispatcherSnapshot::SegmentRunning { schedule_key, .. } => schedule_key,
+            DispatcherSnapshot::BufferRunning { schedule_key, .. } => schedule_key,
+            DispatcherSnapshot::Finished { schedule_key } => schedule_key,
         }
     }
 }
