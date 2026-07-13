@@ -4,7 +4,7 @@ use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId, Tra
 
 use crate::models::PositiveTimeDelta;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CheckedScheduleMapping {
     pub key: ScheduleKey,
     pub name: String,
@@ -15,7 +15,7 @@ pub(crate) struct CheckedScheduleMapping {
     pub tasks: Vec<CheckedTaskMapping>,
     pub cached_duration: PositiveTimeDelta,
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CheckedTrainPathMapping {
     pub id: TrainPathId,
     pub name: String,
@@ -26,7 +26,7 @@ pub(crate) struct CheckedTrainPathMapping {
     pub cached_start_time: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CheckedTimelineElementMapping {
     pub id: TimelineElementId,
     pub name: String,
@@ -35,7 +35,7 @@ pub(crate) struct CheckedTimelineElementMapping {
     pub buffer: PositiveTimeDelta,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CheckedTaskMapping {
     pub id: TaskId,
     pub title: String,

@@ -1,7 +1,7 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId, TrainType};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScheduleMapping {
     pub key: ScheduleKey,
     pub name: String,
@@ -12,7 +12,7 @@ pub struct ScheduleMapping {
     pub tasks: Vec<TaskMapping>,
     pub cached_duration: TimeDelta,
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrainPathMapping {
     pub id: TrainPathId,
     pub name: String,
@@ -23,7 +23,7 @@ pub struct TrainPathMapping {
     pub cached_start_time: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TimelineElementMapping {
     pub id: TimelineElementId,
     pub name: String,
@@ -32,7 +32,7 @@ pub struct TimelineElementMapping {
     pub buffer: TimeDelta,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskMapping {
     pub id: TaskId,
     pub title: String,

@@ -154,3 +154,117 @@ impl TryFrom<ScheduleMapping> for Schedule {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use chrono::{TimeDelta, TimeZone};
+    use todorailway_types::{TaskId, TimelineElementId, TrainPathId};
+    use uuid::Uuid;
+
+    use crate::models::{TaskMapping, TimelineElementMapping, TrainPathMapping};
+
+    use super::*;
+    fn base_time() -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap()
+    }
+
+    #[test]
+    fn restore_fails_on_empty_schedule() {
+        // given
+        let schedule_mapping = ScheduleMapping {
+            key: ScheduleKey::from_raw_parts(Uuid::new_v4(), 1),
+            name: "Test Schedule".to_string(),
+            note: Some("This is a test schedule.".to_string()),
+            is_archived: false,
+            start_time: base_time(),
+            train_paths: vec![], // empty train paths
+            tasks: vec![],
+            cached_duration: TimeDelta::seconds(0),
+        };
+
+        // when
+        let schedule: Result<Schedule, _> = schedule_mapping.try_into();
+
+        // then
+        assert!(matches!(schedule, Err(RestoreError::EmptySchedule)));
+    }
+
+    #[test]
+    fn restore_fails_on_invalid_task_element_id() {
+        // given
+        let schedule_mapping = ScheduleMapping {
+            key: ScheduleKey::from_raw_parts(Uuid::new_v4(), 1),
+            name: "Test Schedule".to_string(),
+            note: Some("This is a test schedule.".to_string()),
+            is_archived: false,
+            start_time: base_time(),
+            train_paths: vec![TrainPathMapping {
+                id: TrainPathId::new_v4(),
+                name: "Test Train Path".to_string(),
+                train_type: todorailway_types::TrainType::Local,
+                timeline_elements: vec![TimelineElementMapping {
+                    id: TimelineElementId::new_v4(),
+                    name: "Test Timeline Element".to_string(),
+                    note: Some("This is a test timeline element.".to_string()),
+                    segment: TimeDelta::seconds(600),
+                    buffer: TimeDelta::seconds(300),
+                }],
+                interval_from_previous: None,
+                cached_duration: TimeDelta::seconds(900),
+                cached_start_time: base_time(),
+            }],
+            tasks: vec![TaskMapping {
+                id: TaskId::new_v4(),
+                title: "Test Task".to_string(),
+                note: Some("This is a test task.".to_string()),
+                element_id: Some(TimelineElementId::new_v4()), // invalid element id
+            }],
+            cached_duration: TimeDelta::seconds(900),
+        };
+
+        // when
+        let schedule_result: Result<Schedule, _> = schedule_mapping.try_into();
+
+        // then
+        assert!(matches!(
+            schedule_result,
+            Err(RestoreError::InvalidElementIdInTask { .. })
+        ));
+    }
+
+    #[test]
+    fn converted_is_equal_to_original() {
+        // given
+        let schedule_mapping = ScheduleMapping {
+            key: ScheduleKey::from_raw_parts(Uuid::new_v4(), 1),
+            name: "Test Schedule".to_string(),
+            note: Some("This is a test schedule.".to_string()),
+            is_archived: false,
+            start_time: chrono::Utc::now(),
+            train_paths: vec![TrainPathMapping {
+                id: TrainPathId::new_v4(),
+                name: "Test Train Path".to_string(),
+                train_type: todorailway_types::TrainType::Local,
+                timeline_elements: vec![TimelineElementMapping {
+                    id: TimelineElementId::new_v4(),
+                    name: "Test Timeline Element".to_string(),
+                    note: Some("This is a test timeline element.".to_string()),
+                    segment: TimeDelta::seconds(600),
+                    buffer: TimeDelta::seconds(300),
+                }],
+                interval_from_previous: None,
+                cached_duration: TimeDelta::seconds(900),
+                cached_start_time: base_time(),
+            }],
+            tasks: vec![],
+            cached_duration: TimeDelta::seconds(900),
+        };
+
+        // when
+        let schedule: Schedule = schedule_mapping.clone().try_into().unwrap();
+
+        // then
+        let converted_mapping: ScheduleMapping = schedule.into();
+        assert_eq!(schedule_mapping, converted_mapping);
+    }
+}

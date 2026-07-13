@@ -114,3 +114,35 @@ impl TryFrom<TrainPathMapping> for TrainPath {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+
+    use chrono::{TimeDelta, TimeZone};
+
+    use super::*;
+
+    fn base_time() -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap()
+    }
+
+    #[test]
+    fn restore_fails_on_empty_train_path() {
+        // given
+        let schedule_mapping = TrainPathMapping {
+            id: TrainPathId::new_v4(),
+            name: "Test Train Path".to_string(),
+            train_type: todorailway_types::TrainType::Local,
+            timeline_elements: vec![], // empty timeline elements
+            interval_from_previous: None,
+            cached_duration: TimeDelta::seconds(0),
+            cached_start_time: base_time(),
+        };
+
+        // when
+        let train_path: Result<TrainPath, _> = schedule_mapping.try_into();
+
+        // then
+        assert!(matches!(train_path, Err(RestoreError::EmptyTrainPath)));
+    }
+}
