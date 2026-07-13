@@ -3,7 +3,8 @@ use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
 use crate::dispatch_session::{
     dto::dispatcher_snapshot::DispatcherSnapshot,
-    session::{ActualData, ActualDataDelta, TimelineElementActualState},
+    session::{ActualData, TimelineElementActualState},
+    train_dispatcher::ActualDataDelta,
 };
 
 /// App側にもDTOとして露出させる。永続化のためのリクエスト。CoreDispatcherSnapshotやCoreActualDataDeltaを永続化するための操作を保持する。毎回CoreActualData全体を保存するのは冗長なので、変更分のみを保存するための構造。

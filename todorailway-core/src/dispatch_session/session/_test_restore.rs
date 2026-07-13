@@ -118,6 +118,7 @@ fn consistent_schedule_key_restore_succeeds() {
     });
 
     let session = DispatchSession::restore(triplet);
+    eprintln!("session: {:?}", session);
     assert!(session.is_ok());
 }
 
@@ -246,36 +247,6 @@ fn inconsistent_elem_id_in_actual_restore_fail() {
     });
 
     actual_with_wrong_elem_id(&mut triplet.actual);
-
-    let err = DispatchSession::restore(triplet).unwrap_err();
-    assert!(matches!(err, CoreDispatchError::Restore(_)));
-}
-
-#[test]
-fn already_finished_elem_id_in_snapshot_restore_fail() {
-    let schedule = set_up_schedule(base_time(), 2, 2, 2).into();
-    let mut triplet = triplet_after(schedule, |session| {
-        session.progress(base_time_plus_minutes(5))
-    });
-
-    let finished_elem_id = triplet.actual.timeline_elements().next().unwrap().0;
-
-    triplet.snapshot = match triplet.snapshot {
-        DispatcherSnapshot::SegmentRunning {
-            path_id,
-            elem_id: _,
-            started_at,
-            ..
-        } => DispatcherSnapshot::from(
-            *triplet.snapshot.schedule_key(),
-            DispatcherInternalStatus::SegmentRunning {
-                path_id,
-                elem_id: *finished_elem_id,
-                started_at,
-            },
-        ),
-        _ => panic!("snapshotの状態がRunningではありません。"),
-    };
 
     let err = DispatchSession::restore(triplet).unwrap_err();
     assert!(matches!(err, CoreDispatchError::Restore(_)));

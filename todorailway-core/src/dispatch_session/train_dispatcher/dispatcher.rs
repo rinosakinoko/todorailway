@@ -9,8 +9,7 @@ use crate::{
             find_next_timeline_element_based_on_id, find_next_train_path_based_on_id,
             find_train_path_from_id,
         },
-        session::ActualDataDelta,
-        train_dispatcher::status::DispatcherInternalStatus,
+        train_dispatcher::{status::DispatcherInternalStatus, ActualDataDelta},
         CoreDispatchError,
     },
     models::{Schedule, TimelineElement, TrainPath},
@@ -90,19 +89,24 @@ impl TrainDispatcher {
         now: DateTime<Utc>,
         schedule: &Schedule,
     ) -> Result<(DispatcherInternalStatus, Vec<ActualDataDelta>), CoreDispatchError> {
-        let next_path = find_train_path_from_id(schedule, next_path_id).ok_or(
-            InvariantViolatedError::TrainPathRefBroken {
-                path_id: next_path_id,
-            },
-        )?;
-        let first_elem = next_path.timeline_elements().next().0;
+        let (next_path, first_elem) = {
+            let next_path = find_train_path_from_id(schedule, next_path_id).ok_or(
+                InvariantViolatedError::TrainPathRefBroken {
+                    path_id: next_path_id,
+                },
+            )?;
+            let first_elem = next_path.timeline_elements().next().0;
+            (next_path, first_elem)
+        };
+
+        let delta = vec![ActualDataDelta::new_segment_running(*first_elem.id(), now)];
 
         let new_status = DispatcherInternalStatus::SegmentRunning {
             path_id: *next_path.id(),
             elem_id: *first_elem.id(),
             started_at: now,
         };
-        Ok((new_status, Vec::new()))
+        Ok((new_status, delta))
     }
 
     fn progress_from_segment_running(
@@ -113,7 +117,7 @@ impl TrainDispatcher {
     ) -> Result<(DispatcherInternalStatus, Vec<ActualDataDelta>), CoreDispatchError> {
         let delta = vec![ActualDataDelta::new_buffer_running(
             elem_id, started_at, now,
-        )];
+        )?];
 
         let new_status = DispatcherInternalStatus::BufferRunning {
             path_id,
@@ -132,23 +136,29 @@ impl TrainDispatcher {
         now: DateTime<Utc>,
         schedule: &Schedule,
     ) -> Result<(DispatcherInternalStatus, Vec<ActualDataDelta>), CoreDispatchError> {
-        let cur_path = find_train_path_from_id(schedule, path_id)
-            .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id })?;
-        let next_elem = Self::find_next_elem(cur_path, elem_id)?;
+        let next_elem = {
+            let cur_path = find_train_path_from_id(schedule, path_id)
+                .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id })?;
 
-        let deltas = vec![ActualDataDelta::new_element_finished(
+            Self::find_next_elem(cur_path, elem_id)?
+        };
+
+        let mut deltas = vec![ActualDataDelta::new_element_finished(
             elem_id,
             segment_started_at,
             started_at,
             now,
-        )];
+        )?];
 
         let new_status = match next_elem {
-            Some(next_elem) => DispatcherInternalStatus::SegmentRunning {
-                path_id,
-                elem_id: *next_elem.id(),
-                started_at: now,
-            },
+            Some(next_elem) => {
+                deltas.push(ActualDataDelta::new_segment_running(*next_elem.id(), now));
+                DispatcherInternalStatus::SegmentRunning {
+                    path_id,
+                    elem_id: *next_elem.id(),
+                    started_at: now,
+                }
+            }
 
             None => {
                 let next_path = Self::find_next_path(schedule, Some(path_id))?;
@@ -268,8 +278,8 @@ mod status_tests {
             DispatcherInternalStatus::SegmentRunning { .. }
         ));
         assert!(result.is_ok());
-        // 完了したわけではないので、実績は空であるというのが現状
-        assert!(result.unwrap().1.is_empty());
+        // 開始時の保存要求があるはず
+        assert_eq!(result.unwrap().1.len(), 1);
     }
 
     #[test]

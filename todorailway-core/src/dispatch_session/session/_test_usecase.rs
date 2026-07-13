@@ -32,12 +32,16 @@ fn progress_after_new_succeeds() {
     let (_, req) = session.progress(base_time()).unwrap();
 
     // then
-    // progress後のreqはsnapshotの保存が1件含まれるのみ。
-    assert_eq!(req.ops().len(), 1);
-    assert!(matches!(
-        req.ops().first(),
-        Some(PersistOp::InsertDispatcherSnapshot(_))
-    ));
+    // progress後のreqはsnapshotの保存と、TimelineElement開始の保存が合計2件含まれる。順不同
+    assert_eq!(req.ops().len(), 2);
+    assert!(req
+        .ops()
+        .iter()
+        .any(|op| matches!(op, PersistOp::InsertDispatcherSnapshot(_))));
+    assert!(req
+        .ops()
+        .iter()
+        .any(|op| { matches!(op, PersistOp::UpsertTimelineElementActual { .. }) }));
 }
 
 #[test]
@@ -50,8 +54,31 @@ fn progress_after_progress_succeeds() {
     let (_, req) = session.progress(base_time_plus_minutes(20)).unwrap();
 
     // then
-    // progress後のreqはsnapshotの保存と、直前のtimelineElementのactualの保存が合計2件含まれる。順不同
+    // progress後のreqはsnapshotの保存と、Buffer開始の保存が合計2件含まれる。順不同
     assert_eq!(req.ops().len(), 2);
+    assert!(req
+        .ops()
+        .iter()
+        .any(|op| matches!(op, PersistOp::InsertDispatcherSnapshot(_))));
+    assert!(req
+        .ops()
+        .iter()
+        .any(|op| { matches!(op, PersistOp::UpsertTimelineElementActual { .. }) }));
+}
+
+#[test]
+fn progress_after_double_progress_succeeds() {
+    // given
+    let mut session = setup_session();
+    let _ = session.progress(base_time_plus_minutes(10)).unwrap();
+    let _ = session.progress(base_time_plus_minutes(20)).unwrap();
+
+    // when
+    let (_, req) = session.progress(base_time_plus_minutes(30)).unwrap();
+
+    // then
+    // progress後のreqはsnapshotの保存と、Buffer終了保存、次のelem開始の保存が合計3件含まれる。順不同
+    assert_eq!(req.ops().len(), 3);
     assert!(req
         .ops()
         .iter()

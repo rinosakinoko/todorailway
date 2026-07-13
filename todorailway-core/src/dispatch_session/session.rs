@@ -26,13 +26,13 @@ use crate::{
             find_task_from_id, find_timeline_element_from_id,
             find_timeline_element_from_id_in_schedule, find_train_path_from_id,
         },
-        train_dispatcher::dispatcher::TrainDispatcher,
+        train_dispatcher::{dispatcher::TrainDispatcher, ActualDataDelta},
         CoreDispatchError,
     },
     models::{Schedule, ScheduleMapping},
 };
 mod actual;
-pub(crate) use actual::{ActualData, ActualDataDelta, TimelineElementActualState};
+pub(crate) use actual::{ActualData, TimelineElementActualState};
 
 pub type DispatchSessionResponse = (DispatcherView, PersistenceRequest);
 
@@ -95,7 +95,6 @@ impl DispatchSession {
         Self::check_key_consistency(&schedule, &triplet.snapshot, &triplet.actual)?;
         Self::check_snapshot_consistency(&schedule, &triplet.snapshot)?;
         Self::check_actual_consistency(&schedule, &triplet.actual)?;
-        Self::check_snapshot_and_actual_consistency(&triplet.snapshot, &triplet.actual)?;
 
         Ok(Self {
             session_id: DispatchSessionId::new_v4(),
@@ -181,29 +180,6 @@ impl DispatchSession {
             }
         }
         Ok(())
-    }
-
-    fn check_snapshot_and_actual_consistency(
-        snapshot: &DispatcherSnapshot,
-        actual: &ActualData,
-    ) -> Result<(), CoreDispatchError> {
-        let DispatcherSnapshot::SegmentRunning { elem_id, .. } = *snapshot else {
-            return Ok(());
-        };
-
-        let snapshot_has_already_finished_elem =
-            actual.timeline_elements().any(|t| *t.0 == elem_id);
-
-        if snapshot_has_already_finished_elem {
-            Err(
-                BrokenRestoreTripletError::SnapshotHasAlreadyFinishedTimelineElement {
-                    element_id: elem_id,
-                }
-                .into(),
-            )
-        } else {
-            Ok(())
-        }
     }
 
     // コンストラクタ

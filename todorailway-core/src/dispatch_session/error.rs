@@ -40,13 +40,6 @@ pub enum InvariantViolatedError {
 
     #[error("Invalid dispatcher state: {details}")]
     InvalidDispatcherState { details: String },
-
-    #[error("Invalid actual data: {details}")]
-    InvalidActualData {
-        details: String,
-        #[source]
-        source: Option<Box<dyn std::error::Error + Send + Sync>>,
-    },
 }
 
 #[derive(Debug, Error)]
@@ -72,9 +65,6 @@ pub enum BrokenRestoreTripletError {
 
     #[error("Snapshot has broken timeline_element_id reference")]
     SnapshotHasBrokenTimelineElementIdRef { element_id: TimelineElementId },
-
-    #[error("Snapshot has already finished timeline element")]
-    SnapshotHasAlreadyFinishedTimelineElement { element_id: TimelineElementId },
 }
 
 #[derive(Debug, Error)]
@@ -93,4 +83,7 @@ pub enum BrokenRefError {
 pub enum InvalidOperationError {
     #[error("already finished. Cannot apply any commands anymore.")]
     AlreadyFinished,
+
+    #[error("Time Consistency Violation: {details}")]
+    TimeConsistencyViolation { details: String },
 }
