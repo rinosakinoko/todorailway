@@ -1,12 +1,10 @@
 use crate::edit_session::{
     commands::EditCommandForTemplateSchedule,
     error::InvalidOperationError,
-    models::{
-        warnings_for_template_schedule, DraftTemplateScheduleWarning, ValidatedTemplateSchedule,
-    },
+    models::{warnings_for_template_schedule, DraftTemplateScheduleWarning},
     persistence_request::PersistenceRequestBuilder,
     DraftTemplateSchedule, DraftTemplateSchedulePersistMap, DraftTemplateScheduleView,
-    EditPersistOp, EditPersistenceRequest, IntoMEReult, TemplateSchedule, ValidationError,
+    EditPersistOp, EditPersistenceRequest,
 };
 
 use super::*;
@@ -43,30 +41,6 @@ impl CoreEditSession {
             warnings_for_template_schedule(draft),
             request,
         ))
-    }
-
-    pub fn finalize_template_schedule(&self) -> Result<EditPersistenceRequest, CoreEditError> {
-        let draft = match &self.draft {
-            Draft::TemplateSchedule(draft) => draft,
-            _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
-        };
-
-        let schedule = ValidatedTemplateSchedule::from_draft(draft)
-            .into_meresult()
-            .map(Into::<TemplateSchedule>::into)
-            .map(Into::into)
-            .map_err(Into::<ValidationError>::into)?;
-
-        let request = {
-            let mut b = PersistenceRequestBuilder::new();
-            b.add_op(EditPersistOp::SaveTemplateSchedule { schedule });
-            b.add_op(EditPersistOp::DeleteDraft {
-                draft_id: draft.draft_id(),
-            });
-            b.build()
-        };
-
-        Ok(request)
     }
 }
 

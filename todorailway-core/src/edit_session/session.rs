@@ -4,13 +4,20 @@ mod impl_edit_schedule;
 mod impl_edit_temp_path;
 mod impl_edit_temp_schedule;
 
-use crate::edit_session::{
-    commands::{
-        EditCommandForTemplateTimelineElement, EditCommandForTemplateTrainPath,
-        EditSessionInitOption,
+use crate::{
+    edit_session::{
+        commands::{
+            EditCommandForTemplateTimelineElement, EditCommandForTemplateTrainPath,
+            EditSessionInitOption,
+        },
+        models::Draft,
+        persistence_request::PersistenceRequestBuilder,
+        CoreEditError, DraftSchedule, DraftScheduleMapping, DraftTemplateSchedule,
+        DraftTemplateTrainPath, EditPersistOp, EditPersistenceRequest, IntoMEReult,
+        TemplateSchedule, TemplateTrainPath, ValidatedSchedule, ValidatedTemplateSchedule,
+        ValidatedTemplateTrainPath, ValidationError,
     },
-    models::Draft,
-    CoreEditError, DraftScheduleMapping, DraftTemplateTrainPath,
+    models::Schedule,
 };
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
@@ -68,4 +75,57 @@ impl CoreEditSession {
     pub fn session_id(&self) -> &EditSessionId {
         &self.session_id
     }
+
+    pub fn finalize(&self) -> Result<EditPersistenceRequest, CoreEditError> {
+        let finalized_persist_op = match &self.draft {
+            Draft::Schedule(d) => gen_finalized_schedule_persist_op(d)?,
+            Draft::TemplateSchedule(d) => gen_finalized_template_schedule_persist_op(d)?,
+            Draft::TemplateTrainPath(d) => gen_finalized_template_train_path_persist_op(d)?,
+        };
+
+        let request = {
+            let mut b = PersistenceRequestBuilder::new();
+            b.add_op(finalized_persist_op);
+            b.add_op(EditPersistOp::DeleteDraft {
+                draft_id: self.draft.draft_id(),
+            });
+            b.build()
+        };
+
+        Ok(request)
+    }
+}
+
+fn gen_finalized_schedule_persist_op(
+    draft: &DraftSchedule,
+) -> Result<EditPersistOp, CoreEditError> {
+    let schedule = ValidatedSchedule::from_draft(draft)
+        .into_meresult()
+        .map(Into::<Schedule>::into)
+        .map(Into::into)
+        .map_err(Into::<ValidationError>::into)?;
+
+    Ok(EditPersistOp::SaveSchedule { schedule })
+}
+fn gen_finalized_template_schedule_persist_op(
+    draft: &DraftTemplateSchedule,
+) -> Result<EditPersistOp, CoreEditError> {
+    let schedule = ValidatedTemplateSchedule::from_draft(draft)
+        .into_meresult()
+        .map(Into::<TemplateSchedule>::into)
+        .map(Into::into)
+        .map_err(Into::<ValidationError>::into)?;
+
+    Ok(EditPersistOp::SaveTemplateSchedule { schedule })
+}
+fn gen_finalized_template_train_path_persist_op(
+    draft: &DraftTemplateTrainPath,
+) -> Result<EditPersistOp, CoreEditError> {
+    let train_path = ValidatedTemplateTrainPath::from_draft(draft)
+        .into_meresult()
+        .map(Into::<TemplateTrainPath>::into)
+        .map(Into::into)
+        .map_err(Into::<ValidationError>::into)?;
+
+    Ok(EditPersistOp::SaveTemplateTrainPath { train_path })
 }

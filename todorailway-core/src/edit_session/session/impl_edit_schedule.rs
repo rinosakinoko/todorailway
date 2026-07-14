@@ -1,16 +1,13 @@
-use crate::{
-    edit_session::{
-        commands::{
-            EditCommandForSchedule, EditCommandForTask, EditCommandForTimelineElement,
-            EditCommandForTrainPath,
-        },
-        error::InvalidOperationError,
-        persistence_request::PersistenceRequestBuilder,
-        warnings_for_schedule, DraftSchedule, DraftScheduleMapping, DraftScheduleView,
-        DraftScheduleWarning, DraftTrainPath, DraftTrainPathOrSpaceTime, EditPersistOp,
-        EditPersistenceRequest, IntoMEReult, ValidatedSchedule, ValidationError,
+use crate::edit_session::{
+    commands::{
+        EditCommandForSchedule, EditCommandForTask, EditCommandForTimelineElement,
+        EditCommandForTrainPath,
     },
-    models::Schedule,
+    error::InvalidOperationError,
+    persistence_request::PersistenceRequestBuilder,
+    warnings_for_schedule, DraftSchedule, DraftScheduleMapping, DraftScheduleView,
+    DraftScheduleWarning, DraftTrainPath, DraftTrainPathOrSpaceTime, EditPersistOp,
+    EditPersistenceRequest,
 };
 
 use super::*;
@@ -47,30 +44,6 @@ impl CoreEditSession {
             warnings_for_schedule(draft),
             request,
         ))
-    }
-
-    pub fn finalize_schedule(&self) -> Result<EditPersistenceRequest, CoreEditError> {
-        let draft = match &self.draft {
-            Draft::Schedule(draft) => draft,
-            _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
-        };
-
-        let schedule = ValidatedSchedule::from_draft(draft)
-            .into_meresult()
-            .map(Into::<Schedule>::into)
-            .map(Into::into)
-            .map_err(Into::<ValidationError>::into)?;
-
-        let request = {
-            let mut b = PersistenceRequestBuilder::new();
-            b.add_op(EditPersistOp::SaveSchedule { schedule });
-            b.add_op(EditPersistOp::DeleteDraft {
-                draft_id: draft.draft_id(),
-            });
-            b.build()
-        };
-
-        Ok(request)
     }
 }
 

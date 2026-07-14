@@ -3,8 +3,7 @@ use crate::edit_session::{
     models::{warnings_for_template_train_path, DraftTemplateTrainPathWarning},
     persistence_request::PersistenceRequestBuilder,
     DraftTemplateTrainPathMapping, DraftTemplateTrainPathView, EditPersistOp,
-    EditPersistenceRequest, IntoMEReult, TemplateTrainPath, ValidatedTemplateTrainPath,
-    ValidationError,
+    EditPersistenceRequest,
 };
 
 use super::*;
@@ -41,29 +40,6 @@ impl CoreEditSession {
             warnings_for_template_train_path(draft),
             request,
         ))
-    }
-
-    pub fn finalize_template_train_path(&self) -> Result<EditPersistenceRequest, CoreEditError> {
-        let draft = match &self.draft {
-            Draft::TemplateTrainPath(draft) => draft,
-            _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
-        };
-
-        let train_path = ValidatedTemplateTrainPath::from_draft(draft)
-            .into_meresult()
-            .map(Into::<TemplateTrainPath>::into)
-            .map(Into::into)
-            .map_err(Into::<ValidationError>::into)?;
-
-        let request = {
-            let mut b = PersistenceRequestBuilder::new();
-            b.add_op(EditPersistOp::SaveTemplateTrainPath { train_path });
-            b.add_op(EditPersistOp::DeleteDraft {
-                draft_id: draft.draft_id(),
-            });
-            b.build()
-        };
-        Ok(request)
     }
 }
 

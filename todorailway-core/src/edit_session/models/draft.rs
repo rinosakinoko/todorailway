@@ -5,6 +5,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 pub use schedule::*;
 pub use template_schedule::*;
 pub use template_train_path::*;
+use todorailway_types::DraftId;
 
 use crate::edit_session::{CoreEditError, TemplateScheduleRestoreMap};
 
@@ -47,5 +48,13 @@ impl Draft {
     }
     pub(crate) fn from_template_train_path_mapping(mapping: DraftTemplateTrainPathMapping) -> Self {
         Self::TemplateTrainPath(DraftTemplateTrainPath::restore(mapping))
+    }
+
+    pub(crate) fn draft_id(&self) -> DraftId {
+        match self {
+            Draft::Schedule(draft) => draft.draft_id(),
+            Draft::TemplateSchedule(draft) => draft.draft_id(),
+            Draft::TemplateTrainPath(draft) => draft.draft_id(),
+        }
     }
 }
