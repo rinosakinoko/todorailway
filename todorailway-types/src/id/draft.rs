@@ -20,25 +20,6 @@ impl DraftId {
     }
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/id.ts")]
-pub struct DraftVersionId(u64);
-impl DraftVersionId {
-    pub fn from_value(value: u64) -> Self {
-        Self(value)
-    }
-
-    pub fn value(&self) -> u64 {
-        self.0
-    }
-}
-
-impl Default for DraftVersionId {
-    fn default() -> Self {
-        Self(1)
-    }
-}
-
 #[test]
 fn export_bindings() {
     let conf = ts_rs::Config::new();
@@ -46,5 +27,4 @@ fn export_bindings() {
     // 依存関係にある型も含めて一気に bindings/ フォルダへ出力されるよ
 
     DraftId::export_all(&conf).expect("TS bindings export failed");
-    DraftVersionId::export_all(&conf).expect("TS bindings export failed");
 }

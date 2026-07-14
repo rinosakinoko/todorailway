@@ -1,6 +1,6 @@
 use chrono::TimeDelta;
 use nonempty_collections::NonEmptyIterator;
-use todorailway_types::{DraftId, DraftVersionId, TimelineElementId, TrainPathId, TrainType};
+use todorailway_types::{DraftId, TimelineElementId, TrainPathId, TrainType};
 
 use crate::edit_session::{
     error::InvalidOperationError,
@@ -44,7 +44,6 @@ impl DraftTrainPathOrSpaceTime {
 pub(crate) struct DraftTrainPath {
     train_path_id: TrainPathId,
     draft_id: DraftId,
-    draft_version: DraftVersionId,
     name: Option<String>,
     train_type: Option<TrainType>,
     timeline_elements: Vec<DraftTimelineElement>,
@@ -54,7 +53,6 @@ impl Default for DraftTrainPath {
         Self {
             train_path_id: TrainPathId::new_v4(),
             draft_id: DraftId::new_v4(),
-            draft_version: DraftVersionId::default(),
             name: None,
             train_type: None,
             timeline_elements: Vec::new(),
@@ -66,7 +64,6 @@ impl DraftTrainPath {
         Self {
             train_path_id: mapping.train_path_id,
             draft_id: mapping.draft_id,
-            draft_version: mapping.draft_version,
             name: mapping.name,
             train_type: mapping.train_type,
             timeline_elements: mapping
@@ -81,7 +78,6 @@ impl DraftTrainPath {
         Self {
             train_path_id: TrainPathId::new_v4(),
             draft_id: DraftId::new_v4(),
-            draft_version: DraftVersionId::default(),
             name: template.name().to_string().into(),
             train_type: template.train_type().clone().into(),
             timeline_elements: template
@@ -96,9 +92,6 @@ impl DraftTrainPath {
     }
     pub(crate) fn draft_id(&self) -> DraftId {
         self.draft_id
-    }
-    pub(crate) fn draft_version(&self) -> DraftVersionId {
-        self.draft_version
     }
     pub(crate) fn name(&self) -> Option<&String> {
         self.name.as_ref()

@@ -5,5 +5,5 @@ pub use instance::{
     ScheduleId, ScheduleKey, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId,
 };
 
-pub use draft::{DraftId, DraftVersionId};
+pub use draft::{DraftId};
 pub use template::{TemplateScheduleId, TemplateTrainPathId};

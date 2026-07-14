@@ -1,5 +1,5 @@
 use chrono::{NaiveTime, TimeDelta};
-use todorailway_types::{DraftId, DraftVersionId, TemplateScheduleId, TemplateTrainPathId};
+use todorailway_types::{DraftId, TemplateScheduleId, TemplateTrainPathId};
 
 use crate::edit_session::TemplateTrainPathRestoreMap;
 
@@ -15,7 +15,6 @@ pub enum TemplateTrainPathOrSpaceTimeForDraftRestoreMap {
 pub struct DraftTemplateScheduleRestoreMap {
     pub schedule_id: Option<TemplateScheduleId>,
     pub draft_id: DraftId,
-    pub draft_version: DraftVersionId,
     pub name: Option<String>,
     pub note: Option<String>,
     pub start_time: Option<NaiveTime>,

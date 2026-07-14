@@ -1,5 +1,5 @@
 use chrono::{NaiveTime, TimeDelta};
-use todorailway_types::{DraftId, DraftVersionId, TemplateTrainPathId, TrainType};
+use todorailway_types::{DraftId, TemplateTrainPathId, TrainType};
 use validated::Validated::Fail;
 
 use crate::edit_session::{
@@ -197,7 +197,6 @@ fn refuse_deleted_train_path() {
     // given
     let draft_restore = DraftTemplateScheduleRestoreMap {
         draft_id: DraftId::new_v4(),
-        draft_version: DraftVersionId::default(),
         schedule_id: None,
         name: None,
         note: None,

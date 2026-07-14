@@ -1,7 +1,7 @@
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 use crate::{
-    dispatch_session::{dto::PersistOp, DispatchSession},
+    dispatch_session::{dto::DispatchPersistOp as PersistOp, DispatchSession},
     test_fixture::set_up_schedule,
 };
 fn base_time() -> DateTime<Utc> {

@@ -1,8 +1,7 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{
-    DraftId, DraftVersionId, ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId,
-    TrainType,
+    DraftId, ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId, TrainType,
 };
 
 use crate::{
@@ -18,7 +17,6 @@ use crate::{
 pub struct DraftScheduleMapping {
     pub schedule_key: (ScheduleId, ScheduleVersionId),
     pub draft_id: DraftId,
-    pub draft_version: DraftVersionId,
     pub name: Option<String>,
     pub note: Option<String>,
     pub is_archived: Option<bool>,
@@ -31,7 +29,6 @@ impl From<&DraftSchedule> for DraftScheduleMapping {
         Self {
             schedule_key: value.schedule_key(),
             draft_id: value.draft_id(),
-            draft_version: value.draft_version(),
             name: value.name().map(|n| n.to_string()),
             note: value.note().map(|n| n.to_string()),
             is_archived: value.is_archived(),
@@ -65,7 +62,6 @@ impl DraftScheduleMapping {
         Self {
             schedule_key: new_key,
             draft_id: DraftId::new_v4(),
-            draft_version: DraftVersionId::default(),
             name: Some(schedule.name.to_string()),
             note: schedule.note.map(|n| n.to_string()),
             is_archived: Some(schedule.is_archived),
@@ -98,7 +94,6 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeMapping {
 pub struct DraftTrainPathMapping {
     pub train_path_id: TrainPathId,
     pub draft_id: DraftId,
-    pub draft_version: DraftVersionId,
     pub name: Option<String>,
     pub train_type: Option<TrainType>,
     pub timeline_elements: Vec<DraftTimelineElementMapping>,
@@ -108,7 +103,6 @@ impl From<&DraftTrainPath> for DraftTrainPathMapping {
         Self {
             train_path_id: train_path.train_path_id(),
             draft_id: train_path.draft_id(),
-            draft_version: train_path.draft_version(),
             name: train_path.name().map(|n| n.to_string()),
             train_type: train_path.train_type().cloned(),
             timeline_elements: train_path
@@ -123,7 +117,6 @@ impl From<TrainPathMapping> for DraftTrainPathMapping {
         Self {
             train_path_id: train_path_mapping.id,
             draft_id: DraftId::new_v4(),
-            draft_version: DraftVersionId::default(),
             name: Some(train_path_mapping.name),
             train_type: Some(train_path_mapping.train_type),
             timeline_elements: train_path_mapping
