@@ -1,8 +1,10 @@
 use crate::edit_session::{
     error::InvalidOperationError,
     models::{warnings_for_template_train_path, DraftTemplateTrainPathWarning},
-    DraftTemplateTrainPathMapping, DraftTemplateTrainPathView, IntoMEReult, TemplateTrainPath,
-    TemplateTrainPathPersistMap, ValidatedTemplateTrainPath, ValidationError,
+    persistence_request::PersistenceRequestBuilder,
+    DraftTemplateTrainPathMapping, DraftTemplateTrainPathView, EditPersistOp,
+    EditPersistenceRequest, IntoMEReult, TemplateTrainPath, ValidatedTemplateTrainPath,
+    ValidationError,
 };
 
 use super::*;
@@ -15,7 +17,7 @@ impl CoreEditSession {
         (
             DraftTemplateTrainPathView,
             Vec<DraftTemplateTrainPathWarning>,
-            DraftTemplateTrainPathMapping,
+            EditPersistenceRequest,
         ),
         CoreEditError,
     > {
@@ -26,27 +28,42 @@ impl CoreEditSession {
 
         apply_command_to_draft_template_train_path(draft, command)?;
 
+        let request = {
+            let mut b = PersistenceRequestBuilder::new();
+            b.add_op(EditPersistOp::UpsertDraftTemplateTrainPath {
+                draft: DraftTemplateTrainPathMapping::from(&*draft),
+            });
+            b.build()
+        };
+
         Ok((
             DraftTemplateTrainPathView::from(&*draft),
             warnings_for_template_train_path(draft),
-            DraftTemplateTrainPathMapping::from(&*draft),
+            request,
         ))
     }
 
-    pub fn finalize_template_train_path(
-        &self,
-    ) -> Result<TemplateTrainPathPersistMap, CoreEditError> {
+    pub fn finalize_template_train_path(&self) -> Result<EditPersistenceRequest, CoreEditError> {
         let draft = match &self.draft {
             Draft::TemplateTrainPath(draft) => draft,
             _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
         };
 
-        ValidatedTemplateTrainPath::from_draft(draft)
+        let train_path = ValidatedTemplateTrainPath::from_draft(draft)
             .into_meresult()
             .map(Into::<TemplateTrainPath>::into)
             .map(Into::into)
-            .map_err(Into::<ValidationError>::into)
-            .map_err(Into::into)
+            .map_err(Into::<ValidationError>::into)?;
+
+        let request = {
+            let mut b = PersistenceRequestBuilder::new();
+            b.add_op(EditPersistOp::SaveTemplateTrainPath { train_path });
+            b.add_op(EditPersistOp::DeleteDraft {
+                draft_id: draft.draft_id(),
+            });
+            b.build()
+        };
+        Ok(request)
     }
 }
 

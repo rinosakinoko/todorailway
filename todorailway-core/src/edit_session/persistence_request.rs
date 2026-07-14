@@ -1,4 +1,12 @@
-use todorailway_types::ScheduleKey;
+use todorailway_types::DraftId;
+
+use crate::{
+    edit_session::{
+        DraftScheduleMapping, DraftTemplateSchedulePersistMap, DraftTemplateTrainPathMapping,
+        TemplateSchedulePersistMap, TemplateTrainPathPersistMap,
+    },
+    models::ScheduleMapping,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PersistenceRequest {
@@ -16,20 +24,48 @@ impl PersistenceRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PersistOp {}
+pub enum PersistOp {
+    UpsertDraftSchedule {
+        draft: DraftScheduleMapping,
+    },
+    UpsertDraftTemplateSchedule {
+        draft: DraftTemplateSchedulePersistMap,
+    },
+    UpsertDraftTemplateTrainPath {
+        draft: DraftTemplateTrainPathMapping,
+    },
+
+    SaveSchedule {
+        schedule: ScheduleMapping,
+    },
+    SaveTemplateSchedule {
+        schedule: TemplateSchedulePersistMap,
+    },
+    SaveTemplateTrainPath {
+        train_path: TemplateTrainPathPersistMap,
+    },
+
+    DeleteDraft {
+        draft_id: DraftId,
+    },
+}
 
 #[derive(Debug)]
 pub(crate) struct PersistenceRequestBuilder {
-    schedule_key: ScheduleKey,
     ops: Vec<PersistOp>,
 }
 
 // builderだが、ループ内で使用しやすいように、メソッドチェーンは採用せず、単純に状態を更新していく形にする。
 impl PersistenceRequestBuilder {
-    pub(crate) fn new(schedule_key: ScheduleKey) -> Self {
-        Self {
-            schedule_key,
-            ops: Vec::new(),
-        }
+    pub(crate) fn new() -> Self {
+        Self { ops: Vec::new() }
+    }
+
+    pub(crate) fn add_op(&mut self, op: PersistOp) {
+        self.ops.push(op);
+    }
+
+    pub(crate) fn build(self) -> PersistenceRequest {
+        PersistenceRequest { ops: self.ops }
     }
 }

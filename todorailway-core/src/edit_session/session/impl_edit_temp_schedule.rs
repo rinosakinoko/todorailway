@@ -4,8 +4,9 @@ use crate::edit_session::{
     models::{
         warnings_for_template_schedule, DraftTemplateScheduleWarning, ValidatedTemplateSchedule,
     },
-    DraftTemplateSchedule, DraftTemplateSchedulePersistMap, DraftTemplateScheduleView, IntoMEReult,
-    TemplateSchedule, TemplateSchedulePersistMap, ValidationError,
+    persistence_request::PersistenceRequestBuilder,
+    DraftTemplateSchedule, DraftTemplateSchedulePersistMap, DraftTemplateScheduleView,
+    EditPersistOp, EditPersistenceRequest, IntoMEReult, TemplateSchedule, ValidationError,
 };
 
 use super::*;
@@ -18,7 +19,7 @@ impl CoreEditSession {
         (
             DraftTemplateScheduleView,
             Vec<DraftTemplateScheduleWarning>,
-            DraftTemplateSchedulePersistMap,
+            EditPersistenceRequest,
         ),
         CoreEditError,
     > {
@@ -29,25 +30,43 @@ impl CoreEditSession {
 
         apply_command_to_draft_template_schedule(draft, command)?;
 
+        let request = {
+            let mut b = PersistenceRequestBuilder::new();
+            b.add_op(EditPersistOp::UpsertDraftTemplateSchedule {
+                draft: DraftTemplateSchedulePersistMap::from(&*draft),
+            });
+            b.build()
+        };
+
         Ok((
             DraftTemplateScheduleView::from(&*draft),
             warnings_for_template_schedule(draft),
-            DraftTemplateSchedulePersistMap::from(&*draft),
+            request,
         ))
     }
 
-    pub fn finalize_template_schedule(&self) -> Result<TemplateSchedulePersistMap, CoreEditError> {
+    pub fn finalize_template_schedule(&self) -> Result<EditPersistenceRequest, CoreEditError> {
         let draft = match &self.draft {
             Draft::TemplateSchedule(draft) => draft,
             _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
         };
 
-        ValidatedTemplateSchedule::from_draft(draft)
+        let schedule = ValidatedTemplateSchedule::from_draft(draft)
             .into_meresult()
             .map(Into::<TemplateSchedule>::into)
             .map(Into::into)
-            .map_err(Into::<ValidationError>::into)
-            .map_err(Into::into)
+            .map_err(Into::<ValidationError>::into)?;
+
+        let request = {
+            let mut b = PersistenceRequestBuilder::new();
+            b.add_op(EditPersistOp::SaveTemplateSchedule { schedule });
+            b.add_op(EditPersistOp::DeleteDraft {
+                draft_id: draft.draft_id(),
+            });
+            b.build()
+        };
+
+        Ok(request)
     }
 }
 

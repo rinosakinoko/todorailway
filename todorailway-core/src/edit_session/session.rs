@@ -34,7 +34,7 @@ pub struct CoreEditSession {
     session_id: EditSessionId,
     draft: Draft,
 }
-
+// 編集ロジックは、Draftの型ごとに分けて子モジュール内に実装しています
 impl CoreEditSession {
     pub fn new(option: EditSessionInitOption) -> Result<Self, CoreEditError> {
         let draft = match option {
