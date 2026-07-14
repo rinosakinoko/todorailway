@@ -10,7 +10,7 @@ use crate::edit_session::{
         EditSessionInitOption,
     },
     models::Draft,
-    CoreEditError, DraftTemplateTrainPath,
+    CoreEditError, DraftScheduleMapping, DraftTemplateTrainPath,
 };
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
@@ -55,6 +55,9 @@ impl CoreEditSession {
             EditSessionInitOption::RestoreSchedule(mapping) => {
                 Draft::from_schedule_mapping(mapping)
             }
+            EditSessionInitOption::ReEditSchedule(schedule) => Draft::from_schedule_mapping(
+                DraftScheduleMapping::from_domain_with_version_incremention(schedule),
+            ),
         };
         Ok(Self {
             session_id: EditSessionId::new_v4(),

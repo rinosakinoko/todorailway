@@ -39,6 +39,10 @@ impl ScheduleVersionId {
     pub fn value(&self) -> u64 {
         self.0
     }
+
+    pub fn increment(self) -> Self {
+        Self(self.0 + 1)
+    }
 }
 impl Display for ScheduleVersionId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
