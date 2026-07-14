@@ -85,6 +85,18 @@ impl DraftTemplateSchedule {
     ) -> impl Iterator<Item = &TemplateTrainPathOrSpaceTimeForDraft> {
         self.train_paths.iter()
     }
+    pub(crate) fn train_paths_len(&self) -> usize {
+        self.train_paths.len()
+    }
+    pub(crate) fn space_time_idxs(&self) -> impl Iterator<Item = usize> + '_ + Clone {
+        self.train_paths
+            .iter()
+            .enumerate()
+            .filter_map(|(i, p)| match p {
+                TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(_) => Some(i),
+                _ => None,
+            })
+    }
     pub(crate) fn set_name(&mut self, name: String) {
         self.name = Some(name);
     }

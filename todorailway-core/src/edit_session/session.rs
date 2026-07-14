@@ -12,10 +12,10 @@ use crate::{
         },
         models::Draft,
         persistence_request::PersistenceRequestBuilder,
-        CoreEditError, DraftSchedule, DraftScheduleMapping, DraftTemplateSchedule,
-        DraftTemplateTrainPath, EditPersistOp, EditPersistenceRequest, IntoMEReult,
-        TemplateSchedule, TemplateTrainPath, ValidatedSchedule, ValidatedTemplateSchedule,
-        ValidatedTemplateTrainPath, ValidationError,
+        AvailableCommands, CoreEditError, DraftSchedule, DraftScheduleMapping,
+        DraftTemplateSchedule, DraftTemplateTrainPath, EditPersistOp, EditPersistenceRequest,
+        IntoMEReult, TemplateSchedule, TemplateTrainPath, ValidatedSchedule,
+        ValidatedTemplateSchedule, ValidatedTemplateTrainPath, ValidationError,
     },
     models::Schedule,
 };
@@ -128,4 +128,11 @@ fn gen_finalized_template_train_path_persist_op(
         .map_err(Into::<ValidationError>::into)?;
 
     Ok(EditPersistOp::SaveTemplateTrainPath { train_path })
+}
+
+pub struct EditResponse<V, W> {
+    pub draft_view: V,
+    pub warnings: Vec<W>,
+    pub available_commands: AvailableCommands,
+    pub persistence_request: EditPersistenceRequest,
 }

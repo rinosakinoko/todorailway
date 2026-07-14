@@ -4,7 +4,7 @@ use crate::edit_session::{
     models::{warnings_for_template_schedule, DraftTemplateScheduleWarning},
     persistence_request::PersistenceRequestBuilder,
     DraftTemplateSchedule, DraftTemplateSchedulePersistMap, DraftTemplateScheduleView,
-    EditPersistOp, EditPersistenceRequest,
+    EditPersistOp,
 };
 
 use super::*;
@@ -13,14 +13,8 @@ impl CoreEditSession {
     pub fn edit_template_schedule(
         &mut self,
         command: EditCommandForTemplateSchedule,
-    ) -> Result<
-        (
-            DraftTemplateScheduleView,
-            Vec<DraftTemplateScheduleWarning>,
-            EditPersistenceRequest,
-        ),
-        CoreEditError,
-    > {
+    ) -> Result<EditResponse<DraftTemplateScheduleView, DraftTemplateScheduleWarning>, CoreEditError>
+    {
         let draft = match &mut self.draft {
             Draft::TemplateSchedule(draft) => draft,
             _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
@@ -36,11 +30,12 @@ impl CoreEditSession {
             b.build()
         };
 
-        Ok((
-            DraftTemplateScheduleView::from(&*draft),
-            warnings_for_template_schedule(draft),
-            request,
-        ))
+        Ok(EditResponse {
+            draft_view: DraftTemplateScheduleView::from(&*draft),
+            warnings: warnings_for_template_schedule(draft),
+            available_commands: self.draft.available_commands(),
+            persistence_request: request,
+        })
     }
 }
 

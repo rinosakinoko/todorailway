@@ -3,7 +3,6 @@ use crate::edit_session::{
     models::{warnings_for_template_train_path, DraftTemplateTrainPathWarning},
     persistence_request::PersistenceRequestBuilder,
     DraftTemplateTrainPathMapping, DraftTemplateTrainPathView, EditPersistOp,
-    EditPersistenceRequest,
 };
 
 use super::*;
@@ -13,11 +12,7 @@ impl CoreEditSession {
         &mut self,
         command: EditCommandForTemplateTrainPath,
     ) -> Result<
-        (
-            DraftTemplateTrainPathView,
-            Vec<DraftTemplateTrainPathWarning>,
-            EditPersistenceRequest,
-        ),
+        EditResponse<DraftTemplateTrainPathView, DraftTemplateTrainPathWarning>,
         CoreEditError,
     > {
         let draft = match &mut self.draft {
@@ -35,11 +30,12 @@ impl CoreEditSession {
             b.build()
         };
 
-        Ok((
-            DraftTemplateTrainPathView::from(&*draft),
-            warnings_for_template_train_path(draft),
-            request,
-        ))
+        Ok(EditResponse {
+            draft_view: DraftTemplateTrainPathView::from(&*draft),
+            warnings: warnings_for_template_train_path(draft),
+            available_commands: self.draft.available_commands(),
+            persistence_request: request,
+        })
     }
 }
 
