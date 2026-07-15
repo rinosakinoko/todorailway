@@ -8,8 +8,8 @@ dispatchと並ぶtodorailwayの機能のうちの1つ、dispatchで使用するs
 
 ### What to DO
 
-1. ドメイン層にて、`Draft`構造体や`Draft`構造体を編集する`CoreEditSession`を作成
-2. ユースケース層で、`CoreEditSession`と`TodorailwayStore`を連携させる
+1. ドメイン層にて、`Draft`構造体や`Draft`構造体を編集する`EditSession`を作成
+2. ユースケース層で、`EditSession`と`TodorailwayStore`を連携させる
    1. その際に、`TodorailwayStore`には必要となる関数を追加実装すること
    2. `DispatchSession`と`EditSession`は併存不可。どちらか一方のみのため、毎度切り替え必須。
       1. ダイレクトに切り替える方法は提供しない。毎回必ず、既存`Session`を終了(終了処理に保存処理などを走らせる(終了時には`Dispatch`,`Edit`ともにスナップショット、Draftの保存処理を走らせること。))、その後`Session`が存在しない状態から新規`Session`を立ち上げる
@@ -48,7 +48,7 @@ dispatchと並ぶtodorailwayの機能のうちの1つ、dispatchで使用するs
 > [!TIP] 編集の順番
 >
 > 現状、`TrainPath(テンプレ) -> Schedule(テンプレ) -> Schedule(インスタンス)`を念頭に置きつつ、`TrainPath(テンプレ) -> Schedule(インスタンス)`も可とする方針。
-> MVP後は`Schedule(インスタンス)`内で直接`TrainPath(インスタンス)`を作成できるようにしてもいいかもしれない。が、当面はそれはなしで。
+> ~~MVP後は`Schedule(インスタンス)`内で直接`TrainPath(インスタンス)`を作成できるようにしてもいいかもしれない。が、当面はそれはなしで。~~👉️むしろ実装したほうが楽だったので実装しました
 
 #### DraftTemplateSchedule
 
@@ -70,19 +70,18 @@ dispatchと並ぶtodorailwayの機能のうちの1つ、dispatchで使用するs
    1. `Draft`構造体はバックエンドが保持して、フロントはその写しとAvailableCommandsをReactQuery経由で保持する
    2. 基本的な構造は、`DispatchSession`と同じ思想
 2. `Draft`の編集中の自動保存と完成時のバリデーション付き保存の2種類の保存を実装(関数もそれぞれで分割する)
-   1. `Draft`編集中の保存は`Draft`構造体に`draft_id`/`draft_version`を付与してそのまま保存する
-      1. `draft_version`は保存するたびにインクリメントする。読込み時には`draft_version`が一番大きいものを読み込む
-      2. `draft_version`は10~20溜まったら、古い順から削除していく。とりあえずは`20`で様子見しよう
-      3. **1文字打つたびにコマンドを送ると超高速なTauriでも負荷になるため、フロント側で Debounce（入力が止まってから送信）や onBlur（フォーカスが外れたら送信）を挟んで通信を間引く。**
+   1. `Draft`編集中の保存は`Draft`構造体に`draft_id`を付与してそのまま保存する
+      1. **1文字打つたびにコマンドを送ると超高速なTauriでも負荷になるため、フロント側で Debounce（入力が止まってから送信）や onBlur（フォーカスが外れたら送信）を挟んで通信を間引く。**
+
    2. バリデーション付き保存
       1. (インスタンスScheduleの場合)`Draft`の編集が完了したら、`Validated`構造体のコンストラクタ経由でバリデーションを行う
       2. (テンプレートTrainPath,Scheduleの場合)`Draft`の編集が完了したら、`Validated`構造体に準ずるものコンストラクタ経由でバリデーションを行う
-         1. `Validated`構造体から、インスタンスでは必要だが、テンプレートでは必要ない機能を削ぎ落としたもの
+         1. `Validated`構造体から、インスタンスでは必要だが、テンプレートでは必要ない機能を削ぎ落としたもの->ドメインモデルのこと　
 
 #### DraftId, DraftVersionIdについて
 
-- 初回作成のDraft構造体は、TrainPathId, ScheduleIdは持たない
-- バリデーションが済んだら、TemplateTrainPathId, TemplateScheduleId, ScheduleIdを発行したValidated構造体を作成して、Draft構造体は破棄
+- 初回作成のDraft構造体は、TrainPathId, ScheduleIdをDraft生成時に同時生成する。
+- バリデーションが済んだらValidated構造体を作成して、Draft構造体は破棄
 - バリデーション済みのものを再度編集する際は、TemplateTrainPathIdなどは保持したまま、DraftId,DraftVersionIdを新規に付与する。
 - そして、TemplateTrainPathIdをもともと保持しているDraftをバリデーションする場合は、TemplateTrainPathIdはそのまま使用する。
 - 注意点として、インスタンスScheduleは新規作成時、Versionを1として、それ以降既存のものを編集するたびにVersionをインクリメントすること。
@@ -92,7 +91,7 @@ dispatchと並ぶtodorailwayの機能のうちの1つ、dispatchで使用するs
 
 #### 編集中のバリデーションとUXの両立について
 
-- 編集中に行うバリデーションは最小限に留めるよう、なるべく型で制限する。**インラインバリデーション(って言うのかしらんけど...)は原則認めない**。 Rust使いなら、型で制限せよ。
+- 編集中に行うバリデーションは最小限に留めるよう、なるべく型で制限する。 Rust使いなら、型で制限せよ。
   - 例えば、`timeline_element`の`start_time`, `end_time`は逆転したりなどが起こりうるので、そもそもそれが起こらないように、`timeline_element`は0以上の整数(minutesとして)`duration`のみを保持することにする
     - インスタンススケジュールやテンプレートスケジュールが最初に開始時刻を固定するので、それを見て計算する方式。
     - よって、`TrainPath`のテンプレートは、**時刻は持たずに時間のみ持つ**状態にする
@@ -109,7 +108,7 @@ dispatchと並ぶtodorailwayの機能のうちの1つ、dispatchで使用するs
 
 #### 型定義
 
-##### `struct CoreEditSession`
+##### `struct EditSession`
 
 - 現状のenumを見て、Sessionは、AvailableCommandsをEngine側に返却する
   - 原則として、各フィールドを変更する関数と、確定保存(バリデーション)
