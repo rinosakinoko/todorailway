@@ -27,7 +27,7 @@ use crate::{
             find_timeline_element_from_id_in_schedule, find_train_path_from_id,
         },
         train_dispatcher::{dispatcher::TrainDispatcher, ActualDataDelta},
-        CoreDispatchError,
+        CoreDispatchError, DispatchAvailableCommands,
     },
     models::{Schedule, ScheduleMapping},
 };
@@ -35,6 +35,11 @@ mod actual;
 pub(crate) use actual::{ActualData, TimelineElementActualState};
 
 pub type DispatchSessionResponse = (DispatcherView, PersistenceRequest);
+pub struct DispatchResponce {
+    pub view: DispatcherView,
+    pub available_commands: DispatchAvailableCommands,
+    pub persistence_request: PersistenceRequest,
+}
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
 pub struct DispatchSessionId(Uuid);

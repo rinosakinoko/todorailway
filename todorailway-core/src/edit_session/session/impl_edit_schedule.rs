@@ -34,7 +34,6 @@ impl CoreEditSession {
         Ok(EditResponse {
             draft_view: DraftScheduleView::from(&*draft),
             warnings: warnings_for_schedule(draft),
-            available_commands: self.draft.available_commands(),
             persistence_request: request,
         })
     }

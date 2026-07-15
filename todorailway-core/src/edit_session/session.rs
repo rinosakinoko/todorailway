@@ -13,7 +13,7 @@ use crate::{
         models::Draft,
         persistence_request::PersistenceRequestBuilder,
         warnings_for_schedule, warnings_for_template_schedule, warnings_for_template_train_path,
-        AvailableCommands, CoreEditError, DraftSchedule, DraftScheduleMapping, DraftScheduleView,
+        CoreEditError, DraftSchedule, DraftScheduleMapping, DraftScheduleView,
         DraftScheduleWarning, DraftTemplateSchedule, DraftTemplateScheduleView,
         DraftTemplateScheduleWarning, DraftTemplateTrainPath, DraftTemplateTrainPathView,
         DraftTemplateTrainPathWarning, EditPersistOp, EditPersistenceRequest, IntoMEReult,
@@ -86,21 +86,18 @@ impl CoreEditSession {
                     view: DraftScheduleView::from(draft),
                     warnings: warnings_for_schedule(draft),
                 },
-                available_commands: self.draft.available_commands(),
             },
             Draft::TemplateSchedule(ref draft) => EditSessionInspection {
                 draft: DraftDetails::TemplateSchedule {
                     view: DraftTemplateScheduleView::from(draft),
                     warnings: warnings_for_template_schedule(draft),
                 },
-                available_commands: self.draft.available_commands(),
             },
             Draft::TemplateTrainPath(ref draft) => EditSessionInspection {
                 draft: DraftDetails::TemplateTrainPath {
                     view: DraftTemplateTrainPathView::from(draft),
                     warnings: warnings_for_template_train_path(draft),
                 },
-                available_commands: self.draft.available_commands(),
             },
         }
     }
@@ -162,13 +159,11 @@ fn gen_finalized_template_train_path_persist_op(
 pub struct EditResponse<V, W> {
     pub draft_view: V,
     pub warnings: Vec<W>,
-    pub available_commands: AvailableCommands,
     pub persistence_request: EditPersistenceRequest,
 }
 
 pub struct EditSessionInspection {
     pub draft: DraftDetails,
-    pub available_commands: AvailableCommands,
 }
 pub enum DraftDetails {
     Schedule {

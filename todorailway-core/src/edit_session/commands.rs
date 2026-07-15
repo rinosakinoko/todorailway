@@ -31,29 +31,6 @@ pub enum EditSessionInitOption {
     ReEditSchedule(ScheduleMapping),
 }
 
-pub enum AvailableCommands {
-    Schedule {
-        context: ScheduleEditContext,
-        train_paths: Vec<TrainPathEditContext>,
-        tasks_count: usize,
-    },
-    TemplateSchedule {
-        context: ScheduleEditContext,
-    },
-    TemplateTrainPath {
-        timeline_elements_count: usize,
-    },
-}
-pub struct ScheduleEditContext {
-    pub train_paths_count: usize,
-    pub space_time_idxs: Vec<usize>,
-}
-
-pub struct TrainPathEditContext {
-    pub train_path_index: usize,
-    pub timeline_elements_count: usize,
-}
-
 mod domain {
     use chrono::{DateTime, Utc};
     use todorailway_types::TimelineElementId;
