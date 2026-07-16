@@ -1,4 +1,4 @@
-use chrono::{DateTime, Duration, TimeZone, Utc};
+use chrono::{DateTime, TimeZone, Utc};
 
 use crate::dispatch_session::error::BrokenRefError;
 use crate::test_fixture::set_up_schedule;
@@ -12,9 +12,6 @@ use todorailway_types::{TaskId, TimelineElementId, TrainPathId};
 
 fn base_time() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
-}
-fn base_time_plus_minutes(minutes: i64) -> DateTime<Utc> {
-    base_time() + Duration::minutes(minutes)
 }
 
 #[cfg(test)]

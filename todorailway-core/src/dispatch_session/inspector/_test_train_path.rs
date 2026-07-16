@@ -14,9 +14,6 @@ use todorailway_types::TimelineElementId;
 fn base_time() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
 }
-fn base_time_plus_minutes(minutes: i64) -> DateTime<Utc> {
-    base_time() + Duration::minutes(minutes)
-}
 
 fn set_up_path(elem_num_for_each_path: usize) -> (TrainPath, Vec<TimelineElementId>) {
     let schedule = set_up_schedule(base_time(), 1, elem_num_for_each_path, 0);

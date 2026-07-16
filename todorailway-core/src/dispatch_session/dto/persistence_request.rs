@@ -163,10 +163,6 @@ impl PersistenceRequestBuilder {
                     element_id,
                     element_state,
                 } => self.push_timeline_element_actual(*element_id, element_state.clone()),
-                D::TaskCompleted {
-                    task_id,
-                    completed_at,
-                } => self.push_upsert_task_completion(*task_id, *completed_at),
             }
         }
     }

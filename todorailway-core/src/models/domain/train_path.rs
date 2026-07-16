@@ -34,9 +34,6 @@ impl TrainPath {
         self.timeline_elements.nonempty_iter()
     }
 
-    pub(crate) fn interval_from_previous(&self) -> Option<PositiveTimeDelta> {
-        self.interval_from_previous
-    }
     pub(crate) fn cached_duration(&self) -> PositiveTimeDelta {
         self.cached_duration
     }

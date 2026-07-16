@@ -24,9 +24,6 @@ pub(crate) struct TemplateSchedule {
     cached_duration: PositiveTimeDelta,
 }
 impl TemplateSchedule {
-    pub(crate) fn id(&self) -> TemplateScheduleId {
-        self.id
-    }
     pub(crate) fn name(&self) -> &str {
         &self.name
     }
@@ -38,9 +35,6 @@ impl TemplateSchedule {
     }
     pub(crate) fn train_paths(&self) -> Iter<'_, TemplateTrainPathOrSpaceTime> {
         self.train_paths.nonempty_iter()
-    }
-    pub(crate) fn duration(&self) -> PositiveTimeDelta {
-        self.cached_duration
     }
 }
 impl From<CheckedTemplateScheduleMapping> for TemplateSchedule {

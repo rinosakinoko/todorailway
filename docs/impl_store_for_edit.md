@@ -16,7 +16,9 @@ pub enum EditPersistOp {
     UpsertTemplateSchedule(TemplateSchedulePersistMap),
     UpsertTemplateTrainPath(TemplateTrainPathPersistMap),
 
-    DeleteDraft(DraftId),
+    DeleteDraftSchedule(DraftScheduleId),
+    DeleteDraftTemplateSchedule(DraftTemplateScheduleId),
+    DeleteDraftTemplateTrainPath(DraftTemplateTrainPathId),
 
 }
 
@@ -43,7 +45,7 @@ pub enum EditPersistOp {
 #### delete系
 
 - [ ] `id`を元に指定されたdraftを削除する。
-  - [ ] 現状すべてのdraftで同じIdの型を使用しているので、draftの型ごとにidの構造体を変えること。(ドメイン層のこと)
+- [ ] `id`に一致するdraftが無い場合とDB固有エラーの場合にエラーを返す
 
 ### load系
 

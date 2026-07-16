@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use todorailway_types::{TaskId, TimelineElementId};
+use todorailway_types::TimelineElementId;
 
 use crate::dispatch_session::{error::InvalidOperationError, session::TimelineElementActualState};
 
@@ -9,10 +9,6 @@ pub(crate) enum ActualDataDelta {
     TimelineElement {
         element_id: TimelineElementId,
         element_state: TimelineElementActualState,
-    },
-    TaskCompleted {
-        task_id: TaskId,
-        completed_at: DateTime<Utc>,
     },
 }
 
@@ -72,12 +68,5 @@ impl ActualDataDelta {
                 ended_at,
             },
         })
-    }
-
-    pub(crate) fn new_task_completed(task_id: TaskId, completed_at: DateTime<Utc>) -> Self {
-        Self::TaskCompleted {
-            task_id,
-            completed_at,
-        }
     }
 }

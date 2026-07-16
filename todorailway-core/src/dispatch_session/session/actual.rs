@@ -115,10 +115,6 @@ impl ActualData {
                     element_id,
                     element_state,
                 } => self.upsert_timeline_element_actual(*element_id, element_state.clone()),
-                ActualDataDelta::TaskCompleted {
-                    task_id,
-                    completed_at,
-                } => self.upsert_task_completed_at(*task_id, *completed_at),
             }
         }
     }

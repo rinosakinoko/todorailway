@@ -29,28 +29,12 @@ impl Schedule {
         &self.name
     }
 
-    pub(crate) fn note(&self) -> Option<&str> {
-        self.note.as_deref()
-    }
-
-    pub(crate) fn is_archived(&self) -> bool {
-        self.is_archived
-    }
-
-    pub(crate) fn start_time(&self) -> DateTime<Utc> {
-        self.start_time
-    }
-
     pub(crate) fn train_paths(&self) -> Iter<'_, TrainPath> {
         self.train_paths.nonempty_iter()
     }
 
     pub(crate) fn tasks(&self) -> impl Iterator<Item = &Task> {
         self.tasks.iter()
-    }
-
-    pub(crate) fn cached_duration(&self) -> PositiveTimeDelta {
-        self.cached_duration
     }
 }
 
