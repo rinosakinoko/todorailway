@@ -1,0 +1,480 @@
+use chrono::{DateTime, TimeDelta, TimeZone, Utc};
+use todorailway_types::TrainType;
+
+use crate::edit_session::{
+    CoreEditError, DraftTemplateTrainPath, TemplateTrainPath, ValidatedTemplateTrainPath,
+};
+
+use super::*;
+
+fn base_time() -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap()
+}
+
+// ============================
+// Train path related tests
+// ============================
+
+fn push_and_return_path(schedule: &mut DraftSchedule, name: &str) -> DraftTrainPath {
+    schedule.push_train_path();
+    let DraftTrainPathOrSpaceTime::TrainPath(p) = schedule.train_paths_mut().last().unwrap() else {
+        panic!("last train path is not a train path")
+    };
+    p.set_name(name.to_string());
+    p.clone()
+}
+
+fn template_train_path(name: &str) -> TemplateTrainPath {
+    let mut template = DraftTemplateTrainPath::default();
+    template.set_name(name.to_string());
+    template.set_train_type(TrainType::Local);
+    template.push_timeline_element();
+    {
+        let elem = template.timeline_elements_mut().last().unwrap();
+        elem.set_name("test".to_string());
+        elem.set_segment(TimeDelta::minutes(25));
+        elem.set_buffer(TimeDelta::minutes(5));
+    };
+
+    ValidatedTemplateTrainPath::from_draft(&template)
+        .expect("template train path validation error")
+        .into()
+}
+
+#[test]
+fn insert_train_path_works() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    push_and_return_path(&mut schedule, "Train 1");
+    push_and_return_path(&mut schedule, "Train 2");
+    push_and_return_path(&mut schedule, "Train 3");
+
+    // when
+    let result = schedule.insert_train_path(1);
+
+    // then
+    assert!(result.is_ok());
+
+    let train_paths = {
+        let p = schedule.train_paths().nth(1).unwrap();
+        match p {
+            DraftTrainPathOrSpaceTime::TrainPath(p) => p,
+            DraftTrainPathOrSpaceTime::SpaceTime(_) => panic!("expected train path"),
+        }
+    };
+    assert!(train_paths.name().is_none());
+}
+
+#[test]
+fn cannot_insert_train_path_with_index_out_of_range() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    push_and_return_path(&mut schedule, "Train 1");
+    push_and_return_path(&mut schedule, "Train 2");
+
+    // when
+    let result = schedule.insert_train_path(3);
+
+    // then
+    assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
+}
+
+#[test]
+fn insert_template_train_path_works() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    push_and_return_path(&mut schedule, "Train 1");
+    push_and_return_path(&mut schedule, "Train 2");
+    push_and_return_path(&mut schedule, "Train 3");
+
+    // when
+    let result =
+        schedule.insert_train_path_from_template(1, &template_train_path("Template Train"));
+
+    // then
+    assert!(result.is_ok());
+
+    let train_paths = {
+        let p = schedule.train_paths().nth(1).unwrap();
+        match p {
+            DraftTrainPathOrSpaceTime::TrainPath(p) => p,
+            DraftTrainPathOrSpaceTime::SpaceTime(_) => panic!("expected train path"),
+        }
+    };
+    assert!(train_paths.name().unwrap() == "Template Train");
+}
+
+#[test]
+fn cannot_insert_template_train_path_with_index_out_of_range() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    push_and_return_path(&mut schedule, "Train 1");
+    push_and_return_path(&mut schedule, "Train 2");
+
+    // when
+    let result =
+        schedule.insert_train_path_from_template(3, &template_train_path("Template Train"));
+
+    // then
+    assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
+}
+
+#[test]
+fn insert_space_time_works() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    push_and_return_path(&mut schedule, "Train 1");
+    push_and_return_path(&mut schedule, "Train 2");
+    push_and_return_path(&mut schedule, "Train 3");
+
+    // when
+    let result = schedule.insert_space_time(1, TimeDelta::minutes(10));
+
+    // then
+    assert!(result.is_ok());
+
+    let space_delta = {
+        let p = schedule.train_paths().nth(1).unwrap();
+        match p {
+            DraftTrainPathOrSpaceTime::TrainPath(_) => panic!("expected space time"),
+            DraftTrainPathOrSpaceTime::SpaceTime(space_delta) => space_delta,
+        }
+    };
+    assert!(*space_delta == TimeDelta::minutes(10));
+}
+
+#[test]
+fn cannot_insert_space_time_with_index_out_of_range() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    push_and_return_path(&mut schedule, "Train 1");
+    push_and_return_path(&mut schedule, "Train 2");
+
+    // when
+    let result = schedule.insert_space_time(3, TimeDelta::minutes(10));
+
+    // then
+    assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
+}
+
+#[test]
+fn remove_train_path_or_space_time_works() {
+    // given
+    type P = DraftTrainPathOrSpaceTime;
+    let mut schedule = DraftSchedule::new(base_time());
+    let delta_1 = TimeDelta::minutes(10);
+    let delta_2 = TimeDelta::minutes(25);
+
+    schedule.push_space_time(delta_1); // 0
+    let train_1 = push_and_return_path(&mut schedule, "Train 1"); // 1
+    schedule.push_space_time(delta_2); // 2
+    let _train_2 = push_and_return_path(&mut schedule, "Train 2"); // 3
+    let train_3 = push_and_return_path(&mut schedule, "Train 3"); // 4
+
+    // when 1
+    let result = schedule.remove_train_path_or_space_time(3);
+
+    // then 1
+    assert!(result.is_ok());
+    let expected = [
+        P::SpaceTime(delta_1),
+        P::TrainPath(train_1.clone()),
+        P::SpaceTime(delta_2),
+        P::TrainPath(train_3.clone()),
+    ];
+    schedule
+        .train_paths()
+        .zip(expected)
+        .for_each(|(found, expected)| assert_eq!(*found, expected));
+
+    // when 2
+    let result = schedule.remove_train_path_or_space_time(2);
+    // then 2
+    assert!(result.is_ok());
+    let expected = [
+        P::SpaceTime(delta_1),
+        P::TrainPath(train_1.clone()),
+        P::TrainPath(train_3.clone()),
+    ];
+    schedule
+        .train_paths()
+        .zip(expected)
+        .for_each(|(found, expected)| assert_eq!(*found, expected));
+}
+
+#[test]
+fn cannot_remove_train_path_or_space_time_with_index_out_of_range() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+
+    schedule.push_space_time(TimeDelta::minutes(10));
+    push_and_return_path(&mut schedule, "Train 1");
+    schedule.push_space_time(TimeDelta::minutes(25));
+    push_and_return_path(&mut schedule, "Train 2");
+    push_and_return_path(&mut schedule, "Train 3");
+    // when
+    let result = schedule.remove_train_path_or_space_time(5);
+
+    // then
+    assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
+}
+
+#[test]
+fn reorder_backward_train_path_or_space_time_works() {
+    // given
+    type P = DraftTrainPathOrSpaceTime;
+    let mut schedule = DraftSchedule::new(base_time());
+
+    let delta_1 = TimeDelta::minutes(10);
+    let delta_2 = TimeDelta::minutes(25);
+
+    // 0
+    schedule.push_space_time(delta_1);
+    // 1
+    let train_1 = push_and_return_path(&mut schedule, "Train 1");
+    // 2
+    schedule.push_space_time(delta_2);
+    // 3
+    let train_2 = push_and_return_path(&mut schedule, "Train 2");
+    // 4
+    let train_3 = push_and_return_path(&mut schedule, "Train 3");
+    // 5
+
+    // when
+    let result = schedule.reorder_train_path_or_space_time(1, 3);
+
+    // then
+    assert!(result.is_ok());
+    let expected = [
+        P::SpaceTime(delta_1),
+        P::SpaceTime(delta_2),
+        P::TrainPath(train_2.clone()),
+        P::TrainPath(train_1.clone()),
+        P::TrainPath(train_3.clone()),
+    ];
+    schedule
+        .train_paths()
+        .zip(expected)
+        .for_each(|(found, expected)| assert_eq!(*found, expected));
+}
+
+#[test]
+fn reorder_forward_train_path_or_space_time_works() {
+    // given
+    type P = DraftTrainPathOrSpaceTime;
+    let mut schedule = DraftSchedule::new(base_time());
+
+    let delta_1 = TimeDelta::minutes(10);
+    let delta_2 = TimeDelta::minutes(25);
+
+    // 0
+    schedule.push_space_time(delta_1);
+    // 1
+    let train_1 = push_and_return_path(&mut schedule, "Train 1");
+    // 2
+    schedule.push_space_time(delta_2);
+    // 3
+    let train_2 = push_and_return_path(&mut schedule, "Train 2");
+    // 4
+    let train_3 = push_and_return_path(&mut schedule, "Train 3");
+    // 5
+
+    // when
+    let result = schedule.reorder_train_path_or_space_time(3, 1);
+
+    // then
+    assert!(result.is_ok());
+    let expected = [
+        P::SpaceTime(delta_1),
+        P::TrainPath(train_2.clone()),
+        P::TrainPath(train_1.clone()),
+        P::SpaceTime(delta_2),
+        P::TrainPath(train_3.clone()),
+    ];
+    schedule
+        .train_paths()
+        .zip(expected)
+        .for_each(|(found, expected)| assert_eq!(*found, expected));
+}
+
+#[test]
+fn cannot_reorder_train_path_or_space_time_with_indices_out_of_range() {
+    // given
+    type P = DraftTrainPathOrSpaceTime;
+    let mut schedule = DraftSchedule::new(base_time());
+
+    let delta_1 = TimeDelta::minutes(10);
+    let delta_2 = TimeDelta::minutes(25);
+
+    // 0
+    schedule.push_space_time(delta_1);
+    // 1
+    let train_1 = push_and_return_path(&mut schedule, "Train 1");
+    // 2
+    schedule.push_space_time(delta_2);
+    // 3
+    let train_2 = push_and_return_path(&mut schedule, "Train 2");
+    // 4
+    let train_3 = push_and_return_path(&mut schedule, "Train 3");
+    // 5
+
+    // when
+    let result = schedule.reorder_train_path_or_space_time(1, 5);
+
+    // then
+    assert!(result.is_err());
+    let expected = [
+        P::SpaceTime(delta_1),
+        P::TrainPath(train_1.clone()),
+        P::SpaceTime(delta_2),
+        P::TrainPath(train_2.clone()),
+        P::TrainPath(train_3.clone()),
+    ];
+    schedule
+        .train_paths()
+        .zip(expected)
+        .for_each(|(found, expected)| assert_eq!(*found, expected));
+}
+
+// ============================
+// Task related tests
+// ============================
+
+fn push_and_return_task(schedule: &mut DraftSchedule, title: &str) -> DraftTask {
+    schedule.push_task();
+    let task = schedule.tasks_mut().last().unwrap();
+    task.set_title(title.to_string());
+    task.clone()
+}
+
+#[test]
+fn insert_task_works() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    push_and_return_path(&mut schedule, "task_1");
+    push_and_return_task(&mut schedule, "task_2");
+
+    // when
+    let result = schedule.insert_task(1);
+
+    // then
+    assert!(result.is_ok());
+
+    let task = schedule.tasks().nth(1).unwrap();
+    assert!(task.title().is_none());
+}
+
+#[test]
+fn cannot_insert_task_with_index_out_of_range() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    push_and_return_path(&mut schedule, "task_1");
+    push_and_return_task(&mut schedule, "task_2");
+
+    // when
+    let result = schedule.insert_task(3);
+
+    // then
+    assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
+}
+
+#[test]
+fn remove_task_works() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    let task_1 = push_and_return_task(&mut schedule, "task_1");
+    let _task_2 = push_and_return_task(&mut schedule, "task_2");
+    let task_3 = push_and_return_task(&mut schedule, "task_3");
+
+    // when
+    let result = schedule.remove_task(1);
+
+    // then
+    assert!(result.is_ok());
+    let expected = [task_1, task_3];
+    schedule
+        .tasks()
+        .zip(expected)
+        .for_each(|(found, expected)| assert_eq!(*found, expected));
+}
+
+#[test]
+fn cannot_remove_task_with_index_out_of_range() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    let task_1 = push_and_return_task(&mut schedule, "task_1");
+    let task_2 = push_and_return_task(&mut schedule, "task_2");
+    let task_3 = push_and_return_task(&mut schedule, "task_3");
+
+    // when
+    let result = schedule.remove_task(3);
+
+    // then
+    assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
+    let expected = [task_1, task_2, task_3];
+    schedule
+        .tasks()
+        .zip(expected)
+        .for_each(|(found, expected)| assert_eq!(*found, expected));
+}
+
+#[test]
+fn reorder_backward_task_works() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    let task_1 = push_and_return_task(&mut schedule, "task_1");
+    let task_2 = push_and_return_task(&mut schedule, "task_2");
+    let task_3 = push_and_return_task(&mut schedule, "task_3");
+    let task_4 = push_and_return_task(&mut schedule, "task_4");
+
+    // when
+    let result = schedule.reorder_task(0, 2);
+
+    // then
+    assert!(result.is_ok());
+    let expected = [task_2, task_3, task_1, task_4];
+    schedule
+        .tasks()
+        .zip(expected)
+        .for_each(|(found, expected)| assert_eq!(*found, expected));
+}
+#[test]
+fn reorder_forward_task_works() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    let task_1 = push_and_return_task(&mut schedule, "task_1");
+    let task_2 = push_and_return_task(&mut schedule, "task_2");
+    let task_3 = push_and_return_task(&mut schedule, "task_3");
+    let task_4 = push_and_return_task(&mut schedule, "task_4");
+
+    // when
+    let result = schedule.reorder_task(2, 0);
+
+    // then
+    assert!(result.is_ok());
+    let expected = [task_3, task_1, task_2, task_4];
+    schedule
+        .tasks()
+        .zip(expected)
+        .for_each(|(found, expected)| assert_eq!(*found, expected));
+}
+
+#[test]
+fn cannot_reorder_task_with_indices_out_of_range() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time());
+    let task_1 = push_and_return_task(&mut schedule, "task_1");
+    let task_2 = push_and_return_task(&mut schedule, "task_2");
+    let task_3 = push_and_return_task(&mut schedule, "task_3");
+
+    // when
+    let result = schedule.reorder_task(0, 3);
+
+    // then
+    assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
+    let expected = [task_1, task_2, task_3];
+    schedule
+        .tasks()
+        .zip(expected)
+        .for_each(|(found, expected)| assert_eq!(*found, expected));
+}
