@@ -179,3 +179,6 @@ pub enum DraftDetails {
         warnings: Vec<DraftTemplateTrainPathWarning>,
     },
 }
+
+#[cfg(test)]
+mod _test;
