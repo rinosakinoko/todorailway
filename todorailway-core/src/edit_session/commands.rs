@@ -21,10 +21,10 @@ pub use template::{
 pub enum EditSessionInitOption {
     NewTemplateSchedule,
     RestoreTemplateSchedule(DraftTemplateScheduleRestoreMap),
-
+    // ReEditTemplateSchedule(TemplateScheduleRestoreMap),
     NewTemplateTrainPath,
     RestoreTemplateTrainPath(DraftTemplateTrainPathMapping),
-
+    // ReEditTemplateTrainPath(TemplateTrainPathRestoreMap),
     NewSchedule(DateTime<Utc>),
     NewScheduleFromTemplate(TemplateScheduleRestoreMap, NaiveDate),
     RestoreSchedule(DraftScheduleMapping),
