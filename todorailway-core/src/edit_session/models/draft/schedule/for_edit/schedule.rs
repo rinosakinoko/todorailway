@@ -1,6 +1,6 @@
 use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Utc};
 use nonempty_collections::NonEmptyIterator;
-use todorailway_types::{DraftId, ScheduleId, ScheduleVersionId, TimelineElementId};
+use todorailway_types::{DraftScheduleId, ScheduleId, ScheduleVersionId, TimelineElementId};
 
 use crate::edit_session::{
     error::InvalidOperationError,
@@ -20,7 +20,7 @@ use crate::edit_session::{
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftSchedule {
     schedule_key: (ScheduleId, ScheduleVersionId),
-    draft_id: DraftId,
+    draft_id: DraftScheduleId,
     name: Option<String>,
     note: Option<String>,
     is_archived: Option<bool>,
@@ -33,7 +33,7 @@ impl DraftSchedule {
     pub(crate) fn new(start_time: DateTime<Utc>) -> Self {
         Self {
             schedule_key: (ScheduleId::new_v4(), ScheduleVersionId::default()),
-            draft_id: DraftId::new_v4(),
+            draft_id: DraftScheduleId::new_v4(),
             name: None,
             note: None,
             is_archived: None,
@@ -64,7 +64,7 @@ impl DraftSchedule {
         let start_datetime = Utc.from_utc_datetime(&start_naive_datetime);
         Self {
             schedule_key: (ScheduleId::new_v4(), ScheduleVersionId::default()),
-            draft_id: DraftId::new_v4(),
+            draft_id: DraftScheduleId::new_v4(),
             name: schedule.name().to_string().into(),
             note: schedule.note().map(Into::into),
             is_archived: None,
@@ -79,7 +79,7 @@ impl DraftSchedule {
     pub(crate) fn schedule_key(&self) -> (ScheduleId, ScheduleVersionId) {
         self.schedule_key
     }
-    pub(crate) fn draft_id(&self) -> DraftId {
+    pub(crate) fn draft_id(&self) -> DraftScheduleId {
         self.draft_id
     }
     pub(crate) fn name(&self) -> Option<&String> {

@@ -109,12 +109,22 @@ impl CoreEditSession {
             Draft::TemplateTrainPath(d) => gen_finalized_template_train_path_persist_op(d)?,
         };
 
+        let delete_draft_op = match &self.draft {
+            Draft::Schedule(d) => EditPersistOp::DeleteDraftSchedule {
+                draft_id: d.draft_id(),
+            },
+            Draft::TemplateSchedule(d) => EditPersistOp::DeleteDraftTemplateSchedule {
+                draft_id: d.draft_id(),
+            },
+            Draft::TemplateTrainPath(d) => EditPersistOp::DeleteDraftTemplateTrainPath {
+                draft_id: d.draft_id(),
+            },
+        };
+
         let request = {
             let mut b = PersistenceRequestBuilder::new();
             b.add_op(finalized_persist_op);
-            b.add_op(EditPersistOp::DeleteDraft {
-                draft_id: self.draft.draft_id(),
-            });
+            b.add_op(delete_draft_op);
             b.build()
         };
 
@@ -142,7 +152,7 @@ fn gen_finalized_template_schedule_persist_op(
         .map(Into::into)
         .map_err(Into::<ValidationError>::into)?;
 
-    Ok(EditPersistOp::SaveTemplateSchedule { schedule })
+    Ok(EditPersistOp::UpsertTemplateSchedule { schedule })
 }
 fn gen_finalized_template_train_path_persist_op(
     draft: &DraftTemplateTrainPath,
@@ -153,7 +163,7 @@ fn gen_finalized_template_train_path_persist_op(
         .map(Into::into)
         .map_err(Into::<ValidationError>::into)?;
 
-    Ok(EditPersistOp::SaveTemplateTrainPath { train_path })
+    Ok(EditPersistOp::UpsertTemplateTrainPath { train_path })
 }
 
 pub struct EditResponse<V, W> {

@@ -1,7 +1,8 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{
-    DraftId, ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId, TrainType,
+    DraftScheduleId, ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId,
+    TrainType,
 };
 
 use crate::edit_session::models::draft::schedule::{
@@ -13,7 +14,7 @@ use crate::edit_session::models::draft::schedule::{
 #[serde(rename_all = "camelCase")]
 pub struct DraftScheduleView {
     pub schedule_key: (ScheduleId, ScheduleVersionId),
-    pub draft_id: DraftId,
+    pub draft_id: DraftScheduleId,
     pub name: Option<String>,
     pub note: Option<String>,
     pub is_archived: Option<bool>,
@@ -62,7 +63,6 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeView {
 #[serde(rename_all = "camelCase")]
 pub struct DraftTrainPathView {
     pub train_path_id: TrainPathId,
-    pub draft_id: DraftId,
     pub name: Option<String>,
     pub train_type: Option<TrainType>,
     pub timeline_elements: Vec<DraftTimelineElementView>,
@@ -71,7 +71,6 @@ impl From<&DraftTrainPath> for DraftTrainPathView {
     fn from(train_path: &DraftTrainPath) -> Self {
         Self {
             train_path_id: train_path.train_path_id(),
-            draft_id: train_path.draft_id(),
             name: train_path.name().map(|n| n.to_string()),
             train_type: train_path.train_type().cloned(),
             timeline_elements: train_path

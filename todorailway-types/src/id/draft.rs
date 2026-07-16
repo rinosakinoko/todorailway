@@ -4,9 +4,45 @@ use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/bindings/id.ts")]
-pub struct DraftId(Uuid);
+pub struct DraftScheduleId(Uuid);
 
-impl DraftId {
+impl DraftScheduleId {
+    pub fn new_v4() -> Self {
+        Self(Uuid::new_v4())
+    }
+
+    pub fn from_uuid(id: Uuid) -> Self {
+        Self(id)
+    }
+
+    pub fn as_uuid(&self) -> &Uuid {
+        &self.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/bindings/id.ts")]
+pub struct DraftTemplateScheduleId(Uuid);
+
+impl DraftTemplateScheduleId {
+    pub fn new_v4() -> Self {
+        Self(Uuid::new_v4())
+    }
+
+    pub fn from_uuid(id: Uuid) -> Self {
+        Self(id)
+    }
+
+    pub fn as_uuid(&self) -> &Uuid {
+        &self.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/bindings/id.ts")]
+pub struct DraftTemplateTrainPathId(Uuid);
+
+impl DraftTemplateTrainPathId {
     pub fn new_v4() -> Self {
         Self(Uuid::new_v4())
     }
@@ -26,5 +62,7 @@ fn export_bindings() {
     // 各構造体の export_all() を呼ぶことで、
     // 依存関係にある型も含めて一気に bindings/ フォルダへ出力されるよ
 
-    DraftId::export_all(&conf).expect("TS bindings export failed");
+    DraftScheduleId::export_all(&conf).expect("TS bindings export failed");
+    DraftTemplateScheduleId::export_all(&conf).expect("TS bindings export failed");
+    DraftTemplateTrainPathId::export_all(&conf).expect("TS bindings export failed");
 }

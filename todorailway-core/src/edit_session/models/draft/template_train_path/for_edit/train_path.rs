@@ -1,4 +1,4 @@
-use todorailway_types::{DraftId, TemplateTrainPathId, TrainType};
+use todorailway_types::{DraftTemplateTrainPathId, TemplateTrainPathId, TrainType};
 
 use crate::edit_session::{
     error::InvalidOperationError,
@@ -12,7 +12,7 @@ use crate::edit_session::{
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTemplateTrainPath {
     train_path_id: TemplateTrainPathId,
-    draft_id: DraftId,
+    draft_id: DraftTemplateTrainPathId,
     name: Option<String>,
     train_type: Option<TrainType>,
     timeline_elements: Vec<DraftTemplateTimelineElement>,
@@ -21,7 +21,7 @@ impl Default for DraftTemplateTrainPath {
     fn default() -> Self {
         Self {
             train_path_id: TemplateTrainPathId::new_v4(),
-            draft_id: DraftId::new_v4(),
+            draft_id: DraftTemplateTrainPathId::new_v4(),
             name: None,
             train_type: None,
             timeline_elements: Vec::new(),
@@ -46,7 +46,7 @@ impl DraftTemplateTrainPath {
     pub(crate) fn train_path_id(&self) -> TemplateTrainPathId {
         self.train_path_id
     }
-    pub(crate) fn draft_id(&self) -> DraftId {
+    pub(crate) fn draft_id(&self) -> DraftTemplateTrainPathId {
         self.draft_id
     }
     pub(crate) fn name(&self) -> Option<&str> {

@@ -1,4 +1,4 @@
-use todorailway_types::DraftId;
+use todorailway_types::{DraftScheduleId, DraftTemplateScheduleId, DraftTemplateTrainPathId};
 
 use crate::{
     edit_session::{
@@ -38,15 +38,21 @@ pub enum PersistOp {
     SaveSchedule {
         schedule: ScheduleMapping,
     },
-    SaveTemplateSchedule {
+    UpsertTemplateSchedule {
         schedule: TemplateSchedulePersistMap,
     },
-    SaveTemplateTrainPath {
+    UpsertTemplateTrainPath {
         train_path: TemplateTrainPathPersistMap,
     },
 
-    DeleteDraft {
-        draft_id: DraftId,
+    DeleteDraftSchedule {
+        draft_id: DraftScheduleId,
+    },
+    DeleteDraftTemplateSchedule {
+        draft_id: DraftTemplateScheduleId,
+    },
+    DeleteDraftTemplateTrainPath {
+        draft_id: DraftTemplateTrainPathId,
     },
 }
 

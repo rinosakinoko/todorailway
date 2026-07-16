@@ -1,5 +1,5 @@
 use chrono::{NaiveTime, TimeDelta};
-use todorailway_types::{DraftId, TemplateScheduleId, TemplateTrainPathId};
+use todorailway_types::{DraftTemplateScheduleId, TemplateScheduleId, TemplateTrainPathId};
 
 use crate::edit_session::{
     error::InvalidOperationError,
@@ -25,7 +25,7 @@ pub(crate) enum TemplateTrainPathOrSpaceTimeForDraft {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTemplateSchedule {
     schedule_id: Option<TemplateScheduleId>,
-    draft_id: DraftId,
+    draft_id: DraftTemplateScheduleId,
     name: Option<String>,
     note: Option<String>,
     start_time: Option<NaiveTime>,
@@ -35,7 +35,7 @@ impl Default for DraftTemplateSchedule {
     fn default() -> Self {
         Self {
             schedule_id: None,
-            draft_id: DraftId::new_v4(),
+            draft_id: DraftTemplateScheduleId::new_v4(),
             name: None,
             note: None,
             start_time: None,
@@ -71,7 +71,7 @@ impl DraftTemplateSchedule {
     pub(crate) fn schedule_id(&self) -> Option<TemplateScheduleId> {
         self.schedule_id
     }
-    pub(crate) fn draft_id(&self) -> DraftId {
+    pub(crate) fn draft_id(&self) -> DraftTemplateScheduleId {
         self.draft_id
     }
     pub(crate) fn name(&self) -> Option<&str> {

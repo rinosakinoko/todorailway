@@ -1,7 +1,8 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{
-    DraftId, ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId, TrainType,
+    DraftScheduleId, ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId,
+    TrainType,
 };
 
 use crate::{
@@ -16,7 +17,7 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub struct DraftScheduleMapping {
     pub schedule_key: (ScheduleId, ScheduleVersionId),
-    pub draft_id: DraftId,
+    pub draft_id: DraftScheduleId,
     pub name: Option<String>,
     pub note: Option<String>,
     pub is_archived: Option<bool>,
@@ -61,7 +62,7 @@ impl DraftScheduleMapping {
 
         Self {
             schedule_key: new_key,
-            draft_id: DraftId::new_v4(),
+            draft_id: DraftScheduleId::new_v4(),
             name: Some(schedule.name.to_string()),
             note: schedule.note.map(|n| n.to_string()),
             is_archived: Some(schedule.is_archived),
@@ -93,7 +94,6 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeMapping {
 #[serde(rename_all = "camelCase")]
 pub struct DraftTrainPathMapping {
     pub train_path_id: TrainPathId,
-    pub draft_id: DraftId,
     pub name: Option<String>,
     pub train_type: Option<TrainType>,
     pub timeline_elements: Vec<DraftTimelineElementMapping>,
@@ -102,7 +102,6 @@ impl From<&DraftTrainPath> for DraftTrainPathMapping {
     fn from(train_path: &DraftTrainPath) -> Self {
         Self {
             train_path_id: train_path.train_path_id(),
-            draft_id: train_path.draft_id(),
             name: train_path.name().map(|n| n.to_string()),
             train_type: train_path.train_type().cloned(),
             timeline_elements: train_path
@@ -116,7 +115,6 @@ impl From<TrainPathMapping> for DraftTrainPathMapping {
     fn from(train_path_mapping: TrainPathMapping) -> Self {
         Self {
             train_path_id: train_path_mapping.id,
-            draft_id: DraftId::new_v4(),
             name: Some(train_path_mapping.name),
             train_type: Some(train_path_mapping.train_type),
             timeline_elements: train_path_mapping

@@ -1,6 +1,6 @@
 use chrono::{NaiveTime, TimeDelta};
 use serde::{Deserialize, Serialize};
-use todorailway_types::{DraftId, TemplateScheduleId, TemplateTrainPathId};
+use todorailway_types::{DraftTemplateScheduleId, TemplateScheduleId, TemplateTrainPathId};
 
 use crate::edit_session::models::draft::template_schedule::for_edit::{
     DraftTemplateSchedule, TemplateTrainPathOrSpaceTimeForDraft,
@@ -18,7 +18,7 @@ pub enum TemplateTrainPathOrSpaceTimeForDraftPersistMap {
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateSchedulePersistMap {
     pub schedule_id: Option<TemplateScheduleId>,
-    pub draft_id: DraftId,
+    pub draft_id: DraftTemplateScheduleId,
     pub name: Option<String>,
     pub note: Option<String>,
     pub start_time: Option<NaiveTime>,
