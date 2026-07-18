@@ -3,14 +3,14 @@ use std::fmt::Display;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct PersistenceRequest {
+pub struct DispatchPersistenceRequest {
     pub schedule_id: String,
     pub schedule_version: u64,
-    pub ops: Vec<PersistOp>,
+    pub ops: Vec<DispatchPersistOp>,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub enum PersistOp {
+pub enum DispatchPersistOp {
     InsertDispatcherSnapshot(DispatcherSnapshot),
     UpsertTimelineElementActual(ActualTimelineElement),
     UpsertTaskCompletion(ActualTaskCompletion),
@@ -20,19 +20,19 @@ pub enum PersistOp {
     },
 }
 
-impl From<DispatcherSnapshot> for PersistOp {
+impl From<DispatcherSnapshot> for DispatchPersistOp {
     fn from(snapshot: DispatcherSnapshot) -> Self {
         Self::InsertDispatcherSnapshot(snapshot)
     }
 }
 
-impl From<ActualTimelineElement> for PersistOp {
+impl From<ActualTimelineElement> for DispatchPersistOp {
     fn from(element: ActualTimelineElement) -> Self {
         Self::UpsertTimelineElementActual(element)
     }
 }
 
-impl From<ActualTaskCompletion> for PersistOp {
+impl From<ActualTaskCompletion> for DispatchPersistOp {
     fn from(completion: ActualTaskCompletion) -> Self {
         Self::UpsertTaskCompletion(completion)
     }

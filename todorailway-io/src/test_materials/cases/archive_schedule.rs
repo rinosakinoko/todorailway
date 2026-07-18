@@ -1,6 +1,6 @@
 use crate::{
     DispatchSessionInitData, TodorailwayStore,
-    test_materials::{IoTestError, TestDataFactory},
+    test_materials::{IoTestError, TestDataFactory, save_schedule},
 };
 
 const TEST_SCHEDULE_ID: &str = "test_schedule_id";
@@ -12,7 +12,7 @@ pub async fn archived_schedule_is_not_loaded_as_next_available_schedule(
     // given
     let factory = TestDataFactory::new();
     let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
-    store.save_instance_schedule(schedule.clone()).await?;
+    save_schedule(store, schedule.clone()).await?;
 
     // assert precondition
     let pre_result = store.load_next_available_dispatch_session_init().await?;
@@ -27,7 +27,7 @@ pub async fn archived_schedule_is_not_loaded_as_next_available_schedule(
 
     // when
     store
-        .archive_instance_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION)
+        .archive_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION)
         .await?;
 
     // then
@@ -48,14 +48,14 @@ pub async fn archived_schedule_has_indempotent_behavior(
     // given
     let factory = TestDataFactory::new();
     let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
-    store.save_instance_schedule(schedule.clone()).await?;
+    save_schedule(store, schedule.clone()).await?;
 
     // when
     store
-        .archive_instance_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION)
+        .archive_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION)
         .await?;
     let result = store
-        .archive_instance_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION)
+        .archive_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION)
         .await;
 
     // then

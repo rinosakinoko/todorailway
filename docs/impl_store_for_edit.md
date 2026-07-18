@@ -37,10 +37,13 @@ pub enum EditPersistOp {
 
 #### save系
 
-- [ ] `domain`モデルに関しては`id`と`version`合わせて一意制約を設けること。
-- [ ] Upsert禁止。すでに同一`id`&`version`が存在するならばエラーを返す
-- [ ] 既存の`save_instance_schedule`が仮にこの役割を担っているので、廃止してpersist_opに統合すること
-- [ ] 一意制約違反とDB固有エラーの場合にエラーを返す
+- [x] `domain`モデルに関しては`id`と`version`合わせて一意制約を設けること。
+- [x] Upsert禁止。すでに同一`id`&`version`が存在するならばエラーを返す
+- [x] 同一`id`の場合、既存の`version`よりも大きい`version`でなければエラー。
+  - [x] また、`version`をインクリメントした場合、旧`version`はarchiveすること。
+- [x] すべての`version`が`archive`済みであれば新たに保存することは禁止する
+- [x] 既存の`save_instance_schedule`が仮にこの役割を担っているので、廃止してpersist_opに統合すること
+- [x] 一意制約違反とDB固有エラーの場合にエラーを返す
 
 #### delete系
 
@@ -57,6 +60,12 @@ pub enum EditPersistOp {
 ### `load_template_train_path`
 
 ### `load_schedule`
+
+archiveされていない最新バージョンをload
+
+### `load_schedule_force`
+
+archiveされているかにかかわらず、指定したバージョンを強制的にload
 
 ### `load_draft_schedule`
 

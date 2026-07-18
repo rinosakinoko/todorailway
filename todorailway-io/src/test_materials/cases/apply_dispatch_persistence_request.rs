@@ -1,6 +1,7 @@
 use crate::{
-    DispatchSessionInitData, IoError, TodorailwayStore,
-    test_materials::{IoTestError, TestDataFactory},
+    DispatchSessionInitData, TodorailwayStore,
+    error::IoErrorKind,
+    test_materials::{IoTestError, TestDataFactory, save_schedule},
 };
 
 const TEST_SCHEDULE_ID: &str = "test_schedule_id";
@@ -13,10 +14,10 @@ pub async fn persist_snapshot(store: &impl TodorailwayStore) -> Result<(), IoTes
     let req =
         factory.create_insert_dispatcher_snapshot_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
 
-    store.save_instance_schedule(schedule.clone()).await?;
+    save_schedule(store, schedule.clone()).await?;
 
     // when
-    store.apply_persistence_request(req.into()).await?;
+    store.apply_dispatch_persistence_request(req.into()).await?;
 
     // then
     let result = store.load_next_available_dispatch_session_init().await?;
@@ -35,10 +36,10 @@ pub async fn persist_full(store: &impl TodorailwayStore) -> Result<(), IoTestErr
     let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
     let req = factory.create_full_persistence_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
 
-    store.save_instance_schedule(schedule.clone()).await?;
+    save_schedule(store, schedule.clone()).await?;
 
     // when
-    store.apply_persistence_request(req.into()).await?;
+    store.apply_dispatch_persistence_request(req.into()).await?;
 
     // then
     let result = store.load_next_available_dispatch_session_init().await?;
@@ -58,15 +59,15 @@ pub async fn persist_elem_actual(store: &impl TodorailwayStore) -> Result<(), Io
     let req = factory
         .create_upsert_timeline_element_actual_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
 
-    store.save_instance_schedule(schedule.clone()).await?;
+    save_schedule(store, schedule.clone()).await?;
 
     // when
-    store.apply_persistence_request(req.into()).await?;
+    store.apply_dispatch_persistence_request(req.into()).await?;
 
     // then
     let result = store.load_next_available_dispatch_session_init().await;
     match result {
-        Err(IoError::BrokenDataDetected { .. }) => Ok(()),
+        Err(e) if matches!(e.kind, IoErrorKind::BrokenDataDetected { .. }) => Ok(()),
         _ => Err(IoTestError::AssertionFailed {
             details: "snapshotなしでactualのみ保存の場合は、IoError::BrokenDataDetectedエラーが返るはずだが、異なる結果が返された = 保存処理に不具合の可能性".to_string(),
             source: None,
@@ -81,15 +82,14 @@ pub async fn persist_task_actual(store: &impl TodorailwayStore) -> Result<(), Io
     let req = factory
         .create_upsert_task_completion_actual_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
 
-    store.save_instance_schedule(schedule.clone()).await?;
-
+    save_schedule(store, schedule.clone()).await?;
     // when
-    store.apply_persistence_request(req.into()).await?;
+    store.apply_dispatch_persistence_request(req.into()).await?;
 
     // then
     let result = store.load_next_available_dispatch_session_init().await;
     match result {
-        Err(IoError::BrokenDataDetected { .. }) => Ok(()),
+        Err(e) if matches!(e.kind, IoErrorKind::BrokenDataDetected { .. }) => Ok(()),
         _ => Err(IoTestError::AssertionFailed {
             details: "snapshotなしでactualのみ保存の場合は、IoError::BrokenDataDetectedエラーが返るはずだが、異なる結果が返された = 保存処理に不具合の可能性".to_string(),
             source: None,

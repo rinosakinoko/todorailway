@@ -38,7 +38,6 @@ impl TestDataFactory {
             name: "Test Schedule".to_string(),
             note: "Test schedule for unit tests".to_string().into(),
             is_archived: false,
-            updated_at: Self::base_time().into(),
             train_paths_json: serde_json::Value::Null.to_string(),
             tasks_json: serde_json::Value::Null.to_string(),
             start_time: Self::base_time(),
@@ -116,7 +115,6 @@ pub trait IoScheduleEditor {
     fn name(&mut self, name: &'static str) -> IoSchedule;
     fn note(&mut self, note: &'static str) -> IoSchedule;
     fn is_archived(&mut self, is_archived: bool) -> IoSchedule;
-    fn updated_at(&mut self, updated_at: i64) -> IoSchedule;
     fn train_paths_json(&mut self, train_paths_json: &'static str) -> IoSchedule;
     fn tasks_json(&mut self, tasks_json: &'static str) -> IoSchedule;
     fn start_time(&mut self, start_time: i64) -> IoSchedule;
@@ -145,11 +143,6 @@ impl IoScheduleEditor for IoSchedule {
 
     fn is_archived(&mut self, is_archived: bool) -> IoSchedule {
         self.is_archived = is_archived;
-        self.clone()
-    }
-
-    fn updated_at(&mut self, updated_at: i64) -> IoSchedule {
-        self.updated_at = updated_at.into();
         self.clone()
     }
 

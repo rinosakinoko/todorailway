@@ -5,64 +5,62 @@ use thiserror::Error;
 type SourceError = dyn std::error::Error + Send + Sync + 'static;
 
 #[derive(Debug, Error)]
-
-pub enum IoError {
-    #[error("Broken data detected (details: {details})")]
-    BrokenDataDetected {
-        details: String,
-        #[source]
-        source: Option<Box<SourceError>>,
-    },
-
-    #[error("Storage format is not supported.")]
-    UnsupportedStorageFormat(#[source] Box<SourceError>),
-
-    #[error("save failed")]
-    SaveFailed(#[source] Box<SourceError>),
-
-    #[error("load failed")]
-    LoadFailed(#[source] Box<SourceError>),
-
-    #[error("Internal error")]
-    Internal(#[source] Box<SourceError>),
+#[error("I/O error during {op}: {kind}")]
+pub struct IoError {
+    pub op: IoOp,
+    pub kind: IoErrorKind,
 }
 
 #[derive(Debug, Error)]
-pub struct IoErrorWithContext {
-    pub op: IoOp,
-    pub kind: IoErrorKind,
-    #[source]
-    pub source: Box<SourceError>,
-}
-impl Display for IoErrorWithContext {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "io error during {}: {}", self.op.as_str(), self.source)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IoErrorKind {
-    BrokenDataDetected,
-    UnsupportedStorageFormat,
-    UniqueConstraintViolation,
-    IdNotFound,
-    Internal,
-}
-impl IoErrorKind {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::BrokenDataDetected => "broken_data_detected",
-            Self::UnsupportedStorageFormat => "unsupported_storage_format",
-            Self::Internal => "internal",
-            Self::IdNotFound => "id_not_found",
-            Self::UniqueConstraintViolation => "unique_constraint_violation",
-        }
-    }
-}
-impl Display for IoErrorKind {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.as_str().fmt(f)
-    }
+    #[error("Broken data detected")]
+    BrokenDataDetected {
+        #[source]
+        source: Option<Box<SourceError>>,
+        details: Option<String>,
+    },
+
+    #[error("Storage format is not supported.")]
+    UnsupportedStorageFormat {
+        #[source]
+        source: Option<Box<SourceError>>,
+        details: Option<String>,
+    },
+
+    #[error("Unique constraint violation")]
+    UniqueConstraintViolation {
+        #[source]
+        source: Option<Box<SourceError>>,
+        details: Option<String>,
+    },
+
+    #[error("Version inconsistency")]
+    VersionInconsistency {
+        #[source]
+        source: Option<Box<SourceError>>,
+        details: Option<String>,
+    },
+
+    #[error("Already archived")]
+    AlreadyArchived {
+        #[source]
+        source: Option<Box<SourceError>>,
+        details: Option<String>,
+    },
+
+    #[error("ID not found")]
+    IdNotFound {
+        #[source]
+        source: Option<Box<SourceError>>,
+        details: Option<String>,
+    },
+
+    #[error("Internal error")]
+    Internal {
+        #[source]
+        source: Option<Box<SourceError>>,
+        details: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,8 +70,6 @@ pub enum IoOp {
     Delete,
     Save,
     Load,
-    Parse,
-    Serialize,
 }
 
 impl IoOp {
@@ -84,8 +80,6 @@ impl IoOp {
             Self::Delete => "delete",
             Self::Save => "save",
             Self::Load => "load",
-            Self::Parse => "parse",
-            Self::Serialize => "serialize",
         }
     }
 }

@@ -1,6 +1,6 @@
 use crate::{
-    ActualData, ActualTaskCompletion, ActualTimelineElement, DispatcherSnapshot, PersistOp,
-    PersistenceRequest,
+    ActualData, ActualTaskCompletion, ActualTimelineElement, DispatchPersistOp,
+    DispatchPersistenceRequest, DispatcherSnapshot,
 };
 
 pub struct InsertDispatcherSnapshotRequest {
@@ -9,12 +9,14 @@ pub struct InsertDispatcherSnapshotRequest {
     pub snapshot: DispatcherSnapshot,
 }
 
-impl From<InsertDispatcherSnapshotRequest> for PersistenceRequest {
+impl From<InsertDispatcherSnapshotRequest> for DispatchPersistenceRequest {
     fn from(request: InsertDispatcherSnapshotRequest) -> Self {
         Self {
             schedule_id: request.schedule_id,
             schedule_version: request.schedule_version,
-            ops: vec![PersistOp::InsertDispatcherSnapshot(request.snapshot)],
+            ops: vec![DispatchPersistOp::InsertDispatcherSnapshot(
+                request.snapshot,
+            )],
         }
     }
 }
@@ -27,12 +29,12 @@ pub struct UpsertTimelineElementActualRequest {
     pub end_time: i64,
 }
 
-impl From<UpsertTimelineElementActualRequest> for PersistenceRequest {
+impl From<UpsertTimelineElementActualRequest> for DispatchPersistenceRequest {
     fn from(request: UpsertTimelineElementActualRequest) -> Self {
         Self {
             schedule_id: request.schedule_id,
             schedule_version: request.schedule_version,
-            ops: vec![PersistOp::UpsertTimelineElementActual(
+            ops: vec![DispatchPersistOp::UpsertTimelineElementActual(
                 ActualTimelineElement {
                     timeline_element_id: request.timeline_element_id,
                     start_time: request.start_time,
@@ -50,15 +52,17 @@ pub struct UpsertTaskCompletionRequest {
     pub completed_at: i64,
 }
 
-impl From<UpsertTaskCompletionRequest> for PersistenceRequest {
+impl From<UpsertTaskCompletionRequest> for DispatchPersistenceRequest {
     fn from(request: UpsertTaskCompletionRequest) -> Self {
         Self {
             schedule_id: request.schedule_id,
             schedule_version: request.schedule_version,
-            ops: vec![PersistOp::UpsertTaskCompletion(ActualTaskCompletion {
-                task_id: request.task_id,
-                completed_at: request.completed_at,
-            })],
+            ops: vec![DispatchPersistOp::UpsertTaskCompletion(
+                ActualTaskCompletion {
+                    task_id: request.task_id,
+                    completed_at: request.completed_at,
+                },
+            )],
         }
     }
 }
@@ -70,12 +74,12 @@ pub struct FullPersistenceRequest {
     pub actual: ActualData,
 }
 
-impl From<FullPersistenceRequest> for PersistenceRequest {
+impl From<FullPersistenceRequest> for DispatchPersistenceRequest {
     fn from(request: FullPersistenceRequest) -> Self {
         Self {
             schedule_id: request.schedule_id,
             schedule_version: request.schedule_version,
-            ops: vec![PersistOp::Full {
+            ops: vec![DispatchPersistOp::Full {
                 snapshot: request.snapshot,
                 actual: request.actual,
             }],

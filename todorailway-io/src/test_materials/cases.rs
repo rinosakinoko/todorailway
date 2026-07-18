@@ -1,116 +1,87 @@
-pub mod apply_persistence_request;
-pub mod archive_instance_schedule;
+#[doc(hidden)]
+pub use paste::paste as __paste;
+
+pub mod apply_dispatch_persistence_request;
+pub mod apply_edit_persistence_request;
+pub mod archive_schedule;
 pub mod load_dispatch_session_init_latest;
 // 学習メモ：マクロの内部で、マクロが定義されている元のクレートのパスを使う場合は、$crateを使う必要がある。$crateは、マクロが定義されているクレートを指す特別な変数。マクロが定義されている元のクレートに定義されている型や関数を使用するためには、$crateを使って正しいパスを指定する必要がある。
+
+// 学習メモ：`#[doc(hidden)]`を付与すると、APIドキュメントや入力補完に表示されなくなる。
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __test_case {
+    ($setup_store:expr, $($test_name:ident),+) => {
+        $crate::__paste! {
+            $(
+                #[tokio::test]
+                async fn [<test_ $test_name>]() {
+                    let store = $setup_store();
+                    $test_name(&store).await.unwrap();
+                }
+            )+
+        }
+    };
+}
 
 #[macro_export]
 macro_rules! test_todorailway_store {
     // $(,)?は、マクロの引数リストの最後にカンマがあってもなくてもよいことを意味する。これにより、マクロの呼び出し時に最後の引数の後にカンマを付けてもエラーにならない。
     (setup: $setup_store:expr) => {
         #[cfg(test)]
-        mod test_apply_persistence_request {
+        mod test_apply_dispatch_persistence_request {
             use super::*;
-            use $crate::test_materials::cases::apply_persistence_request;
+            use $crate::test_materials::cases::apply_dispatch_persistence_request::*;
 
-            #[tokio::test]
-            async fn test_persist_snapshot() {
-                let store = $setup_store();
-                apply_persistence_request::persist_snapshot(&store)
-                .await
-                .unwrap();
-            }
+            $crate::__test_case!(
+                $setup_store,
+                persist_snapshot,
+                persist_full,
+                persist_elem_actual,
+                persist_task_actual,
+            );
 
-            #[tokio::test]
-            async fn test_persist_full() {
-                let store = $setup_store();
-                apply_persistence_request::persist_full(&store)
-                .await
-                .unwrap();
-            }
-
-            #[tokio::test]
-            async fn test_persist_elem_actual() {
-                let store = $setup_store();
-                apply_persistence_request::persist_elem_actual(&store)
-                .await
-                .unwrap();
-            }
-
-            #[tokio::test]
-            async fn test_persist_task_actual() {
-                let store = $setup_store();
-                apply_persistence_request::persist_task_actual(&store)
-                .await
-                .unwrap();
-            }
         }
 
         #[cfg(test)]
         mod test_load_dispatch_session_init_latest {
             use super::*;
-            use $crate::test_materials::cases::load_dispatch_session_init_latest;
+            use $crate::test_materials::cases::load_dispatch_session_init_latest::*;
 
-            #[tokio::test]
-            async fn test_next_available_schedule_means_the_schedule_that_is_not_archived_and_has_the_earliest_start_time() {
-                let store = $setup_store();
-                load_dispatch_session_init_latest::next_available_schedule_means_the_schedule_that_is_not_archived_and_has_the_earliest_start_time(&store)
-                .await
-                .unwrap();
-            }
-
-            #[tokio::test]
-            async fn test_restorable_when_both_actual_and_snapshot_exist(){
-                let store = $setup_store();
-                load_dispatch_session_init_latest::restorable_when_both_actual_and_snapshot_exist(&store)
-                .await
-                .unwrap();
-            }
-
-            #[tokio::test]
-            async fn test_schedule_without_restoration_when_neither_actual_nor_snapshot_exist(){
-                let store = $setup_store();
-                load_dispatch_session_init_latest::schedule_without_restoration_when_neither_actual_nor_snapshot_exist(&store)
-                .await
-                .unwrap();
-            }
-
-            #[tokio::test]
-            async fn test_schedule_without_restoration_when_only_snapshot_exists(){
-                let store = $setup_store();
-                load_dispatch_session_init_latest::schedule_without_restoration_when_only_snapshot_exists(&store)
-                .await
-                .unwrap();
-            }
-
-            #[tokio::test]
-            async fn test_broken_data_detected_when_only_actual_exists(){
-                let store = $setup_store();
-                load_dispatch_session_init_latest::broken_data_detected_when_only_actual_exists(&store)
-                .await
-                .unwrap();
-            }
+            $crate::__test_case!(
+                $setup_store, next_available_schedule_means_the_schedule_that_is_not_archived_and_has_the_earliest_start_time,
+                restorable_when_both_actual_and_snapshot_exist,
+                schedule_without_restoration_when_neither_actual_nor_snapshot_exist,
+                schedule_without_restoration_when_only_snapshot_exists,
+                broken_data_detected_when_only_actual_exists,
+            );
         }
 
         #[cfg(test)]
-        mod test_archive_instance_schedule{
+        mod test_archive_schedule{
             use super::*;
              use
-            $crate::test_materials::cases::archive_instance_schedule;
-            #[tokio::test]
-            async fn test_archived_schedule_is_not_loaded_as_next_available_schedule(){
-                let store = $setup_store();
-                archive_instance_schedule::archived_schedule_is_not_loaded_as_next_available_schedule(&store)
-                .await
-                .unwrap();
-            }
+            $crate::test_materials::cases::archive_schedule::*;
 
-            #[tokio::test]
-            async fn test_archived_schedule_has_indempotent_behavior(){
-                let store = $setup_store();
-                archive_instance_schedule::archived_schedule_has_indempotent_behavior(&store)
-                .await
-                .unwrap();
-            }
+            $crate::__test_case!(
+                $setup_store, archived_schedule_is_not_loaded_as_next_available_schedule,
+                archived_schedule_has_indempotent_behavior,
+            );
+        }
+
+        #[cfg(test)]
+        mod test_apply_edit_persistence_request{
+            use super::*;
+             use
+            $crate::test_materials::cases::apply_edit_persistence_request::*;
+
+            $crate::__test_case!(
+                $setup_store,
+                old_version_schedule_get_archived_after_new_one_saved,
+                save_schedule_happy_path,    save_schedule_with_same_id_and_version_fails,
+                save_schedule_with_old_version_fails,
+                already_archived_schedule_is_not_saved_again,
+            );
         }
     };
 }

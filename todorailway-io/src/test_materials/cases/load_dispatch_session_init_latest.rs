@@ -1,5 +1,5 @@
 use crate::{
-    DispatchSessionInitData, IoError, TodorailwayStore, test_materials::{IoScheduleEditor, IoTestError, TestDataFactory}
+    DispatchSessionInitData, TodorailwayStore, error::IoErrorKind, test_materials::{IoScheduleEditor, IoTestError, TestDataFactory, save_schedule}
 };
 
 const TEST_SCHEDULE_ID: &str = "test_schedule_id";
@@ -21,9 +21,9 @@ pub async fn next_available_schedule_means_the_schedule_that_is_not_archived_and
         .create_schedule("schedule_3", 1)
         .start_time(TestDataFactory::base_time_plus_hours(2));
 
-    store.save_instance_schedule(schedule_1).await?;
-    store.save_instance_schedule(schedule_2).await?;
-    store.save_instance_schedule(schedule_3).await?;
+        save_schedule(store, schedule_1).await?;
+        save_schedule(store, schedule_2).await?;
+        save_schedule(store, schedule_3).await?;
 
     // when
     let result = store.load_next_available_dispatch_session_init().await?;
@@ -60,8 +60,8 @@ pub async fn restorable_when_both_actual_and_snapshot_exist( store: &impl Todora
     let factory = TestDataFactory::new();
     let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
     let req = factory.create_full_persistence_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
-    store.save_instance_schedule(schedule).await?;
-    store.apply_persistence_request(req.into()).await?;
+    save_schedule(store, schedule.clone()).await?;
+    store.apply_dispatch_persistence_request(req.into()).await?;
 
     // when
     let result = store.load_next_available_dispatch_session_init().await?;
@@ -80,7 +80,7 @@ pub async fn schedule_without_restoration_when_neither_actual_nor_snapshot_exist
     // given
     let factory = TestDataFactory::new();
     let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
-    store.save_instance_schedule(schedule).await?;
+    save_schedule(store, schedule).await?;
 
     // when
     let result = store.load_next_available_dispatch_session_init().await?;
@@ -101,8 +101,8 @@ pub async fn schedule_without_restoration_when_only_snapshot_exists(store: &impl
     let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
     let req =
         factory.create_insert_dispatcher_snapshot_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
-    store.save_instance_schedule(schedule).await?;
-    store.apply_persistence_request(req.into()).await?;
+    save_schedule(store, schedule).await?;
+    store.apply_dispatch_persistence_request(req.into()).await?;
 
     // when
     let result = store.load_next_available_dispatch_session_init().await?;
@@ -123,15 +123,15 @@ pub async fn broken_data_detected_when_only_actual_exists(store: &impl Todorailw
     let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
     let req =
         factory.create_upsert_timeline_element_actual_request(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
-    store.save_instance_schedule(schedule).await?;
-    store.apply_persistence_request(req.into()).await?;
+    save_schedule(store, schedule).await?;
+    store.apply_dispatch_persistence_request(req.into()).await?;
 
     // when
     let result = store.load_next_available_dispatch_session_init().await;
 
     // then
     match result {
-       Err(IoError::BrokenDataDetected { .. })=> Ok(()),
+       Err(e) if matches!(e.kind, IoErrorKind::BrokenDataDetected { .. })=> Ok(()),
         Ok(_) => Err(IoTestError::AssertionFailed {
             details: "actualのみ存在する場合は、データの不整合が検知されるはずだが、実際にはロードに成功してしまいました".to_string(),
             source: None,
