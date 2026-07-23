@@ -3,9 +3,7 @@ use crate::{
     test_materials::{IoTestError, TestDataFactory, cases::upsert::helper::custom_assert},
 };
 
-pub async fn upsert_new_draft_schedule(
-    store: &'static impl TodorailwayStore,
-) -> Result<(), IoTestError> {
+pub async fn upsert_new_draft_schedule(store: &impl TodorailwayStore) -> Result<(), IoTestError> {
     // given
     let schedule = TestDataFactory::new().create_draft_schedule("test_1", 1);
 

@@ -9,7 +9,7 @@ fn base_time() -> NaiveTime {
 }
 
 pub async fn upsert_new_template_schedule(
-    store: &'static impl TodorailwayStore,
+    store: &impl TodorailwayStore,
 ) -> Result<(), IoTestError> {
     // given
     let schedule = TestDataFactory::new().create_template_schedule("test_1", base_time());

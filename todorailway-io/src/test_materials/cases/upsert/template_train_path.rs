@@ -4,7 +4,7 @@ use crate::{
 };
 
 pub async fn upsert_new_template_train_path(
-    store: &'static impl TodorailwayStore,
+    store: &impl TodorailwayStore,
 ) -> Result<(), IoTestError> {
     // given
     let train_path = TestDataFactory::new().create_template_train_path("test_1");

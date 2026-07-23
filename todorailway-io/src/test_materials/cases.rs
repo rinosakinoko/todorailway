@@ -112,10 +112,25 @@ macro_rules! test_todorailway_store {
 
             $crate::__test_cases!(
                 $setup_store,
+                delete_draft_schedule_success,
+                error_when_delete_not_existing_draft_schedule,
 
+                delete_draft_template_schedule_success,
+                error_when_delete_not_existing_draft_template_schedule,
+
+                delete_draft_template_train_path_success,
+                error_when_delete_not_existing_draft_template_train_path,
+
+                delete_template_schedule_success,
+                error_when_delete_not_existing_template_schedule,
+
+                delete_template_train_path_success,
+                error_when_delete_not_existing_template_train_path,
+
+                delete_schedule_at_every_version,
+                delete_schedule_success,
+                error_when_delete_not_existing_schedule,
             );
         }
-
-
     };
 }
