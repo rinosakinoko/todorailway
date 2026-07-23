@@ -10,8 +10,9 @@ pub mod load_dispatch_session_init_latest;
 // 学習メモ：`#[doc(hidden)]`を付与すると、APIドキュメントや入力補完に表示されなくなる。
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __test_case {
-    ($setup_store:expr, $($test_name:ident),+) => {
+macro_rules! __test_cases {
+    ($setup_store:expr, $($test_name:ident),+ $(,)?) => {
+            // $(,)?は、マクロの引数リストの最後にカンマがあってもなくてもよいことを意味する。これにより、マクロの呼び出し時に最後の引数の後にカンマを付けてもエラーにならない。忘れずに記述しよう！！これのせいでカンマを付けてエラーが出まくって原因特定に時間がかかった
         $crate::__paste! {
             $(
                 #[tokio::test]
@@ -26,21 +27,14 @@ macro_rules! __test_case {
 
 #[macro_export]
 macro_rules! test_todorailway_store {
-    // $(,)?は、マクロの引数リストの最後にカンマがあってもなくてもよいことを意味する。これにより、マクロの呼び出し時に最後の引数の後にカンマを付けてもエラーにならない。
+
     (setup: $setup_store:expr) => {
         #[cfg(test)]
         mod test_apply_dispatch_persistence_request {
             use super::*;
             use $crate::test_materials::cases::apply_dispatch_persistence_request::*;
 
-            $crate::__test_case!(
-                $setup_store,
-                persist_snapshot,
-                persist_full,
-                persist_elem_actual,
-                persist_task_actual,
-            );
-
+            $crate::__test_cases!($setup_store, persist_snapshot, persist_full, persist_elem_actual, persist_task_actual);
         }
 
         #[cfg(test)]
@@ -48,7 +42,7 @@ macro_rules! test_todorailway_store {
             use super::*;
             use $crate::test_materials::cases::load_dispatch_session_init_latest::*;
 
-            $crate::__test_case!(
+            $crate::__test_cases!(
                 $setup_store, next_available_schedule_means_the_schedule_that_is_not_archived_and_has_the_earliest_start_time,
                 restorable_when_both_actual_and_snapshot_exist,
                 schedule_without_restoration_when_neither_actual_nor_snapshot_exist,
@@ -63,7 +57,7 @@ macro_rules! test_todorailway_store {
              use
             $crate::test_materials::cases::archive_schedule::*;
 
-            $crate::__test_case!(
+            $crate::__test_cases!(
                 $setup_store, archived_schedule_is_not_loaded_as_next_available_schedule,
                 archived_schedule_has_indempotent_behavior,
             );
@@ -75,7 +69,7 @@ macro_rules! test_todorailway_store {
              use
             $crate::test_materials::cases::apply_edit_persistence_request::*;
 
-            $crate::__test_case!(
+            $crate::__test_cases!(
                 $setup_store,
                 old_version_schedule_get_archived_after_new_one_saved,
                 save_schedule_happy_path,    save_schedule_with_same_id_and_version_fails,
