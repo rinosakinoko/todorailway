@@ -26,6 +26,10 @@ pub enum EditPersistOp {
 
 ## 関数
 
+### `archive_schedule`
+
+versionを引数に取るのをやめて、idに一致するやつを全部archiveするように変更したほうが良い。
+
 ### `apply_edit_persistence_request`
 
 #### upsert系

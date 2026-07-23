@@ -1,6 +1,7 @@
 pub mod apply_dispatch_persistence_request;
 pub mod archive_schedule;
 pub mod delete;
+pub mod load;
 pub mod load_dispatch_session_init_latest;
 pub mod save;
 pub mod upsert;

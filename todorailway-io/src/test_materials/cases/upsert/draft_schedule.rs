@@ -12,7 +12,7 @@ pub async fn upsert_new_draft_schedule(store: &impl TodorailwayStore) -> Result<
     store.upsert(upsert_type).await?;
 
     // then
-    let loaded = store.load_draft_schedule("test_1", 1).await?;
+    let loaded = store.load_draft_schedule("test_1").await?;
     custom_assert(schedule, loaded)
 }
 
@@ -43,6 +43,6 @@ pub async fn upsert_existing_draft_schedule(
         .await?;
 
     // then
-    let loaded_schedule = store.load_draft_schedule(id, version).await?;
+    let loaded_schedule = store.load_draft_schedule(id).await?;
     custom_assert(schedule_new, loaded_schedule)
 }

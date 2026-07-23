@@ -47,11 +47,7 @@ pub trait TodorailwayStore: Send + Sync + 'static {
         train_id: &str,
     ) -> Result<IoTemplateTrainPath, IoError>;
 
-    async fn load_draft_schedule(
-        &self,
-        schedule_id: &str,
-        schedule_version: u64,
-    ) -> Result<IoDraftSchedule, IoError>;
+    async fn load_draft_schedule(&self, schedule_id: &str) -> Result<IoDraftSchedule, IoError>;
 
     async fn load_draft_template_schedule(
         &self,

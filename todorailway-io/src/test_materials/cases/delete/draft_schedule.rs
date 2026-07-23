@@ -23,7 +23,7 @@ pub async fn delete_draft_schedule_success(
         .await;
 
     // then
-    let load_result = store.load_draft_schedule(id, 1).await;
+    let load_result = store.load_draft_schedule(id).await;
     delete_assert(schedule, delete_result, load_result)
 }
 
