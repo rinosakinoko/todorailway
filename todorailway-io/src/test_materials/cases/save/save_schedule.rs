@@ -1,5 +1,5 @@
 use crate::{
-    EditPersistOp, EditPersistenceRequest, TodorailwayStore,
+    SaveOpType, TodorailwayStore,
     error::IoErrorKind,
     test_materials::{IoTestError, TestDataFactory},
 };
@@ -11,13 +11,13 @@ pub async fn save_schedule_happy_path(store: &impl TodorailwayStore) -> Result<(
 
     // when
     store
-        .apply_edit_persistence_request(EditPersistenceRequest {
-            ops: vec![
-                EditPersistOp::SaveSchedule(schedule_1_v1.clone()),
-                EditPersistOp::SaveSchedule(schedule_1_v2.clone()),
-                EditPersistOp::SaveSchedule(schedule_2_v1.clone()),
-            ],
-        })
+        .save(SaveOpType::Schedule(schedule_1_v1.clone()))
+        .await?;
+    store
+        .save(SaveOpType::Schedule(schedule_1_v2.clone()))
+        .await?;
+    store
+        .save(SaveOpType::Schedule(schedule_2_v1.clone()))
         .await?;
 
     // then
@@ -36,16 +36,12 @@ pub async fn already_archived_schedule_is_not_saved_again(
     let schedule_1_v2 = TestDataFactory::new().create_schedule("test_1", 2);
 
     store
-        .apply_edit_persistence_request(EditPersistenceRequest {
-            ops: vec![EditPersistOp::SaveSchedule(schedule_1_v1.clone())],
-        })
+        .save(SaveOpType::Schedule(schedule_1_v1.clone()))
         .await?;
 
     // when
     let result = store
-        .apply_edit_persistence_request(EditPersistenceRequest {
-            ops: vec![EditPersistOp::SaveSchedule(schedule_1_v2.clone())],
-        })
+        .save(SaveOpType::Schedule(schedule_1_v2.clone()))
         .await;
 
     // then
@@ -72,12 +68,10 @@ pub async fn old_version_schedule_get_archived_after_new_one_saved(
 
     // when
     store
-        .apply_edit_persistence_request(EditPersistenceRequest {
-            ops: vec![
-                EditPersistOp::SaveSchedule(schedule_v1.clone()),
-                EditPersistOp::SaveSchedule(schedule_v2.clone()),
-            ],
-        })
+        .save(SaveOpType::Schedule(schedule_v1.clone()))
+        .await?;
+    store
+        .save(SaveOpType::Schedule(schedule_v2.clone()))
         .await?;
 
     // then
@@ -97,20 +91,15 @@ pub async fn save_schedule_with_old_version_fails(
 ) -> Result<(), IoTestError> {
     // given
     let schedule_v2 = TestDataFactory::new().create_schedule("test_1", 2);
+
     store
-        .apply_edit_persistence_request(EditPersistenceRequest {
-            ops: vec![EditPersistOp::SaveSchedule(schedule_v2.clone())],
-        })
+        .save(SaveOpType::Schedule(schedule_v2.clone()))
         .await?;
 
     let schedule_v1 = TestDataFactory::new().create_schedule("test_1", 1);
 
     // when
-    let result = store
-        .apply_edit_persistence_request(EditPersistenceRequest {
-            ops: vec![EditPersistOp::SaveSchedule(schedule_v1.clone())],
-        })
-        .await;
+    let result = store.save(SaveOpType::Schedule(schedule_v1.clone())).await;
 
     // then
     const FAILED_ASSERTION_MESSAGE: &str = "古いversionのscheduleを保存しようとした場合、VersionInconsistencyが返るはずだが、異なる結果が返されました";
@@ -133,18 +122,10 @@ pub async fn save_schedule_with_same_id_and_version_fails(
     // given
     let schedule = TestDataFactory::new().create_schedule("test_1", 1);
 
-    store
-        .apply_edit_persistence_request(EditPersistenceRequest {
-            ops: vec![EditPersistOp::SaveSchedule(schedule.clone())],
-        })
-        .await?;
+    store.save(SaveOpType::Schedule(schedule.clone())).await?;
 
     // when
-    let result = store
-        .apply_edit_persistence_request(EditPersistenceRequest {
-            ops: vec![EditPersistOp::SaveSchedule(schedule.clone())],
-        })
-        .await;
+    let result = store.save(SaveOpType::Schedule(schedule.clone())).await;
 
     // then
 

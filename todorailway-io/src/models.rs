@@ -6,7 +6,7 @@ pub use dispatch::{
     DispatchPersistenceRequest, DispatcherSnapshot,
 };
 
-pub use edit::{EditPersistOp, EditPersistenceRequest};
+pub use edit::{DeleteOpType, SaveOpType, UpsertOpType};
 pub use schedule::{
     IoDraftSchedule, IoDraftTemplateSchedule, IoDraftTemplateScheduleItems,
     IoDraftTemplateTrainPath, IoSchedule, IoTemplateSchedule, IoTemplateScheduleItems,

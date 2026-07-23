@@ -1,13 +1,16 @@
-#[doc(hidden)]
-pub use paste::paste as __paste;
-
 pub mod apply_dispatch_persistence_request;
-pub mod apply_edit_persistence_request;
 pub mod archive_schedule;
+pub mod delete;
 pub mod load_dispatch_session_init_latest;
+pub mod save;
+pub mod upsert;
 // 学習メモ：マクロの内部で、マクロが定義されている元のクレートのパスを使う場合は、$crateを使う必要がある。$crateは、マクロが定義されているクレートを指す特別な変数。マクロが定義されている元のクレートに定義されている型や関数を使用するためには、$crateを使って正しいパスを指定する必要がある。
 
 // 学習メモ：`#[doc(hidden)]`を付与すると、APIドキュメントや入力補完に表示されなくなる。
+
+#[doc(hidden)]
+pub use paste::paste as __paste;
+
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __test_cases {
@@ -64,10 +67,10 @@ macro_rules! test_todorailway_store {
         }
 
         #[cfg(test)]
-        mod test_apply_edit_persistence_request{
+        mod test_save{
             use super::*;
              use
-            $crate::test_materials::cases::apply_edit_persistence_request::*;
+            $crate::test_materials::cases::save::*;
 
             $crate::__test_cases!(
                 $setup_store,
@@ -77,5 +80,42 @@ macro_rules! test_todorailway_store {
                 already_archived_schedule_is_not_saved_again,
             );
         }
+
+        #[cfg(test)]
+        mod test_upsert{
+            use super::*;
+             use
+            $crate::test_materials::cases::upsert::*;
+
+            $crate::__test_cases!(
+                $setup_store,
+
+                upsert_new_draft_schedule,
+                upsert_existing_draft_schedule,
+
+                upsert_new_draft_template_schedule, upsert_existing_draft_template_schedule,
+
+                upsert_new_draft_template_train_path, upsert_existing_draft_template_train_path,
+
+                upsert_new_template_train_path, upsert_existing_template_train_path,
+
+                upsert_new_template_schedule, upsert_existing_template_schedule,
+
+            );
+        }
+
+        #[cfg(test)]
+        mod test_delete{
+            use super::*;
+             use
+            $crate::test_materials::cases::delete::*;
+
+            $crate::__test_cases!(
+                $setup_store,
+
+            );
+        }
+
+
     };
 }

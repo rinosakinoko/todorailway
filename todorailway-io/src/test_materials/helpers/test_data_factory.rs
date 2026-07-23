@@ -1,12 +1,12 @@
-use chrono::{TimeZone, Utc};
-
 use crate::{
-    ActualData, DispatcherSnapshot, IoSchedule,
+    ActualData, DispatcherSnapshot, IoDraftSchedule, IoDraftTemplateSchedule,
+    IoDraftTemplateTrainPath, IoSchedule, IoTemplateSchedule, IoTemplateTrainPath,
     test_materials::{
         FullPersistenceRequest, InsertDispatcherSnapshotRequest, UpsertTaskCompletionRequest,
         UpsertTimelineElementActualRequest,
     },
 };
+use chrono::{NaiveTime, TimeZone, Utc};
 #[derive(Debug, Default)]
 pub struct TestDataFactory;
 
@@ -41,6 +41,71 @@ impl TestDataFactory {
             train_paths_json: serde_json::Value::Null.to_string(),
             tasks_json: serde_json::Value::Null.to_string(),
             start_time: Self::base_time(),
+        }
+    }
+    pub fn create_template_schedule(
+        &self,
+        id: &'static str,
+        start_time: NaiveTime,
+    ) -> IoTemplateSchedule {
+        IoTemplateSchedule {
+            id: id.to_string().into(),
+            name: "Test Template Schedule".to_string(),
+            note: "Test template schedule for unit tests".to_string().into(),
+            train_paths_json: serde_json::Value::Null.to_string(),
+            tasks_json: serde_json::Value::Null.to_string(),
+            start_time: start_time.to_string(),
+        }
+    }
+
+    pub fn create_template_train_path(&self, id: &'static str) -> IoTemplateTrainPath {
+        IoTemplateTrainPath {
+            id: id.to_string(),
+            name: "Test Template Train Path".to_string(),
+            train_type: "Test Type".to_string(),
+            timeline_elements_json: serde_json::Value::Null.to_string(),
+            cached_duration_ms: 3600000, // 1 hour in milliseconds
+        }
+    }
+
+    pub fn create_draft_schedule(&self, id: &'static str, version: u64) -> IoDraftSchedule {
+        IoDraftSchedule {
+            id: id.to_string(),
+            draft_id: format!("{}_draft", id),
+            version,
+            name: "Test Draft Schedule".to_string().into(),
+            note: "Test draft schedule for unit tests".to_string().into(),
+            is_archived: None,
+            train_paths_json: serde_json::Value::Null.to_string(),
+            tasks_json: serde_json::Value::Null.to_string(),
+            start_time: Self::base_time(),
+        }
+    }
+
+    pub fn create_draft_template_schedule(
+        &self,
+        id: &'static str,
+        start_time: NaiveTime,
+    ) -> IoDraftTemplateSchedule {
+        IoDraftTemplateSchedule {
+            id: id.to_string(),
+            draft_id: format!("{}_draft", id),
+            name: "Test Draft Template Schedule".to_string().into(),
+            note: "Test draft template schedule for unit tests"
+                .to_string()
+                .into(),
+            train_paths_json: serde_json::Value::Null.to_string(),
+            start_time: start_time.to_string().into(),
+        }
+    }
+
+    pub fn create_draft_template_train_path(&self, id: &'static str) -> IoDraftTemplateTrainPath {
+        IoDraftTemplateTrainPath {
+            id: id.to_string(),
+            draft_id: format!("{}_draft", id),
+            name: "Test Draft Template Train Path".to_string().into(),
+            train_type: "Test Type".to_string().into(),
+            timeline_elements_json: serde_json::Value::Null.to_string(),
         }
     }
 

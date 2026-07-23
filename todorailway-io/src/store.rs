@@ -1,9 +1,9 @@
 use async_trait::async_trait;
 
 use crate::{
-    DispatchPersistenceRequest, EditPersistenceRequest, IoDraftSchedule, IoDraftTemplateSchedule,
+    DeleteOpType, DispatchPersistenceRequest, IoDraftSchedule, IoDraftTemplateSchedule,
     IoDraftTemplateTrainPath, IoError, IoSchedule, IoTemplateSchedule, IoTemplateTrainPath,
-    RestoreTriplet,
+    RestoreTriplet, SaveOpType, UpsertOpType,
 };
 
 #[async_trait]
@@ -13,20 +13,21 @@ pub trait TodorailwayStore: Send + Sync + 'static {
         request: DispatchPersistenceRequest,
     ) -> Result<(), IoError>;
 
-    async fn apply_edit_persistence_request(
-        &self,
-        request: EditPersistenceRequest,
-    ) -> Result<(), IoError>;
+    async fn save(&self, op_type: SaveOpType) -> Result<(), IoError>;
 
-    async fn load_next_available_dispatch_session_init(
-        &self,
-    ) -> Result<DispatchSessionInitData, IoError>;
+    async fn upsert(&self, op_type: UpsertOpType) -> Result<(), IoError>;
+
+    async fn delete(&self, op_type: DeleteOpType) -> Result<(), IoError>;
 
     async fn archive_schedule(
         &self,
         schedule_id: &str,
         schedule_version: u64,
     ) -> Result<(), IoError>;
+
+    async fn load_next_available_dispatch_session_init(
+        &self,
+    ) -> Result<DispatchSessionInitData, IoError>;
 
     async fn load_schedule(&self, schedule_id: &str) -> Result<IoSchedule, IoError>;
 
