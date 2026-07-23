@@ -30,16 +30,14 @@ pub enum EditPersistOp {
 
 versionを引数に取るのをやめて、idに一致するやつを全部archiveするように変更したほうが良い。
 
-### `apply_edit_persistence_request`
-
-#### upsert系
+### `upsert`
 
 - [ ] `id`一意制約を設ける。
 - [x] 理想は「正規化して差分更新のみ」だが、MVPではJSONを毎回すべて丸ごと書き換えも許容
 - [x] 同じidのものがすでにあればそれを上書き、なければ新しく保存する
 - [x] 失敗するのはDB固有エラーのみ
 
-#### save系
+### `save`
 
 - [x] `domain`モデルに関しては`id`と`version`合わせて一意制約を設けること。
 - [x] Upsert禁止。すでに同一`id`&`version`が存在するならばエラーを返す
@@ -49,7 +47,7 @@ versionを引数に取るのをやめて、idに一致するやつを全部archi
 - [x] 既存の`save_instance_schedule`が仮にこの役割を担っているので、廃止してpersist_opに統合すること
 - [x] 一意制約違反とDB固有エラーの場合にエラーを返す
 
-#### delete系
+### `delete`
 
 - [x] `id`を元に指定されたdraftを削除する。
 - [x] `id`に一致するdraftが無い場合とDB固有エラーの場合にエラーを返す
