@@ -54,9 +54,9 @@ versionを引数に取るのをやめて、idに一致するやつを全部archi
 
 ### load系
 
-- [ ] 返り値をシグネチャに明記したいので、読み込み対象ごとに関数を切り分ける
-- [ ] 返り値は`Result<T, IoError>`
-- [ ] 対応するものがなければNotFound
+- [x] 返り値をシグネチャに明記したいので、読み込み対象ごとに関数を切り分ける
+- [x] 返り値は`Result<T, IoError>`
+- [x] 対応するものがなければNotFound
 
 ### `load_template_schedule`
 
@@ -66,9 +66,14 @@ versionを引数に取るのをやめて、idに一致するやつを全部archi
 
 archiveされていない最新バージョンをload
 
+- [x] archive済みのものはloadしない => AlreadyArchivedでエラーにする
+- [x] idが存在しない場合はエラー
+- [x] 複数のversionが存在する場合は必ず最新バージョンをloadする
+
 ### `load_schedule_force`
 
-archiveされているかにかかわらず、指定したバージョンを強制的にload
+- [x] archiveされているかにかかわらず、指定したバージョンを強制的にload
+- [x] バージョン指定がなければ最新バージョンを読み込む
 
 ### `load_draft_schedule`
 

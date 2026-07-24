@@ -28,7 +28,7 @@ pub(crate) fn not_found_assert(delete_result: Result<(), IoError>) -> Result<(),
                 .to_string(),
             source: None,
         }),
-        Err(e) if matches!(e.kind, crate::error::IoErrorKind::IdNotFound { .. }) => Ok(()),
+        Err(e) if matches!(e.kind, crate::error::IoErrorKind::NotFound { .. }) => Ok(()),
         Err(e) => Err(IoTestError::AssertionFailed {
             details: "削除処理中にエラーが発生しました".to_string(),
             source: Some(Box::new(e)),

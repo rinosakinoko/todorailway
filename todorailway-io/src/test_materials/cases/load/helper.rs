@@ -39,7 +39,7 @@ where
             ),
             source: None,
         }),
-        Err(e) if matches!(e.kind, crate::error::IoErrorKind::IdNotFound { .. }) => Ok(()),
+        Err(e) if matches!(e.kind, crate::error::IoErrorKind::NotFound { .. }) => Ok(()),
         Err(e) => Err(IoTestError::AssertionFailed {
             details: "読み込み処理中にエラーが発生しました".to_string(),
             source: Some(Box::new(e)),

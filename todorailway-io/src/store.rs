@@ -22,7 +22,7 @@ pub trait TodorailwayStore: Send + Sync + 'static {
     async fn archive_schedule(
         &self,
         schedule_id: &str,
-        schedule_version: u64,
+        schedule_version: Option<u64>,
     ) -> Result<(), IoError>;
 
     async fn load_next_available_dispatch_session_init(
@@ -34,7 +34,7 @@ pub trait TodorailwayStore: Send + Sync + 'static {
     async fn load_schedule_force(
         &self,
         schedule_id: &str,
-        version: u64,
+        version: Option<u64>,
     ) -> Result<IoSchedule, IoError>;
 
     async fn load_template_schedule(

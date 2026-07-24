@@ -21,7 +21,7 @@ pub async fn delete_schedule_success(store: &impl TodorailwayStore) -> Result<()
         .await;
 
     // then
-    let load_result = store.load_schedule_force(id, version).await;
+    let load_result = store.load_schedule_force(id, Some(version)).await;
     delete_assert(schedule, delete_result, load_result)
 }
 
@@ -54,8 +54,8 @@ pub async fn delete_schedule_at_every_version(
     let load_result = store.load_schedule(id).await;
     delete_assert(schedule_v2, delete_result, load_result)?;
 
-    let load_result_v1 = store.load_schedule_force(id, 1).await;
-    let load_result_v2 = store.load_schedule_force(id, 2).await;
+    let load_result_v1 = store.load_schedule_force(id, Some(1)).await;
+    let load_result_v2 = store.load_schedule_force(id, Some(2)).await;
 
     match (load_result_v1, load_result_v2) {
         (Err(_), Err(_)) => Ok(()),

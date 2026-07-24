@@ -75,7 +75,7 @@ pub async fn old_version_schedule_get_archived_after_new_one_saved(
         .await?;
 
     // then
-    let saved_v1 = store.load_schedule_force("test_1", 1).await?;
+    let saved_v1 = store.load_schedule_force("test_1", Some(1)).await?;
     if saved_v1.is_archived {
         Ok(())
     } else {

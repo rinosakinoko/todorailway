@@ -52,6 +52,7 @@ macro_rules! test_todorailway_store {
                 schedule_without_restoration_when_neither_actual_nor_snapshot_exist,
                 schedule_without_restoration_when_only_snapshot_exists,
                 broken_data_detected_when_only_actual_exists,
+                archived_schedule_is_not_loaded_as_next_available_schedule,
             );
         }
 
@@ -62,8 +63,9 @@ macro_rules! test_todorailway_store {
             $crate::test_materials::cases::archive_schedule::*;
 
             $crate::__test_cases!(
-                $setup_store, archived_schedule_is_not_loaded_as_next_available_schedule,
+                $setup_store,
                 archived_schedule_has_indempotent_behavior,
+                without_version_archives_all_versions,
             );
         }
 
@@ -132,6 +134,47 @@ macro_rules! test_todorailway_store {
                 delete_schedule_success,
                 error_when_delete_not_existing_schedule,
             );
+        }
+
+        #[cfg(test)]
+        mod test_load{
+             use super::*;
+             use
+            $crate::test_materials::cases::load::*;
+
+            $crate::_test_cases!(
+                $setup_store,
+
+                // schedule
+                does_not_load_archived_schedule, error_when_load_not_existing_schedule, load_latest_schedule,
+                load_schedule_success,
+
+                // schedule_force
+                error_when_load_schedule_with_not_existing_id,
+                error_when_load_schedule_with_not_existing_version,
+                load_schedule_force_with_version_success,
+                load_schedule_force_without_version_success,
+
+                // template_schedule
+                error_when_load_not_existing_template_schedule,
+                load_template_schedule_success,
+
+                // template_train_path
+                error_when_load_not_existing_template_train_path,
+                load_template_train_path_success,
+
+                // draft_schedule
+                error_when_load_not_existing_draft_schedule,
+                load_draft_schedule_success,
+
+                // draft_template_schedule
+                error_when_load_not_existing_draft_template_schedule,
+                load_draft_template_schedule_success,
+
+                // draft_template_train_path
+                error_when_load_not_existing_draft_template_train_path,
+                load_draft_template_train_path_success,
+            )
         }
     };
 }

@@ -48,8 +48,8 @@ pub enum IoErrorKind {
         details: Option<String>,
     },
 
-    #[error("ID not found")]
-    IdNotFound {
+    #[error("Not found")]
+    NotFound {
         #[source]
         source: Option<Box<SourceError>>,
         details: Option<String>,
