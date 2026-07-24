@@ -31,6 +31,12 @@ pub async fn error_when_delete_not_existing_draft_template_train_path(
     store: &impl TodorailwayStore,
 ) -> Result<(), IoTestError> {
     // given
+    let id = "test_1";
+    let train_path = TestDataFactory::new().create_draft_template_train_path(id);
+
+    store
+        .upsert(UpsertOpType::DraftTemplateTrainPath(train_path.clone()))
+        .await?;
 
     // when
     let res = store

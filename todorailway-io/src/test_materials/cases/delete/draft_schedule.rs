@@ -31,6 +31,12 @@ pub async fn error_when_delete_not_existing_draft_schedule(
     store: &impl TodorailwayStore,
 ) -> Result<(), IoTestError> {
     // given
+    let id = "test_1";
+    let schedule = TestDataFactory::new().create_draft_schedule(id, 1);
+
+    store
+        .upsert(UpsertOpType::DraftSchedule(schedule.clone()))
+        .await?;
 
     // when
     let res = store

@@ -34,6 +34,12 @@ pub async fn error_when_delete_not_existing_template_schedule(
     store: &impl TodorailwayStore,
 ) -> Result<(), IoTestError> {
     // given
+    let id = "test_1";
+    let schedule = TestDataFactory::new().create_template_schedule(id, base_time());
+
+    store
+        .upsert(UpsertOpType::TemplateSchedule(schedule.clone()))
+        .await?;
 
     // when
     let res = store
