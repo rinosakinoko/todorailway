@@ -1,5 +1,3 @@
-use chrono::NaiveTime;
-
 use crate::{
     SaveOpType, TodorailwayStore,
     error::IoErrorKind,
@@ -8,9 +6,6 @@ use crate::{
         cases::load::helper::{load_assert, not_found_assert},
     },
 };
-fn base_time() -> NaiveTime {
-    NaiveTime::from_hms_opt(9, 0, 0).unwrap()
-}
 
 pub async fn load_schedule_success(store: &impl TodorailwayStore) -> Result<(), IoTestError> {
     // given
