@@ -32,7 +32,7 @@ use crate::{
     models::{Schedule, ScheduleMapping},
 };
 mod actual;
-pub(crate) use actual::{ActualData, TimelineElementActualState};
+pub use actual::{ActualData, TimelineElementActualState};
 
 pub type DispatchSessionResponse = (DispatcherView, PersistenceRequest);
 pub struct DispatchResponce {

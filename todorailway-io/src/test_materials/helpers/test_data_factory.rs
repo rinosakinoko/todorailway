@@ -38,6 +38,7 @@ impl TestDataFactory {
             name: "Test Schedule".to_string(),
             note: "Test schedule for unit tests".to_string().into(),
             is_archived: false,
+            cached_duration_ms: 3600000, // 1 hour in milliseconds
             train_paths_json: serde_json::Value::Null.to_string(),
             tasks_json: serde_json::Value::Null.to_string(),
             start_time: Self::base_time(),
@@ -134,8 +135,9 @@ impl TestDataFactory {
             schedule_id: schedule_id.to_string(),
             schedule_version,
             timeline_element_id: "test_timeline_element_id".to_string(),
-            start_time: Self::base_time(),
-            end_time: Self::base_time_plus_hours(1),
+            segment_start_time: Self::base_time(),
+            buffer_start_time: Some(Self::base_time_plus_minutes(25)),
+            end_time: Some(Self::base_time_plus_minutes(5)),
         }
     }
 

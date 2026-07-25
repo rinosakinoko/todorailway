@@ -9,5 +9,6 @@ pub(crate) mod train_dispatcher;
 pub use dto::*;
 pub use error::CoreDispatchError;
 pub use session::{
-    DispatchResponce, DispatchSession, DispatchSessionId, DispatchSessionResponse, RestoreTriplet,
+    ActualData, DispatchResponce, DispatchSession, DispatchSessionId, DispatchSessionResponse,
+    RestoreTriplet, TimelineElementActualState,
 };

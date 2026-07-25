@@ -1,7 +1,7 @@
 use std::fmt::Display;
 
 use thiserror::Error;
-use todorailway_core::{CoreError, dispatch_session::DispatchError};
+use todorailway_core::{dispatch_session::CoreDispatchError, edit_session::CoreEditError};
 use todorailway_io::IoError;
 
 #[derive(Debug, Error)]
@@ -24,10 +24,10 @@ pub enum EngineOp {
     GetOperationInfo,
     DispatchInit,
     DispatchCommand,
-    EditInit,
-    EditCommand,
     DispatchSaveActual,
     DispatchLoadLatest,
+    EditInit,
+    EditCommand,
     DataParsing,
     // 必要に応じて増やす。粒度は細かくてOk.
 }
@@ -90,23 +90,33 @@ pub trait MapErrIntoEngine<T> {
 }
 
 // kindはerrorから自動で分類するようにしておく。
-impl<T> MapErrIntoEngine<T> for Result<T, CoreError> {
+impl<T> MapErrIntoEngine<T> for Result<T, CoreDispatchError> {
     fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
         self.map_err(|e| {
             let kind = match &e {
-                CoreError::InvariantViolated(_) => EngineErrorKind::InvariantViolated,
+                CoreDispatchError::Restore(_) => unimplemented!(),
+                CoreDispatchError::BrokenRef(_) => unimplemented!(),
+                CoreDispatchError::Initization(_) => unimplemented!(),
+                CoreDispatchError::InvalidOperation(_) => unimplemented!(),
+                CoreDispatchError::InvariantViolated(_) => unimplemented!(),
+            };
+            EngineError {
+                op,
+                kind,
+                source: Box::new(e),
+            }
+        })
+    }
+}
+impl<T> MapErrIntoEngine<T> for Result<T, CoreEditError> {
+    fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
+        self.map_err(|e| {
+            let kind = match &e {
+                CoreEditError::InvalidOperation(_) => unimplemented!(),
 
-                CoreError::Validation(_) => EngineErrorKind::Validation,
+                CoreEditError::Validation(_) => unimplemented!(),
 
-                CoreError::Dispatch(e) => match e {
-                    DispatchError::BrokenRestoreTriplet(_) => EngineErrorKind::CorruptedData,
-
-                    DispatchError::NotSupportedCommand { .. } => EngineErrorKind::InvalidSequence,
-
-                    DispatchError::InvariantViolated(_) => EngineErrorKind::InvariantViolated,
-                },
-                // todo: 仮
-                CoreError::Edit(_) => EngineErrorKind::InvalidSequence,
+                CoreEditError::Restore(_) => unimplemented!(),
             };
             EngineError {
                 op,

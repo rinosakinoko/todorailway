@@ -7,10 +7,13 @@ use uuid::Uuid;
 
 use crate::{EngineError, EngineOp, error::InvariantViolatedError};
 
-pub(crate) fn try_string_into_uuid(field_name: &str, s: String) -> Result<Uuid, EngineError> {
+pub(crate) fn try_string_into_uuid(
+    s: String,
+    field_name_for_error: &str,
+) -> Result<Uuid, EngineError> {
     Uuid::from_str(&s).map_err(|e| {
         InvariantViolatedError {
-            details: format!("Invalid UUID format in {}", field_name),
+            details: format!("Invalid UUID format in {}", field_name_for_error),
             source: Some(Box::new(e)),
         }
         .into_engine_error(EngineOp::DataParsing)
@@ -18,14 +21,29 @@ pub(crate) fn try_string_into_uuid(field_name: &str, s: String) -> Result<Uuid, 
 }
 
 pub(crate) fn try_timestamp_millis_into_datetime(
-    field_name: &str,
     millis: i64,
+    field_name_for_error: &str,
 ) -> Result<DateTime<Utc>, EngineError> {
     DateTime::from_timestamp_millis(millis).ok_or_else(|| {
         InvariantViolatedError {
             details: format!(
                 "Invalid timestamp format in {}: timestamp `{}` is invalid. ",
-                field_name, millis
+                field_name_for_error, millis
+            ),
+            source: None,
+        }
+        .into_engine_error(EngineOp::DataParsing)
+    })
+}
+pub(crate) fn try_timedelta_millis_into_timedelta(
+    millis: i64,
+    field_name_for_error: &str,
+) -> Result<chrono::TimeDelta, EngineError> {
+    chrono::TimeDelta::try_milliseconds(millis).ok_or_else(|| {
+        InvariantViolatedError {
+            details: format!(
+                "Invalid timedelta format in {}: duration `{}` is invalid. ",
+                field_name_for_error, millis
             ),
             source: None,
         }

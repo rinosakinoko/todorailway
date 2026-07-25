@@ -2,9 +2,11 @@ use todorailway_contracts::{
     ActivatedTimelineElementView, DispatchCommandCandidate, DispatchSessionInfo, DispatcherView,
     ScheduleView, TaskView, TimelineElementView, TrainPathView,
 };
-use todorailway_core::dispatch_session::dto::{
-    CoreActivatedTimelineElementView, CoreDispatcherView, CoreSchedueleView, CoreTaskView,
-    CoreTimelineElementView, CoreTrainPathView,
+use todorailway_core::dispatch_session::{
+    ActivatedTimelineElementView as CoreActivatedTimelineElementView,
+    DispatcherView as CoreDispatcherView, SchedueleView as CoreSchedueleView,
+    TaskView as CoreTaskView, TimelineElementView as CoreTimelineElementView,
+    TrainPathView as CoreTrainPathView,
 };
 
 pub(crate) fn dispatch_session_info_from_core(
@@ -82,62 +84,28 @@ pub(crate) fn core_train_path_view_into_contracts(core_view: CoreTrainPathView) 
 pub(crate) fn core_activated_timeline_element_view_into_contracts(
     core_view: CoreActivatedTimelineElementView,
 ) -> ActivatedTimelineElementView {
-    match core_view {
-        CoreActivatedTimelineElementView::Segment {
-            id,
-            name,
-            started,
-            start,
-            end,
-        } => ActivatedTimelineElementView::Segment {
-            id,
-            name,
-            started,
-            start,
-            end,
-        },
-        CoreActivatedTimelineElementView::Buffer {
-            id,
-            name,
-            started,
-            start,
-            end,
-        } => ActivatedTimelineElementView::Buffer {
-            id,
-            name,
-            started,
-            start,
-            end,
-        },
+    ActivatedTimelineElementView {
+        id: core_view.id,
+        name: core_view.name,
+        note: core_view.note,
+        segment_start: core_view.segment_start,
+        buffer_start: core_view.buffer_start,
+        segment_started: core_view.segment_started,
+        buffer_started: core_view.buffer_started,
+        end: core_view.end,
     }
 }
 
 pub(crate) fn core_timeline_element_view_into_contracts(
     core_view: CoreTimelineElementView,
 ) -> TimelineElementView {
-    match core_view {
-        CoreTimelineElementView::Segment {
-            id,
-            name,
-            start,
-            end,
-        } => TimelineElementView::Segment {
-            id,
-            name,
-            start,
-            end,
-        },
-        CoreTimelineElementView::Buffer {
-            id,
-            name,
-            start,
-            end,
-        } => TimelineElementView::Buffer {
-            id,
-            name,
-            start,
-            end,
-        },
+    TimelineElementView {
+        id: core_view.id,
+        name: core_view.name,
+        note: core_view.note,
+        segment_start: core_view.segment_start,
+        buffer_start: core_view.buffer_start,
+        end: core_view.end,
     }
 }
 pub(crate) fn core_task_view_into_contracts(core_view: CoreTaskView) -> TaskView {
@@ -145,7 +113,7 @@ pub(crate) fn core_task_view_into_contracts(core_view: CoreTaskView) -> TaskView
         id: core_view.id,
         title: core_view.title,
         note: core_view.note,
-        segment_id: core_view.segment_id,
+        element_id: core_view.element_id,
         status: core_view.status,
     }
 }
@@ -171,15 +139,15 @@ pub(crate) fn derive_available_commands(
                 tasks: tasks
                     .iter()
                     .filter(|task| {
-                        task.segment_id
-                            .map(|id| id == timeline_element.id())
-                            .unwrap_or(true) // グローバルタスクも対象とするため、segment_idがNoneのタスクも含める
+                        task.element_id
+                            .map(|id| id == timeline_element.id)
+                            .unwrap_or(true) // グローバルタスクも対象とするため、element_idがNoneのタスクも含める
                     })
                     .map(|t| TaskView {
                         id: t.id,
                         title: t.title.clone(),
                         note: t.note.clone(),
-                        segment_id: t.segment_id,
+                        element_id: t.element_id,
                         status: t.status.clone(),
                     })
                     .collect(),

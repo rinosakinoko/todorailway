@@ -13,6 +13,7 @@ pub struct IoSchedule {
     pub name: String,
     pub note: Option<String>,
     pub is_archived: bool, // 学習メモ：Cargo.toml で`feature = ["serde"]`と書かないと、エラーになるよ！
+    pub cached_duration_ms: i64, // ミリ秒単位の時間
     pub train_paths_json: String,
     pub tasks_json: String,
     pub start_time: i64,

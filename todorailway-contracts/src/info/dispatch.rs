@@ -69,61 +69,27 @@ pub struct TrainPathView {
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
-pub enum ActivatedTimelineElementView {
-    #[serde(rename_all = "camelCase")]
-    Segment {
-        id: TimelineElementId,
-        name: String,
-        started: DateTime<Utc>,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
-    #[serde(rename_all = "camelCase")]
-    Buffer {
-        id: TimelineElementId,
-        name: Option<String>,
-        started: DateTime<Utc>,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
-}
-
-impl ActivatedTimelineElementView {
-    pub fn id(&self) -> TimelineElementId {
-        match self {
-            ActivatedTimelineElementView::Segment { id, .. } => *id,
-            ActivatedTimelineElementView::Buffer { id, .. } => *id,
-        }
-    }
+pub struct ActivatedTimelineElementView {
+    pub id: TimelineElementId,
+    pub name: String,
+    pub note: Option<String>,
+    pub segment_start: DateTime<Utc>,
+    pub segment_started: DateTime<Utc>,
+    pub buffer_start: DateTime<Utc>,
+    pub buffer_started: Option<DateTime<Utc>>,
+    pub end: DateTime<Utc>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
-pub enum TimelineElementView {
-    #[serde(rename_all = "camelCase")]
-    Segment {
-        id: TimelineElementId,
-        name: String,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
-    #[serde(rename_all = "camelCase")]
-    Buffer {
-        id: TimelineElementId,
-        name: Option<String>,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
-}
-
-impl TimelineElementView {
-    pub fn id(&self) -> TimelineElementId {
-        match self {
-            TimelineElementView::Segment { id, .. } => *id,
-            TimelineElementView::Buffer { id, .. } => *id,
-        }
-    }
+pub struct TimelineElementView {
+    pub id: TimelineElementId,
+    pub name: String,
+    pub note: Option<String>,
+    pub segment_start: DateTime<Utc>,
+    pub buffer_start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
@@ -133,7 +99,7 @@ pub struct TaskView {
     pub id: TaskId,
     pub title: String,
     pub note: Option<String>,
-    pub segment_id: Option<TimelineElementId>,
+    pub element_id: Option<TimelineElementId>,
     pub status: TaskStatus,
 }
 

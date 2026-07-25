@@ -62,14 +62,33 @@ pub enum ActualDataKind {
 impl Display for ActualDataKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ActualDataKind::TimelineElement(e) => write!(
-                f,
-                "TimelineElement: id={}, start={}, end={}",
-                e.timeline_element_id, e.start_time, e.end_time
-            ),
+            ActualDataKind::TimelineElement(e) => match e.status {
+                ActualTimelineElementStatus::SegmentRunning { segment_started_at } => write!(
+                    f,
+                    "(id: {}))SegmentRunning: segment_started_at={}",
+                    e.element_id, segment_started_at
+                ),
+                ActualTimelineElementStatus::BufferRunning {
+                    segment_started_at,
+                    buffer_started_at,
+                } => write!(
+                    f,
+                    "(id: {}))BufferRunning: segment_started_at={}, buffer_started_at={}",
+                    e.element_id, segment_started_at, buffer_started_at
+                ),
+                ActualTimelineElementStatus::Finished {
+                    segment_started_at,
+                    buffer_started_at,
+                    ended_at,
+                } => write!(
+                    f,
+                    "(id: {}))Finished: segment_started_at={}, buffer_started_at={}, ended_at={}",
+                    e.element_id, segment_started_at, buffer_started_at, ended_at
+                ),
+            },
             ActualDataKind::TaskCompletion(t) => write!(
                 f,
-                "TaskCompletion: task_id={}, completed_at={}",
+                "(id: {}))TaskCompletion: completed_at={}",
                 t.task_id, t.completed_at
             ),
         }
@@ -91,9 +110,25 @@ impl From<ActualTaskCompletion> for ActualDataKind {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ActualTimelineElement {
-    pub timeline_element_id: String,
-    pub start_time: i64,
-    pub end_time: i64,
+    pub element_id: String,
+    pub status: ActualTimelineElementStatus,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum ActualTimelineElementStatus {
+    SegmentRunning {
+        segment_started_at: i64,
+    },
+    BufferRunning {
+        segment_started_at: i64,
+        buffer_started_at: i64,
+    },
+    Finished {
+        segment_started_at: i64,
+        buffer_started_at: i64,
+        ended_at: i64,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]

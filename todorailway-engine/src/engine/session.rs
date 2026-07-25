@@ -1,7 +1,9 @@
 use todorailway_core::{
-    CoreError,
-    dispatch_session::{CoreDispatchSession, CoreRestoreTriplet},
-    models::RawSchedule,
+    dispatch_session::{
+        CoreDispatchError, DispatchSession as CoreDispatchSession,
+        RestoreTriplet as CoreRestoreTriplet,
+    },
+    models::ScheduleMapping,
 };
 
 use crate::error::InvalidSequenceError;
@@ -13,12 +15,12 @@ pub enum Session {
 
 // コンストラクタ系impl
 impl Session {
-    pub(crate) fn new_dispatch(schedule: RawSchedule) -> Result<Self, CoreError> {
+    pub(crate) fn new_dispatch(schedule: ScheduleMapping) -> Result<Self, CoreDispatchError> {
         let session = CoreDispatchSession::new(schedule)?;
         Ok(Session::Dispatch(Box::new(session)))
     }
 
-    pub(crate) fn restore_dispatch(triplet: CoreRestoreTriplet) -> Result<Self, CoreError> {
+    pub(crate) fn restore_dispatch(triplet: CoreRestoreTriplet) -> Result<Self, CoreDispatchError> {
         let session = CoreDispatchSession::restore(triplet)?;
         Ok(Session::Dispatch(Box::new(session)))
     }

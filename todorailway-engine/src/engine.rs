@@ -1,7 +1,6 @@
 use todorailway_contracts::{DispatchCommand, OperationCommand, OperationInfo};
-use todorailway_core::{
-    CoreError,
-    dispatch_session::{CoreDispatchSession, CoreDispatchSessionResponse},
+use todorailway_core::dispatch_session::{
+    CoreDispatchError, DispatchSession, DispatchSessionResponse,
 };
 use todorailway_io::{DispatchSessionInitData, TodorailwayStore};
 use todorailway_types::TaskId;
@@ -125,10 +124,12 @@ impl TodorailwayEngine {
         let op = EngineOp::DispatchCommand;
         match command {
             DispatchCommand::Start { now } => {
-                self.apply_dispatch_mutation(|core| core.start(now)).await
+                self.apply_dispatch_mutation(|core| core.progress(now))
+                    .await
             }
             DispatchCommand::Next { now } => {
-                self.apply_dispatch_mutation(|core| core.next(now)).await
+                self.apply_dispatch_mutation(|core| core.progress(now))
+                    .await
             }
             DispatchCommand::CompleteTask { task_id, now } => {
                 self.apply_dispatch_mutation(|core| {
@@ -150,14 +151,11 @@ impl TodorailwayEngine {
                 let req = try_core_persistence_request_into_io(req)?;
 
                 self.store
-                    .apply_persistence_request(req)
+                    .apply_dispatch_persistence_request(req)
                     .await
                     .map_err_into_engine(op)?;
                 self.store
-                    .archive_instance_schedule(
-                        &schedule_key.id().to_string(),
-                        schedule_key.version_value(),
-                    )
+                    .archive_schedule(&schedule_key.id().to_string(), None)
                     .await
                     .map_err_into_engine(op)?;
 
@@ -168,7 +166,7 @@ impl TodorailwayEngine {
 
     async fn apply_dispatch_mutation(
         &mut self,
-        f: impl FnOnce(&mut CoreDispatchSession) -> Result<CoreDispatchSessionResponse, CoreError>,
+        f: impl FnOnce(&mut DispatchSession) -> Result<DispatchSessionResponse, CoreDispatchError>,
     ) -> Result<OperationInfo, EngineError> {
         let op = EngineOp::DispatchCommand;
 
@@ -183,7 +181,7 @@ impl TodorailwayEngine {
         let req = try_core_persistence_request_into_io(req)?;
 
         self.store
-            .apply_persistence_request(req)
+            .apply_dispatch_persistence_request(req)
             .await
             .map_err_into_engine(op)?;
 
@@ -199,7 +197,7 @@ impl TodorailwayEngine {
         let req = disp_core.close();
         let req = try_core_persistence_request_into_io(req)?;
         self.store
-            .apply_persistence_request(req)
+            .apply_dispatch_persistence_request(req)
             .await
             .map_err_into_engine(op)?;
 
