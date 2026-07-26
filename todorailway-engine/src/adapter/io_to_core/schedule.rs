@@ -10,7 +10,7 @@ use crate::{
     },
 };
 
-pub(crate) fn try_io_schedule_into_raw(io: IoSchedule) -> Result<ScheduleMapping, EngineError> {
+pub(crate) fn try_io_schedule_into_mapping(io: IoSchedule) -> Result<ScheduleMapping, EngineError> {
     let key = {
         let id = ScheduleId::from_uuid(try_string_into_uuid(io.id, "schedule.id")?);
         let version = ScheduleVersionId::from_value(io.version);

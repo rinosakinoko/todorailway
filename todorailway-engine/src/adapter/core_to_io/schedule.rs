@@ -1,35 +1,20 @@
-use todorailway_core::models::RawSchedule;
+use todorailway_core::models::ScheduleMapping;
 use todorailway_io::IoSchedule;
 
-use crate::{
-    EngineError, EngineOp, adapter::helper::try_into_json_string, error::InvariantViolatedError,
-};
+use crate::{EngineError, adapter::helper::try_into_json_string};
 
-pub(crate) fn try_raw_schedule_into_io(raw: RawSchedule) -> Result<IoSchedule, EngineError> {
+pub(crate) fn try_schedule_mapping_into_io(
+    mapping: ScheduleMapping,
+) -> Result<IoSchedule, EngineError> {
     Ok(IoSchedule {
-        id: raw.id.to_string(),
-        version: raw.version.value(),
-        name: raw.name,
-        note: raw.note,
-        is_archived: raw.is_archived,
-        updated_at: raw.updated_at.map(|dt| dt.timestamp_millis()),
-        start_time: raw
-            .train_paths
-            .iter()
-            .flat_map(|path| path.timeline_elements.iter())
-            .map(|elem| elem.get_planned().0)
-            .min()
-            .ok_or(
-                InvariantViolatedError {
-                    source: None,
-                    details:
-                        "the Schedule has no TrainPaths or a TrainPath has no TimelineElements"
-                            .to_string(),
-                }
-                .into_engine_error(EngineOp::DataParsing),
-            )?
-            .timestamp_millis(),
-        train_paths_json: try_into_json_string(&raw.train_paths)?,
-        tasks_json: try_into_json_string(&raw.tasks)?,
+        id: mapping.key.id().to_string(),
+        version: mapping.key.version().value(),
+        name: mapping.name,
+        note: mapping.note,
+        is_archived: mapping.is_archived,
+        start_time: mapping.start_time.timestamp_millis(),
+        cached_duration_ms: mapping.cached_duration.num_milliseconds(),
+        train_paths_json: try_into_json_string(&mapping.train_paths)?,
+        tasks_json: try_into_json_string(&mapping.tasks)?,
     })
 }
