@@ -1,44 +1,46 @@
 use todorailway_core::dispatch_session::{
-    CoreRestoreTriplet,
-    dto::{CoreActualData, CoreDispatcherSnapshot, CorePersistOp, CorePersistenceRequest},
+    ActualData as CoreData, DispatchPersistOp as CoreOp, DispatchPersistenceRequest as CoreReq,
+    DispatcherSnapshot as CoreSnap, RestoreTriplet as CoreTriplet,
+    TimelineElementActualState as CoreElemState,
 };
 use todorailway_io::{
-    ActualData, ActualDataKind, ActualTaskCompletion, ActualTimelineElement, DispatcherSnapshot,
-    PersistOp, PersistenceRequest, RestoreTriplet,
+    ActualData as IoData, ActualDataKind as IoDataK, ActualTaskCompletion as IoActTask,
+    ActualTimelineElement as IoActElem, ActualTimelineElementState as IoElemState,
+    DispatchPersistOp as IoOp, DispatchPersistenceRequest as IoReq, DispatcherSnapshot as IoSnap,
+    RestoreTriplet as IoTriplet,
 };
 
 use crate::{
     EngineError,
     adapter::{
-        core_to_io::try_raw_schedule_into_io,
         helper::{schedule_key_to_parts, try_into_json_string},
+        try_schedule_mapping_into_io,
     },
 };
 
 pub(crate) fn try_core_restore_triplet_into_io(
-    core: CoreRestoreTriplet,
-) -> Result<RestoreTriplet, EngineError> {
-    Ok(RestoreTriplet {
-        schedule: try_raw_schedule_into_io(core.schedule)?,
+    core: CoreTriplet,
+) -> Result<IoTriplet, EngineError> {
+    Ok(IoTriplet {
+        schedule: try_schedule_mapping_into_io(core.schedule)?,
         snapshot: try_core_dispatcher_snapshot_into_io(core.snapshot)?,
         actual: core_actual_data_into_io(core.actual),
     })
 }
 
-pub(crate) fn core_actual_data_into_io(core: CoreActualData) -> ActualData {
+pub(crate) fn core_actual_data_into_io(core: CoreData) -> IoData {
     let (schedule_key, timeline_elements, tasks_completed_at) = core.into_parts();
-    let actuals: Vec<ActualDataKind> = timeline_elements
+    let actuals: Vec<IoDataK> = timeline_elements
         .into_iter()
-        .map(|(id, range)| {
-            ActualTimelineElement {
-                timeline_element_id: id.as_uuid().to_string(),
-                start_time: range.start().timestamp_millis(),
-                end_time: range.end().timestamp_millis(),
+        .map(|(id, state)| {
+            IoActElem {
+                element_id: id.as_uuid().to_string(),
+                state: core_elem_state_into_io(state),
             }
             .into()
         })
         .chain(tasks_completed_at.into_iter().map(|(id, completed_at)| {
-            ActualTaskCompletion {
+            IoActTask {
                 task_id: id.as_uuid().to_string(),
                 completed_at: completed_at.timestamp_millis(),
             }
@@ -47,69 +49,91 @@ pub(crate) fn core_actual_data_into_io(core: CoreActualData) -> ActualData {
         .collect();
 
     let (schedule_id, schedule_version) = schedule_key_to_parts(&schedule_key);
-    ActualData {
+    IoData {
         schedule_id,
         schedule_version,
         actuals,
     }
 }
 
-pub(crate) fn try_core_dispatcher_snapshot_into_io(
-    core: CoreDispatcherSnapshot,
-) -> Result<DispatcherSnapshot, EngineError> {
+pub(crate) fn try_core_dispatcher_snapshot_into_io(core: CoreSnap) -> Result<IoSnap, EngineError> {
     let (schedule_id, schedule_version) = schedule_key_to_parts(core.schedule_key());
-    Ok(DispatcherSnapshot {
+    Ok(IoSnap {
         schedule_id,
         schedule_version,
         state_json: try_into_json_string(&core)?,
     })
 }
 
-pub(crate) fn try_core_persistence_request_into_io(
-    core: CorePersistenceRequest,
-) -> Result<PersistenceRequest, EngineError> {
+pub(crate) fn try_core_persistence_request_into_io(core: CoreReq) -> Result<IoReq, EngineError> {
     let (schedule_key, ops) = core.into_parts();
     let (schedule_id, schedule_version) = schedule_key_to_parts(&schedule_key);
     let ops = ops
         .into_iter()
         .map(try_core_persistence_op_into_io)
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(PersistenceRequest {
+    Ok(IoReq {
         schedule_id,
         schedule_version,
         ops,
     })
 }
 
-pub(crate) fn try_core_persistence_op_into_io(
-    core: CorePersistOp,
-) -> Result<PersistOp, EngineError> {
+pub(crate) fn try_core_persistence_op_into_io(core: CoreOp) -> Result<IoOp, EngineError> {
+    type O = CoreOp;
+    type IoO = IoOp;
     let persist_op = match core {
-        CorePersistOp::InsertCoreDispatcherSnapshot(core_snapshot) => {
-            PersistOp::InsertDispatcherSnapshot(try_core_dispatcher_snapshot_into_io(
-                core_snapshot,
-            )?)
+        O::InsertDispatcherSnapshot(core_snapshot) => {
+            IoO::InsertDispatcherSnapshot(try_core_dispatcher_snapshot_into_io(core_snapshot)?)
         }
 
-        CorePersistOp::UpsertTimelineElementActual { element_id, range } => ActualTimelineElement {
-            timeline_element_id: element_id.as_uuid().to_string(),
-            start_time: range.start().timestamp_millis(),
-            end_time: range.end().timestamp_millis(),
+        O::UpsertTimelineElementActual {
+            element_id,
+            elem_state,
+        } => IoActElem {
+            element_id: element_id.as_uuid().to_string(),
+            state: core_elem_state_into_io(elem_state),
         }
         .into(),
-        CorePersistOp::UpsertTaskCompletion {
+        O::UpsertTaskCompletion {
             task_id,
             completed_at,
-        } => ActualTaskCompletion {
+        } => IoActTask {
             task_id: task_id.as_uuid().to_string(),
             completed_at: completed_at.timestamp_millis(),
         }
         .into(),
-        CorePersistOp::Full { snapshot, actual } => PersistOp::Full {
+        O::Full { snapshot, actual } => IoO::Full {
             actual: core_actual_data_into_io(actual),
             snapshot: try_core_dispatcher_snapshot_into_io(snapshot)?,
         },
     };
 
     Ok(persist_op)
+}
+
+fn core_elem_state_into_io(core: CoreElemState) -> IoElemState {
+    type S = CoreElemState;
+    type IoS = IoElemState;
+    match core {
+        S::SegmentRunning { segment_started_at } => IoS::SegmentRunning {
+            segment_started_at: segment_started_at.timestamp_millis(),
+        },
+        S::BufferRunning {
+            segment_started_at,
+            buffer_started_at,
+        } => IoS::BufferRunning {
+            segment_started_at: segment_started_at.timestamp_millis(),
+            buffer_started_at: buffer_started_at.timestamp_millis(),
+        },
+        S::Finished {
+            segment_started_at,
+            buffer_started_at,
+            ended_at,
+        } => IoS::Finished {
+            segment_started_at: segment_started_at.timestamp_millis(),
+            buffer_started_at: buffer_started_at.timestamp_millis(),
+            ended_at: ended_at.timestamp_millis(),
+        },
+    }
 }

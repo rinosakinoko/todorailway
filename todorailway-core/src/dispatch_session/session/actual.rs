@@ -118,4 +118,18 @@ impl ActualData {
             }
         }
     }
+
+    pub fn into_parts(
+        self,
+    ) -> (
+        ScheduleKey,
+        HashMap<TimelineElementId, TimelineElementActualState>,
+        HashMap<TaskId, DateTime<Utc>>,
+    ) {
+        (
+            self.schedule_key,
+            self.timeline_elements,
+            self.tasks_completed_at,
+        )
+    }
 }

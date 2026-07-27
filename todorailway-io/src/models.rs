@@ -3,7 +3,7 @@ mod edit;
 mod schedule;
 pub use dispatch::{
     ActualData, ActualDataKind, ActualTaskCompletion, ActualTimelineElement,
-    ActualTimelineElementStatus, DispatchPersistOp, DispatchPersistenceRequest, DispatcherSnapshot,
+    ActualTimelineElementState, DispatchPersistOp, DispatchPersistenceRequest, DispatcherSnapshot,
 };
 
 pub use edit::{DeleteOpType, SaveOpType, UpsertOpType};

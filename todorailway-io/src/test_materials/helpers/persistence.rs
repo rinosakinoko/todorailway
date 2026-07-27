@@ -1,5 +1,5 @@
 use crate::{
-    ActualData, ActualTaskCompletion, ActualTimelineElement, ActualTimelineElementStatus,
+    ActualData, ActualTaskCompletion, ActualTimelineElement, ActualTimelineElementState,
     DispatchPersistOp, DispatchPersistenceRequest, DispatcherSnapshot,
 };
 
@@ -32,32 +32,27 @@ pub struct UpsertTimelineElementActualRequest {
 
 impl From<UpsertTimelineElementActualRequest> for DispatchPersistenceRequest {
     fn from(request: UpsertTimelineElementActualRequest) -> Self {
+        type S = ActualTimelineElementState;
         let elem_status = match (
             request.segment_start_time,
             request.buffer_start_time,
             request.end_time,
         ) {
-            (segment_started_at, None, None) => {
-                ActualTimelineElementStatus::SegmentRunning { segment_started_at }
-            }
-            (segment_started_at, Some(buffer_started_at), None) => {
-                ActualTimelineElementStatus::BufferRunning {
-                    segment_started_at,
-                    buffer_started_at,
-                }
-            }
-            (segment_started_at, Some(buffer_started_at), Some(ended_at)) => {
-                ActualTimelineElementStatus::Finished {
-                    segment_started_at,
-                    buffer_started_at,
-                    ended_at,
-                }
-            }
+            (segment_started_at, None, None) => S::SegmentRunning { segment_started_at },
+            (segment_started_at, Some(buffer_started_at), None) => S::BufferRunning {
+                segment_started_at,
+                buffer_started_at,
+            },
+            (segment_started_at, Some(buffer_started_at), Some(ended_at)) => S::Finished {
+                segment_started_at,
+                buffer_started_at,
+                ended_at,
+            },
             _ => panic!("Invalid combination of times for UpsertTimelineElementActualRequest"),
         };
         let actual_elem = ActualTimelineElement {
             element_id: request.timeline_element_id,
-            status: elem_status,
+            state: elem_status,
         };
         Self {
             schedule_id: request.schedule_id,

@@ -9,8 +9,8 @@ use tracing::instrument;
 use crate::{
     EngineError,
     adapter::{
-        core_to_io::try_core_persistence_request_into_io,
-        io_to_core::{try_io_restore_triplet_into_core, try_io_schedule_into_raw},
+        try_core_persistence_request_into_io, try_io_restore_triplet_into_core,
+        try_io_schedule_into_mapping,
     },
     engine::session::Session,
     error::{EngineOp, InvalidSequenceError, MapErrIntoEngine, UnimplementedError},
@@ -90,7 +90,7 @@ impl TodorailwayEngine {
                     event = "engine.init_dispatch_session_next_available.completed",
                     status = "new_session_started"
                 );
-                let schedule = try_io_schedule_into_raw(schedule)?;
+                let schedule = try_io_schedule_into_mapping(schedule)?;
                 Session::new_dispatch(schedule).map_err_into_engine(op)?
             }
             DispatchSessionInitData::Restorable(triplet) => {

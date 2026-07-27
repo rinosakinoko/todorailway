@@ -1,57 +1,54 @@
 use todorailway_core::dispatch_session::{
-    ActualData as CoreActualData, DispatchPersistOp as CoreDispatchPersistOp,
-    DispatcherSnapshot as CoreDispatcherSnapshot, RestoreTriplet as CoreRestoreTriplet,
-    TimelineElementActualState,
+    ActualData as CoreData, DispatchPersistOp as CoreOp, DispatcherSnapshot as CoreSnap,
+    RestoreTriplet as CoreTriplet, TimelineElementActualState as CoreElemState,
 };
 use todorailway_io::{
-    ActualData, ActualDataKind, ActualTaskCompletion, ActualTimelineElement,
-    ActualTimelineElementStatus, DispatchPersistOp, DispatcherSnapshot, RestoreTriplet,
+    ActualData as IoData, ActualDataKind as IoDataK, ActualTaskCompletion as IoActTask,
+    ActualTimelineElement as IoActElem, ActualTimelineElementState as IoElemState,
+    DispatchPersistOp as IoOp, DispatcherSnapshot as IoSnap, RestoreTriplet as IoTriplet,
 };
+
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
 use crate::{
     EngineError,
-    EngineOp::{self},
     adapter::{
         helper::{try_from_json_string, try_string_into_uuid, try_timestamp_millis_into_datetime},
-        io_to_core::try_io_schedule_into_raw,
+        try_io_schedule_into_mapping,
     },
-    error::InvariantViolatedError,
 };
 
-pub(crate) fn try_io_restore_triplet_into_core(
-    io: RestoreTriplet,
-) -> Result<CoreRestoreTriplet, EngineError> {
-    Ok(CoreRestoreTriplet {
-        schedule: try_io_schedule_into_raw(io.schedule)?,
+pub(crate) fn try_io_restore_triplet_into_core(io: IoTriplet) -> Result<CoreTriplet, EngineError> {
+    Ok(CoreTriplet {
+        schedule: try_io_schedule_into_mapping(io.schedule)?,
         snapshot: try_io_dispatcher_snapshot_into_core(io.snapshot)?,
         actual: try_io_actual_data_into_core(io.actual)?,
     })
 }
 
-pub(crate) fn try_io_actual_data_into_core(io: ActualData) -> Result<CoreActualData, EngineError> {
+pub(crate) fn try_io_actual_data_into_core(io: IoData) -> Result<CoreData, EngineError> {
     let schedule_key = ScheduleKey::from_raw_parts(
         try_string_into_uuid(io.schedule_id, "actual_data.schedule_id")?,
         io.schedule_version,
     );
-    let mut core_actual = CoreActualData::new(schedule_key);
+    let mut core_actual = CoreData::new(schedule_key);
 
     for actual in io.actuals {
         match actual {
-            ActualDataKind::TimelineElement(elem) => {
-                let status = match elem.status {
-                    ActualTimelineElementStatus::SegmentRunning { segment_started_at } => {
-                        TimelineElementActualState::SegmentRunning {
+            IoDataK::TimelineElement(elem) => {
+                let status = match elem.state {
+                    IoElemState::SegmentRunning { segment_started_at } => {
+                        CoreElemState::SegmentRunning {
                             segment_started_at: try_timestamp_millis_into_datetime(
                                 segment_started_at,
                                 "actual.timelineelement.segment_started_at",
                             )?,
                         }
                     }
-                    ActualTimelineElementStatus::BufferRunning {
+                    IoElemState::BufferRunning {
                         segment_started_at,
                         buffer_started_at,
-                    } => TimelineElementActualState::BufferRunning {
+                    } => CoreElemState::BufferRunning {
                         segment_started_at: try_timestamp_millis_into_datetime(
                             segment_started_at,
                             "actual.timelineelement.segment_started_at",
@@ -61,11 +58,11 @@ pub(crate) fn try_io_actual_data_into_core(io: ActualData) -> Result<CoreActualD
                             "actual.timelineelement.buffer_started_at",
                         )?,
                     },
-                    ActualTimelineElementStatus::Finished {
+                    IoElemState::Finished {
                         segment_started_at,
                         buffer_started_at,
                         ended_at,
-                    } => TimelineElementActualState::Finished {
+                    } => CoreElemState::Finished {
                         segment_started_at: try_timestamp_millis_into_datetime(
                             segment_started_at,
                             "actual.timelineelement.segment_started_at",
@@ -86,7 +83,7 @@ pub(crate) fn try_io_actual_data_into_core(io: ActualData) -> Result<CoreActualD
                 )?);
                 core_actual.upsert_timeline_element_actual(elem_id, status);
             }
-            ActualDataKind::TaskCompletion(ActualTaskCompletion {
+            IoDataK::TaskCompletion(IoActTask {
                 task_id,
                 completed_at,
             }) => {
@@ -107,50 +104,29 @@ pub(crate) fn try_io_actual_data_into_core(io: ActualData) -> Result<CoreActualD
     Ok(core_actual)
 }
 
-pub(crate) fn try_io_dispatcher_snapshot_into_core(
-    io: DispatcherSnapshot,
-) -> Result<CoreDispatcherSnapshot, EngineError> {
+pub(crate) fn try_io_dispatcher_snapshot_into_core(io: IoSnap) -> Result<CoreSnap, EngineError> {
     try_from_json_string(&io.state_json)
 }
 
-pub(crate) fn try_io_persistence_op_into_core(
-    io: DispatchPersistOp,
-) -> Result<CoreDispatchPersistOp, EngineError> {
+pub(crate) fn try_io_persistence_op_into_core(io: IoOp) -> Result<CoreOp, EngineError> {
+    type O = IoOp;
     match io {
-        DispatchPersistOp::InsertDispatcherSnapshot(snapshot) => {
-            Ok(CoreDispatchPersistOp::InsertDispatcherSnapshot(
-                try_io_dispatcher_snapshot_into_core(snapshot)?,
-            ))
+        O::InsertDispatcherSnapshot(snapshot) => Ok(CoreOp::InsertDispatcherSnapshot(
+            try_io_dispatcher_snapshot_into_core(snapshot)?,
+        )),
+        O::UpsertTimelineElementActual(IoActElem { element_id, state }) => {
+            Ok(CoreOp::UpsertTimelineElementActual {
+                element_id: TimelineElementId::from_uuid(try_string_into_uuid(
+                    element_id,
+                    "actual.timelineelement.timeline_element_id",
+                )?),
+                elem_state: try_io_elem_state_into_core(state)?,
+            })
         }
-        DispatchPersistOp::UpsertTimelineElementActual(ActualTimelineElement {
-            timeline_element_id,
-            start_time,
-            end_time,
-        }) => Ok(CoreDispatchPersistOp::UpsertTimelineElementActual {
-            element_id: TimelineElementId::from_uuid(try_string_into_uuid(
-                timeline_element_id,
-                "actual.timelineelement.timeline_element_id",
-            )?),
-            range: ValidatedTimeRange::new(
-                try_timestamp_millis_into_datetime(
-                    start_time,
-                    "actual.timelineelement.start_time",
-                )?,
-                try_timestamp_millis_into_datetime(end_time, "actual.timelineelement.end_time")?,
-            )
-            .map_err(|e| {
-                InvariantViolatedError {
-                    source: Some(Box::new(e)),
-                    details: "actual.timelineelementのstart_timeがend_timeより後になっています。"
-                        .to_string(),
-                }
-                .into_engine_error(EngineOp::DataParsing)
-            })?,
-        }),
-        PersistOp::UpsertTaskCompletion(ActualTaskCompletion {
+        O::UpsertTaskCompletion(IoActTask {
             task_id,
             completed_at,
-        }) => Ok(CorePersistOp::UpsertTaskCompletion {
+        }) => Ok(CoreOp::UpsertTaskCompletion {
             task_id: TaskId::from_uuid(try_string_into_uuid(
                 task_id,
                 "actual.taskcompletion.task_id",
@@ -160,9 +136,53 @@ pub(crate) fn try_io_persistence_op_into_core(
                 "actual.taskcompletion.completed_at",
             )?,
         }),
-        PersistOp::Full { snapshot, actual } => Ok(CorePersistOp::Full {
+        O::Full { snapshot, actual } => Ok(CoreOp::Full {
             snapshot: try_io_dispatcher_snapshot_into_core(snapshot)?,
             actual: try_io_actual_data_into_core(actual)?,
+        }),
+    }
+}
+
+fn try_io_elem_state_into_core(status: IoElemState) -> Result<CoreElemState, EngineError> {
+    type S = IoElemState;
+    type CoreS = CoreElemState;
+    match status {
+        S::SegmentRunning { segment_started_at } => Ok(CoreS::SegmentRunning {
+            segment_started_at: try_timestamp_millis_into_datetime(
+                segment_started_at,
+                "actual.timelineelement.segment_started_at",
+            )?,
+        }),
+        S::BufferRunning {
+            segment_started_at,
+            buffer_started_at,
+        } => Ok(CoreS::BufferRunning {
+            segment_started_at: try_timestamp_millis_into_datetime(
+                segment_started_at,
+                "actual.timelineelement.segment_started_at",
+            )?,
+            buffer_started_at: try_timestamp_millis_into_datetime(
+                buffer_started_at,
+                "actual.timelineelement.buffer_started_at",
+            )?,
+        }),
+        S::Finished {
+            segment_started_at,
+            buffer_started_at,
+            ended_at,
+        } => Ok(CoreS::Finished {
+            segment_started_at: try_timestamp_millis_into_datetime(
+                segment_started_at,
+                "actual.timelineelement.segment_started_at",
+            )?,
+            buffer_started_at: try_timestamp_millis_into_datetime(
+                buffer_started_at,
+                "actual.timelineelement.buffer_started_at",
+            )?,
+            ended_at: try_timestamp_millis_into_datetime(
+                ended_at,
+                "actual.timelineelement.ended_at",
+            )?,
         }),
     }
 }
