@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, fs::TryLockError::Error, sync::Arc};
 
 use todorailway_io::{
     ActualData, ActualTaskCompletion, ActualTimelineElement, DeleteOpType, DispatchPersistOp,
@@ -114,6 +114,19 @@ impl TodorailwayStore for MockStoreInMemory {
                 let save_key = (&schedule.id, schedule.version);
                 let already_exists = lock.iter().any(|s| (&s.id, s.version) == save_key);
 
+                let version_is_latest = lock
+                    .iter()
+                    .filter(|s| s.id == schedule.id)
+                    .map(|s| s.version)
+                    .max()
+                    .is_none_or(|max_ver| schedule.version > max_ver);
+
+                let already_archived = lock
+                    .iter()
+                    .filter(|s| s.id == schedule.id)
+                    .max_by_key(|s| s.version)
+                    .is_some_and(|s| s.is_archived);
+
                 if already_exists {
                     return Err(IoError {
                         op: IoOp::Save(IoOpTarget::Schedule),
@@ -122,7 +135,29 @@ impl TodorailwayStore for MockStoreInMemory {
                             details: Some("Schedule already exists".to_string()),
                         },
                     });
+                } else if !version_is_latest {
+                    return Err(IoError {
+                        op: IoOp::Save(IoOpTarget::Schedule),
+                        kind: IoErrorKind::VersionInconsistency {
+                            source: None,
+                            details: Some("Schedule version is not the latest".to_string()),
+                        },
+                    });
+                } else if already_archived {
+                    return Err(IoError {
+                        op: IoOp::Save(IoOpTarget::Schedule),
+                        kind: IoErrorKind::AlreadyArchived {
+                            source: None,
+                            details: Some(format!(
+                                "Schedule is already archived so, cannot save new version. id: {}, version: {}",
+                                schedule.id, schedule.version
+                            )),
+                        },
+                    });
                 } else {
+                    lock.iter_mut()
+                        .filter(|s| s.id == schedule.id)
+                        .for_each(|s| s.is_archived = true);
                     lock.push(schedule);
                 }
             }
@@ -207,9 +242,7 @@ impl TodorailwayStore for MockStoreInMemory {
     async fn load_next_available_dispatch_session_init(
         &self,
     ) -> Result<DispatchSessionInitData, IoError> {
-        let Some(schedule) = self
-            .instance_schedules
-            .lock()
+        let Some(schedule) = clone_amvec(&self.instance_schedules)
             .await
             .iter()
             .filter(|s| !s.is_archived)
@@ -225,6 +258,7 @@ impl TodorailwayStore for MockStoreInMemory {
             .snapshots
             .lock()
             .await
+            .clone()
             .iter()
             .find(|s| s.schedule_id == *s_id && s.schedule_version == s_ver)
             .cloned();
@@ -232,6 +266,7 @@ impl TodorailwayStore for MockStoreInMemory {
             .actual_timelines
             .lock()
             .await
+            .clone()
             .get(&(s_id.clone(), s_ver))
             .cloned()
             .unwrap_or_default()
@@ -242,6 +277,7 @@ impl TodorailwayStore for MockStoreInMemory {
             .actual_tasks
             .lock()
             .await
+            .clone()
             .get(&(s_id.clone(), s_ver))
             .cloned()
             .unwrap_or_default()
@@ -302,14 +338,20 @@ impl TodorailwayStore for MockStoreInMemory {
     }
 
     async fn load_schedule(&self, schedule_id: &str) -> Result<IoSchedule, IoError> {
-        let mut lock = self.instance_schedules.lock().await;
-        lock.retain(|s| s.id == schedule_id);
-        lock.retain(|s| !s.is_archived);
-        lock.sort_by_key(|s| s.version);
-        let schedule = lock.last().cloned();
+        let mut vec = clone_amvec(&self.instance_schedules).await;
+        vec.retain(|s| s.id == schedule_id);
+        vec.sort_by_key(|s| s.version);
+        let schedule = vec.last().cloned();
 
         match schedule {
-            Some(s) => Ok(s),
+            Some(s) if !s.is_archived => Ok(s),
+            Some(_) => Err(IoError {
+                op: IoOp::Load(IoOpTarget::Schedule),
+                kind: IoErrorKind::AlreadyArchived {
+                    source: None,
+                    details: None,
+                },
+            }),
             None => Err(IoErrorKind::NotFound {
                 source: None,
                 details: Some(format!("Schedule with id {} not found", schedule_id)),
@@ -323,15 +365,15 @@ impl TodorailwayStore for MockStoreInMemory {
         schedule_id: &str,
         version: Option<u64>,
     ) -> Result<IoSchedule, IoError> {
-        let mut lock = self.instance_schedules.lock().await;
-        lock.retain(|s| s.id == schedule_id);
-        lock.sort_by_key(|s| s.version);
+        let mut vec = clone_amvec(&self.instance_schedules).await;
+        vec.retain(|s| s.id == schedule_id);
+        vec.sort_by_key(|s| s.version);
 
         if let Some(ver) = version {
-            lock.retain(|s| s.version == ver);
+            vec.retain(|s| s.version == ver);
         };
 
-        let schedule = lock.last().cloned();
+        let schedule = vec.last().cloned();
 
         match schedule {
             Some(s) => Ok(s),
@@ -350,42 +392,42 @@ impl TodorailwayStore for MockStoreInMemory {
         &self,
         schedule_id: &str,
     ) -> Result<IoTemplateSchedule, IoError> {
-        let lock = self.template_schedules.lock().await;
+        let vec = clone_amvec(&self.template_schedules).await;
         let target = IoOpTarget::TemplateSchedule;
-        load(lock, schedule_id, |s| &s.id, target)
+        load(vec, schedule_id, |s| &s.id, target)
     }
 
     async fn load_template_train_path(
         &self,
         train_id: &str,
     ) -> Result<IoTemplateTrainPath, IoError> {
-        let lock = self.template_train_paths.lock().await;
+        let vec = clone_amvec(&self.template_train_paths).await;
         let target = IoOpTarget::TemplateTrainPath;
-        load(lock, train_id, |s| &s.id, target)
+        load(vec, train_id, |s| &s.id, target)
     }
 
     async fn load_draft_schedule(&self, schedule_id: &str) -> Result<IoDraftSchedule, IoError> {
-        let lock = self.draft_schedules.lock().await;
+        let vec = clone_amvec(&self.draft_schedules).await;
         let target = IoOpTarget::DraftSchedule;
-        load(lock, schedule_id, |s| &s.id, target)
+        load(vec, schedule_id, |s| &s.id, target)
     }
 
     async fn load_draft_template_schedule(
         &self,
         schedule_id: &str,
     ) -> Result<IoDraftTemplateSchedule, IoError> {
-        let lock = self.draft_template_schedules.lock().await;
+        let vec = clone_amvec(&self.draft_template_schedules).await;
         let target = IoOpTarget::DraftTemplateSchedule;
-        load(lock, schedule_id, |s| &s.id, target)
+        load(vec, schedule_id, |s| &s.id, target)
     }
 
     async fn load_draft_template_train_path(
         &self,
         train_id: &str,
     ) -> Result<IoDraftTemplateTrainPath, IoError> {
-        let lock = self.draft_template_train_paths.lock().await;
+        let vec = clone_amvec(&self.draft_template_train_paths).await;
         let target = IoOpTarget::DraftTemplateTrainPath;
-        load(lock, train_id, |s| &s.id, target)
+        load(vec, train_id, |s| &s.id, target)
     }
 }
 
@@ -419,17 +461,12 @@ where
     Ok(())
 }
 
-fn load<T, F>(
-    lock: MutexGuard<'_, Vec<T>>,
-    id: &str,
-    get_id: F,
-    target: IoOpTarget,
-) -> Result<T, IoError>
+fn load<T, F>(vec: Vec<T>, id: &str, get_id: F, target: IoOpTarget) -> Result<T, IoError>
 where
     T: Clone,
     F: Fn(&T) -> &str,
 {
-    let item = lock.iter().find(|s| get_id(s) == id).cloned();
+    let item = vec.iter().find(|s| get_id(s) == id).cloned();
     match item {
         Some(s) => Ok(s),
         None => Err(IoErrorKind::NotFound {
@@ -438,6 +475,10 @@ where
         }
         .into_error(IoOp::Load(target))),
     }
+}
+
+async fn clone_amvec<T: Clone>(am_vec: &AMVec<T>) -> Vec<T> {
+    am_vec.as_ref().lock().await.clone()
 }
 
 test_todorailway_store!(setup:  MockStoreInMemory::new);
