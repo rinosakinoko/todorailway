@@ -3,6 +3,7 @@ use todorailway_core::{
         CoreDispatchError, DispatchSession as CoreDispatchSession,
         RestoreTriplet as CoreRestoreTriplet,
     },
+    edit_session::CoreEditSession,
     models::ScheduleMapping,
 };
 
@@ -10,7 +11,7 @@ use crate::error::InvalidSequenceError;
 
 pub enum Session {
     Dispatch(Box<CoreDispatchSession>),
-    Edit(),
+    Edit(Box<CoreEditSession>),
 }
 
 // コンストラクタ系impl
@@ -50,7 +51,7 @@ impl Session {
     fn current_session_kind(&self) -> &'static str {
         match self {
             Session::Dispatch(_) => "Dispatch",
-            Session::Edit() => "Edit",
+            Session::Edit(_) => "Edit",
         }
     }
 }

@@ -62,30 +62,64 @@ pub enum IoErrorKind {
         details: Option<String>,
     },
 }
+impl IoErrorKind {
+    pub fn into_error(self, op: IoOp) -> IoError {
+        IoError { op, kind: self }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IoOp {
-    UpsertActualData,
-    UpsertDraftData,
-    Delete,
-    Save,
-    Load,
+    Upsert(IoOpTarget),
+    Save(IoOpTarget),
+    Load(IoOpTarget),
+    Delete(IoOpTarget),
 }
-
 impl IoOp {
     pub fn as_str(&self) -> &'static str {
         match self {
-            Self::UpsertActualData => "upsert_actual_data",
-            Self::UpsertDraftData => "upsert_draft_data",
-            Self::Delete => "delete",
-            Self::Save => "save",
-            Self::Load => "load",
+            Self::Upsert(_) => "Upsert",
+            Self::Save(_) => "Save",
+            Self::Load(_) => "Load",
+            Self::Delete(_) => "Delete",
+        }
+    }
+    pub fn target(&self) -> IoOpTarget {
+        match self {
+            Self::Upsert(target) => *target,
+            Self::Save(target) => *target,
+            Self::Load(target) => *target,
+            Self::Delete(target) => *target,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IoOpTarget {
+    ActualData,
+    Schedule,
+    TemplateSchedule,
+    TemplateTrainPath,
+    DraftSchedule,
+    DraftTemplateSchedule,
+    DraftTemplateTrainPath,
+}
+impl IoOpTarget {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::ActualData => "ActualData",
+            Self::Schedule => "Schedule",
+            Self::TemplateSchedule => "TemplateSchedule",
+            Self::TemplateTrainPath => "TemplateTrainPath",
+            Self::DraftSchedule => "DraftSchedule",
+            Self::DraftTemplateSchedule => "DraftTemplateSchedule",
+            Self::DraftTemplateTrainPath => "DraftTemplateTrainPath",
         }
     }
 }
 
 impl Display for IoOp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.as_str().fmt(f)
+        write!(f, "{}({})", self.as_str(), self.target().as_str())
     }
 }

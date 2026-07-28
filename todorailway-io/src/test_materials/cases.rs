@@ -17,7 +17,7 @@ pub use paste::paste as __paste;
 macro_rules! __test_cases {
     ($setup_store:expr, $($test_name:ident),+ $(,)?) => {
             // $(,)?は、マクロの引数リストの最後にカンマがあってもなくてもよいことを意味する。これにより、マクロの呼び出し時に最後の引数の後にカンマを付けてもエラーにならない。忘れずに記述しよう！！これのせいでカンマを付けてエラーが出まくって原因特定に時間がかかった
-        $crate::__paste! {
+        __paste! {
             $(
                 #[tokio::test]
                 async fn [<test_ $test_name>]() {
@@ -142,7 +142,7 @@ macro_rules! test_todorailway_store {
              use
             $crate::test_materials::cases::load::*;
 
-            $crate::_test_cases!(
+            $crate::__test_cases!(
                 $setup_store,
 
                 // schedule
@@ -174,7 +174,7 @@ macro_rules! test_todorailway_store {
                 // draft_template_train_path
                 error_when_load_not_existing_draft_template_train_path,
                 load_draft_template_train_path_success,
-            )
+            );
         }
     };
 }

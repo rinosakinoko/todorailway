@@ -29,7 +29,7 @@ pub struct RestoreTriplet {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct IoTemplateSchedule {
-    pub id: Option<String>,
+    pub id: String,
     pub name: String,
     pub note: Option<String>,
     pub start_time: String, //  ISO 8601 形式の文字列
