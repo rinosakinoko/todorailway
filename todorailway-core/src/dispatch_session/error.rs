@@ -19,7 +19,7 @@ pub enum CoreDispatchError {
     Initization(#[source] Box<dyn std::error::Error + Send + Sync + 'static>),
 
     #[error(transparent)]
-    BrokenRef(#[from] BrokenRefError),
+    Inspection(#[from] InspectionBrokenRefError),
 }
 impl From<RestoreError> for CoreDispatchError {
     fn from(err: RestoreError) -> Self {
@@ -68,7 +68,7 @@ pub enum BrokenRestoreTripletError {
 }
 
 #[derive(Debug, Error)]
-pub enum BrokenRefError {
+pub enum InspectionBrokenRefError {
     #[error("train path reference is broken")]
     TrainPath { path_id: TrainPathId },
 

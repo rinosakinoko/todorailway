@@ -1,4 +1,4 @@
-use std::{collections::HashMap, fs::TryLockError::Error, sync::Arc};
+use std::{collections::HashMap, sync::Arc};
 
 use todorailway_io::{
     ActualData, ActualTaskCompletion, ActualTimelineElement, DeleteOpType, DispatchPersistOp,

@@ -57,8 +57,10 @@ impl Display for EngineOp {
 pub enum EngineErrorKind {
     Validation,
     CorruptedData,
-    InvalidSequence,
+    Restore,
+    InvalidOperation,
     InvariantViolated,
+    SessionInitialization,
     Unimplemented,
     Io,
     Unexpected,
@@ -70,8 +72,10 @@ impl EngineErrorKind {
         match self {
             Self::Validation => "validation",
             Self::CorruptedData => "corrupted_data",
-            Self::InvalidSequence => "invalid_sequence",
+            Self::Restore => "restore",
+            Self::InvalidOperation => "invalid_operation",
             Self::InvariantViolated => "invariant_violated",
+            Self::SessionInitialization => "session_initialization",
             Self::Unimplemented => "unimplemented",
             Self::Io => "io",
             Self::Unexpected => "unexpected",
@@ -93,12 +97,14 @@ pub trait MapErrIntoEngine<T> {
 impl<T> MapErrIntoEngine<T> for Result<T, CoreDispatchError> {
     fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
         self.map_err(|e| {
+            type E = CoreDispatchError;
+            type K = EngineErrorKind;
             let kind = match &e {
-                CoreDispatchError::Restore(_) => unimplemented!(),
-                CoreDispatchError::BrokenRef(_) => unimplemented!(),
-                CoreDispatchError::Initization(_) => unimplemented!(),
-                CoreDispatchError::InvalidOperation(_) => unimplemented!(),
-                CoreDispatchError::InvariantViolated(_) => unimplemented!(),
+                E::Restore(_) => K::Restore,
+                E::Inspection(_) => K::InvalidOperation,
+                E::Initization(_) => K::SessionInitialization,
+                E::InvalidOperation(_) => K::InvalidOperation,
+                E::InvariantViolated(_) => K::InvariantViolated,
             };
             EngineError {
                 op,
@@ -111,12 +117,12 @@ impl<T> MapErrIntoEngine<T> for Result<T, CoreDispatchError> {
 impl<T> MapErrIntoEngine<T> for Result<T, CoreEditError> {
     fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
         self.map_err(|e| {
+            type E = CoreEditError;
+            type K = EngineErrorKind;
             let kind = match &e {
-                CoreEditError::InvalidOperation(_) => unimplemented!(),
-
-                CoreEditError::Validation(_) => unimplemented!(),
-
-                CoreEditError::Restore(_) => unimplemented!(),
+                E::InvalidOperation(_) => K::InvalidOperation,
+                E::Validation(_) => K::Validation,
+                E::Restore(_) => K::Restore,
             };
             EngineError {
                 op,
@@ -140,7 +146,7 @@ impl<T> MapErrIntoEngine<T> for Result<T, InvalidSequenceError> {
     fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
         self.map_err(|e| EngineError {
             op,
-            kind: EngineErrorKind::InvalidSequence,
+            kind: EngineErrorKind::InvalidOperation,
             source: Box::new(e),
         })
     }
@@ -165,7 +171,7 @@ impl InvalidSequenceError {
     pub(crate) fn into_engine_error(self, op: EngineOp) -> EngineError {
         EngineError {
             op,
-            kind: EngineErrorKind::InvalidSequence,
+            kind: EngineErrorKind::InvalidOperation,
             source: Box::new(self),
         }
     }

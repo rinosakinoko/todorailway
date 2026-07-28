@@ -1,6 +1,6 @@
 use chrono::{DateTime, TimeZone, Utc};
 
-use crate::dispatch_session::error::BrokenRefError;
+use crate::dispatch_session::error::InspectionBrokenRefError;
 use crate::test_fixture::set_up_schedule;
 use nonempty_collections::NonEmptyIterator;
 
@@ -74,7 +74,7 @@ mod find_next_train_path_based_on_id {
         let result = find_next_train_path_based_on_id(&schedule, invalid_id);
 
         assert!(
-            matches!(result, Err(BrokenRefError::TrainPath { path_id }) if path_id == invalid_id)
+            matches!(result, Err(InspectionBrokenRefError::TrainPath { path_id }) if path_id == invalid_id)
         );
     }
 }
@@ -110,7 +110,7 @@ mod find_following_train_paths_after_id {
         let result = find_following_train_paths_after_id(&schedule, invalid_id);
 
         assert!(
-            matches!(result, Err(BrokenRefError::TrainPath { path_id }) if path_id == invalid_id)
+            matches!(result, Err(InspectionBrokenRefError::TrainPath { path_id }) if path_id == invalid_id)
         );
     }
 }

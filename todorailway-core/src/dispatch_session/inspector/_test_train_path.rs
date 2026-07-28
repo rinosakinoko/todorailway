@@ -1,7 +1,8 @@
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 use crate::{
-    dispatch_session::error::BrokenRefError, models::TrainPath, test_fixture::set_up_schedule,
+    dispatch_session::error::InspectionBrokenRefError, models::TrainPath,
+    test_fixture::set_up_schedule,
 };
 use nonempty_collections::NonEmptyIterator;
 
@@ -84,7 +85,7 @@ mod find_next_timeline_element_based_on_id {
         let result = find_next_timeline_element_based_on_id(&path, invalid_id);
 
         assert!(
-            matches!(result, Err(BrokenRefError::TimelineElement { element_id }) if element_id == invalid_id)
+            matches!(result, Err(InspectionBrokenRefError::TimelineElement { element_id }) if element_id == invalid_id)
         );
     }
 }
@@ -118,7 +119,7 @@ mod find_following_timeline_elements_after_id {
         let result = find_following_timeline_elements_after_id(&path, invalid_id);
 
         assert!(
-            matches!(result, Err(BrokenRefError::TimelineElement { element_id }) if element_id == invalid_id)
+            matches!(result, Err(InspectionBrokenRefError::TimelineElement { element_id }) if element_id == invalid_id)
         );
     }
 }
