@@ -6,6 +6,7 @@
 // 真実はActionCommand
 
 mod dispatch;
+mod edit;
 mod operation;
 pub use dispatch::*;
 pub use operation::*;

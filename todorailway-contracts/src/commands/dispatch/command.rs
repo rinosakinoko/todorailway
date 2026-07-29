@@ -3,23 +3,14 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[serde(rename_all = "camelCase")]
 pub enum DispatchCommand {
     // 運行系
-    #[serde(rename_all = "camelCase")]
-    Start {
-        now: DateTime<Utc>,
-    },
+    Start { now: DateTime<Utc> },
 
-    #[serde(rename_all = "camelCase")]
-    Next {
-        now: DateTime<Utc>,
-    },
+    Next { now: DateTime<Utc> },
 
-    #[serde(rename_all = "camelCase")]
-    CompleteTask {
-        task_id: Uuid,
-        now: DateTime<Utc>,
-    },
+    CompleteTask { task_id: Uuid, now: DateTime<Utc> },
 
     Terminate,
     TemporarilyClose,
