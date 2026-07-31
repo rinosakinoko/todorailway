@@ -11,4 +11,7 @@ pub use persist_map::{
 pub use restore_map::{
     DraftTemplateScheduleRestoreMap, TemplateTrainPathOrSpaceTimeForDraftRestoreMap,
 };
-pub use view::{DraftTemplateScheduleView, TemplateTrainPathOrSpaceTimeForDraftView};
+pub use view::{
+    DraftTemplateScheduleView, TemplateTimelineElementViewForDraft,
+    TemplateTrainPathOrSpaceTimeForDraftView, TemplateTrainPathViewForDraft,
+};

@@ -1,8 +1,7 @@
 use crate::edit_session::{
-    error::InvalidOperationError,
-    models::{warnings_for_template_train_path, DraftTemplateTrainPathWarning},
-    persistence_request::PersistenceRequestBuilder,
-    DraftTemplateTrainPathMapping, DraftTemplateTrainPathView, EditPersistOp,
+    error::InvalidOperationError, models::warnings_for_template_train_path,
+    persistence_request::PersistenceRequestBuilder, DraftTemplateTrainPathMapping,
+    DraftTemplateTrainPathView, EditPersistOp,
 };
 
 use super::*;
@@ -11,10 +10,7 @@ impl CoreEditSession {
     pub fn edit_template_train_path(
         &mut self,
         command: EditCommandForTemplateTrainPath,
-    ) -> Result<
-        EditResponse<DraftTemplateTrainPathView, DraftTemplateTrainPathWarning>,
-        CoreEditError,
-    > {
+    ) -> Result<EditResponse, CoreEditError> {
         let draft = match &mut self.draft {
             Draft::TemplateTrainPath(draft) => draft,
             _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
@@ -31,8 +27,10 @@ impl CoreEditSession {
         };
 
         Ok(EditResponse {
-            draft_view: DraftTemplateTrainPathView::from(&*draft),
-            warnings: warnings_for_template_train_path(draft),
+            draft: DraftInspection::TemplateTrainPath {
+                view: DraftTemplateTrainPathView::from(&*draft),
+                warnings: warnings_for_template_train_path(draft),
+            },
             persistence_request: request,
         })
     }
@@ -47,8 +45,8 @@ fn apply_command_to_draft_template_train_path(
         C::SetName(n) => draft.set_name(n),
         C::SetTrainType(t) => draft.set_train_type(t),
 
-        C::PushNewTimelineElement => draft.push_timeline_element(),
-        C::InsertNewTimelineElement { index } => draft.insert_timeline_element(index)?,
+        C::PushTimelineElement => draft.push_timeline_element(),
+        C::InsertTimelineElement { index } => draft.insert_timeline_element(index)?,
 
         C::RemoveTimelineElement { index } => draft.remove_timeline_element(index)?,
         C::ReorderTimelineElement {

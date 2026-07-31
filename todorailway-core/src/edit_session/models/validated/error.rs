@@ -150,7 +150,11 @@ pub enum TemplateScheduleValidationError {
     },
 
     #[error("SpaceTime duration should be positive.")]
-    SpaceTimeNotPositive(#[source] ValidatedTimeDeltaError),
+    SpaceTimeNotPositive {
+        index: usize,
+        #[source]
+        source: ValidatedTimeDeltaError,
+    },
 
     #[error("Schedule should have a total duration less than or equal to 24 hours.")]
     InvalidScheduleDuration(#[source] ValidatedTimeDeltaError),

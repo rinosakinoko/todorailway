@@ -86,8 +86,8 @@ mod domain {
     pub enum EditCommandForTrainPath {
         SetName(String),
         SetTrainType(TrainType),
-        PushNewTimelineElement,
-        InsertNewTimelineElement {
+        PushTimelineElement,
+        InsertTimelineElement {
             index: usize,
         },
         RemoveTimelineElement {
@@ -113,8 +113,8 @@ mod domain {
         SetTitle(String),
         SetNote(String),
         DeleteNote,
-        SetSegment(TimelineElementId),
-        DeleteSegment,
+        SetElement(TimelineElementId),
+        DeleteElement,
     }
 }
 mod template {
@@ -146,8 +146,8 @@ mod template {
     pub enum EditCommandForTemplateTrainPath {
         SetName(String),
         SetTrainType(TrainType),
-        PushNewTimelineElement,
-        InsertNewTimelineElement {
+        PushTimelineElement,
+        InsertTimelineElement {
             index: usize,
         },
         RemoveTimelineElement {

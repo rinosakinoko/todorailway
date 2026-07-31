@@ -9,6 +9,4 @@ pub use models::*;
 pub use persistence_request::{
     PersistOp as EditPersistOp, PersistenceRequest as EditPersistenceRequest,
 };
-pub use session::{
-    CoreEditSession, DraftDetails, EditResponse, EditSessionId, EditSessionInspection,
-};
+pub use session::{CoreEditSession, DraftInspection, EditResponse, EditSessionId};

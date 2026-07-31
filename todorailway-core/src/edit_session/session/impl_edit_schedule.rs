@@ -5,8 +5,8 @@ use crate::edit_session::{
     },
     error::InvalidOperationError,
     persistence_request::PersistenceRequestBuilder,
-    warnings_for_schedule, DraftSchedule, DraftScheduleMapping, DraftScheduleView,
-    DraftScheduleWarning, DraftTrainPath, DraftTrainPathOrSpaceTime, EditPersistOp,
+    warnings_for_schedule, DraftSchedule, DraftScheduleMapping, DraftScheduleView, DraftTrainPath,
+    DraftTrainPathOrSpaceTime, EditPersistOp,
 };
 
 use super::*;
@@ -15,7 +15,7 @@ impl CoreEditSession {
     pub fn edit_schedule(
         &mut self,
         command: EditCommandForSchedule,
-    ) -> Result<EditResponse<DraftScheduleView, DraftScheduleWarning>, CoreEditError> {
+    ) -> Result<EditResponse, CoreEditError> {
         let draft = match &mut self.draft {
             Draft::Schedule(draft) => draft,
             _ => return Err(InvalidOperationError::NotSupportedCommandForThisDraftType.into()),
@@ -32,8 +32,10 @@ impl CoreEditSession {
         };
 
         Ok(EditResponse {
-            draft_view: DraftScheduleView::from(&*draft),
-            warnings: warnings_for_schedule(draft),
+            draft: DraftInspection::Schedule {
+                view: DraftScheduleView::from(&*draft),
+                warnings: warnings_for_schedule(draft),
+            },
             persistence_request: request,
         })
     }
@@ -107,8 +109,8 @@ fn apply_command_to_draft_train_path(
     match command {
         C::SetName(n) => path.set_name(n),
         C::SetTrainType(t) => path.set_train_type(t),
-        C::PushNewTimelineElement => path.push_timeline_element(),
-        C::InsertNewTimelineElement { index } => path.insert_timeline_element(index)?,
+        C::PushTimelineElement => path.push_timeline_element(),
+        C::InsertTimelineElement { index } => path.insert_timeline_element(index)?,
         C::RemoveTimelineElement { index } => path.remove_timeline_element(index)?,
         C::ReorderTimelineElement {
             from_index,
@@ -158,8 +160,8 @@ fn apply_command_to_draft_task(
         C::SetTitle(n) => task.set_title(n),
         C::SetNote(n) => task.set_note(Some(n)),
         C::DeleteNote => task.set_note(None),
-        C::SetSegment(id) => task.set_element_id(Some(id)),
-        C::DeleteSegment => task.set_element_id(None),
+        C::SetElement(id) => task.set_element_id(Some(id)),
+        C::DeleteElement => task.set_element_id(None),
     }
     Ok(())
 }

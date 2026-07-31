@@ -1,8 +1,9 @@
 use chrono::{NaiveTime, TimeDelta};
 
+use serde::{Deserialize, Serialize};
 use todorailway_types::{TemplateScheduleId, TemplateTrainPathId, TrainType};
 
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TemplateScheduleRestoreMap {
     pub id: TemplateScheduleId,
     pub name: String,
@@ -12,13 +13,13 @@ pub struct TemplateScheduleRestoreMap {
     pub cached_duration: TimeDelta,
 }
 
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub enum TemplateTrainPathOrSpaceTimeRestoreMap {
     TrainPath(TemplateTrainPathRestoreMap),
     SpaceTime(TimeDelta),
 }
 
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TemplateTrainPathRestoreMap {
     pub id: TemplateTrainPathId,
     pub name: String,
@@ -27,7 +28,7 @@ pub struct TemplateTrainPathRestoreMap {
     pub cached_duration: TimeDelta,
 }
 
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TemplateTimelineElementRestoreMap {
     pub name: String,
     pub note: Option<String>,

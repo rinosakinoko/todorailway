@@ -1,17 +1,9 @@
 use chrono::{NaiveTime, TimeDelta};
 use serde::{Deserialize, Serialize};
 
+use todorailway_types::TrainType;
 use ts_rs::TS;
 use uuid::Uuid;
-
-#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
-#[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
-pub enum TemplateTrainPathOrSpaceTimeForDraftView {
-    TrainPath(Uuid),
-    DeletedTrainPath(Uuid),
-    SpaceTime(TimeDelta),
-}
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
@@ -28,11 +20,40 @@ pub struct DraftTemplateScheduleView {
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
+pub enum TemplateTrainPathOrSpaceTimeForDraftView {
+    TrainPath(TemplateTrainPathViewForDraft),
+    DeletedTrainPath(Uuid),
+    SpaceTime(TimeDelta),
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct TemplateTrainPathViewForDraft {
+    pub id: Uuid,
+    pub name: String,
+    pub train_type: TrainType,
+    pub timeline_elements: Vec<TemplateTimelineElementViewForDraft>,
+    pub cached_duration: TimeDelta,
+}
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct TemplateTimelineElementViewForDraft {
+    pub name: String,
+    pub note: Option<String>,
+    pub segment: TimeDelta,
+    pub buffer: TimeDelta,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
 pub enum DraftTemplateScheduleWarning {
     NotNamed,
     EmptySchedule,
-    DeletedTrainPath,
+    DeletedTrainPath { index: usize },
     InvalidScheduleDuration,
-    SpaceTimeNotPositive,
+    SpaceTimeNotPositive { index: usize },
     WithoutStartTime,
 }

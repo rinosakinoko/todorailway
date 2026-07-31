@@ -12,14 +12,9 @@ mod tests {
 
     use crate::{
         adapter::{
-            core_to_io::{
-                try_core_persistence_request_into_io, try_core_restore_triplet_into_io,
-                try_schedule_mapping_into_io,
-            },
-            io_to_core::{
-                try_io_persistence_op_into_core, try_io_restore_triplet_into_core,
-                try_io_schedule_into_mapping,
-            },
+            try_core_persistence_request_into_io, try_core_restore_triplet_into_io,
+            try_io_persistence_op_into_core, try_io_restore_triplet_into_core,
+            try_io_schedule_into_mapping, try_schedule_mapping_into_io,
         },
         test_fixture::{
             schedule_1path_2elem_set_2tasks_each_seg, schedule_2path_each_1elem_set_2tasks_each_seg,

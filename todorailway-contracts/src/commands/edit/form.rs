@@ -203,8 +203,8 @@ mod schedule {
         SetTrainType {
             train_type: TrainType,
         },
-        PushNewTimelineElement,
-        InsertNewTimelineElement {
+        PushTimelineElement,
+        InsertTimelineElement {
             index: usize,
         },
         RemoveTimelineElement {
@@ -225,8 +225,8 @@ mod schedule {
             match self {
                 F::SetName { .. } => "setName",
                 F::SetTrainType { .. } => "setTrainType",
-                F::PushNewTimelineElement { .. } => "pushNewTimelineElement",
-                F::InsertNewTimelineElement { .. } => "insertNewTimelineElement",
+                F::PushTimelineElement { .. } => "pushTimelineElement",
+                F::InsertTimelineElement { .. } => "insertTimelineElement",
                 F::RemoveTimelineElement { .. } => "removeTimelineElement",
                 F::ReorderTimelineElement { .. } => "reorderTimelineElement",
                 F::EditTimelineElement { .. } => "editTimelineElement",
@@ -239,8 +239,8 @@ mod schedule {
             match form {
                 F::SetName { name } => Self::SetName { name },
                 F::SetTrainType { train_type } => Self::SetTrainType { train_type },
-                F::PushNewTimelineElement => Self::PushNewTimelineElement,
-                F::InsertNewTimelineElement { index } => Self::InsertNewTimelineElement { index },
+                F::PushTimelineElement => Self::PushTimelineElement,
+                F::InsertTimelineElement { index } => Self::InsertTimelineElement { index },
                 F::RemoveTimelineElement { index } => Self::RemoveTimelineElement { index },
                 F::ReorderTimelineElement {
                     from_index,
@@ -300,7 +300,7 @@ mod schedule {
         SetNote { note: String },
         DeleteNote,
         SetElement { element_id: Uuid },
-        DeleteSegment,
+        DeleteElement,
     }
     impl TaskEditCommandForm {
         pub fn kind_str(&self) -> &'static str {
@@ -310,7 +310,7 @@ mod schedule {
                 F::SetNote { .. } => "setNote",
                 F::DeleteNote => "deleteNote",
                 F::SetElement { .. } => "setElement",
-                F::DeleteSegment => "deleteSegment",
+                F::DeleteElement => "deleteElement",
             }
         }
     }
@@ -322,7 +322,7 @@ mod schedule {
                 F::SetNote { note } => Self::SetNote { note },
                 F::DeleteNote => Self::DeleteNote,
                 F::SetElement { element_id } => Self::SetElement { element_id },
-                F::DeleteSegment => Self::DeleteSegment,
+                F::DeleteElement => Self::DeleteElement,
             }
         }
     }
@@ -437,8 +437,8 @@ mod template_train_path {
         SetTrainType {
             train_type: TrainType,
         },
-        PushNewTimelineElement,
-        InsertNewTimelineElement {
+        PushTimelineElement,
+        InsertTimelineElement {
             index: usize,
         },
         RemoveTimelineElement {
@@ -459,8 +459,8 @@ mod template_train_path {
             match self {
                 F::SetName { .. } => "setName",
                 F::SetTrainType { .. } => "setTrainType",
-                F::PushNewTimelineElement { .. } => "pushNewTimelineElement",
-                F::InsertNewTimelineElement { .. } => "insertNewTimelineElement",
+                F::PushTimelineElement { .. } => "pushTimelineElement",
+                F::InsertTimelineElement { .. } => "insertTimelineElement",
                 F::RemoveTimelineElement { .. } => "removeTimelineElement",
                 F::ReorderTimelineElement { .. } => "reorderTimelineElement",
                 F::EditTimelineElement { .. } => "editTimelineElement",
@@ -473,8 +473,8 @@ mod template_train_path {
             match form {
                 F::SetName { name } => Self::SetName { name },
                 F::SetTrainType { train_type } => Self::SetTrainType { train_type },
-                F::PushNewTimelineElement => Self::PushNewTimelineElement,
-                F::InsertNewTimelineElement { index } => Self::InsertNewTimelineElement { index },
+                F::PushTimelineElement => Self::PushTimelineElement,
+                F::InsertTimelineElement { index } => Self::InsertTimelineElement { index },
                 F::RemoveTimelineElement { index } => Self::RemoveTimelineElement { index },
                 F::ReorderTimelineElement {
                     from_index,

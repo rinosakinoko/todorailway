@@ -15,7 +15,7 @@ fn session_with_schedule_inspection() {
     // when
     let inspection = session.inspect();
     // then
-    assert!(matches!(inspection.draft, DraftDetails::Schedule { .. }));
+    assert!(matches!(inspection, DraftInspection::Schedule { .. }));
 }
 
 #[test]
@@ -28,8 +28,8 @@ fn session_with_template_schedule_inspection() {
     let inspection = session.inspect();
     // then
     assert!(matches!(
-        inspection.draft,
-        DraftDetails::TemplateSchedule { .. }
+        inspection,
+        DraftInspection::TemplateSchedule { .. }
     ));
 }
 
@@ -43,7 +43,7 @@ fn session_with_template_train_path_inspection() {
     let inspection = session.inspect();
     // then
     assert!(matches!(
-        inspection.draft,
-        DraftDetails::TemplateTrainPath { .. }
+        inspection,
+        DraftInspection::TemplateTrainPath { .. }
     ));
 }

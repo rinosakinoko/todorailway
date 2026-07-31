@@ -8,8 +8,8 @@ pub use schedule::{
 };
 use serde::{Deserialize, Serialize};
 pub use template_schedule::{
-    DraftTemplateScheduleView, DraftTemplateScheduleWarning,
-    TemplateTrainPathOrSpaceTimeForDraftView,
+    DraftTemplateScheduleView, DraftTemplateScheduleWarning, TemplateTimelineElementViewForDraft,
+    TemplateTrainPathOrSpaceTimeForDraftView, TemplateTrainPathViewForDraft,
 };
 pub use template_train_path::{
     DraftTemplateTimelineElementView, DraftTemplateTimelineElementWarning,

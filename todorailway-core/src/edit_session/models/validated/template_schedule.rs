@@ -111,9 +111,9 @@ impl From<ValidatedTemplateTrainPathOrSpaceTime> for TemplateTrainPathOrSpaceTim
 pub enum DraftTemplateScheduleWarning {
     NotNamed,
     EmptySchedule,
-    DeletedTrainPath,
+    DeletedTrainPath { index: usize },
     InvalidScheduleDuration,
-    SpaceTimeNotPositive,
+    SpaceTimeNotPositive { index: usize },
     WithoutStartTime,
 }
 impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
@@ -121,12 +121,16 @@ impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
         match err {
             TemplateScheduleValidationError::NotNamed => Self::NotNamed,
             TemplateScheduleValidationError::EmptySchedule => Self::EmptySchedule,
-            TemplateScheduleValidationError::TrainPathNotFound { .. } => Self::DeletedTrainPath,
+            TemplateScheduleValidationError::TrainPathNotFound { index, .. } => {
+                Self::DeletedTrainPath { index }
+            }
             TemplateScheduleValidationError::InvalidScheduleDuration(_) => {
                 Self::InvalidScheduleDuration
             }
             TemplateScheduleValidationError::WithoutStartTime => Self::WithoutStartTime,
-            TemplateScheduleValidationError::SpaceTimeNotPositive(_) => Self::SpaceTimeNotPositive,
+            TemplateScheduleValidationError::SpaceTimeNotPositive { index, .. } => {
+                Self::SpaceTimeNotPositive { index }
+            }
         }
     }
 }

@@ -217,7 +217,10 @@ pub(crate) mod template {
             TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
                 ValidatedTimeDelta::new(duration)
                     .map(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime)
-                    .map_err(TemplateScheduleValidationError::SpaceTimeNotPositive)
+                    .map_err(|e| TemplateScheduleValidationError::SpaceTimeNotPositive {
+                        index,
+                        source: e,
+                    })
             }
             TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(id) => {
                 Err(TemplateScheduleValidationError::TrainPathNotFound {

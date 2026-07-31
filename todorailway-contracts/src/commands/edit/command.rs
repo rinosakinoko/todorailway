@@ -128,8 +128,8 @@ mod schedule {
         SetTrainType {
             train_type: TrainType,
         },
-        PushNewTimelineElement,
-        InsertNewTimelineElement {
+        PushTimelineElement,
+        InsertTimelineElement {
             index: usize,
         },
         RemoveTimelineElement {
@@ -150,8 +150,8 @@ mod schedule {
             match self {
                 C::SetName { .. } => "setName",
                 C::SetTrainType { .. } => "setTrainType",
-                C::PushNewTimelineElement { .. } => "pushNewTimelineElement",
-                C::InsertNewTimelineElement { .. } => "insertNewTimelineElement",
+                C::PushTimelineElement { .. } => "pushTimelineElement",
+                C::InsertTimelineElement { .. } => "insertTimelineElement",
                 C::RemoveTimelineElement { .. } => "removeTimelineElement",
                 C::ReorderTimelineElement { .. } => "reorderTimelineElement",
                 C::EditTimelineElement { .. } => "editTimelineElement",
@@ -187,7 +187,7 @@ mod schedule {
         SetNote { note: String },
         DeleteNote,
         SetElement { element_id: Uuid },
-        DeleteSegment,
+        DeleteElement,
     }
     impl TaskEditCommand {
         pub fn kind_str(&self) -> &'static str {
@@ -197,7 +197,7 @@ mod schedule {
                 C::SetNote { .. } => "setNote",
                 C::DeleteNote => "deleteNote",
                 C::SetElement { .. } => "setElement",
-                C::DeleteSegment => "deleteSegment",
+                C::DeleteElement => "deleteElement",
             }
         }
     }
@@ -273,8 +273,8 @@ mod template_train_path {
         SetTrainType {
             train_type: TrainType,
         },
-        PushNewTimelineElement,
-        InsertNewTimelineElement {
+        PushTimelineElement,
+        InsertTimelineElement {
             index: usize,
         },
         RemoveTimelineElement {
@@ -295,8 +295,8 @@ mod template_train_path {
             match self {
                 C::SetName { .. } => "setName",
                 C::SetTrainType { .. } => "setTrainType",
-                C::PushNewTimelineElement { .. } => "pushNewTimelineElement",
-                C::InsertNewTimelineElement { .. } => "insertNewTimelineElement",
+                C::PushTimelineElement { .. } => "pushTimelineElement",
+                C::InsertTimelineElement { .. } => "insertTimelineElement",
                 C::RemoveTimelineElement { .. } => "removeTimelineElement",
                 C::ReorderTimelineElement { .. } => "reorderTimelineElement",
                 C::EditTimelineElement { .. } => "editTimelineElement",

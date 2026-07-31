@@ -1,9 +1,14 @@
-mod core_to_io;
+mod draft_view;
+mod edit_command;
 mod helper;
-mod io_to_core;
+mod mapping;
+mod persistence;
+mod warning;
+pub(crate) use draft_view::*;
+pub(crate) use edit_command::*;
+pub(crate) use mapping::*;
+pub(crate) use persistence::*;
+pub(crate) use warning::*;
 
-pub(crate) use io_to_core::{try_io_restore_triplet_into_core, try_io_schedule_into_mapping};
-
-pub(crate) use core_to_io::{try_core_persistence_request_into_io, try_schedule_mapping_into_io};
 #[cfg(test)]
 mod test_io_core;

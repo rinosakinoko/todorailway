@@ -21,10 +21,10 @@ pub enum TrainType {
     Local,
     Extra,
 }
-const TRAIN_TYPE_LIMITED_EXPRESS: &str = "limited_express";
-const TRAIN_TYPE_RAPID_EXPRESS: &str = "rapid_express";
+const TRAIN_TYPE_LIMITED_EXPRESS: &str = "limitedExpress";
+const TRAIN_TYPE_RAPID_EXPRESS: &str = "rapidExpress";
 const TRAIN_TYPE_EXPRESS: &str = "express";
-const TRAIN_TYPE_SEMI_EXPRESS: &str = "semi_express";
+const TRAIN_TYPE_SEMI_EXPRESS: &str = "semiExpress";
 const TRAIN_TYPE_LOCAL: &str = "local";
 const TRAIN_TYPE_EXTRA: &str = "extra";
 impl TrainType {

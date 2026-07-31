@@ -26,11 +26,11 @@ mod session;
 
 pub struct TodorailwayEngine {
     session: Option<Session>,
-    store: Box<dyn TodorailwayStore>,
+    store: Box<dyn TodorailwayStore + Send + Sync + 'static>,
 }
 
 impl TodorailwayEngine {
-    pub fn new(store: Box<dyn TodorailwayStore>) -> Self {
+    pub fn new(store: Box<dyn TodorailwayStore + Send + Sync + 'static>) -> Self {
         Self {
             session: None,
             store,

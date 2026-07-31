@@ -79,25 +79,20 @@ impl CoreEditSession {
         &self.session_id
     }
 
-    pub fn inspect(&self) -> EditSessionInspection {
+    pub fn inspect(&self) -> DraftInspection {
+        type I = DraftInspection;
         match self.draft {
-            Draft::Schedule(ref draft) => EditSessionInspection {
-                draft: DraftDetails::Schedule {
-                    view: DraftScheduleView::from(draft),
-                    warnings: warnings_for_schedule(draft),
-                },
+            Draft::Schedule(ref draft) => I::Schedule {
+                view: DraftScheduleView::from(draft),
+                warnings: warnings_for_schedule(draft),
             },
-            Draft::TemplateSchedule(ref draft) => EditSessionInspection {
-                draft: DraftDetails::TemplateSchedule {
-                    view: DraftTemplateScheduleView::from(draft),
-                    warnings: warnings_for_template_schedule(draft),
-                },
+            Draft::TemplateSchedule(ref draft) => I::TemplateSchedule {
+                view: DraftTemplateScheduleView::from(draft),
+                warnings: warnings_for_template_schedule(draft),
             },
-            Draft::TemplateTrainPath(ref draft) => EditSessionInspection {
-                draft: DraftDetails::TemplateTrainPath {
-                    view: DraftTemplateTrainPathView::from(draft),
-                    warnings: warnings_for_template_train_path(draft),
-                },
+            Draft::TemplateTrainPath(ref draft) => I::TemplateTrainPath {
+                view: DraftTemplateTrainPathView::from(draft),
+                warnings: warnings_for_template_train_path(draft),
             },
         }
     }
@@ -166,16 +161,12 @@ fn gen_finalized_template_train_path_persist_op(
     Ok(EditPersistOp::UpsertTemplateTrainPath { train_path })
 }
 
-pub struct EditResponse<V, W> {
-    pub draft_view: V,
-    pub warnings: Vec<W>,
+pub struct EditResponse {
+    pub draft: DraftInspection,
     pub persistence_request: EditPersistenceRequest,
 }
 
-pub struct EditSessionInspection {
-    pub draft: DraftDetails,
-}
-pub enum DraftDetails {
+pub enum DraftInspection {
     Schedule {
         view: DraftScheduleView,
         warnings: Vec<DraftScheduleWarning>,
