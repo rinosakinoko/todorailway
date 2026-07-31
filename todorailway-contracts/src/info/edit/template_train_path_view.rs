@@ -1,0 +1,26 @@
+use chrono::TimeDelta;
+use serde::{Deserialize, Serialize};
+use todorailway_types::TrainType;
+use ts_rs::TS;
+use uuid::Uuid;
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DraftTemplateTrainPathView {
+    pub train_path_id: Uuid,
+    pub draft_id: Uuid,
+    pub name: Option<String>,
+    pub train_type: Option<TrainType>,
+    pub timeline_elements: Vec<DraftTemplateTimelineElementView>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DraftTemplateTimelineElementView {
+    pub name: Option<String>,
+    pub note: Option<String>,
+    pub segment: TimeDelta,
+    pub buffer: TimeDelta,
+}

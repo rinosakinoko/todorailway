@@ -5,9 +5,9 @@ use todorailway_types::{
 };
 use ts_rs::TS;
 
-use crate::{ApiError, DispatchCommandCandidate};
+use crate::DispatchCommandCandidate;
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct DispatchSessionInfo {
@@ -15,7 +15,7 @@ pub struct DispatchSessionInfo {
     pub available_commands: Vec<DispatchCommandCandidate>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum DispatcherView {
@@ -47,7 +47,7 @@ impl DispatcherView {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct ScheduleView {
@@ -55,7 +55,7 @@ pub struct ScheduleView {
     pub name: String,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct TrainPathView {
@@ -66,7 +66,7 @@ pub struct TrainPathView {
     pub end: DateTime<Utc>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub struct ActivatedTimelineElementView {
@@ -80,7 +80,7 @@ pub struct ActivatedTimelineElementView {
     pub end: DateTime<Utc>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub struct TimelineElementView {
@@ -92,7 +92,7 @@ pub struct TimelineElementView {
     pub end: DateTime<Utc>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct TaskView {
@@ -103,17 +103,12 @@ pub struct TaskView {
     pub status: TaskStatus,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(tag = "status", rename_all = "camelCase")]
-pub enum DatabaseInitStatus {
-    Initializing,
-    Ready,
-    Failed { error: ApiError },
-}
-
-#[test]
-fn export_bindings() {
-    let conf = ts_rs::Config::new();
-    DispatchSessionInfo::export_all(&conf).expect("TS bindings export failed");
+#[cfg(test)]
+mod test {
+    use super::*;
+    #[test]
+    fn export_bindings() {
+        let conf = ts_rs::Config::new();
+        DispatchSessionInfo::export_all(&conf).expect("TS bindings export failed");
+    }
 }

@@ -9,4 +9,5 @@ mod dispatch;
 mod edit;
 mod operation;
 pub use dispatch::*;
+pub use edit::*;
 pub use operation::*;

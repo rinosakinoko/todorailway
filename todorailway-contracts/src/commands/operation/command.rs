@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 pub enum OperationCommand {
     InitDispatchSessionNextAvailable,
 
@@ -22,18 +22,17 @@ pub enum OperationCommand {
 
 impl OperationCommand {
     pub fn kind_str(&self) -> &'static str {
+        type C = OperationCommand;
         match self {
-            OperationCommand::InitDispatchSessionNextAvailable => {
-                "initDispatchSessionNextAvailable"
-            }
-            OperationCommand::EditNewTemplateSchedule => "editNewTemplateSchedule",
-            OperationCommand::EditRestoreTemplateSchedule(_) => "editRestoreTemplateSchedule",
-            OperationCommand::EditNewTemplateTrainPath => "editNewTemplateTrainPath",
-            OperationCommand::EditRestoreTemplateTrainPath(_) => "editRestoreTemplateTrainPath",
-            OperationCommand::EditNewSchedule(_) => "editNewSchedule",
-            OperationCommand::EditNewScheduleFromTemplate(_, _) => "editNewScheduleFromTemplate",
-            OperationCommand::EditRestoreSchedule(_) => "editRestoreSchedule",
-            OperationCommand::ReEditSchedule(_) => "reEditSchedule",
+            C::InitDispatchSessionNextAvailable => "initDispatchSessionNextAvailable",
+            C::EditNewTemplateSchedule => "editNewTemplateSchedule",
+            C::EditRestoreTemplateSchedule(_) => "editRestoreTemplateSchedule",
+            C::EditNewTemplateTrainPath => "editNewTemplateTrainPath",
+            C::EditRestoreTemplateTrainPath(_) => "editRestoreTemplateTrainPath",
+            C::EditNewSchedule(_) => "editNewSchedule",
+            C::EditNewScheduleFromTemplate(_, _) => "editNewScheduleFromTemplate",
+            C::EditRestoreSchedule(_) => "editRestoreSchedule",
+            C::ReEditSchedule(_) => "reEditSchedule",
         }
     }
 }

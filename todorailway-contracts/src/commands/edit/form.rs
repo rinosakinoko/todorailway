@@ -1,56 +1,528 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
+pub use schedule::{
+    ScheduleEditCommandForm, TaskEditCommandForm, TimelineElementEditCommandForm,
+    TrainPathEditCommandForm,
+};
 use serde::{Deserialize, Serialize};
+pub use template_schedule::TemplateScheduleEditCommandForm;
+pub use template_train_path::{
+    TemplateTimelineElementEditCommandForm, TemplateTrainPathEditCommandForm,
+};
+use todorailway_types::TrainType;
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::DispatchCommand;
+use crate::commands::edit::command::EditCommand;
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
-pub enum DispatchCommandForm {
-    // Dispatcher
-    TemporarilyClose {},
-
-    // 運行系
-    #[serde(rename_all = "camelCase")]
-    Start {
-        now: DateTime<Utc>,
-    },
-    #[serde(rename_all = "camelCase")]
-    Next {
-        now: DateTime<Utc>,
-    },
-
-    Terminate {},
-    #[serde(rename_all = "camelCase")]
-    CompleteTask {
-        task_id: Uuid,
-        now: DateTime<Utc>,
-    },
+pub enum EditCommandForm {
+    Schedule(ScheduleEditCommandForm),
+    TemplateSchedule(TemplateScheduleEditCommandForm),
+    TemplateTrainPath(TemplateTrainPathEditCommandForm),
+    Finalize,
+    TemporarilyClose,
 }
-
-impl DispatchCommandForm {
-    pub fn kind(&self) -> &'static str {
+impl EditCommandForm {
+    pub fn kind_str(&self) -> &'static str {
+        type F = EditCommandForm;
         match self {
-            DispatchCommandForm::TemporarilyClose { .. } => "temporarilyClose",
-            DispatchCommandForm::Start { .. } => "start",
-            DispatchCommandForm::Next { .. } => "next",
-            DispatchCommandForm::Terminate { .. } => "terminate",
-            DispatchCommandForm::CompleteTask { .. } => "completeTask",
+            F::Schedule(_) => "schedule",
+            F::TemplateSchedule(_) => "templateSchedule",
+            F::TemplateTrainPath(_) => "templateTrainPath",
+            F::Finalize => "finalize",
+            F::TemporarilyClose => "temporarilyClose",
+        }
+    }
+}
+impl From<EditCommandForm> for EditCommand {
+    fn from(form: EditCommandForm) -> Self {
+        type F = EditCommandForm;
+        match form {
+            F::Schedule(command) => Self::Schedule(command.into()),
+            F::TemplateSchedule(command) => Self::TemplateSchedule(command.into()),
+            F::TemplateTrainPath(command) => Self::TemplateTrainPath(command.into()),
+            F::Finalize => Self::Finalize,
+            F::TemporarilyClose => Self::TemporarilyClose,
         }
     }
 }
 
-impl From<DispatchCommandForm> for DispatchCommand {
-    fn from(form: DispatchCommandForm) -> Self {
-        match form {
-            DispatchCommandForm::TemporarilyClose { .. } => Self::TemporarilyClose,
-            DispatchCommandForm::Start { now } => Self::Start { now },
-            DispatchCommandForm::Next { now } => Self::Next { now },
-            DispatchCommandForm::Terminate { .. } => Self::Terminate,
-            DispatchCommandForm::CompleteTask { task_id, now } => {
-                Self::CompleteTask { task_id, now }
+mod schedule {
+
+    use crate::commands::edit::command::{
+        ScheduleEditCommand, TaskEditCommand, TimelineElementEditCommand, TrainPathEditCommand,
+    };
+
+    use super::*;
+
+    #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+    #[ts(export, export_to = "../../src/bindings/contracts.ts")]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum ScheduleEditCommandForm {
+        SetName {
+            name: String,
+        },
+        SetNote {
+            note: String,
+        },
+        DeleteNote,
+        SetStartTime {
+            start_time: DateTime<Utc>,
+        },
+        PushTrainPath,
+        InsertTrainPath {
+            index: usize,
+        },
+        PushTrainPathFromTemplate {
+            template_path_id: Uuid,
+        },
+        InsertTrainPathFromTemplate {
+            template_path_id: Uuid,
+            index: usize,
+        },
+        PushSpaceTime {
+            duration: TimeDelta,
+        },
+        InsertSpaceTime {
+            duration: TimeDelta,
+            index: usize,
+        },
+        ReorderTrainPath {
+            from_index: usize,
+            to_index: usize,
+        },
+        RemoveFromTrainPaths {
+            index: usize,
+        },
+        EditTrainPath {
+            index: usize,
+            command: TrainPathEditCommandForm,
+        },
+        PushTask,
+        InsertTask {
+            index: usize,
+        },
+        ReorderTask {
+            from_index: usize,
+            to_index: usize,
+        },
+        RemoveTask {
+            index: usize,
+        },
+        EditTask {
+            index: usize,
+            command: TaskEditCommandForm,
+        },
+    }
+    impl ScheduleEditCommandForm {
+        pub fn kind_str(&self) -> &'static str {
+            type F = ScheduleEditCommandForm;
+            match self {
+                F::SetName { .. } => "setName",
+                F::SetNote { .. } => "setNote",
+                F::DeleteNote => "deleteNote",
+                F::SetStartTime { .. } => "setStartTime",
+                F::PushTrainPath { .. } => "pushTrainPath",
+                F::InsertTrainPath { .. } => "insertTrainPath",
+                F::PushTrainPathFromTemplate { .. } => "pushTrainPathFromTemplate",
+                F::InsertTrainPathFromTemplate { .. } => "insertTrainPathFromTemplate",
+                F::PushSpaceTime { .. } => "pushSpaceTime",
+                F::InsertSpaceTime { .. } => "insertSpaceTime",
+                F::ReorderTrainPath { .. } => "reorderTrainPath",
+                F::RemoveFromTrainPaths { .. } => "removeFromTrainPaths",
+                F::EditTrainPath { .. } => "editTrainPath",
+                F::PushTask { .. } => "pushTask",
+                F::InsertTask { .. } => "insertTask",
+                F::ReorderTask { .. } => "reorderTask",
+                F::RemoveTask { .. } => "removeTask",
+                F::EditTask { .. } => "editTask",
+            }
+        }
+    }
+    impl From<ScheduleEditCommandForm> for ScheduleEditCommand {
+        fn from(form: ScheduleEditCommandForm) -> Self {
+            type F = ScheduleEditCommandForm;
+            match form {
+                F::SetName { name } => Self::SetName { name },
+                F::SetNote { note } => Self::SetNote { note },
+                F::DeleteNote => Self::DeleteNote,
+                F::SetStartTime { start_time } => Self::SetStartTime { start_time },
+                F::PushTrainPath => Self::PushTrainPath,
+                F::InsertTrainPath { index } => Self::InsertTrainPath { index },
+                F::PushTrainPathFromTemplate { template_path_id } => {
+                    Self::PushTrainPathFromTemplate { template_path_id }
+                }
+                F::InsertTrainPathFromTemplate {
+                    template_path_id,
+                    index,
+                } => Self::InsertTrainPathFromTemplate {
+                    template_path_id,
+                    index,
+                },
+                F::PushSpaceTime { duration } => Self::PushSpaceTime { duration },
+                F::InsertSpaceTime { duration, index } => Self::InsertSpaceTime { duration, index },
+                F::ReorderTrainPath {
+                    from_index,
+                    to_index,
+                } => Self::ReorderTrainPath {
+                    from_index,
+                    to_index,
+                },
+                F::RemoveFromTrainPaths { index } => Self::RemoveFromTrainPaths { index },
+                F::EditTrainPath { index, command } => Self::EditTrainPath {
+                    index,
+                    command: command.into(),
+                },
+                F::PushTask => Self::PushTask,
+                F::InsertTask { index } => Self::InsertTask { index },
+                F::ReorderTask {
+                    from_index,
+                    to_index,
+                } => Self::ReorderTask {
+                    from_index,
+                    to_index,
+                },
+                F::RemoveTask { index } => Self::RemoveTask { index },
+                F::EditTask { index, command } => Self::EditTask {
+                    index,
+                    command: command.into(),
+                },
+            }
+        }
+    }
+
+    #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+    #[ts(export, export_to = "../../src/bindings/contracts.ts")]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum TrainPathEditCommandForm {
+        SetName {
+            name: String,
+        },
+        SetTrainType {
+            train_type: TrainType,
+        },
+        PushNewTimelineElement,
+        InsertNewTimelineElement {
+            index: usize,
+        },
+        RemoveTimelineElement {
+            index: usize,
+        },
+        ReorderTimelineElement {
+            from_index: usize,
+            to_index: usize,
+        },
+        EditTimelineElement {
+            index: usize,
+            command: TimelineElementEditCommandForm,
+        },
+    }
+    impl TrainPathEditCommandForm {
+        pub fn kind_str(&self) -> &'static str {
+            type F = TrainPathEditCommandForm;
+            match self {
+                F::SetName { .. } => "setName",
+                F::SetTrainType { .. } => "setTrainType",
+                F::PushNewTimelineElement { .. } => "pushNewTimelineElement",
+                F::InsertNewTimelineElement { .. } => "insertNewTimelineElement",
+                F::RemoveTimelineElement { .. } => "removeTimelineElement",
+                F::ReorderTimelineElement { .. } => "reorderTimelineElement",
+                F::EditTimelineElement { .. } => "editTimelineElement",
+            }
+        }
+    }
+    impl From<TrainPathEditCommandForm> for TrainPathEditCommand {
+        fn from(form: TrainPathEditCommandForm) -> Self {
+            type F = TrainPathEditCommandForm;
+            match form {
+                F::SetName { name } => Self::SetName { name },
+                F::SetTrainType { train_type } => Self::SetTrainType { train_type },
+                F::PushNewTimelineElement => Self::PushNewTimelineElement,
+                F::InsertNewTimelineElement { index } => Self::InsertNewTimelineElement { index },
+                F::RemoveTimelineElement { index } => Self::RemoveTimelineElement { index },
+                F::ReorderTimelineElement {
+                    from_index,
+                    to_index,
+                } => Self::ReorderTimelineElement {
+                    from_index,
+                    to_index,
+                },
+                F::EditTimelineElement { index, command } => Self::EditTimelineElement {
+                    index,
+                    command: command.into(),
+                },
+            }
+        }
+    }
+
+    #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+    #[ts(export, export_to = "../../src/bindings/contracts.ts")]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum TimelineElementEditCommandForm {
+        Name { name: String },
+        Note { note: String },
+        DeleteNote,
+        SegmentDuration { duration: TimeDelta },
+        BufferDuration { duration: TimeDelta },
+    }
+    impl TimelineElementEditCommandForm {
+        pub fn kind_str(&self) -> &'static str {
+            type F = TimelineElementEditCommandForm;
+            match self {
+                F::Name { .. } => "name",
+                F::Note { .. } => "note",
+                F::DeleteNote => "deleteNote",
+                F::SegmentDuration { .. } => "segmentDuration",
+                F::BufferDuration { .. } => "bufferDuration",
+            }
+        }
+    }
+    impl From<TimelineElementEditCommandForm> for TimelineElementEditCommand {
+        fn from(form: TimelineElementEditCommandForm) -> Self {
+            type F = TimelineElementEditCommandForm;
+            match form {
+                F::Name { name } => Self::Name { name },
+                F::Note { note } => Self::Note { note },
+                F::DeleteNote => Self::DeleteNote,
+                F::SegmentDuration { duration } => Self::SegmentDuration { duration },
+                F::BufferDuration { duration } => Self::BufferDuration { duration },
+            }
+        }
+    }
+
+    #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+    #[ts(export, export_to = "../../src/bindings/contracts.ts")]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum TaskEditCommandForm {
+        SetTitle { title: String },
+        SetNote { note: String },
+        DeleteNote,
+        SetElement { element_id: Uuid },
+        DeleteSegment,
+    }
+    impl TaskEditCommandForm {
+        pub fn kind_str(&self) -> &'static str {
+            type F = TaskEditCommandForm;
+            match self {
+                F::SetTitle { .. } => "setTitle",
+                F::SetNote { .. } => "setNote",
+                F::DeleteNote => "deleteNote",
+                F::SetElement { .. } => "setElement",
+                F::DeleteSegment => "deleteSegment",
+            }
+        }
+    }
+    impl From<TaskEditCommandForm> for TaskEditCommand {
+        fn from(form: TaskEditCommandForm) -> Self {
+            type F = TaskEditCommandForm;
+            match form {
+                F::SetTitle { title } => Self::SetTitle { title },
+                F::SetNote { note } => Self::SetNote { note },
+                F::DeleteNote => Self::DeleteNote,
+                F::SetElement { element_id } => Self::SetElement { element_id },
+                F::DeleteSegment => Self::DeleteSegment,
+            }
+        }
+    }
+}
+mod template_schedule {
+    use chrono::NaiveTime;
+
+    use crate::commands::edit::command::TemplateScheduleEditCommand;
+
+    use super::*;
+
+    #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+    #[ts(export, export_to = "../../src/bindings/contracts.ts")]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum TemplateScheduleEditCommandForm {
+        SetName {
+            name: String,
+        },
+        SetNote {
+            note: String,
+        },
+        DeleteNote,
+        SetStartTime {
+            start_time: NaiveTime,
+        },
+        PushTrainPath {
+            template_path_id: Uuid,
+        },
+        InsertTrainPath {
+            template_path_id: Uuid,
+            index: usize,
+        },
+        PushSpaceTime {
+            duration: TimeDelta,
+        },
+        InsertSpaceTime {
+            duration: TimeDelta,
+            index: usize,
+        },
+        ReorderTrainPath {
+            from_index: usize,
+            to_index: usize,
+        },
+        RemoveFromTrainPaths {
+            index: usize,
+        },
+    }
+
+    impl TemplateScheduleEditCommandForm {
+        pub fn kind_str(&self) -> &'static str {
+            type F = TemplateScheduleEditCommandForm;
+            match self {
+                F::SetName { .. } => "setName",
+                F::SetNote { .. } => "setNote",
+                F::DeleteNote => "deleteNote",
+                F::SetStartTime { .. } => "setStartTime",
+                F::PushTrainPath { .. } => "pushTrainPath",
+                F::InsertTrainPath { .. } => "insertTrainPath",
+                F::PushSpaceTime { .. } => "pushSpaceTime",
+                F::InsertSpaceTime { .. } => "insertSpaceTime",
+                F::ReorderTrainPath { .. } => "reorderTrainPath",
+                F::RemoveFromTrainPaths { .. } => "removeFromTrainPaths",
+            }
+        }
+    }
+
+    impl From<TemplateScheduleEditCommandForm> for TemplateScheduleEditCommand {
+        fn from(form: TemplateScheduleEditCommandForm) -> Self {
+            type F = TemplateScheduleEditCommandForm;
+            match form {
+                F::SetName { name } => Self::SetName { name },
+                F::SetNote { note } => Self::SetNote { note },
+                F::DeleteNote => Self::DeleteNote,
+                F::SetStartTime { start_time } => Self::SetStartTime { start_time },
+                F::PushTrainPath { template_path_id } => Self::PushTrainPath { template_path_id },
+                F::InsertTrainPath {
+                    template_path_id,
+                    index,
+                } => Self::InsertTrainPath {
+                    template_path_id,
+                    index,
+                },
+                F::PushSpaceTime { duration } => Self::PushSpaceTime { duration },
+                F::InsertSpaceTime { duration, index } => Self::InsertSpaceTime { duration, index },
+                F::ReorderTrainPath {
+                    from_index,
+                    to_index,
+                } => Self::ReorderTrainPath {
+                    from_index,
+                    to_index,
+                },
+                F::RemoveFromTrainPaths { index } => Self::RemoveFromTrainPaths { index },
+            }
+        }
+    }
+}
+
+mod template_train_path {
+    use crate::commands::edit::command::{
+        TemplateTimelineElementEditCommand, TemplateTrainPathEditCommand,
+    };
+
+    use super::*;
+
+    #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+    #[ts(export, export_to = "../../src/bindings/contracts.ts")]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum TemplateTrainPathEditCommandForm {
+        SetName {
+            name: String,
+        },
+        SetTrainType {
+            train_type: TrainType,
+        },
+        PushNewTimelineElement,
+        InsertNewTimelineElement {
+            index: usize,
+        },
+        RemoveTimelineElement {
+            index: usize,
+        },
+        ReorderTimelineElement {
+            from_index: usize,
+            to_index: usize,
+        },
+        EditTimelineElement {
+            index: usize,
+            command: TemplateTimelineElementEditCommandForm,
+        },
+    }
+    impl TemplateTrainPathEditCommandForm {
+        pub fn kind_str(&self) -> &'static str {
+            type F = TemplateTrainPathEditCommandForm;
+            match self {
+                F::SetName { .. } => "setName",
+                F::SetTrainType { .. } => "setTrainType",
+                F::PushNewTimelineElement { .. } => "pushNewTimelineElement",
+                F::InsertNewTimelineElement { .. } => "insertNewTimelineElement",
+                F::RemoveTimelineElement { .. } => "removeTimelineElement",
+                F::ReorderTimelineElement { .. } => "reorderTimelineElement",
+                F::EditTimelineElement { .. } => "editTimelineElement",
+            }
+        }
+    }
+    impl From<TemplateTrainPathEditCommandForm> for TemplateTrainPathEditCommand {
+        fn from(form: TemplateTrainPathEditCommandForm) -> Self {
+            type F = TemplateTrainPathEditCommandForm;
+            match form {
+                F::SetName { name } => Self::SetName { name },
+                F::SetTrainType { train_type } => Self::SetTrainType { train_type },
+                F::PushNewTimelineElement => Self::PushNewTimelineElement,
+                F::InsertNewTimelineElement { index } => Self::InsertNewTimelineElement { index },
+                F::RemoveTimelineElement { index } => Self::RemoveTimelineElement { index },
+                F::ReorderTimelineElement {
+                    from_index,
+                    to_index,
+                } => Self::ReorderTimelineElement {
+                    from_index,
+                    to_index,
+                },
+                F::EditTimelineElement { index, command } => Self::EditTimelineElement {
+                    index,
+                    command: command.into(),
+                },
+            }
+        }
+    }
+
+    #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+    #[ts(export, export_to = "../../src/bindings/contracts.ts")]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum TemplateTimelineElementEditCommandForm {
+        Name { name: String },
+        Note { note: String },
+        DeleteNote,
+        SegmentDuration { duration: TimeDelta },
+        BufferDuration { duration: TimeDelta },
+    }
+
+    impl TemplateTimelineElementEditCommandForm {
+        pub fn kind_str(&self) -> &'static str {
+            type F = TemplateTimelineElementEditCommandForm;
+            match self {
+                F::Name { .. } => "name",
+                F::Note { .. } => "note",
+                F::DeleteNote => "deleteNote",
+                F::SegmentDuration { .. } => "segmentDuration",
+                F::BufferDuration { .. } => "bufferDuration",
+            }
+        }
+    }
+    impl From<TemplateTimelineElementEditCommandForm> for TemplateTimelineElementEditCommand {
+        fn from(form: TemplateTimelineElementEditCommandForm) -> Self {
+            type F = TemplateTimelineElementEditCommandForm;
+            match form {
+                F::Name { name } => Self::Name { name },
+                F::Note { note } => Self::Note { note },
+                F::DeleteNote => Self::DeleteNote,
+                F::SegmentDuration { duration } => Self::SegmentDuration { duration },
+                F::BufferDuration { duration } => Self::BufferDuration { duration },
             }
         }
     }

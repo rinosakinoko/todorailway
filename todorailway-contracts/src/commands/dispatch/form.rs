@@ -5,33 +5,19 @@ use uuid::Uuid;
 
 use crate::DispatchCommand;
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum DispatchCommandForm {
-    // Dispatcher
     TemporarilyClose {},
-
-    // 運行系
-    #[serde(rename_all = "camelCase")]
-    Start {
-        now: DateTime<Utc>,
-    },
-    #[serde(rename_all = "camelCase")]
-    Next {
-        now: DateTime<Utc>,
-    },
-
+    Start { now: DateTime<Utc> },
+    Next { now: DateTime<Utc> },
     Terminate {},
-    #[serde(rename_all = "camelCase")]
-    CompleteTask {
-        task_id: Uuid,
-        now: DateTime<Utc>,
-    },
+    CompleteTask { task_id: Uuid, now: DateTime<Utc> },
 }
 
 impl DispatchCommandForm {
-    pub fn kind(&self) -> &'static str {
+    pub fn kind_str(&self) -> &'static str {
         match self {
             DispatchCommandForm::TemporarilyClose { .. } => "temporarilyClose",
             DispatchCommandForm::Start { .. } => "start",
