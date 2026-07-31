@@ -57,14 +57,18 @@ impl TodorailwayEngine {
         }
     }
 
-    #[instrument(level = tracing::Level::INFO, name = "engine.apply_operation_command.requested", skip(self), fields(command = %command.kind(), layer = "engine"))]
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_operation_command.requested", skip(self), fields(command = %command.kind_str(), layer = "engine"))]
     pub async fn apply_operation_command(
         &mut self,
         command: OperationCommand,
     ) -> Result<OperationInfo, EngineError> {
+        type C = OperationCommand;
         match command {
-            OperationCommand::InitDispatchSessionNextAvailable => {
+            C::InitDispatchSessionNextAvailable => {
                 self.init_dispatch_session_next_available().await
+            }
+            C::EditNewSchedule(start) => {
+                unimplemented!()
             }
         }
     }

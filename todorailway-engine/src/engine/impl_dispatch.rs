@@ -53,7 +53,7 @@ impl TodorailwayEngine {
         Ok(operation_info_with_dispatch_session(session_info))
     }
 
-    #[instrument(level = tracing::Level::INFO, name = "engine.apply_dispatch_command.requested", skip(self), fields( command = %command.kind(), layer = "engine"))]
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_dispatch_command.requested", skip(self), fields( command = %command.kind_str(), layer = "engine"))]
     pub async fn apply_dispatch_command(
         &mut self,
         command: DispatchCommand,

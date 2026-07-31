@@ -24,3 +24,15 @@ pub struct DraftTemplateScheduleView {
     pub start_time: Option<NaiveTime>,
     pub train_paths: Vec<TemplateTrainPathOrSpaceTimeForDraftView>,
 }
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub enum DraftTemplateScheduleWarning {
+    NotNamed,
+    EmptySchedule,
+    DeletedTrainPath,
+    InvalidScheduleDuration,
+    SpaceTimeNotPositive,
+    WithoutStartTime,
+}

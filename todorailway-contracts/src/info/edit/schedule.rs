@@ -18,6 +18,30 @@ pub struct DraftScheduleView {
     pub train_paths: Vec<DraftTrainPathOrSpaceTimeView>,
     pub tasks: Vec<DraftTaskView>,
 }
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub enum DraftScheduleWarning {
+    NotNamed,
+    WithoutStartTime,
+    EmptySchedule,
+    SpaceTimeNotPositive {
+        index: usize,
+    },
+    TrainPath {
+        index: usize,
+        details: Vec<DraftTrainPathWarning>,
+    },
+    Task {
+        index: usize,
+        details: Vec<DraftTaskWarning>,
+    },
+    TaskHasInvalidSegmentId {
+        index: usize,
+    },
+    InvalidScheduleDuration,
+}
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
@@ -39,6 +63,20 @@ pub struct DraftTrainPathView {
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
+pub enum DraftTrainPathWarning {
+    NotNamed,
+    WithoutTrainType,
+    EmptyTrainPath,
+    TimelineElement {
+        index: usize,
+        detail: Vec<DraftTimelineElementWarning>,
+    },
+    InvalidTotalDuration,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
 pub struct DraftTimelineElementView {
     pub id: Uuid,
     pub name: Option<String>,
@@ -50,9 +88,25 @@ pub struct DraftTimelineElementView {
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
+pub enum DraftTimelineElementWarning {
+    NotNamed,
+    InvalidSegmentDuration,
+    InvalidBufferDuration,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
 pub struct DraftTaskView {
     pub id: Uuid,
     pub title: Option<String>,
     pub note: Option<String>,
     pub element_id: Option<Uuid>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub enum DraftTaskWarning {
+    NotTitled,
 }

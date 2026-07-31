@@ -1,15 +1,20 @@
-mod schedule_view;
-mod template_schedule_view;
-mod template_train_path_view;
-pub use schedule_view::{
-    DraftScheduleView, DraftTaskView, DraftTimelineElementView, DraftTrainPathOrSpaceTimeView,
-    DraftTrainPathView,
+mod schedule;
+mod template_schedule;
+mod template_train_path;
+pub use schedule::{
+    DraftScheduleView, DraftScheduleWarning, DraftTaskView, DraftTaskWarning,
+    DraftTimelineElementView, DraftTimelineElementWarning, DraftTrainPathOrSpaceTimeView,
+    DraftTrainPathView, DraftTrainPathWarning,
 };
 use serde::{Deserialize, Serialize};
-pub use template_schedule_view::{
-    DraftTemplateScheduleView, TemplateTrainPathOrSpaceTimeForDraftView,
+pub use template_schedule::{
+    DraftTemplateScheduleView, DraftTemplateScheduleWarning,
+    TemplateTrainPathOrSpaceTimeForDraftView,
 };
-pub use template_train_path_view::{DraftTemplateTimelineElementView, DraftTemplateTrainPathView};
+pub use template_train_path::{
+    DraftTemplateTimelineElementView, DraftTemplateTimelineElementWarning,
+    DraftTemplateTrainPathView, DraftTemplateTrainPathWarning,
+};
 use ts_rs::TS;
 
 use crate::EditCommandCandidate;
@@ -17,16 +22,20 @@ use crate::EditCommandCandidate;
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct EditSessionInfo {
-    pub view: EditSessionView,
-    pub available_commands: Vec<EditCommandCandidate>,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
-#[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum EditSessionView {
-    Schedule(DraftScheduleView),
-    TemplateSchedule(DraftTemplateScheduleView),
-    TemplateTrainPath(DraftTemplateTrainPathView),
+pub enum EditSessionInfo {
+    Schedule {
+        view: DraftScheduleView,
+        warnings: Vec<DraftScheduleWarning>,
+        available_commands: Vec<EditCommandCandidate>,
+    },
+    TemplateSchedule {
+        view: DraftTemplateScheduleView,
+        warnings: Vec<DraftTemplateScheduleWarning>,
+        available_commands: Vec<EditCommandCandidate>,
+    },
+    TemplateTrainPath {
+        view: DraftTemplateTrainPathView,
+        warnings: Vec<DraftTemplateTrainPathWarning>,
+        available_commands: Vec<EditCommandCandidate>,
+    },
 }
