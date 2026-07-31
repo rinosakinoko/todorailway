@@ -25,6 +25,8 @@ pub trait TodorailwayStore: Send + Sync + 'static {
         schedule_version: Option<u64>,
     ) -> Result<(), IoError>;
 
+    async fn schedule_is_editing(&self, schedule_id: &str) -> Result<bool, IoError>;
+
     async fn load_next_available_dispatch_session_init(
         &self,
     ) -> Result<DispatchSessionInitData, IoError>;

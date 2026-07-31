@@ -1,9 +1,11 @@
 use chrono::{NaiveTime, TimeDelta};
+use serde::{Deserialize, Serialize};
 use todorailway_types::{DraftTemplateScheduleId, TemplateScheduleId, TemplateTrainPathId};
 
 use crate::edit_session::TemplateTrainPathRestoreMap;
 
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub enum TemplateTrainPathOrSpaceTimeForDraftRestoreMap {
     TrainPath(TemplateTrainPathRestoreMap),
 
@@ -11,9 +13,10 @@ pub enum TemplateTrainPathOrSpaceTimeForDraftRestoreMap {
     SpaceTime(TimeDelta),
 }
 
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct DraftTemplateScheduleRestoreMap {
-    pub schedule_id: Option<TemplateScheduleId>,
+    pub schedule_id: TemplateScheduleId,
     pub draft_id: DraftTemplateScheduleId,
     pub name: Option<String>,
     pub note: Option<String>,

@@ -31,7 +31,7 @@ mod tests {
         let mapping = schedule_2path_each_1elem_set_2tasks_each_seg(base_time());
 
         // when
-        let io_schedule = try_schedule_mapping_into_io(mapping.clone()).unwrap();
+        let io_schedule = try_schedule_mapping_into_io(&mapping).unwrap();
         let reverted_mapping = try_io_schedule_into_mapping(io_schedule).unwrap();
 
         // then

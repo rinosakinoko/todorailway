@@ -9,7 +9,7 @@ use uuid::Uuid;
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateScheduleView {
-    pub schedule_id: Option<Uuid>,
+    pub schedule_id: Uuid,
     pub draft_id: Uuid,
     pub name: Option<String>,
     pub note: Option<String>,

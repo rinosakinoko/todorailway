@@ -105,6 +105,12 @@ impl TodorailwayStore for MockStoreInMemory {
         Ok(())
     }
 
+    async fn schedule_is_editing(&self, schedule_id: &str) -> Result<bool, IoError> {
+        let lock = self.draft_schedules.lock().await;
+        let is_editing = lock.iter().any(|s| s.id == schedule_id);
+        Ok(is_editing)
+    }
+
     async fn save(&self, op: SaveOpType) -> Result<(), IoError> {
         type O = SaveOpType;
         match op {

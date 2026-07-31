@@ -24,7 +24,7 @@ pub(crate) enum TemplateTrainPathOrSpaceTimeForDraft {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTemplateSchedule {
-    schedule_id: Option<TemplateScheduleId>,
+    schedule_id: TemplateScheduleId,
     draft_id: DraftTemplateScheduleId,
     name: Option<String>,
     note: Option<String>,
@@ -34,7 +34,7 @@ pub(crate) struct DraftTemplateSchedule {
 impl Default for DraftTemplateSchedule {
     fn default() -> Self {
         Self {
-            schedule_id: None,
+            schedule_id: TemplateScheduleId::new_v4(),
             draft_id: DraftTemplateScheduleId::new_v4(),
             name: None,
             note: None,
@@ -68,7 +68,7 @@ impl DraftTemplateSchedule {
         })
     }
 
-    pub(crate) fn schedule_id(&self) -> Option<TemplateScheduleId> {
+    pub(crate) fn schedule_id(&self) -> TemplateScheduleId {
         self.schedule_id
     }
     pub(crate) fn draft_id(&self) -> DraftTemplateScheduleId {

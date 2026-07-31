@@ -32,13 +32,13 @@ pub(crate) fn try_io_schedule_into_mapping(io: IoSchedule) -> Result<ScheduleMap
 }
 
 pub(crate) fn try_schedule_mapping_into_io(
-    mapping: ScheduleMapping,
+    mapping: &ScheduleMapping,
 ) -> Result<IoSchedule, EngineError> {
     Ok(IoSchedule {
         id: mapping.key.id().to_string(),
         version: mapping.key.version().value(),
-        name: mapping.name,
-        note: mapping.note,
+        name: mapping.name.clone(),
+        note: mapping.note.clone(),
         is_archived: mapping.is_archived,
         start_time: mapping.start_time.timestamp_millis(),
         cached_duration_ms: mapping.cached_duration.num_milliseconds(),

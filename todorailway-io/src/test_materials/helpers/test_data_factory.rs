@@ -50,12 +50,12 @@ impl TestDataFactory {
         start_time: NaiveTime,
     ) -> IoTemplateSchedule {
         IoTemplateSchedule {
-            id: id.to_string().into(),
+            id: id.to_string(),
             name: "Test Template Schedule".to_string(),
             note: "Test template schedule for unit tests".to_string().into(),
             train_paths_json: serde_json::Value::Null.to_string(),
-            tasks_json: serde_json::Value::Null.to_string(),
             start_time: start_time.to_string(),
+            cached_duration_ms: 3600000, // 1 hour in milliseconds
         }
     }
 

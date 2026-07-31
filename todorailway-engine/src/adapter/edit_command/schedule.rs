@@ -1,15 +1,11 @@
 use todorailway_io::TodorailwayStore;
 use todorailway_types::TimelineElementId;
-use uuid::Uuid;
 
-use crate::{
-    EngineError, EngineOp, adapter::try_template_train_path_io_into_mapping,
-    error::MapErrIntoEngine,
-};
+use crate::{EngineError, EngineOp, adapter::prepare_template_train_path_from_id};
 
 use super::*;
 
-pub(crate) async fn schedule_edit_command_contracts_into_core(
+pub(crate) async fn try_schedule_edit_command_contracts_into_core(
     command: cont::ScheduleEditCommand,
     store: &Box<dyn TodorailwayStore + Send + Sync + 'static>,
 ) -> Result<core::EditCommandForSchedule, EngineError> {
@@ -20,15 +16,14 @@ pub(crate) async fn schedule_edit_command_contracts_into_core(
 
     Ok(match command {
         C::PushTrainPathFromTemplate { template_path_id } => Core::PushTrainPathFromTemplate(
-            prepare_template_train_path_for_insertion(store, template_path_id, op).await?,
+            prepare_template_train_path_from_id(store, template_path_id, op).await?,
         ),
         C::InsertTrainPathFromTemplate {
             index,
             template_path_id,
         } => Core::InsertTrainPathFromTemplate {
             index,
-            template: prepare_template_train_path_for_insertion(store, template_path_id, op)
-                .await?,
+            template: prepare_template_train_path_from_id(store, template_path_id, op).await?,
         },
         C::SetName { name } => Core::SetName(name),
         C::SetNote { note } => Core::SetNote(note),
@@ -121,17 +116,4 @@ pub(crate) fn task_edit_command_contracts_into_core(
         C::SetElement { element_id } => Core::SetElement(TimelineElementId::from_uuid(element_id)),
         C::DeleteElement => Core::DeleteElement,
     }
-}
-
-async fn prepare_template_train_path_for_insertion(
-    store: &Box<dyn TodorailwayStore + Send + Sync + 'static>,
-    template_train_path_id: Uuid,
-    op: EngineOp,
-) -> Result<core::TemplateTrainPathRestoreMap, EngineError> {
-    let io = store
-        .load_template_train_path(&template_train_path_id.to_string())
-        .await
-        .map_err_into_engine(op)?;
-
-    Ok(try_template_train_path_io_into_mapping(io)?)
 }

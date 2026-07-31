@@ -22,7 +22,7 @@ pub enum EditCommandForm {
     TemplateSchedule(TemplateScheduleEditCommandForm),
     TemplateTrainPath(TemplateTrainPathEditCommandForm),
     Finalize,
-    TemporarilyClose,
+    Close,
 }
 impl EditCommandForm {
     pub fn kind_str(&self) -> &'static str {
@@ -32,7 +32,7 @@ impl EditCommandForm {
             F::TemplateSchedule(_) => "templateSchedule",
             F::TemplateTrainPath(_) => "templateTrainPath",
             F::Finalize => "finalize",
-            F::TemporarilyClose => "temporarilyClose",
+            F::Close => "close",
         }
     }
 }
@@ -44,7 +44,7 @@ impl From<EditCommandForm> for EditCommand {
             F::TemplateSchedule(command) => Self::TemplateSchedule(command.into()),
             F::TemplateTrainPath(command) => Self::TemplateTrainPath(command.into()),
             F::Finalize => Self::Finalize,
-            F::TemporarilyClose => Self::TemporarilyClose,
+            F::Close => Self::Close,
         }
     }
 }

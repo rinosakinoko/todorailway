@@ -15,7 +15,7 @@ use crate::edit_session::{
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateScheduleView {
-    pub schedule_id: Option<TemplateScheduleId>,
+    pub schedule_id: TemplateScheduleId,
     pub draft_id: DraftTemplateScheduleId,
     pub name: Option<String>,
     pub note: Option<String>,

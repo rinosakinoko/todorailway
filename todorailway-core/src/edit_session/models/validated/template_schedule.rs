@@ -48,7 +48,7 @@ impl ValidatedTemplateSchedule {
             name_and_start_time_exist,
             validated_train_paths_and_duration,
             |(name, start_time), (paths, duration)| Self {
-                id: draft.schedule_id().unwrap_or(TemplateScheduleId::new_v4()),
+                id: draft.schedule_id(),
                 name,
                 note: draft.note().map(|n| n.to_string()),
                 start_time,

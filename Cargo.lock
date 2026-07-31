@@ -3290,7 +3290,6 @@ dependencies = [
  "todorailway-core",
  "todorailway-engine",
  "todorailway-io",
- "todorailway-mock",
  "todorailway-types",
  "wasm-bindgen",
 ]
@@ -3932,7 +3931,6 @@ dependencies = [
  "todorailway-engine",
  "todorailway-for-tauri",
  "todorailway-io",
- "todorailway-mock",
  "todorailway-types",
  "tokio",
  "tracing",
@@ -3954,18 +3952,6 @@ dependencies = [
  "thiserror 2.0.18",
  "tokio",
  "tracing",
- "uuid",
-]
-
-[[package]]
-name = "todorailway-mock"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "serde",
- "serde_json",
- "todorailway-core",
- "todorailway-types",
  "uuid",
 ]
 

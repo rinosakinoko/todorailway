@@ -17,7 +17,6 @@ tauri-build = { version = "2.5", features = [] }
 [dependencies]
 todorailway-engine = { path = "../todorailway-engine" }
 todorailway-io = { path = "../todorailway-io" }
-todorailway-mock = { path = "../todorailway-mock" }
 todorailway-types = { path = "../todorailway-types" }
 todorailway-contracts = { path = "../todorailway-contracts" }
 

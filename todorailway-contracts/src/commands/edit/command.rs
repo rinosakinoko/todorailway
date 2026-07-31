@@ -16,7 +16,7 @@ pub enum EditCommand {
     TemplateSchedule(TemplateScheduleEditCommand),
     TemplateTrainPath(TemplateTrainPathEditCommand),
     Finalize,
-    TemporarilyClose,
+    Close,
 }
 impl EditCommand {
     pub fn kind_str(&self) -> &'static str {
@@ -26,7 +26,7 @@ impl EditCommand {
             C::TemplateSchedule(_) => "templateSchedule",
             C::TemplateTrainPath(_) => "templateTrainPath",
             C::Finalize => "finalize",
-            C::TemporarilyClose => "temporarilyClose",
+            C::Close => "close",
         }
     }
 }

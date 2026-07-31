@@ -9,7 +9,7 @@ mod core_to_contracts {
         core: core::DraftTemplateScheduleView,
     ) -> cont::DraftTemplateScheduleView {
         cont::DraftTemplateScheduleView {
-            schedule_id: core.schedule_id.map(|i| *i.as_uuid()),
+            schedule_id: *core.schedule_id.as_uuid(),
             draft_id: *core.draft_id.as_uuid(),
             name: core.name,
             note: core.note,

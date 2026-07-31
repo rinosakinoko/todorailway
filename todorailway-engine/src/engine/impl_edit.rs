@@ -1,8 +1,15 @@
 use todorailway_contracts as cont;
 use todorailway_core::edit_session::{self as core, CoreEditSession};
+use todorailway_io::{DeleteOpType, SaveOpType, UpsertOpType};
 
 use crate::{
-    adapter::schedule_edit_command_contracts_into_core,
+    adapter::{
+        template_train_path_edit_command_contracts_into_core, try_draft_schedule_mapping_into_io,
+        try_draft_template_schedule_mapping_into_io, try_draft_template_train_path_mapping_into_io,
+        try_schedule_edit_command_contracts_into_core, try_schedule_mapping_into_io,
+        try_template_schedule_edit_command_contracts_into_core,
+        try_template_schedule_mapping_into_io, try_template_train_path_mapping_into_io,
+    },
     info::{edit_session_info_from_inspection, operation_info_with_edit_session},
 };
 
@@ -40,29 +47,45 @@ impl TodorailwayEngine {
     ) -> Result<OperationInfo, EngineError> {
         type C = cont::EditCommand;
         let op = EngineOp::EditCommand;
-        let mut session = require_edit_session(&mut self.session, op)?;
+        let session = require_edit_session(&mut self.session, op)?;
 
-        let inspection = match command {
-            C::Finalize => {
-                unimplemented!()
-            }
-            C::TemporarilyClose => {
-                unimplemented!()
+        let (persist_req, inspection) = match command {
+            C::Finalize => (
+                session.finalize().map_err_into_engine(op)?,
+                session.inspect(),
+            ),
+            C::Close => {
+                self.session = None;
+                return Ok(operation_info_with_no_session());
             }
             C::Schedule(c) => {
-                let cmd = schedule_edit_command_contracts_into_core(c, &self.store).await?;
-
-                session.edit_schedule(cmd)
+                let cmd = try_schedule_edit_command_contracts_into_core(c, &self.store).await?;
+                let res = session.edit_schedule(cmd).map_err_into_engine(op)?;
+                (res.persistence_request, res.draft)
             }
-            _ => unimplemented!(),
+            C::TemplateSchedule(c) => {
+                let cmd =
+                    try_template_schedule_edit_command_contracts_into_core(c, &self.store).await?;
+                let res = session
+                    .edit_template_schedule(cmd)
+                    .map_err_into_engine(op)?;
+                (res.persistence_request, res.draft)
+            }
+            C::TemplateTrainPath(c) => {
+                let cmd = template_train_path_edit_command_contracts_into_core(c);
+                let res = session
+                    .edit_template_train_path(cmd)
+                    .map_err_into_engine(op)?;
+                (res.persistence_request, res.draft)
+            }
         };
 
-        unimplemented!();
+        apply_persist_request(&*self.store, persist_req, op).await?;
 
-        // let info = {
-        //     let info = edit_session_info_from_inspection(inspection);
-        //     operation_info_with_edit_session(info)
-        // };
+        let info = {
+            let info = edit_session_info_from_inspection(inspection);
+            operation_info_with_edit_session(info)
+        };
 
         Ok(info)
     }
@@ -74,7 +97,7 @@ fn require_edit_session(
 ) -> Result<&mut CoreEditSession, EngineError> {
     match session {
         Some(Session::Edit(s)) => Ok(s),
-        Some(Session::Dispatch(s)) => Err(InvalidSequenceError::UnexpectedSession {
+        Some(Session::Dispatch(_)) => Err(InvalidSequenceError::UnexpectedSession {
             expected: "edit",
             found: "dispatch",
         }
@@ -85,4 +108,84 @@ fn require_edit_session(
         }
         .into_engine_error(op)),
     }
+}
+
+async fn apply_persist_request(
+    store: &(dyn TodorailwayStore + Send + Sync + 'static),
+    req: core::EditPersistenceRequest,
+    engine_op: EngineOp,
+) -> Result<(), EngineError> {
+    for op in req.ops() {
+        type O = core::EditPersistOp;
+        match op {
+            O::UpsertDraftSchedule { draft } => {
+                let io = try_draft_schedule_mapping_into_io(draft)?;
+                store
+                    .upsert(UpsertOpType::DraftSchedule(io))
+                    .await
+                    .map_err_into_engine(engine_op)?;
+            }
+            O::UpsertDraftTemplateSchedule { draft } => {
+                let io = try_draft_template_schedule_mapping_into_io(draft)?;
+                store
+                    .upsert(UpsertOpType::DraftTemplateSchedule(io))
+                    .await
+                    .map_err_into_engine(engine_op)?;
+            }
+            O::UpsertDraftTemplateTrainPath { draft } => {
+                let io = try_draft_template_train_path_mapping_into_io(draft)?;
+                store
+                    .upsert(UpsertOpType::DraftTemplateTrainPath(io))
+                    .await
+                    .map_err_into_engine(engine_op)?;
+            }
+            O::SaveSchedule { schedule } => {
+                let io = try_schedule_mapping_into_io(schedule)?;
+                store
+                    .save(SaveOpType::Schedule(io))
+                    .await
+                    .map_err_into_engine(engine_op)?;
+            }
+            O::UpsertTemplateSchedule { schedule } => {
+                let io = try_template_schedule_mapping_into_io(schedule)?;
+                store
+                    .upsert(UpsertOpType::TemplateSchedule(io))
+                    .await
+                    .map_err_into_engine(engine_op)?;
+            }
+            O::UpsertTemplateTrainPath { train_path } => {
+                let io = try_template_train_path_mapping_into_io(train_path)?;
+                store
+                    .upsert(UpsertOpType::TemplateTrainPath(io))
+                    .await
+                    .map_err_into_engine(engine_op)?;
+            }
+            O::DeleteDraftSchedule { draft_id } => {
+                store
+                    .delete(DeleteOpType::DraftSchedule {
+                        id: draft_id.as_uuid().to_string(),
+                    })
+                    .await
+                    .map_err_into_engine(engine_op)?;
+            }
+            O::DeleteDraftTemplateSchedule { draft_id } => {
+                store
+                    .delete(DeleteOpType::DraftTemplateSchedule {
+                        id: draft_id.as_uuid().to_string(),
+                    })
+                    .await
+                    .map_err_into_engine(engine_op)?;
+            }
+            O::DeleteDraftTemplateTrainPath { draft_id } => {
+                store
+                    .delete(DeleteOpType::DraftTemplateTrainPath {
+                        id: draft_id.as_uuid().to_string(),
+                    })
+                    .await
+                    .map_err_into_engine(engine_op)?;
+            }
+        }
+    }
+
+    Ok(())
 }

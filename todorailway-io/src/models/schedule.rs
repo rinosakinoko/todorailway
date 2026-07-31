@@ -34,7 +34,7 @@ pub struct IoTemplateSchedule {
     pub note: Option<String>,
     pub start_time: String, //  ISO 8601 形式の文字列
     pub train_paths_json: String,
-    pub tasks_json: String,
+    pub cached_duration_ms: i64, // ミリ秒単位の時間
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]

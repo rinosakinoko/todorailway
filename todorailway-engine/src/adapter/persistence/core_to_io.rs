@@ -22,7 +22,7 @@ pub(crate) fn try_core_restore_triplet_into_io(
     core: CoreTriplet,
 ) -> Result<IoTriplet, EngineError> {
     Ok(IoTriplet {
-        schedule: try_schedule_mapping_into_io(core.schedule)?,
+        schedule: try_schedule_mapping_into_io(&core.schedule)?,
         snapshot: try_core_dispatcher_snapshot_into_io(core.snapshot)?,
         actual: core_actual_data_into_io(core.actual),
     })
