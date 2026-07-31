@@ -59,7 +59,7 @@ impl TodorailwayEngine {
                 return Ok(operation_info_with_no_session());
             }
             C::Schedule(c) => {
-                let cmd = try_schedule_edit_command_contracts_into_core(c, &self.store).await?;
+                let cmd = try_schedule_edit_command_contracts_into_core(c, &*self.store).await?;
                 let res = session.edit_schedule(cmd).map_err_into_engine(op)?;
                 (res.persistence_request, res.draft)
             }

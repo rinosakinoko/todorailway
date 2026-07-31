@@ -14,7 +14,7 @@ use todorailway_core::edit_session as core_e;
 use todorailway_core::models as core_m;
 
 pub(crate) async fn prepare_template_train_path_from_id(
-    store: &Box<dyn TodorailwayStore + Send + Sync + 'static>,
+    store: &(dyn TodorailwayStore + Send + Sync + 'static),
     template_train_path_id: Uuid,
     op: EngineOp,
 ) -> Result<core_e::TemplateTrainPathRestoreMap, EngineError> {
@@ -27,7 +27,7 @@ pub(crate) async fn prepare_template_train_path_from_id(
 }
 
 pub(crate) async fn prepare_draft_schedule_from_id(
-    store: &Box<dyn TodorailwayStore + Send + Sync + 'static>,
+    store: &(dyn TodorailwayStore + Send + Sync + 'static),
     draft_schedule_id: Uuid,
     op: EngineOp,
 ) -> Result<core_e::DraftScheduleMapping, EngineError> {
@@ -40,7 +40,7 @@ pub(crate) async fn prepare_draft_schedule_from_id(
 }
 
 pub(crate) async fn prepare_draft_template_schedule_from_id(
-    store: &Box<dyn TodorailwayStore + Send + Sync + 'static>,
+    store: &(dyn TodorailwayStore + Send + Sync + 'static),
     draft_template_schedule_id: Uuid,
     op: EngineOp,
 ) -> Result<core_e::DraftTemplateScheduleRestoreMap, EngineError> {
@@ -53,7 +53,7 @@ pub(crate) async fn prepare_draft_template_schedule_from_id(
 }
 
 pub(crate) async fn prepare_draft_template_train_path_from_id(
-    store: &Box<dyn TodorailwayStore + Send + Sync + 'static>,
+    store: &(dyn TodorailwayStore + Send + Sync + 'static),
     draft_template_train_path_id: Uuid,
     op: EngineOp,
 ) -> Result<core_e::DraftTemplateTrainPathMapping, EngineError> {
@@ -66,7 +66,7 @@ pub(crate) async fn prepare_draft_template_train_path_from_id(
 }
 
 pub(crate) async fn prepare_template_schedule_from_id(
-    store: &Box<dyn TodorailwayStore + Send + Sync + 'static>,
+    store: &(dyn TodorailwayStore + Send + Sync + 'static),
     template_schedule_id: Uuid,
     op: EngineOp,
 ) -> Result<core_e::TemplateScheduleRestoreMap, EngineError> {
@@ -79,7 +79,7 @@ pub(crate) async fn prepare_template_schedule_from_id(
 }
 
 pub(crate) async fn prepare_schedule_from_id(
-    store: &Box<dyn TodorailwayStore + Send + Sync + 'static>,
+    store: &(dyn TodorailwayStore + Send + Sync + 'static),
     schedule_id: Uuid,
     op: EngineOp,
 ) -> Result<core_m::ScheduleMapping, EngineError> {

@@ -80,14 +80,14 @@ impl TodorailwayEngine {
             C::EditNewTemplateTrainPath => self.init_edit_session(EditInit::NewTemplateTrainPath),
             C::EditRestoreSchedule(schedule_id) => {
                 let map =
-                    prepare_draft_schedule_from_id(&self.store, schedule_id, EngineOp::EditInit)
+                    prepare_draft_schedule_from_id(&*self.store, schedule_id, EngineOp::EditInit)
                         .await?;
 
                 self.init_edit_session(EditInit::RestoreSchedule(map))
             }
             C::EditRestoreTemplateSchedule(template_schedule_id) => {
                 let map = prepare_draft_template_schedule_from_id(
-                    &self.store,
+                    &*self.store,
                     template_schedule_id,
                     EngineOp::EditInit,
                 )
@@ -96,7 +96,7 @@ impl TodorailwayEngine {
             }
             C::EditRestoreTemplateTrainPath(template_train_path_id) => {
                 let map = prepare_draft_template_train_path_from_id(
-                    &self.store,
+                    &*self.store,
                     template_train_path_id,
                     EngineOp::EditInit,
                 )
@@ -105,7 +105,7 @@ impl TodorailwayEngine {
             }
             C::EditNewScheduleFromTemplate(template_schedule_id, start) => {
                 let map = prepare_template_schedule_from_id(
-                    &self.store,
+                    &*self.store,
                     template_schedule_id,
                     EngineOp::EditInit,
                 )
@@ -121,7 +121,7 @@ impl TodorailwayEngine {
 
                 if draft_exists {
                     let draft = prepare_draft_schedule_from_id(
-                        &self.store,
+                        &*self.store,
                         schedule_id,
                         EngineOp::EditInit,
                     )
@@ -129,7 +129,7 @@ impl TodorailwayEngine {
                     self.init_edit_session(EditInit::RestoreSchedule(draft))
                 } else {
                     let map =
-                        prepare_schedule_from_id(&self.store, schedule_id, EngineOp::EditInit)
+                        prepare_schedule_from_id(&*self.store, schedule_id, EngineOp::EditInit)
                             .await?;
                     self.init_edit_session(EditInit::ReEditSchedule(map))
                 }

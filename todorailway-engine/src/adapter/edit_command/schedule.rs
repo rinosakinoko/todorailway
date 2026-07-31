@@ -7,7 +7,7 @@ use super::*;
 
 pub(crate) async fn try_schedule_edit_command_contracts_into_core(
     command: cont::ScheduleEditCommand,
-    store: &Box<dyn TodorailwayStore + Send + Sync + 'static>,
+    store: &(dyn TodorailwayStore + Send + Sync + 'static),
 ) -> Result<core::EditCommandForSchedule, EngineError> {
     type C = cont::ScheduleEditCommand;
     type Core = core::EditCommandForSchedule;
