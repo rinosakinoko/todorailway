@@ -59,7 +59,7 @@ fn engine_into_api_error(e: EngineError) -> ApiError {
             message: "Validation error occurred in engine.".to_string(),
             details: Some(e.to_string()),
         },
-        EngineErrorKind::InvalidSequence => ApiError::InvalidSequence {
+        EngineErrorKind::InvalidOperation => ApiError::InvalidSequence {
             message: "Invalid sequence error occurred in engine.".to_string(),
             details: Some(e.to_string()),
         },

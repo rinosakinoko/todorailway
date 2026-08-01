@@ -12,7 +12,7 @@ use uuid::Uuid;
 // command_id: 1回のコマンド呼び出し単位
 
 #[tauri::command]
-#[instrument(level = tracing::Level::INFO, name = "cmd.apply_dispatch_command", skip_all, fields(%trace_id,%command_id, command = %command.kind(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_dispatch_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn apply_dispatch_command(
     app_handle: AppHandle,
     command: DispatchCommandForm,
@@ -28,7 +28,7 @@ pub async fn apply_dispatch_command(
 }
 
 #[tauri::command]
-#[instrument(level = tracing::Level::INFO, name = "cmd.apply_operation_command", skip_all, fields(%trace_id,%command_id, command = %command.kind(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_operation_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn apply_operation_command(
     app_handle: AppHandle,
     command: OperationCommandForm,

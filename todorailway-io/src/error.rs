@@ -2,6 +2,8 @@ use std::fmt::Display;
 
 use thiserror::Error;
 
+use crate::{DeleteOpType, SaveOpType, UpsertOpType};
+
 type SourceError = dyn std::error::Error + Send + Sync + 'static;
 
 #[derive(Debug, Error)]
@@ -74,6 +76,10 @@ pub enum IoOp {
     Save(IoOpTarget),
     Load(IoOpTarget),
     Delete(IoOpTarget),
+    Persistence,
+    Archive,
+    Inspect,
+    Setup,
 }
 impl IoOp {
     pub fn as_str(&self) -> &'static str {
@@ -82,14 +88,52 @@ impl IoOp {
             Self::Save(_) => "Save",
             Self::Load(_) => "Load",
             Self::Delete(_) => "Delete",
+            Self::Persistence => "Persistence",
+            Self::Archive => "Archive",
+            Self::Inspect => "Inspect",
+            Self::Setup => "Setup",
         }
     }
-    pub fn target(&self) -> IoOpTarget {
+    pub fn target(&self) -> Option<IoOpTarget> {
         match self {
-            Self::Upsert(target) => *target,
-            Self::Save(target) => *target,
-            Self::Load(target) => *target,
-            Self::Delete(target) => *target,
+            Self::Upsert(target) => Some(*target),
+            Self::Save(target) => Some(*target),
+            Self::Load(target) => Some(*target),
+            Self::Delete(target) => Some(*target),
+            _ => None,
+        }
+    }
+}
+impl From<&DeleteOpType> for IoOpTarget {
+    fn from(op_type: &DeleteOpType) -> Self {
+        type D = DeleteOpType;
+        match op_type {
+            D::Schedule { .. } => Self::Schedule,
+            D::TemplateSchedule { .. } => Self::TemplateSchedule,
+            D::TemplateTrainPath { .. } => Self::TemplateTrainPath,
+            D::DraftSchedule { .. } => Self::DraftSchedule,
+            D::DraftTemplateSchedule { .. } => Self::DraftTemplateSchedule,
+            D::DraftTemplateTrainPath { .. } => Self::DraftTemplateTrainPath,
+        }
+    }
+}
+impl From<&SaveOpType> for IoOpTarget {
+    fn from(op_type: &SaveOpType) -> Self {
+        type S = SaveOpType;
+        match op_type {
+            S::Schedule { .. } => Self::Schedule,
+        }
+    }
+}
+impl From<&UpsertOpType> for IoOpTarget {
+    fn from(op_type: &UpsertOpType) -> Self {
+        type U = UpsertOpType;
+        match op_type {
+            U::TemplateSchedule { .. } => Self::TemplateSchedule,
+            U::TemplateTrainPath { .. } => Self::TemplateTrainPath,
+            U::DraftSchedule { .. } => Self::DraftSchedule,
+            U::DraftTemplateSchedule { .. } => Self::DraftTemplateSchedule,
+            U::DraftTemplateTrainPath { .. } => Self::DraftTemplateTrainPath,
         }
     }
 }
@@ -120,6 +164,11 @@ impl IoOpTarget {
 
 impl Display for IoOp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}({})", self.as_str(), self.target().as_str())
+        write!(
+            f,
+            "{}({})",
+            self.as_str(),
+            self.target().map_or("None", |t| t.as_str())
+        )
     }
 }

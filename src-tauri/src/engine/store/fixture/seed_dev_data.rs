@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use tauri::async_runtime;
 use todorailway_engine::test_fixture::seed_1_fixture::seed_1_fixture;
-use todorailway_io::TodorailwayStore;
+use todorailway_io::SaveOpType;
 
 use crate::engine::store::handler::StoreHandler;
 
@@ -24,7 +24,7 @@ pub(crate) fn seed_dev_data(handler: StoreHandler) {
         SeedMode::ForceInsert { seed_number: 1 } => {
             let schedule = seed_1_fixture(base_time());
             async_runtime::spawn(async move {
-                let result = handler.save_instance_schedule(schedule).await;
+                let result = handler.save(SaveOpType::Schedule(schedule)).await;
 
                 if let Err(e) = result {
                     tracing::error!(

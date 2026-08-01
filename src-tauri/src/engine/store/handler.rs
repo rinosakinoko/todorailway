@@ -1,5 +1,8 @@
 use todorailway_io::{
-    DispatchSessionInitData, IoError, IoSchedule, PersistenceRequest, TodorailwayStore,
+    DeleteOpType, DispatchPersistenceRequest, DispatchSessionInitData, IoDraftSchedule,
+    IoDraftTemplateSchedule, IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp, IoOpTarget,
+    IoSchedule, IoTemplateSchedule, IoTemplateTrainPath, SaveOpType, TodorailwayStore,
+    UpsertOpType,
 };
 
 use tokio::sync::{mpsc, oneshot};
@@ -13,51 +16,166 @@ pub struct StoreHandler {
 
 #[async_trait::async_trait]
 impl TodorailwayStore for StoreHandler {
-    async fn load_next_available_dispatch_session_init(
+    async fn apply_dispatch_persistence_request(
         &self,
-    ) -> Result<DispatchSessionInitData, IoError> {
-        let (res_tx, res_rx) = oneshot::channel();
-
-        let request = StoreRequest::LoadNextAvailableDispatchSessionInit { res_tx };
-
-        request_store_actor(self.tx.clone(), request, res_rx).await
-    }
-
-    async fn apply_persistence_request(
-        &self,
-        persistence_request: PersistenceRequest,
+        persistence_request: DispatchPersistenceRequest,
     ) -> Result<(), IoError> {
-        let (res_tx, res_rx) = oneshot::channel();
-
-        let request = StoreRequest::ApplyPersistenceRequest {
+        let req_gen = |res_tx| StoreRequest::ApplyDispatchPersistenceRequest {
             persistence_request,
             res_tx,
         };
-        request_store_actor(self.tx.clone(), request, res_rx).await
+
+        let io_op = IoOp::Persistence;
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
     }
 
-    async fn save_instance_schedule(&self, schedule: IoSchedule) -> Result<(), IoError> {
-        let (res_tx, res_rx) = oneshot::channel();
-
-        let request = StoreRequest::SaveInstanceSchedule { schedule, res_tx };
-
-        request_store_actor(self.tx.clone(), request, res_rx).await
+    async fn save(&self, op_type: SaveOpType) -> Result<(), IoError> {
+        let io_op = IoOp::Save((&op_type).into());
+        let req_gen = |res_tx| StoreRequest::Save { op_type, res_tx };
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
     }
 
-    async fn archive_instance_schedule(
+    async fn upsert(&self, op_type: UpsertOpType) -> Result<(), IoError> {
+        let io_op = IoOp::Upsert((&op_type).into());
+        let req_gen = |res_tx| StoreRequest::Upsert { op_type, res_tx };
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn delete(&self, op_type: DeleteOpType) -> Result<(), IoError> {
+        let io_op = IoOp::Delete((&op_type).into());
+        let req_gen = |res_tx| StoreRequest::Delete { op_type, res_tx };
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn archive_schedule(
         &self,
         schedule_id: &str,
-        schedule_version: u64,
+        schedule_version: Option<u64>,
     ) -> Result<(), IoError> {
-        let (res_tx, res_rx) = oneshot::channel();
-
-        let request = StoreRequest::ArchiveInstanceSchedule {
+        let req_gen = |res_tx| StoreRequest::ArchiveSchedule {
             schedule_id: schedule_id.to_string(),
             schedule_version,
             res_tx,
         };
 
-        request_store_actor(self.tx.clone(), request, res_rx).await
+        let io_op = IoOp::Archive;
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn schedule_is_editing(&self, schedule_id: &str) -> Result<bool, IoError> {
+        let req_gen = |res_tx| StoreRequest::ScheduleIsEditing {
+            schedule_id: schedule_id.to_string(),
+            res_tx,
+        };
+
+        let io_op = IoOp::Inspect;
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_next_available_dispatch_session_init(
+        &self,
+    ) -> Result<DispatchSessionInitData, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadNextAvailableDispatchSessionInit { res_tx };
+
+        let io_op = IoOp::Load(IoOpTarget::Schedule);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_schedule(&self, schedule_id: &str) -> Result<IoSchedule, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadSchedule {
+            schedule_id: schedule_id.to_string(),
+            res_tx,
+        };
+
+        let io_op = IoOp::Load(IoOpTarget::Schedule);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_schedule_force(
+        &self,
+        schedule_id: &str,
+        version: Option<u64>,
+    ) -> Result<IoSchedule, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadScheduleForce {
+            schedule_id: schedule_id.to_string(),
+            version,
+            res_tx,
+        };
+
+        let io_op = IoOp::Load(IoOpTarget::Schedule);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_template_schedule(
+        &self,
+        schedule_id: &str,
+    ) -> Result<IoTemplateSchedule, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadTemplateSchedule {
+            schedule_id: schedule_id.to_string(),
+            res_tx,
+        };
+
+        let io_op = IoOp::Load(IoOpTarget::TemplateSchedule);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_template_train_path(
+        &self,
+        train_id: &str,
+    ) -> Result<IoTemplateTrainPath, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadTemplateTrainPath {
+            train_id: train_id.to_string(),
+            res_tx,
+        };
+
+        let io_op = IoOp::Load(IoOpTarget::TemplateTrainPath);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_draft_schedule(&self, schedule_id: &str) -> Result<IoDraftSchedule, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadDraftSchedule {
+            schedule_id: schedule_id.to_string(),
+            res_tx,
+        };
+        let io_op = IoOp::Load(IoOpTarget::DraftSchedule);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_draft_template_schedule(
+        &self,
+        schedule_id: &str,
+    ) -> Result<IoDraftTemplateSchedule, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadDraftTemplateSchedule {
+            schedule_id: schedule_id.to_string(),
+            res_tx,
+        };
+
+        let io_op = IoOp::Load(IoOpTarget::DraftTemplateSchedule);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_draft_template_train_path(
+        &self,
+        train_id: &str,
+    ) -> Result<IoDraftTemplateTrainPath, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadDraftTemplateTrainPath {
+            train_id: train_id.to_string(),
+            res_tx,
+        };
+
+        let io_op = IoOp::Load(IoOpTarget::DraftTemplateTrainPath);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
     }
 }
 
@@ -67,22 +185,43 @@ impl StoreHandler {
     }
 }
 
-async fn request_store_actor<T>(
+async fn request_store_actor<T, F>(
     req_tx: mpsc::Sender<StoreRequest>,
-    request: StoreRequest,
-    res_rx: oneshot::Receiver<Result<T, IoError>>,
-) -> Result<T, IoError> {
+    request_gen: F,
+    op: IoOp,
+) -> Result<T, IoError>
+where
+    F: FnOnce(oneshot::Sender<Result<T, IoError>>) -> StoreRequest,
+{
+    // Actorからの返信チャンネル
+    let (res_tx, res_rx) = oneshot::channel();
+
+    // リクエストを外部から注入
+    let request = request_gen(res_tx);
+
+    // リクエストをActorに送信
     if let Err(e) = req_tx.send(request).await {
         let e = BackendStoreError::StoreUnavailable(Box::new(e));
 
-        return Err(IoError::Internal(Box::new(e)));
+        return Err(internal_io_error(e, op));
     }
 
+    // Actorからの返信を待つ
     match res_rx.await {
         Ok(result) => result,
         Err(e) => {
             let e = BackendStoreError::StoreUnavailable(Box::new(e));
-            Err(IoError::Internal(Box::new(e)))
+            Err(internal_io_error(e, op))
         }
+    }
+}
+
+fn internal_io_error(e: impl std::error::Error + Send + Sync + 'static, op: IoOp) -> IoError {
+    IoError {
+        op,
+        kind: IoErrorKind::Internal {
+            source: Some(Box::new(e)),
+            details: None,
+        },
     }
 }

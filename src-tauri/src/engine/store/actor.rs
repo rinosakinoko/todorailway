@@ -1,23 +1,19 @@
 use chrono::Utc;
 use rusqlite::Connection;
 use rusqlite_migration::{Migrations, M};
-use todorailway_io::IoError;
+use todorailway_io::{IoError, IoErrorKind, IoOp};
 use tokio::sync::mpsc;
 
-use crate::engine::store::{
-    actor::{
-        apply_persistence_request::apply_persistence_request,
-        archive_instance_schedule::archive_instance_schedule,
-        load_next_available_dispatch_session_init::load_next_available_dispatch_session_init,
-        save_instance_schedule::save_instance_schedule,
-    },
-    message::StoreRequest,
-    StoreCfg,
-};
-mod apply_persistence_request;
-mod archive_instance_schedule;
+use crate::engine::store::{message::StoreRequest, StoreCfg};
+
+mod apply_dispatch_persistence_request;
+mod archive_schedule;
 mod load_next_available_dispatch_session_init;
 mod save_instance_schedule;
+use apply_dispatch_persistence_request::*;
+use archive_schedule::*;
+use load_next_available_dispatch_session_init::*;
+use save_instance_schedule::*;
 
 pub(crate) struct StoreActor;
 impl StoreActor {
@@ -42,27 +38,23 @@ impl StoreActor {
                     let result = load_next_available_dispatch_session_init(&conn);
                     let _ = res_tx.send(result);
                 }
-                StoreRequest::ApplyPersistenceRequest {
+                StoreRequest::ApplyDispatchPersistenceRequest {
                     persistence_request,
                     res_tx,
                 } => {
-                    let result = apply_persistence_request(
+                    let result = apply_dispatch_persistence_request(
                         &mut conn,
                         persistence_request,
                         now_timestamp_millis(),
                     );
                     let _ = res_tx.send(result);
                 }
-                StoreRequest::SaveInstanceSchedule { schedule, res_tx } => {
-                    let result = save_instance_schedule(&mut conn, schedule);
-                    let _ = res_tx.send(result);
-                }
-                StoreRequest::ArchiveInstanceSchedule {
+                StoreRequest::ArchiveSchedule {
                     schedule_id,
                     schedule_version,
                     res_tx,
                 } => {
-                    let result = archive_instance_schedule(
+                    let result = archive_schedule(
                         &mut conn,
                         &schedule_id,
                         schedule_version,
@@ -88,10 +80,10 @@ fn get_connection(cfg: &StoreCfg) -> Result<Connection, IoError> {
             Connection::open(&db_file_path)
         }
     }
-    .map_err(|e| IoError::Internal(Box::new(e)))?;
+    .map_err(|e| internal_io_error(Box::new(e), IoOp::Setup))?;
 
     conn.execute("PRAGMA foreign_keys = ON;", [])
-        .map_err(|e| IoError::Internal(Box::new(e)))?;
+        .map_err(|e| internal_io_error(Box::new(e), IoOp::Setup))?;
 
     Ok(conn)
 }
@@ -100,15 +92,25 @@ fn migrate_database(conn: &mut Connection) -> Result<(), IoError> {
     let migrations = Migrations::new(vec![M::up(include_str!("./../store/sql/migration/v1.sql"))]);
 
     conn.execute("PRAGMA foreign_keys = ON;", [])
-        .map_err(|e| IoError::Internal(Box::new(e)))?;
+        .map_err(|e| internal_io_error(Box::new(e), IoOp::Setup))?;
 
     migrations
         .to_latest(conn)
-        .map_err(|e| IoError::Internal(Box::new(e)))?;
+        .map_err(|e| internal_io_error(Box::new(e), IoOp::Setup))?;
 
     Ok(())
 }
 
 fn now_timestamp_millis() -> i64 {
     Utc::now().timestamp_millis()
+}
+
+fn internal_io_error(e: Box<dyn std::error::Error + Send + Sync + 'static>, op: IoOp) -> IoError {
+    IoError {
+        op,
+        kind: IoErrorKind::Internal {
+            source: Some(e),
+            details: None,
+        },
+    }
 }
