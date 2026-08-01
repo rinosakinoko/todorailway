@@ -20,7 +20,7 @@ pub(crate) fn try_template_schedule_io_into_mapping(
         name: io.name,
         note: io.note,
         train_paths: try_from_json_string(&io.train_paths_json)?,
-        start_time: try_naivetime_from_string(&io.start_time, "template_schedule.start_time")?,
+        start_time: try_naivetime_from_string(&io.start_time)?,
         cached_duration: try_timedelta_millis_into_timedelta(
             io.cached_duration_ms,
             "template_schedule.cached_duration",

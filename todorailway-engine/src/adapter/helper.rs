@@ -53,10 +53,7 @@ pub(crate) fn try_timedelta_millis_into_timedelta(
         .into_engine_error(EngineOp::DataParsing)
     })
 }
-pub(crate) fn try_naivetime_from_string(
-    s: &str,
-    field_name_for_error: &str,
-) -> Result<chrono::NaiveTime, EngineError> {
+pub(crate) fn try_naivetime_from_string(s: &str) -> Result<chrono::NaiveTime, EngineError> {
     chrono::NaiveTime::parse_from_str(s, "%H:%M:%S").map_err(|e| EngineError {
         op: EngineOp::DataParsing,
         kind: EngineErrorKind::CorruptedData,
@@ -64,18 +61,15 @@ pub(crate) fn try_naivetime_from_string(
     })
 }
 
-pub(crate) fn naivetime_into_string(time: chrono::NaiveTime, field_name_for_error: &str) -> String {
+pub(crate) fn naivetime_into_string(time: chrono::NaiveTime) -> String {
     time.format("%H:%M:%S").to_string()
 }
 
-pub(crate) fn naivedate_into_string(date: chrono::NaiveDate, field_name_for_error: &str) -> String {
+pub(crate) fn naivedate_into_string(date: chrono::NaiveDate) -> String {
     date.format("%Y-%m-%d").to_string()
 }
 
-pub(crate) fn try_naivedate_from_string(
-    s: &str,
-    field_name_for_error: &str,
-) -> Result<chrono::NaiveDate, EngineError> {
+pub(crate) fn try_naivedate_from_string(s: &str) -> Result<chrono::NaiveDate, EngineError> {
     chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|e| EngineError {
         op: EngineOp::DataParsing,
         kind: EngineErrorKind::CorruptedData,

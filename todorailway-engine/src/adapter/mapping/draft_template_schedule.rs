@@ -25,7 +25,7 @@ pub(crate) fn try_draft_template_schedule_io_into_mapping(
         note: io.note,
         start_time: io
             .start_time
-            .map(|ts| try_naivetime_from_string(&ts, "draft_template_schedule.start_time"))
+            .map(|ts| try_naivetime_from_string(&ts))
             .transpose()?,
         train_paths: try_from_json_string(&io.train_paths_json)?,
     })

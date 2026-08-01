@@ -14,14 +14,14 @@ pub(crate) fn schedule_warning_core_to_contract(
             index,
             details: details
                 .into_iter()
-                .map(|d| train_path_warning_core_to_contract(d))
+                .map(train_path_warning_core_to_contract)
                 .collect(),
         },
         C::Task { index, details } => Cont::Task {
             index,
             details: details
                 .into_iter()
-                .map(|d| task_warning_core_to_contract(d))
+                .map(task_warning_core_to_contract)
                 .collect(),
         },
         C::TaskHasInvalidSegmentId { index } => Cont::TaskHasInvalidSegmentId { index },
@@ -43,7 +43,7 @@ pub(crate) fn train_path_warning_core_to_contract(
             index,
             detail: detail
                 .into_iter()
-                .map(|d| timeline_element_warning_core_to_contract(d))
+                .map(timeline_element_warning_core_to_contract)
                 .collect(),
         },
     }

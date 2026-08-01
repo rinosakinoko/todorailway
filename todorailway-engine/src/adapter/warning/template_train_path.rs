@@ -14,7 +14,7 @@ pub(crate) fn template_train_path_warning_core_to_contract(
             index,
             details: details
                 .into_iter()
-                .map(|d| template_timeline_element_warning_core_to_contract(d))
+                .map(template_timeline_element_warning_core_to_contract)
                 .collect(),
         },
     }

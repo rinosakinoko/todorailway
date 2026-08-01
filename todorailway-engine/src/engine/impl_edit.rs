@@ -41,7 +41,7 @@ impl TodorailwayEngine {
     }
 
     #[instrument(level = tracing::Level::INFO, name = "engine.apply_edit_command.requested", skip(self), fields( command = %command.kind_str(), layer = "engine"))]
-    pub(crate) async fn apply_edit_command(
+    pub async fn apply_edit_command(
         &mut self,
         command: cont::EditCommand,
     ) -> Result<OperationInfo, EngineError> {
@@ -65,7 +65,7 @@ impl TodorailwayEngine {
             }
             C::TemplateSchedule(c) => {
                 let cmd =
-                    try_template_schedule_edit_command_contracts_into_core(c, &self.store).await?;
+                    try_template_schedule_edit_command_contracts_into_core(c, &*self.store).await?;
                 let res = session
                     .edit_template_schedule(cmd)
                     .map_err_into_engine(op)?;
@@ -120,45 +120,27 @@ async fn apply_persist_request(
         match op {
             O::UpsertDraftSchedule { draft } => {
                 let io = try_draft_schedule_mapping_into_io(draft)?;
-                store
-                    .upsert(UpsertOpType::DraftSchedule(io))
-                    .await
-                    .map_err_into_engine(engine_op)?;
+                store.upsert(UpsertOpType::DraftSchedule(io)).await
             }
             O::UpsertDraftTemplateSchedule { draft } => {
                 let io = try_draft_template_schedule_mapping_into_io(draft)?;
-                store
-                    .upsert(UpsertOpType::DraftTemplateSchedule(io))
-                    .await
-                    .map_err_into_engine(engine_op)?;
+                store.upsert(UpsertOpType::DraftTemplateSchedule(io)).await
             }
             O::UpsertDraftTemplateTrainPath { draft } => {
                 let io = try_draft_template_train_path_mapping_into_io(draft)?;
-                store
-                    .upsert(UpsertOpType::DraftTemplateTrainPath(io))
-                    .await
-                    .map_err_into_engine(engine_op)?;
+                store.upsert(UpsertOpType::DraftTemplateTrainPath(io)).await
             }
             O::SaveSchedule { schedule } => {
                 let io = try_schedule_mapping_into_io(schedule)?;
-                store
-                    .save(SaveOpType::Schedule(io))
-                    .await
-                    .map_err_into_engine(engine_op)?;
+                store.save(SaveOpType::Schedule(io)).await
             }
             O::UpsertTemplateSchedule { schedule } => {
                 let io = try_template_schedule_mapping_into_io(schedule)?;
-                store
-                    .upsert(UpsertOpType::TemplateSchedule(io))
-                    .await
-                    .map_err_into_engine(engine_op)?;
+                store.upsert(UpsertOpType::TemplateSchedule(io)).await
             }
             O::UpsertTemplateTrainPath { train_path } => {
                 let io = try_template_train_path_mapping_into_io(train_path)?;
-                store
-                    .upsert(UpsertOpType::TemplateTrainPath(io))
-                    .await
-                    .map_err_into_engine(engine_op)?;
+                store.upsert(UpsertOpType::TemplateTrainPath(io)).await
             }
             O::DeleteDraftSchedule { draft_id } => {
                 store
@@ -166,7 +148,6 @@ async fn apply_persist_request(
                         id: draft_id.as_uuid().to_string(),
                     })
                     .await
-                    .map_err_into_engine(engine_op)?;
             }
             O::DeleteDraftTemplateSchedule { draft_id } => {
                 store
@@ -174,7 +155,6 @@ async fn apply_persist_request(
                         id: draft_id.as_uuid().to_string(),
                     })
                     .await
-                    .map_err_into_engine(engine_op)?;
             }
             O::DeleteDraftTemplateTrainPath { draft_id } => {
                 store
@@ -182,10 +162,9 @@ async fn apply_persist_request(
                         id: draft_id.as_uuid().to_string(),
                     })
                     .await
-                    .map_err_into_engine(engine_op)?;
             }
         }
+        .map_err_into_engine(engine_op)?;
     }
-
     Ok(())
 }

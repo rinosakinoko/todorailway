@@ -23,7 +23,7 @@ pub(crate) async fn prepare_template_train_path_from_id(
         .await
         .map_err_into_engine(op)?;
 
-    Ok(try_template_train_path_io_into_mapping(io)?)
+    try_template_train_path_io_into_mapping(io)
 }
 
 pub(crate) async fn prepare_draft_schedule_from_id(
@@ -36,7 +36,7 @@ pub(crate) async fn prepare_draft_schedule_from_id(
         .await
         .map_err_into_engine(op)?;
 
-    Ok(try_draft_schedule_io_into_mapping(io)?)
+    try_draft_schedule_io_into_mapping(io)
 }
 
 pub(crate) async fn prepare_draft_template_schedule_from_id(
@@ -49,7 +49,7 @@ pub(crate) async fn prepare_draft_template_schedule_from_id(
         .await
         .map_err_into_engine(op)?;
 
-    Ok(try_draft_template_schedule_io_into_mapping(io)?)
+    try_draft_template_schedule_io_into_mapping(io)
 }
 
 pub(crate) async fn prepare_draft_template_train_path_from_id(
@@ -62,7 +62,7 @@ pub(crate) async fn prepare_draft_template_train_path_from_id(
         .await
         .map_err_into_engine(op)?;
 
-    Ok(try_draft_template_train_path_io_into_mapping(io)?)
+    try_draft_template_train_path_io_into_mapping(io)
 }
 
 pub(crate) async fn prepare_template_schedule_from_id(
@@ -75,7 +75,7 @@ pub(crate) async fn prepare_template_schedule_from_id(
         .await
         .map_err_into_engine(op)?;
 
-    Ok(try_template_schedule_io_into_mapping(io)?)
+    try_template_schedule_io_into_mapping(io)
 }
 
 pub(crate) async fn prepare_schedule_from_id(
@@ -88,5 +88,5 @@ pub(crate) async fn prepare_schedule_from_id(
         .await
         .map_err_into_engine(op)?;
 
-    Ok(try_io_schedule_into_mapping(io)?)
+    try_io_schedule_into_mapping(io)
 }

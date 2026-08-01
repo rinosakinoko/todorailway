@@ -169,9 +169,7 @@ mod contracts_to_core {
             id: TaskId::from_uuid(contract.id),
             title: contract.title,
             note: contract.note,
-            element_id: contract
-                .element_id
-                .map(|id| TimelineElementId::from_uuid(id)),
+            element_id: contract.element_id.map(TimelineElementId::from_uuid),
         }
     }
 }
