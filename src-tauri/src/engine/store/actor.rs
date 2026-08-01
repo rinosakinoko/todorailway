@@ -8,12 +8,16 @@ use crate::engine::store::{message::StoreRequest, StoreCfg};
 
 mod apply_dispatch_persistence_request;
 mod archive_schedule;
-mod load_next_available_dispatch_session_init;
-mod save_instance_schedule;
+mod delete;
+mod load;
+mod save;
+mod upsert;
 use apply_dispatch_persistence_request::*;
 use archive_schedule::*;
-use load_next_available_dispatch_session_init::*;
-use save_instance_schedule::*;
+use delete::*;
+use load::*;
+use save::*;
+use upsert::*;
 
 pub(crate) struct StoreActor;
 impl StoreActor {
@@ -60,6 +64,10 @@ impl StoreActor {
                         schedule_version,
                         now_timestamp_millis(),
                     );
+                    let _ = res_tx.send(result);
+                }
+                StoreRequest::Save { op_type, res_tx } => {
+                    let result = save(&mut conn, op_type);
                     let _ = res_tx.send(result);
                 }
             };

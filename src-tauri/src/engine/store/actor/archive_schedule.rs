@@ -56,7 +56,29 @@ fn without_version_specified(
     schedule_id: &str,
     now: i64,
 ) -> Result<(), IoError> {
-    unimplemented!();
+    tx.execute(
+        "
+        UPDATE 
+          instance_schedule
+        SET
+          is_archived = 1, updated_at = ?
+        WHERE
+          schedule_id = ?
+        ",
+        params![now, schedule_id],
+    )
+    .map_err(internal_io_error)?;
+
+    tx.execute(
+        "
+        DELETE FROM
+          schedule_snapshot
+        WHERE 
+          schedule_id = ?
+            ",
+        params![schedule_id],
+    )
+    .map_err(internal_io_error)?;
     Ok(())
 }
 

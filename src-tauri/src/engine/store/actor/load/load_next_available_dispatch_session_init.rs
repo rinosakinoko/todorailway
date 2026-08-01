@@ -4,7 +4,7 @@ use todorailway_io::{
     DispatchSessionInitData, DispatcherSnapshot, IoError, IoSchedule, RestoreTriplet,
 };
 
-pub(super) fn load_next_available_dispatch_session_init(
+pub(crate) fn load_next_available_dispatch_session_init(
     conn: &Connection,
 ) -> Result<DispatchSessionInitData, IoError> {
     let Some(io_schedule) = load_next_available_schedule(conn)? else {
@@ -49,7 +49,6 @@ fn load_next_available_schedule(conn: &Connection) -> Result<Option<IoSchedule>,
               schedule_name,
               note,
               is_archived,
-              updated_at,
               train_paths_json,
               tasks_json,
               start_time
@@ -70,10 +69,9 @@ fn load_next_available_schedule(conn: &Connection) -> Result<Option<IoSchedule>,
                 name: row.get(2)?,
                 note: row.get(3)?,
                 is_archived: row.get(4)?,
-                updated_at: row.get(5)?,
-                train_paths_json: row.get(6)?,
-                tasks_json: row.get(7)?,
-                start_time: row.get(8)?,
+                train_paths_json: row.get(5)?,
+                tasks_json: row.get(6)?,
+                start_time: row.get(7)?,
             })
         },
     )
