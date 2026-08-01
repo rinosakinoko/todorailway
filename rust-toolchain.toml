@@ -1,0 +1,3 @@
+[toolchain]
+# Smart App Control対策
+channel = "1.96.0"
