@@ -1,9 +1,6 @@
 use crate::{
-    IoSchedule,
-    models::schedule::{
-        IoDraftSchedule, IoDraftTemplateSchedule, IoDraftTemplateTrainPath, IoTemplateSchedule,
-        IoTemplateTrainPath,
-    },
+    IoDraftTemplateScheduleForPersistence, IoSchedule, IoTemplateScheduleForPersistence,
+    models::schedule::{IoDraftSchedule, IoDraftTemplateTrainPath, IoTemplateTrainPath},
 };
 
 pub enum SaveOpType {
@@ -13,9 +10,9 @@ pub enum SaveOpType {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum UpsertOpType {
     DraftSchedule(IoDraftSchedule),
-    DraftTemplateSchedule(IoDraftTemplateSchedule),
+    DraftTemplateSchedule(IoDraftTemplateScheduleForPersistence),
     DraftTemplateTrainPath(IoDraftTemplateTrainPath),
-    TemplateSchedule(IoTemplateSchedule),
+    TemplateSchedule(IoTemplateScheduleForPersistence),
     TemplateTrainPath(IoTemplateTrainPath),
 }
 

@@ -3,6 +3,7 @@ use crate::{
     test_materials::{
         IoTestError, TestDataFactory,
         cases::delete::helper::{delete_assert, not_found_assert},
+        draft_temp_sche_into_for_persist,
     },
 };
 fn base_time() -> chrono::NaiveTime {
@@ -14,7 +15,8 @@ pub async fn delete_draft_template_schedule_success(
 ) -> Result<(), IoTestError> {
     // given
     let id = "test_1";
-    let schedule = TestDataFactory::new().create_draft_template_schedule(id, base_time());
+    let schedule =
+        TestDataFactory::new().create_draft_template_schedule_for_persistence(id, base_time());
 
     store
         .upsert(UpsertOpType::DraftTemplateSchedule(schedule.clone()))
@@ -26,7 +28,11 @@ pub async fn delete_draft_template_schedule_success(
         .await;
 
     // then
-    let load_result = store.load_draft_template_schedule(id).await;
+    let load_result = store
+        .load_draft_template_schedule(id)
+        .await
+        .map(draft_temp_sche_into_for_persist);
+
     delete_assert(schedule, delete_result, load_result)
 }
 
@@ -35,7 +41,8 @@ pub async fn error_when_delete_not_existing_draft_template_schedule(
 ) -> Result<(), IoTestError> {
     // given
     let id = "test_1";
-    let schedule = TestDataFactory::new().create_draft_template_schedule(id, base_time());
+    let schedule =
+        TestDataFactory::new().create_draft_template_schedule_for_persistence(id, base_time());
 
     store
         .upsert(UpsertOpType::DraftTemplateSchedule(schedule.clone()))

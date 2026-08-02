@@ -8,7 +8,10 @@ pub use dispatch::{
 
 pub use edit::{DeleteOpType, SaveOpType, UpsertOpType};
 pub use schedule::{
-    IoDraftSchedule, IoDraftTemplateSchedule, IoDraftTemplateScheduleItems,
-    IoDraftTemplateTrainPath, IoSchedule, IoTemplateSchedule, IoTemplateScheduleItems,
-    IoTemplateTrainPath, RestoreTriplet,
+    IoDraftSchedule, IoDraftTemplateSchedule, IoDraftTemplateScheduleForPersistence,
+    IoDraftTemplateScheduleItems, IoDraftTemplateTrainPath, IoSchedule, IoTemplateSchedule,
+    IoTemplateScheduleForPersistence, IoTemplateScheduleItemKind, IoTemplateScheduleItems,
+    IoTemplateTrainPath, IoTemplateTrainPathOrSpaceTime, IoTemplateTrainPathOrSpaceTimeForDraft,
+    IoTemplateTrainPathOrSpaceTimeForDraftPersistence,
+    IoTemplateTrainPathOrSpaceTimeForPersistence, RestoreTriplet,
 };

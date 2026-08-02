@@ -10,6 +10,7 @@ CREATE TABLE
         note TEXT,
         is_archived INTEGER NOT NULL DEFAULT 0,
         -- 0: false, 1: true
+        cached_duration_ms INTEGER NOT NULL,
         train_paths_json TEXT NOT NULL CHECK (json_valid (train_paths_json)),
         -- jsonとして正しい形式であることを保証する
         tasks_json TEXT NOT NULL CHECK (json_valid (tasks_json)),
@@ -95,3 +96,18 @@ CREATE INDEX schedule_snapshot_schedule_id_version_idx ON schedule_snapshot (
 -- 
 -- 学習メモ：　ON DELETE CASCADEについて
 -- ON DELETE CASCADE は、親テーブルの行が削除されたときに、子テーブルの関連する行も自動的に削除するための外部キー制約。これにより、データの整合性が保たれ、孤立したレコードが残ることを防ぐ。
+-- -- -- -- -- -- -- -- -- 
+-- TemplateScheduleテーブルの追加
+-- -- -- -- -- -- -- -- --
+CREATE TABLE
+    template_schedule (
+        template_id TEXT NOT NULL,
+        template_name TEXT NOT NULL,
+        note TEXT,
+        start_time TEXT NOT NULL, -- ISO 8601 形式の文字列
+        cached_duration_ms INTEGER NOT NULL,
+        train_paths_json TEXT NOT NULL CHECK (json_valid (train_paths_json)),
+        -- jsonとして正しい形式であることを保証する
+        updated_at INTEGER NOT NULL, -- Unixタイムスタンプ
+        PRIMARY KEY (template_id)
+    );

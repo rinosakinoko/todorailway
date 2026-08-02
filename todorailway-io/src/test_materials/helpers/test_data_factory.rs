@@ -1,6 +1,7 @@
 use crate::{
     ActualData, DispatcherSnapshot, IoDraftSchedule, IoDraftTemplateSchedule,
-    IoDraftTemplateTrainPath, IoSchedule, IoTemplateSchedule, IoTemplateTrainPath,
+    IoDraftTemplateScheduleForPersistence, IoDraftTemplateTrainPath, IoSchedule,
+    IoTemplateSchedule, IoTemplateScheduleForPersistence, IoTemplateTrainPath,
     test_materials::{
         FullPersistenceRequest, InsertDispatcherSnapshotRequest, UpsertTaskCompletionRequest,
         UpsertTimelineElementActualRequest,
@@ -53,7 +54,21 @@ impl TestDataFactory {
             id: id.to_string(),
             name: "Test Template Schedule".to_string(),
             note: "Test template schedule for unit tests".to_string().into(),
-            train_paths_json: serde_json::Value::Null.to_string(),
+            train_paths: Vec::new(),
+            start_time: start_time.to_string(),
+            cached_duration_ms: 3600000, // 1 hour in milliseconds
+        }
+    }
+    pub fn create_template_schedule_for_persistence(
+        &self,
+        id: &'static str,
+        start_time: NaiveTime,
+    ) -> IoTemplateScheduleForPersistence {
+        IoTemplateScheduleForPersistence {
+            id: id.to_string(),
+            name: "Test Template Schedule".to_string(),
+            note: "Test template schedule for unit tests".to_string().into(),
+            train_paths: Vec::new(),
             start_time: start_time.to_string(),
             cached_duration_ms: 3600000, // 1 hour in milliseconds
         }
@@ -95,7 +110,24 @@ impl TestDataFactory {
             note: "Test draft template schedule for unit tests"
                 .to_string()
                 .into(),
-            train_paths_json: serde_json::Value::Null.to_string(),
+            train_paths: Vec::new(),
+            start_time: start_time.to_string().into(),
+        }
+    }
+
+    pub fn create_draft_template_schedule_for_persistence(
+        &self,
+        id: &'static str,
+        start_time: NaiveTime,
+    ) -> IoDraftTemplateScheduleForPersistence {
+        IoDraftTemplateScheduleForPersistence {
+            id: id.to_string(),
+            draft_id: format!("{}_draft", id),
+            name: "Test Draft Template Schedule".to_string().into(),
+            note: "Test draft template schedule for unit tests"
+                .to_string()
+                .into(),
+            train_paths: Vec::new(),
             start_time: start_time.to_string().into(),
         }
     }

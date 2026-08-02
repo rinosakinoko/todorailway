@@ -1,4 +1,5 @@
 use thiserror::Error;
+use todorailway_types::TemplateTrainPathId;
 
 use crate::edit_session::CoreEditError;
 
@@ -13,6 +14,9 @@ pub(crate) enum TemplateRestoreError {
 
     #[error("TimeDelta is NOT positive")]
     NotPositiveTimeDelta,
+
+    #[error("the train path has been deleted, but it is still referenced in the schedule: {id}")]
+    DeletedTrainPath { id: TemplateTrainPathId },
 }
 
 impl From<TemplateRestoreError> for CoreEditError {

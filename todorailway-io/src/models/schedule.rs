@@ -33,37 +33,56 @@ pub struct IoTemplateSchedule {
     pub name: String,
     pub note: Option<String>,
     pub start_time: String, //  ISO 8601 形式の文字列
-    pub train_paths_json: String,
+    pub train_paths: Vec<IoTemplateTrainPathOrSpaceTime>,
     pub cached_duration_ms: i64, // ミリ秒単位の時間
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct IoTemplateScheduleItems {
-    // schedule_idとorder_indexの組み合わせで一意に決まる
-    pub template_schedule_id: String,
-    pub order_index: usize,
-    pub kind: ScheduleItemKind,
+pub enum IoTemplateTrainPathOrSpaceTime {
+    TrainPath(IoTemplateTrainPath),
+    DeletedTrainPath(String), // TemplateTrainPathId
+    SpaceTime(i64),
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub enum ScheduleItemKind {
+pub struct IoTemplateScheduleForPersistence {
+    pub id: String,
+    pub name: String,
+    pub note: Option<String>,
+    pub start_time: String, //  ISO 8601 形式の文字列
+    pub train_paths: Vec<IoTemplateTrainPathOrSpaceTimeForPersistence>,
+    pub cached_duration_ms: i64, // ミリ秒単位の時間
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum IoTemplateTrainPathOrSpaceTimeForPersistence {
+    TrainPath(String),
+    SpaceTime(i64),
+}
+
+pub struct IoTemplateScheduleItems {
+    // schedule_idとorder_indexの組み合わせで一意に決まる
+    pub template_schedule_id: String,
+    pub order_index: usize,
+    pub kind: IoTemplateScheduleItemKind,
+}
+
+pub enum IoTemplateScheduleItemKind {
     TrainPath(String), // TemplateTrainPathId
     SpaceTime(i64),    // ミリ秒単位の時間
 }
 const KIND_TRAIN_PATH: &str = "train_path";
 const KIND_SPACE_TIME: &str = "space_time";
-impl ScheduleItemKind {
+impl IoTemplateScheduleItemKind {
     /// (kind, train_path_id, duration_ms)の組み合わせに変換する
     pub fn into_db_parts(self) -> (String, Option<String>, Option<i64>) {
+        type K = IoTemplateScheduleItemKind;
         match self {
-            ScheduleItemKind::TrainPath(train_path_id) => {
-                (KIND_TRAIN_PATH.to_string(), Some(train_path_id), None)
-            }
-            ScheduleItemKind::SpaceTime(duration_ms) => {
-                (KIND_SPACE_TIME.to_string(), None, Some(duration_ms))
-            }
+            K::TrainPath(train_path_id) => (KIND_TRAIN_PATH.to_string(), Some(train_path_id), None),
+            K::SpaceTime(duration_ms) => (KIND_SPACE_TIME.to_string(), None, Some(duration_ms)),
         }
     }
     pub fn from_db_parts(
@@ -73,10 +92,10 @@ impl ScheduleItemKind {
     ) -> Result<Self, IoErrorKind> {
         match (kind, train_path_id, duration_ms) {
             (KIND_TRAIN_PATH, Some(train_path_id), None) => {
-                Ok(ScheduleItemKind::TrainPath(train_path_id))
+                Ok(IoTemplateScheduleItemKind::TrainPath(train_path_id))
             }
             (KIND_SPACE_TIME, None, Some(duration_ms)) => {
-                Ok(ScheduleItemKind::SpaceTime(duration_ms))
+                Ok(IoTemplateScheduleItemKind::SpaceTime(duration_ms))
             }
             _ => Err(IoErrorKind::BrokenDataDetected {
                 source: None,
@@ -118,16 +137,41 @@ pub struct IoDraftTemplateSchedule {
     pub name: Option<String>,
     pub note: Option<String>,
     pub start_time: Option<String>, // ISO 8601 形式の文字列
-    pub train_paths_json: String,
+    pub train_paths: Vec<IoTemplateTrainPathOrSpaceTimeForDraft>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub enum IoTemplateTrainPathOrSpaceTimeForDraft {
+    TrainPath(IoTemplateTrainPath),
+    DeletedTrainPath(String), // TemplateTrainPathId
+    SpaceTime(i64),
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct IoDraftTemplateScheduleForPersistence {
+    pub id: String,
+    pub draft_id: String,
+    pub name: Option<String>,
+    pub note: Option<String>,
+    pub start_time: Option<String>, // ISO 8601 形式の文字列
+    pub train_paths: Vec<IoTemplateTrainPathOrSpaceTimeForDraftPersistence>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum IoTemplateTrainPathOrSpaceTimeForDraftPersistence {
+    TrainPath(String),
+    DeletedTrainPath(String), // TemplateTrainPathId
+    SpaceTime(i64),
+}
+
 pub struct IoDraftTemplateScheduleItems {
     // schedule_idとorder_indexの組み合わせで一意に決まる
     pub template_schedule_id: String,
     pub order_index: usize,
-    pub kind: ScheduleItemKind,
+    pub kind: IoTemplateScheduleItemKind,
     pub train_path_id: Option<String>,
     pub duration: i64, // ミリ秒単位の時間
 }

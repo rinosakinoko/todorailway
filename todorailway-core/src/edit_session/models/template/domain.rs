@@ -131,16 +131,18 @@ impl TryFrom<TemplateTrainPathOrSpaceTimeRestoreMap> for TemplateTrainPathOrSpac
     type Error = TemplateRestoreError;
 
     fn try_from(restore_map: TemplateTrainPathOrSpaceTimeRestoreMap) -> Result<Self, Self::Error> {
+        type T = TemplateTrainPathOrSpaceTimeRestoreMap;
         match restore_map {
-            TemplateTrainPathOrSpaceTimeRestoreMap::TrainPath(train_path) => {
+            T::TrainPath(train_path) => {
                 let train_path = TemplateTrainPath::try_from(train_path)?;
                 Ok(Self::TrainPath(train_path))
             }
-            TemplateTrainPathOrSpaceTimeRestoreMap::SpaceTime(duration) => {
+            T::SpaceTime(duration) => {
                 let duration = PositiveTimeDelta::new(duration)
                     .ok_or(TemplateRestoreError::NotPositiveTimeDelta)?;
                 Ok(Self::SpaceTime(duration))
             }
+            T::DeletedTrainPath(id) => Err(TemplateRestoreError::DeletedTrainPath { id }),
         }
     }
 }

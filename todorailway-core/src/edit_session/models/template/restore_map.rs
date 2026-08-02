@@ -16,6 +16,7 @@ pub struct TemplateScheduleRestoreMap {
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub enum TemplateTrainPathOrSpaceTimeRestoreMap {
     TrainPath(TemplateTrainPathRestoreMap),
+    DeletedTrainPath(TemplateTrainPathId),
     SpaceTime(TimeDelta),
 }
 
