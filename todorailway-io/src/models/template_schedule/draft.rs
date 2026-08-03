@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{IoTemplateTrainPath, error::IoErrorKind};
+use crate::{IoTemplateScheduleItemKind, IoTemplateTrainPath};
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct IoDraftTemplateSchedule {
@@ -49,11 +49,13 @@ pub enum IoTemplateTrainPathOrSpaceTimeForDraftPersistence {
     SpaceTime(i64),
 }
 
-pub struct IoDraftTemplateScheduleItems {
-    // schedule_idとorder_indexの組み合わせで一意に決まる
-    pub template_schedule_id: String,
-    pub order_index: usize,
-    pub kind: IoTemplateScheduleItemKind,
-    pub train_path_id: Option<String>,
-    pub duration: i64, // ミリ秒単位の時間
+impl From<IoTemplateTrainPathOrSpaceTimeForDraftPersistence> for IoTemplateScheduleItemKind {
+    fn from(value: IoTemplateTrainPathOrSpaceTimeForDraftPersistence) -> Self {
+        type T = IoTemplateTrainPathOrSpaceTimeForDraftPersistence;
+        match value {
+            T::TrainPath(p) => Self::TemplateTrainPath(p),
+            T::DeletedTrainPath(p) => Self::TemplateTrainPath(p),
+            T::SpaceTime(d) => Self::SpaceTime(d),
+        }
+    }
 }
