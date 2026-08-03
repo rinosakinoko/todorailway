@@ -1,7 +1,7 @@
 use todorailway_io::{
     DeleteOpType, DispatchPersistenceRequest, DispatchSessionInitData, IoDraftSchedule,
-    IoDraftTemplateSchedule, IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp, IoOpTarget,
-    IoSchedule, IoTemplateSchedule, IoTemplateTrainPath, SaveOpType, TodorailwayStore,
+    IoDraftTemplateScheduleForRestore, IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp, IoOpTarget,
+    IoSchedule, IoTemplateScheduleForRestore, IoTemplateTrainPath, SaveOpType, TodorailwayStore,
     UpsertOpType,
 };
 
@@ -115,7 +115,7 @@ impl TodorailwayStore for StoreHandler {
     async fn load_template_schedule(
         &self,
         schedule_id: &str,
-    ) -> Result<IoTemplateSchedule, IoError> {
+    ) -> Result<IoTemplateScheduleForRestore, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadTemplateSchedule {
             schedule_id: schedule_id.to_string(),
             res_tx,
@@ -153,7 +153,7 @@ impl TodorailwayStore for StoreHandler {
     async fn load_draft_template_schedule(
         &self,
         schedule_id: &str,
-    ) -> Result<IoDraftTemplateSchedule, IoError> {
+    ) -> Result<IoDraftTemplateScheduleForRestore, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadDraftTemplateSchedule {
             schedule_id: schedule_id.to_string(),
             res_tx,

@@ -1,6 +1,6 @@
 use crate::{
-    IoDraftTemplateScheduleForPersistence, IoSchedule, IoTemplateScheduleForPersistence,
-    models::schedule::{IoDraftSchedule, IoDraftTemplateTrainPath, IoTemplateTrainPath},
+    IoDraftSchedule, IoDraftTemplateScheduleForPersistence, IoDraftTemplateTrainPath, IoSchedule,
+    IoTemplateScheduleForPersistence, IoTemplateTrainPath,
 };
 
 pub enum SaveOpType {

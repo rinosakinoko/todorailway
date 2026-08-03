@@ -1,7 +1,7 @@
 use crate::{
-    ActualData, DispatcherSnapshot, IoDraftSchedule, IoDraftTemplateSchedule,
-    IoDraftTemplateScheduleForPersistence, IoDraftTemplateTrainPath, IoSchedule,
-    IoTemplateSchedule, IoTemplateScheduleForPersistence, IoTemplateTrainPath,
+    ActualData, DispatcherSnapshot, IoDraftSchedule, IoDraftTemplateScheduleForPersistence,
+    IoDraftTemplateScheduleForRestore, IoDraftTemplateTrainPath, IoSchedule,
+    IoTemplateScheduleForPersistence, IoTemplateScheduleForRestore, IoTemplateTrainPath,
     test_materials::{
         FullPersistenceRequest, InsertDispatcherSnapshotRequest, UpsertTaskCompletionRequest,
         UpsertTimelineElementActualRequest,
@@ -49,8 +49,8 @@ impl TestDataFactory {
         &self,
         id: &'static str,
         start_time: NaiveTime,
-    ) -> IoTemplateSchedule {
-        IoTemplateSchedule {
+    ) -> IoTemplateScheduleForRestore {
+        IoTemplateScheduleForRestore {
             id: id.to_string(),
             name: "Test Template Schedule".to_string(),
             note: "Test template schedule for unit tests".to_string().into(),
@@ -102,8 +102,8 @@ impl TestDataFactory {
         &self,
         id: &'static str,
         start_time: NaiveTime,
-    ) -> IoDraftTemplateSchedule {
-        IoDraftTemplateSchedule {
+    ) -> IoDraftTemplateScheduleForRestore {
+        IoDraftTemplateScheduleForRestore {
             id: id.to_string(),
             draft_id: format!("{}_draft", id),
             name: "Test Draft Template Schedule".to_string().into(),

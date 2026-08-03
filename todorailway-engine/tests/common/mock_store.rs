@@ -3,9 +3,10 @@ use std::{collections::HashMap, sync::Arc};
 use todorailway_io::{
     ActualData, ActualTaskCompletion, ActualTimelineElement, DeleteOpType, DispatchPersistOp,
     DispatchPersistenceRequest, DispatchSessionInitData, DispatcherSnapshot, IoDraftSchedule,
-    IoDraftTemplateSchedule, IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp, IoOpTarget,
-    IoSchedule, IoTemplateSchedule, IoTemplateTrainPath, RestoreTriplet, SaveOpType,
-    TodorailwayStore, UpsertOpType, test_materials::cases::__paste, test_todorailway_store,
+    IoDraftTemplateScheduleForRestore, IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp,
+    IoOpTarget, IoSchedule, IoTemplateScheduleForRestore, IoTemplateTrainPath, RestoreTriplet,
+    SaveOpType, TodorailwayStore, UpsertOpType, test_materials::cases::__paste,
+    test_todorailway_store,
 };
 use tokio::sync::{Mutex, MutexGuard};
 
@@ -20,11 +21,11 @@ fn new_am_hashmap<K, V>() -> AMHashMap<K, V> {
 }
 pub struct MockStoreInMemory {
     instance_schedules: AMVec<IoSchedule>,
-    template_schedules: AMVec<IoTemplateSchedule>,
+    template_schedules: AMVec<IoTemplateScheduleForRestore>,
     template_train_paths: AMVec<IoTemplateTrainPath>,
 
     draft_schedules: AMVec<IoDraftSchedule>,
-    draft_template_schedules: AMVec<IoDraftTemplateSchedule>,
+    draft_template_schedules: AMVec<IoDraftTemplateScheduleForRestore>,
     draft_template_train_paths: AMVec<IoDraftTemplateTrainPath>,
 
     snapshots: AMVec<DispatcherSnapshot>,
@@ -397,7 +398,7 @@ impl TodorailwayStore for MockStoreInMemory {
     async fn load_template_schedule(
         &self,
         schedule_id: &str,
-    ) -> Result<IoTemplateSchedule, IoError> {
+    ) -> Result<IoTemplateScheduleForRestore, IoError> {
         let vec = clone_amvec(&self.template_schedules).await;
         let target = IoOpTarget::TemplateSchedule;
         load(vec, schedule_id, |s| &s.id, target)
@@ -421,7 +422,7 @@ impl TodorailwayStore for MockStoreInMemory {
     async fn load_draft_template_schedule(
         &self,
         schedule_id: &str,
-    ) -> Result<IoDraftTemplateSchedule, IoError> {
+    ) -> Result<IoDraftTemplateScheduleForRestore, IoError> {
         let vec = clone_amvec(&self.draft_template_schedules).await;
         let target = IoOpTarget::DraftTemplateSchedule;
         load(vec, schedule_id, |s| &s.id, target)

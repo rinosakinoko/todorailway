@@ -1,7 +1,7 @@
 use crate::{
-    IoDraftTemplateSchedule, IoDraftTemplateScheduleForPersistence, IoSchedule, IoTemplateSchedule,
-    IoTemplateScheduleForPersistence, IoTemplateTrainPathOrSpaceTime,
-    IoTemplateTrainPathOrSpaceTimeForDraft, IoTemplateTrainPathOrSpaceTimeForDraftPersistence,
+    IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleForPersistence, IoSchedule,
+    IoTemplateScheduleForPersistence, IoTemplateScheduleForRestore, IoTemplateTrainPathOrSpaceTimeForRestore,
+    IoTemplateTrainPathOrSpaceTimeForDraftRestore, IoTemplateTrainPathOrSpaceTimeForDraftPersistence,
     IoTemplateTrainPathOrSpaceTimeForPersistence, SaveOpType, TodorailwayStore,
     test_materials::IoTestError,
 };
@@ -14,9 +14,11 @@ pub async fn save_schedule(
     Ok(())
 }
 
-pub fn temp_sche_into_for_persist(s: IoTemplateSchedule) -> IoTemplateScheduleForPersistence {
+pub fn temp_sche_into_for_persist(
+    s: IoTemplateScheduleForRestore,
+) -> IoTemplateScheduleForPersistence {
     let train_paths = {
-        type N = IoTemplateTrainPathOrSpaceTime;
+        type N = IoTemplateTrainPathOrSpaceTimeForRestore;
         type P = IoTemplateTrainPathOrSpaceTimeForPersistence;
         s.train_paths
             .into_iter()
@@ -38,10 +40,10 @@ pub fn temp_sche_into_for_persist(s: IoTemplateSchedule) -> IoTemplateScheduleFo
 }
 
 pub fn draft_temp_sche_into_for_persist(
-    s: IoDraftTemplateSchedule,
+    s: IoDraftTemplateScheduleForRestore,
 ) -> IoDraftTemplateScheduleForPersistence {
     let train_paths = {
-        type N = IoTemplateTrainPathOrSpaceTimeForDraft;
+        type N = IoTemplateTrainPathOrSpaceTimeForDraftRestore;
         type P = IoTemplateTrainPathOrSpaceTimeForDraftPersistence;
 
         s.train_paths

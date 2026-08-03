@@ -1,9 +1,9 @@
 use async_trait::async_trait;
 
 use crate::{
-    DeleteOpType, DispatchPersistenceRequest, IoDraftSchedule, IoDraftTemplateSchedule,
-    IoDraftTemplateTrainPath, IoError, IoSchedule, IoTemplateSchedule, IoTemplateTrainPath,
-    RestoreTriplet, SaveOpType, UpsertOpType,
+    DeleteOpType, DispatchPersistenceRequest, IoDraftSchedule, IoDraftTemplateScheduleForRestore,
+    IoDraftTemplateTrainPath, IoError, IoSchedule, IoTemplateScheduleForRestore,
+    IoTemplateTrainPath, RestoreTriplet, SaveOpType, UpsertOpType,
 };
 
 #[async_trait]
@@ -42,7 +42,7 @@ pub trait TodorailwayStore: Send + Sync + 'static {
     async fn load_template_schedule(
         &self,
         schedule_id: &str,
-    ) -> Result<IoTemplateSchedule, IoError>;
+    ) -> Result<IoTemplateScheduleForRestore, IoError>;
 
     async fn load_template_train_path(
         &self,
@@ -54,7 +54,7 @@ pub trait TodorailwayStore: Send + Sync + 'static {
     async fn load_draft_template_schedule(
         &self,
         schedule_id: &str,
-    ) -> Result<IoDraftTemplateSchedule, IoError>;
+    ) -> Result<IoDraftTemplateScheduleForRestore, IoError>;
 
     async fn load_draft_template_train_path(
         &self,
