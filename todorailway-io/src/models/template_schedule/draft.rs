@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{IoTemplateScheduleItemKind, IoTemplateTrainPath};
+use crate::IoTemplateTrainPath;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct IoDraftTemplateSchedule {
@@ -47,15 +47,4 @@ pub enum IoTemplateTrainPathOrSpaceTimeForDraftPersistence {
     TrainPath(String),
     DeletedTrainPath(String), // TemplateTrainPathId
     SpaceTime(i64),
-}
-
-impl From<IoTemplateTrainPathOrSpaceTimeForDraftPersistence> for IoTemplateScheduleItemKind {
-    fn from(value: IoTemplateTrainPathOrSpaceTimeForDraftPersistence) -> Self {
-        type T = IoTemplateTrainPathOrSpaceTimeForDraftPersistence;
-        match value {
-            T::TrainPath(p) => Self::TemplateTrainPath(p),
-            T::DeletedTrainPath(p) => Self::TemplateTrainPath(p),
-            T::SpaceTime(d) => Self::SpaceTime(d),
-        }
-    }
 }

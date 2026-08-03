@@ -15,9 +15,9 @@ pub use template::{
 
 pub use mapping_table::{
     IoDraftTemplateScheduleAndTrainPathsMappingTableColumn,
-    IoTemplateScheduleAndTrainPathsMappingTableColumn, IoTemplateScheduleItemKind,
+    IoTemplateScheduleAndTrainPathsMappingTableColumn,
     draft_template_schedule_persists_into_item_map_columns,
     template_schedule_persists_into_item_map_columns,
-    try_draft_template_schedule_item_map_columns_into_item_kinds,
-    try_template_schedule_item_map_columns_into_item_kinds,
+    try_draft_template_schedule_item_map_columns_into_restore,
+    try_template_schedule_item_map_columns_into_restore,
 };
