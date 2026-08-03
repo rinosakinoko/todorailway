@@ -2,11 +2,16 @@ use std::{collections::HashMap, sync::Arc};
 
 use todorailway_io::{
     ActualData, ActualTaskCompletion, ActualTimelineElement, DeleteOpType, DispatchPersistOp,
-    DispatchPersistenceRequest, DispatchSessionInitData, DispatcherSnapshot, IoDraftSchedule,
-    IoDraftTemplateScheduleForRestore, IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp,
-    IoOpTarget, IoSchedule, IoTemplateScheduleForRestore, IoTemplateTrainPath, RestoreTriplet,
-    SaveOpType, TodorailwayStore, UpsertOpType, test_materials::cases::__paste,
-    test_todorailway_store,
+    DispatchPersistenceRequest, DispatchSessionInitData, DispatcherSnapshot, IntoIoError,
+    IoDraftSchedule, IoDraftTemplateSchedule,
+    IoDraftTemplateScheduleAndTrainPathsMappingTableColumn, IoDraftTemplateScheduleForRestore,
+    IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp, IoOpTarget, IoSchedule,
+    IoTemplateSchedule, IoTemplateScheduleAndTrainPathsMappingTableColumn,
+    IoTemplateScheduleForRestore, IoTemplateTrainPath, RestoreTriplet, SaveOpType,
+    TodorailwayStore, UpsertOpType, draft_template_schedule_persists_into_item_map_columns,
+    template_schedule_persists_into_item_map_columns, test_materials::cases::__paste,
+    test_todorailway_store, try_draft_template_schedule_item_map_columns_into_restore,
+    try_template_schedule_item_map_columns_into_restore,
 };
 use tokio::sync::{Mutex, MutexGuard};
 
@@ -21,11 +26,15 @@ fn new_am_hashmap<K, V>() -> AMHashMap<K, V> {
 }
 pub struct MockStoreInMemory {
     instance_schedules: AMVec<IoSchedule>,
-    template_schedules: AMVec<IoTemplateScheduleForRestore>,
+    template_schedules: AMVec<IoTemplateSchedule>,
+    template_schedule_item_map:
+        AMHashMap<(String, u64), IoTemplateScheduleAndTrainPathsMappingTableColumn>,
     template_train_paths: AMVec<IoTemplateTrainPath>,
 
     draft_schedules: AMVec<IoDraftSchedule>,
-    draft_template_schedules: AMVec<IoDraftTemplateScheduleForRestore>,
+    draft_template_schedules: AMVec<IoDraftTemplateSchedule>,
+    draft_template_schedule_item_map:
+        AMHashMap<(String, u64), IoDraftTemplateScheduleAndTrainPathsMappingTableColumn>,
     draft_template_train_paths: AMVec<IoDraftTemplateTrainPath>,
 
     snapshots: AMVec<DispatcherSnapshot>,
@@ -38,9 +47,11 @@ impl MockStoreInMemory {
         Self {
             instance_schedules: new_am_vec(),
             template_schedules: new_am_vec(),
+            template_schedule_item_map: new_am_hashmap(),
             template_train_paths: new_am_vec(),
             draft_schedules: new_am_vec(),
             draft_template_schedules: new_am_vec(),
+            draft_template_schedule_item_map: new_am_hashmap(),
             draft_template_train_paths: new_am_vec(),
             snapshots: new_am_vec(),
             actual_timelines: new_am_hashmap(),
@@ -176,11 +187,26 @@ impl TodorailwayStore for MockStoreInMemory {
         type O = UpsertOpType;
         match op {
             O::TemplateSchedule(template_schedule) => {
-                upsert(
-                    self.template_schedules.lock().await,
-                    template_schedule,
-                    |s| &s.id,
-                );
+                let (sche, paths) = template_schedule.devide_schedule_and_train_paths();
+
+                {
+                    let columns = template_schedule_persists_into_item_map_columns(paths, &sche.id);
+
+                    let mut m_lock = self.template_schedule_item_map.lock().await;
+
+                    for column in columns {
+                        let key = (
+                            column.template_schedule_id.clone(),
+                            column.order_index as u64,
+                        );
+                        m_lock.insert(key, column);
+                    }
+                }
+
+                {
+                    let s_lock = self.template_schedules.lock().await;
+                    upsert(s_lock, sche, |s| &s.id);
+                }
             }
             O::TemplateTrainPath(template_train_path) => {
                 upsert(
@@ -193,11 +219,24 @@ impl TodorailwayStore for MockStoreInMemory {
                 upsert(self.draft_schedules.lock().await, draft_schedule, |s| &s.id);
             }
             O::DraftTemplateSchedule(draft_template_schedule) => {
-                upsert(
-                    self.draft_template_schedules.lock().await,
-                    draft_template_schedule,
-                    |s| &s.id,
-                );
+                let (sche, paths) = draft_template_schedule.devide_schedule_and_train_paths();
+
+                {
+                    let columns =
+                        draft_template_schedule_persists_into_item_map_columns(paths, &sche.id);
+
+                    let mut m_lock = self.draft_template_schedule_item_map.lock().await;
+
+                    for column in columns {
+                        let key = (column.draft_id.clone(), column.order_index as u64);
+                        m_lock.insert(key, column);
+                    }
+                }
+
+                {
+                    let s_lock = self.draft_template_schedules.lock().await;
+                    upsert(s_lock, sche, |s| &s.id);
+                }
             }
             O::DraftTemplateTrainPath(draft_template_train_path) => {
                 upsert(
@@ -399,9 +438,33 @@ impl TodorailwayStore for MockStoreInMemory {
         &self,
         schedule_id: &str,
     ) -> Result<IoTemplateScheduleForRestore, IoError> {
-        let vec = clone_amvec(&self.template_schedules).await;
-        let target = IoOpTarget::TemplateSchedule;
-        load(vec, schedule_id, |s| &s.id, target)
+        let schedule = {
+            let sche_vec = clone_amvec(&self.template_schedules).await;
+            let target = IoOpTarget::TemplateSchedule;
+            let op = IoOp::Load(target);
+            load_from_slice(&sche_vec, schedule_id, |s| &s.id, &target).into_error(op)?
+        };
+
+        let paths = {
+            let train_paths_vec = clone_amvec(&self.template_train_paths).await;
+            let path_map = clone_amhashmap(&self.template_schedule_item_map).await;
+            let paths = load_multi_from_hashmap(path_map, |k| k.0 == schedule_id);
+
+            // 学習メモ：moveを付与しないと複数スレッド間で参照が競合する可能性があるため、コンパイルエラーになる。
+            try_template_schedule_item_map_columns_into_restore(paths, async move |ids| {
+                let target = IoOpTarget::TemplateTrainPath;
+                ids.iter()
+                    .map(|id| {
+                        load_from_slice(&train_paths_vec, id, |s| &s.id, &target)
+                            .map(|train_path| (id.clone(), Some(train_path)))
+                    })
+                    .collect()
+            })
+            .await
+            .into_error(IoOp::Load(IoOpTarget::TemplateSchedule))
+        }?;
+
+        Ok(schedule.into_restore_map(paths))
     }
 
     async fn load_template_train_path(
@@ -410,22 +473,48 @@ impl TodorailwayStore for MockStoreInMemory {
     ) -> Result<IoTemplateTrainPath, IoError> {
         let vec = clone_amvec(&self.template_train_paths).await;
         let target = IoOpTarget::TemplateTrainPath;
-        load(vec, train_id, |s| &s.id, target)
+        let op = IoOp::Load(target);
+        load_from_slice(&vec, train_id, |s| &s.id, &target).into_error(op)
     }
 
     async fn load_draft_schedule(&self, schedule_id: &str) -> Result<IoDraftSchedule, IoError> {
         let vec = clone_amvec(&self.draft_schedules).await;
         let target = IoOpTarget::DraftSchedule;
-        load(vec, schedule_id, |s| &s.id, target)
+        let op = IoOp::Load(target);
+        load_from_slice(&vec, schedule_id, |s| &s.id, &target).into_error(op)
     }
 
     async fn load_draft_template_schedule(
         &self,
         schedule_id: &str,
     ) -> Result<IoDraftTemplateScheduleForRestore, IoError> {
-        let vec = clone_amvec(&self.draft_template_schedules).await;
-        let target = IoOpTarget::DraftTemplateSchedule;
-        load(vec, schedule_id, |s| &s.id, target)
+        let schedule = {
+            let sche_vec = clone_amvec(&self.draft_template_schedules).await;
+            let target = IoOpTarget::DraftTemplateSchedule;
+            let op = IoOp::Load(target);
+            load_from_slice(&sche_vec, schedule_id, |s| &s.id, &target).into_error(op)?
+        };
+
+        let paths = {
+            let train_paths_vec = clone_amvec(&self.template_train_paths).await;
+            let path_map = clone_amhashmap(&self.draft_template_schedule_item_map).await;
+            let paths = load_multi_from_hashmap(path_map, |k| k.0 == schedule_id);
+
+            // 学習メモ：moveを付与しないと複数スレッド間で参照が競合する可能性があるため、コンパイルエラーになる。
+            try_draft_template_schedule_item_map_columns_into_restore(paths, async move |ids| {
+                let target = IoOpTarget::TemplateTrainPath;
+                ids.iter()
+                    .map(|id| {
+                        load_from_slice(&train_paths_vec, id, |s| &s.id, &target)
+                            .map(|train_path| (id.clone(), Some(train_path)))
+                    })
+                    .collect()
+            })
+            .await
+            .into_error(IoOp::Load(IoOpTarget::DraftTemplateSchedule))
+        }?;
+
+        Ok(schedule.into_restore_map(paths))
     }
 
     async fn load_draft_template_train_path(
@@ -434,7 +523,8 @@ impl TodorailwayStore for MockStoreInMemory {
     ) -> Result<IoDraftTemplateTrainPath, IoError> {
         let vec = clone_amvec(&self.draft_template_train_paths).await;
         let target = IoOpTarget::DraftTemplateTrainPath;
-        load(vec, train_id, |s| &s.id, target)
+        let op = IoOp::Load(target);
+        load_from_slice(&vec, train_id, |s| &s.id, &target).into_error(op)
     }
 }
 
@@ -468,7 +558,12 @@ where
     Ok(())
 }
 
-fn load<T, F>(vec: Vec<T>, id: &str, get_id: F, target: IoOpTarget) -> Result<T, IoError>
+fn load_from_slice<T, F>(
+    vec: &[T],
+    id: &str,
+    get_id: F,
+    target: &IoOpTarget,
+) -> Result<T, IoErrorKind>
 where
     T: Clone,
     F: Fn(&T) -> &str,
@@ -479,13 +574,28 @@ where
         None => Err(IoErrorKind::NotFound {
             source: None,
             details: Some(format!("{} with id {} not found", target.as_str(), id)),
-        }
-        .into_error(IoOp::Load(target))),
+        }),
     }
+}
+
+fn load_multi_from_hashmap<K, V, F>(hashmap: HashMap<K, V>, predicate: F) -> Vec<V>
+where
+    K: Clone + std::cmp::Eq + std::hash::Hash + std::fmt::Debug,
+    V: Clone,
+    F: Fn(&K) -> bool,
+{
+    hashmap
+        .into_iter()
+        .filter(|(k, _)| predicate(k))
+        .map(|(_, v)| v)
+        .collect()
 }
 
 async fn clone_amvec<T: Clone>(am_vec: &AMVec<T>) -> Vec<T> {
     am_vec.as_ref().lock().await.clone()
+}
+async fn clone_amhashmap<K: Clone, V: Clone>(am_hashmap: &AMHashMap<K, V>) -> HashMap<K, V> {
+    am_hashmap.as_ref().lock().await.clone()
 }
 
 test_todorailway_store!(setup:  MockStoreInMemory::new);

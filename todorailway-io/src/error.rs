@@ -70,6 +70,16 @@ impl IoErrorKind {
     }
 }
 
+pub trait IntoIoError<T> {
+    fn into_error(self, op: IoOp) -> Result<T, IoError>;
+}
+
+impl<T> IntoIoError<T> for Result<T, IoErrorKind> {
+    fn into_error(self, op: IoOp) -> Result<T, IoError> {
+        self.map_err(|kind| kind.into_error(op))
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IoOp {
     Upsert(IoOpTarget),

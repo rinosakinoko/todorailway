@@ -1,9 +1,11 @@
+use std::collections::HashMap;
+
 use crate::{
     IoErrorKind, IoTemplateTrainPath, IoTemplateTrainPathOrSpaceTimeForDraftPersistence,
     IoTemplateTrainPathOrSpaceTimeForDraftRestore, IoTemplateTrainPathOrSpaceTimeForPersistence,
     IoTemplateTrainPathOrSpaceTimeForRestore,
 };
-
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub struct IoTemplateScheduleAndTrainPathsMappingTableColumn {
     // schedule_idとorder_indexの組み合わせで一意に決まる
     pub template_schedule_id: String,
@@ -12,7 +14,7 @@ pub struct IoTemplateScheduleAndTrainPathsMappingTableColumn {
     pub train_path_id: Option<String>,
     pub duration: Option<i64>, // ミリ秒単位の時間
 }
-
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub struct IoDraftTemplateScheduleAndTrainPathsMappingTableColumn {
     // schedule_idとorder_indexの組み合わせで一意に決まる
     pub draft_id: String,
@@ -22,23 +24,32 @@ pub struct IoDraftTemplateScheduleAndTrainPathsMappingTableColumn {
     pub duration: Option<i64>, // ミリ秒単位の時間
 }
 
-pub fn try_draft_template_schedule_item_map_columns_into_restore<F>(
+pub async fn try_draft_template_schedule_item_map_columns_into_restore<F>(
     columns: Vec<IoDraftTemplateScheduleAndTrainPathsMappingTableColumn>,
-    template_train_path_loader: F,
+    template_train_paths_loader: F,
 ) -> Result<Vec<IoTemplateTrainPathOrSpaceTimeForDraftRestore>, IoErrorKind>
 where
-    F: Fn(&String) -> Result<Option<IoTemplateTrainPath>, IoErrorKind>,
+    F: AsyncFn(Vec<String>) -> Result<HashMap<String, Option<IoTemplateTrainPath>>, IoErrorKind>,
 {
     let kinds = try_draft_temp_sche_i_map_cols_into_kinds(columns)?;
 
     type K = IoTemplateScheduleItemKind;
     type P = IoTemplateTrainPathOrSpaceTimeForDraftRestore;
 
+    let train_path_ids: Vec<String> = kinds
+        .iter()
+        .filter_map(|kind| match kind {
+            K::TemplateTrainPath(train_path_id) => Some(train_path_id.clone()),
+            K::SpaceTime(_) => None,
+        })
+        .collect();
+    let train_path_map = template_train_paths_loader(train_path_ids).await?;
+
     kinds
         .into_iter()
         .map(|kind| match kind {
             K::TemplateTrainPath(train_path_id) => {
-                let train_path_opt = template_train_path_loader(&train_path_id)?;
+                let train_path_opt = train_path_map.get(&train_path_id).cloned().unwrap_or(None);
 
                 match train_path_opt {
                     Some(train_path) => Ok(P::TrainPath(train_path)),
@@ -90,23 +101,32 @@ pub fn draft_template_schedule_persists_into_item_map_columns(
         .collect()
 }
 
-pub fn try_template_schedule_item_map_columns_into_restore<F>(
+pub async fn try_template_schedule_item_map_columns_into_restore<F>(
     columns: Vec<IoTemplateScheduleAndTrainPathsMappingTableColumn>,
-    template_train_path_loader: F,
+    template_train_paths_loader: F,
 ) -> Result<Vec<IoTemplateTrainPathOrSpaceTimeForRestore>, IoErrorKind>
 where
-    F: Fn(&String) -> Result<Option<IoTemplateTrainPath>, IoErrorKind>,
+    F: AsyncFn(Vec<String>) -> Result<HashMap<String, Option<IoTemplateTrainPath>>, IoErrorKind>,
 {
     let kinds = try_temp_sche_i_map_cols_into_kinds(columns)?;
 
     type K = IoTemplateScheduleItemKind;
     type P = IoTemplateTrainPathOrSpaceTimeForRestore;
 
+    let train_path_ids: Vec<String> = kinds
+        .iter()
+        .filter_map(|kind| match kind {
+            K::TemplateTrainPath(train_path_id) => Some(train_path_id.clone()),
+            K::SpaceTime(_) => None,
+        })
+        .collect();
+    let train_path_map = template_train_paths_loader(train_path_ids).await?;
+
     kinds
         .into_iter()
         .map(|kind| match kind {
             K::TemplateTrainPath(train_path_id) => {
-                let train_path_opt = template_train_path_loader(&train_path_id)?;
+                let train_path_opt = train_path_map.get(&train_path_id).cloned().unwrap_or(None);
 
                 match train_path_opt {
                     Some(train_path) => Ok(P::TrainPath(train_path)),
@@ -156,7 +176,7 @@ pub fn template_schedule_persists_into_item_map_columns(
         })
         .collect()
 }
-
+#[derive(Debug, Clone, Eq, PartialEq)]
 enum IoTemplateScheduleItemKind {
     TemplateTrainPath(String), // TemplateTrainPathId
     SpaceTime(i64),            // ミリ秒単位の時間

@@ -12,7 +12,7 @@ mod error;
 mod models;
 
 mod store;
-pub use error::{IoError, IoErrorKind, IoOp, IoOpTarget};
+pub use error::{IntoIoError, IoError, IoErrorKind, IoOp, IoOpTarget};
 pub use models::*;
 
 pub use store::{DispatchSessionInitData, TodorailwayStore};
