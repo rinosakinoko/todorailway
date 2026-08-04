@@ -14,7 +14,7 @@ pub(super) fn upsert_draft_template_schedule(
         .transaction()
         .map_err(|e| internal_io_error(e, IoOp::Upsert(IoOpTarget::DraftTemplateSchedule)))?;
 
-    let (sche, paths) = sche.devide_schedule_and_train_paths();
+    let (schedule, paths) = sche.devide_schedule_and_train_paths();
 
     {
         tx.execute(
@@ -29,18 +29,29 @@ pub(super) fn upsert_draft_template_schedule(
             ) VALUES (?, ?, ?, ?, ?, ?)
             ",
             params![
-                sche.draft_id,
-                sche.id,
-                sche.name,
-                sche.note,
-                sche.start_time,
+                schedule.draft_id,
+                schedule.id,
+                schedule.name,
+                schedule.note,
+                schedule.start_time,
                 now_timestamp_millis(),
             ],
         )
         .map_err(|e| internal_io_error(e, IoOp::Upsert(IoOpTarget::DraftTemplateSchedule)))?;
     }
     {
-        let columns = draft_template_schedule_persists_into_item_map_columns(paths, &sche.id);
+        tx.execute(
+            "
+            DELETE FROM 
+                draft_template_schedule_and_train_path_mapping
+            WHERE
+                template_schedule_draft_id = ?
+            ",
+            params![schedule.draft_id,],
+        )
+        .map_err(|e| internal_io_error(e, IoOp::Upsert(IoOpTarget::DraftTemplateSchedule)))?;
+
+        let columns = draft_template_schedule_persists_into_item_map_columns(paths, &schedule.id);
         columns
             .into_iter()
             .try_for_each(|c| {
