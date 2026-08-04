@@ -86,8 +86,8 @@ impl TestDataFactory {
 
     pub fn create_draft_schedule(&self, id: &'static str, version: u64) -> IoDraftSchedule {
         IoDraftSchedule {
-            id: id.to_string(),
-            draft_id: format!("{}_draft", id),
+            draft_id: id.to_string(),
+            schedule_id: format!("{}_draft", id),
             version,
             name: "Test Draft Schedule".to_string().into(),
             note: "Test draft schedule for unit tests".to_string().into(),
@@ -104,8 +104,8 @@ impl TestDataFactory {
         start_time: NaiveTime,
     ) -> IoDraftTemplateScheduleForRestore {
         IoDraftTemplateScheduleForRestore {
-            id: id.to_string(),
-            draft_id: format!("{}_draft", id),
+            draft_id: id.to_string(),
+            id: format!("{}_draft", id),
             name: "Test Draft Template Schedule".to_string().into(),
             note: "Test draft template schedule for unit tests"
                 .to_string()
@@ -121,8 +121,8 @@ impl TestDataFactory {
         start_time: NaiveTime,
     ) -> IoDraftTemplateScheduleForPersistence {
         IoDraftTemplateScheduleForPersistence {
-            id: id.to_string(),
-            draft_id: format!("{}_draft", id),
+            template_schedule_id: format!("{}_draft", id),
+            draft_id: id.to_string(),
             name: "Test Draft Template Schedule".to_string().into(),
             note: "Test draft template schedule for unit tests"
                 .to_string()
@@ -134,8 +134,8 @@ impl TestDataFactory {
 
     pub fn create_draft_template_train_path(&self, id: &'static str) -> IoDraftTemplateTrainPath {
         IoDraftTemplateTrainPath {
-            id: id.to_string(),
-            draft_id: format!("{}_draft", id),
+            draft_id: id.to_string(),
+            template_train_path_id: format!("{}_draft", id),
             name: "Test Draft Template Train Path".to_string().into(),
             train_type: "Test Type".to_string().into(),
             timeline_elements_json: serde_json::Value::Null.to_string(),

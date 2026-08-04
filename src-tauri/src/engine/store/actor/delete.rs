@@ -18,12 +18,22 @@ pub(super) fn delete(
 ) -> Result<(), IoError> {
     type T = DeleteOpType;
     match op_type {
-        T::DraftSchedule { id } => delete_draft_schedule(conn, &id),
-        T::DraftTemplateTrainPath { id } => delete_draft_template_train_path(conn, &id),
-        T::TemplateTrainPath { id } => delete_template_train_path(conn, &id),
-        T::TemplateSchedule { id } => delete_template_schedule(conn, &id),
-        T::DraftTemplateSchedule { id } => delete_draft_template_schedule(conn, &id),
-        T::Schedule { id } => delete_schedule(conn, &id),
+        T::DraftSchedule {
+            draft_schedule_id: id,
+        } => delete_draft_schedule(conn, &id),
+        T::DraftTemplateTrainPath {
+            draft_template_train_path_id: id,
+        } => delete_draft_template_train_path(conn, &id),
+        T::TemplateTrainPath {
+            template_train_path_id: id,
+        } => delete_template_train_path(conn, &id),
+        T::TemplateSchedule {
+            template_schedule_id: id,
+        } => delete_template_schedule(conn, &id),
+        T::DraftTemplateSchedule {
+            draft_template_schedule_id: id,
+        } => delete_draft_template_schedule(conn, &id),
+        T::Schedule { schedule_id: id } => delete_schedule(conn, &id),
     }
 }
 

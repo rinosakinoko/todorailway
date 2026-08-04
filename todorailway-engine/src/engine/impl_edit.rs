@@ -145,21 +145,21 @@ async fn apply_persist_request(
             O::DeleteDraftSchedule { draft_id } => {
                 store
                     .delete(DeleteOpType::DraftSchedule {
-                        id: draft_id.as_uuid().to_string(),
+                        draft_schedule_id: draft_id.as_uuid().to_string(),
                     })
                     .await
             }
             O::DeleteDraftTemplateSchedule { draft_id } => {
                 store
                     .delete(DeleteOpType::DraftTemplateSchedule {
-                        id: draft_id.as_uuid().to_string(),
+                        draft_template_schedule_id: draft_id.as_uuid().to_string(),
                     })
                     .await
             }
             O::DeleteDraftTemplateTrainPath { draft_id } => {
                 store
                     .delete(DeleteOpType::DraftTemplateTrainPath {
-                        id: draft_id.as_uuid().to_string(),
+                        draft_template_train_path_id: draft_id.as_uuid().to_string(),
                     })
                     .await
             }

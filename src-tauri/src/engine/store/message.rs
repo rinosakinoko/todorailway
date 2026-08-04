@@ -45,23 +45,23 @@ pub enum StoreRequest {
         res_tx: StoreResTx<IoSchedule>,
     },
     LoadTemplateSchedule {
-        schedule_id: String,
+        template_schedule_id: String,
         res_tx: StoreResTx<IoTemplateScheduleForRestore>,
     },
     LoadTemplateTrainPath {
-        path_id: String,
+        template_train_path_id: String,
         res_tx: StoreResTx<IoTemplateTrainPath>,
     },
     LoadDraftSchedule {
-        schedule_id: String,
+        draft_schedule_id: String,
         res_tx: StoreResTx<IoDraftSchedule>,
     },
     LoadDraftTemplateSchedule {
-        schedule_id: String,
+        draft_template_schedule_id: String,
         res_tx: StoreResTx<IoDraftTemplateScheduleForRestore>,
     },
     LoadDraftTemplateTrainPath {
-        path_id: String,
+        draft_template_train_path_id: String,
         res_tx: StoreResTx<IoDraftTemplateTrainPath>,
     },
 }

@@ -30,7 +30,7 @@ pub(super) fn upsert_draft_template_schedule(
             ",
             params![
                 schedule.draft_id,
-                schedule.id,
+                schedule.template_schedule_id,
                 schedule.name,
                 schedule.note,
                 schedule.start_time,
@@ -51,7 +51,10 @@ pub(super) fn upsert_draft_template_schedule(
         )
         .map_err(|e| internal_io_error(e, IoOp::Upsert(IoOpTarget::DraftTemplateSchedule)))?;
 
-        let columns = draft_template_schedule_persists_into_item_map_columns(paths, &schedule.id);
+        let columns = draft_template_schedule_persists_into_item_map_columns(
+            paths,
+            &schedule.template_schedule_id,
+        );
         columns
             .into_iter()
             .try_for_each(|c| {

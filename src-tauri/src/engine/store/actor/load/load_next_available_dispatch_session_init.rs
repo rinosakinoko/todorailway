@@ -34,9 +34,13 @@ pub(in super::super) fn load_next_available_dispatch_session_init(
         (None, None) => Ok(DispatchSessionInitData::ScheduleWithoutRestoration(
             io_schedule,
         )),
-        (None, Some(_)) => Err(internal_error_with_details(
-            "Actual data exists without snapshot",
-        )),
+        (None, Some(actual)) => Err(IoError {
+            op: IoOp::Load(IoOpTarget::Schedule),
+            kind: IoErrorKind::BrokenDataDetected {
+                source: None,
+                details: Some(format!("Actual data without Snapshot: {:?}", actual)),
+            },
+        }),
     }
 }
 

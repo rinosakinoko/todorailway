@@ -24,7 +24,7 @@ pub(super) fn upsert_draft_schedule(
    ",
         params![
             sche.draft_id,
-            sche.id,
+            sche.schedule_id,
             sche.version as i64,
             sche.name,
             sche.note,

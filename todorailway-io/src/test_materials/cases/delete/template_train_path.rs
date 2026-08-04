@@ -19,7 +19,9 @@ pub async fn delete_template_train_path_success(
 
     // when
     let delete_result = store
-        .delete(DeleteOpType::TemplateTrainPath { id: id.to_string() })
+        .delete(DeleteOpType::TemplateTrainPath {
+            template_train_path_id: id.to_string(),
+        })
         .await;
 
     // then
@@ -41,7 +43,7 @@ pub async fn error_when_delete_not_existing_template_train_path(
     // when
     let res = store
         .delete(DeleteOpType::TemplateTrainPath {
-            id: "not_existing_id".to_string(),
+            template_train_path_id: "not_existing_id".to_string(),
         })
         .await;
 

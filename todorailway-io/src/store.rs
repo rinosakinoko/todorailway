@@ -41,24 +41,24 @@ pub trait TodorailwayStore: Send + Sync + 'static {
 
     async fn load_template_schedule(
         &self,
-        schedule_id: &str,
+        template_schedule_id: &str,
     ) -> Result<IoTemplateScheduleForRestore, IoError>;
 
     async fn load_template_train_path(
         &self,
-        train_id: &str,
+        template_train_path_id: &str,
     ) -> Result<IoTemplateTrainPath, IoError>;
 
     async fn load_draft_schedule(&self, schedule_id: &str) -> Result<IoDraftSchedule, IoError>;
 
     async fn load_draft_template_schedule(
         &self,
-        schedule_id: &str,
+        draft_template_schedule_id: &str,
     ) -> Result<IoDraftTemplateScheduleForRestore, IoError>;
 
     async fn load_draft_template_train_path(
         &self,
-        train_id: &str,
+        draft_template_train_path_id: &str,
     ) -> Result<IoDraftTemplateTrainPath, IoError>;
 }
 

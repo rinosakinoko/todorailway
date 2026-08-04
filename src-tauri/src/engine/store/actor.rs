@@ -105,19 +105,19 @@ impl StoreActor {
                     execute(|| load_schedule_force(&conn, &schedule_id, version), res_tx);
                 }
                 StoreRequest::LoadDraftSchedule {
-                    schedule_id,
+                    draft_schedule_id: schedule_id,
                     res_tx,
                 } => {
                     execute(|| load_draft_schedule(&conn, &schedule_id), res_tx);
                 }
                 StoreRequest::LoadTemplateSchedule {
-                    schedule_id,
+                    template_schedule_id: schedule_id,
                     res_tx,
                 } => {
                     execute(|| load_template_schedule(&mut conn, &schedule_id), res_tx);
                 }
                 StoreRequest::LoadDraftTemplateSchedule {
-                    schedule_id,
+                    draft_template_schedule_id: schedule_id,
                     res_tx,
                 } => {
                     execute(
@@ -125,10 +125,16 @@ impl StoreActor {
                         res_tx,
                     );
                 }
-                StoreRequest::LoadTemplateTrainPath { path_id, res_tx } => {
+                StoreRequest::LoadTemplateTrainPath {
+                    template_train_path_id: path_id,
+                    res_tx,
+                } => {
                     execute(|| load_template_train_path(&conn, &path_id), res_tx);
                 }
-                StoreRequest::LoadDraftTemplateTrainPath { path_id, res_tx } => {
+                StoreRequest::LoadDraftTemplateTrainPath {
+                    draft_template_train_path_id: path_id,
+                    res_tx,
+                } => {
                     execute(|| load_draft_template_train_path(&conn, &path_id), res_tx);
                 }
             };

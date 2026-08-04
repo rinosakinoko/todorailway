@@ -26,7 +26,7 @@ pub struct RestoreTriplet {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct IoDraftSchedule {
-    pub id: String,
+    pub schedule_id: String,
     pub version: u64,
     pub draft_id: String,
     pub name: Option<String>,

@@ -9,7 +9,7 @@ use crate::engine::store::actor::internal_io_error;
 
 pub(in super::super) fn load_draft_template_schedule(
     conn: &mut Connection,
-    id: &str,
+    draft_template_schedule_id: &str,
 ) -> Result<IoDraftTemplateScheduleForRestore, IoError> {
     let tx = conn
         .transaction()
@@ -30,11 +30,11 @@ pub(in super::super) fn load_draft_template_schedule(
             WHERE
                 draft_id = ?
         ",
-                params![id],
+                params![draft_template_schedule_id],
                 |row| {
                     Ok(IoDraftTemplateSchedule {
                         draft_id: row.get(0)?,
-                        id: row.get(1)?,
+                        template_schedule_id: row.get(1)?,
                         name: row.get(2)?,
                         note: row.get(3)?,
                         start_time: row.get(4)?,
@@ -49,7 +49,10 @@ pub(in super::super) fn load_draft_template_schedule(
         } else {
             return Err(IoErrorKind::NotFound {
                 source: None,
-                details: Some(format!("Draft template schedule with id {} not found", id)),
+                details: Some(format!(
+                    "Draft template schedule with id {} not found",
+                    draft_template_schedule_id
+                )),
             }
             .into_error(IoOp::Load(IoOpTarget::DraftTemplateSchedule)));
         }
@@ -85,7 +88,7 @@ pub(in super::super) fn load_draft_template_schedule(
         .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::DraftTemplateTrainPath)))?;
 
     let paths = stmt
-        .query_map([&schedule.id], |row| {
+        .query_map([&schedule.draft_id], |row| {
             let column = MapCol {
                 draft_id: row.get(0)?,
                 order_index: row.get::<_, i64>(1)? as usize,

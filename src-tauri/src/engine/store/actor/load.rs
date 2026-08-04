@@ -15,3 +15,19 @@ pub(super) use schedule::*;
 pub(super) use schedule_force::*;
 pub(super) use template_schedule::*;
 pub(super) use template_train_path::*;
+
+use todorailway_io::{IoError, IoErrorKind, IoOp, IoOpTarget};
+
+fn not_found_error(target: IoOpTarget, id: &str) -> IoError {
+    IoError {
+        op: IoOp::Load(target),
+        kind: IoErrorKind::NotFound {
+            source: None,
+            details: Some(format!(
+                "{} with specified ID not found(id: {})",
+                target.as_str(),
+                id
+            )),
+        },
+    }
+}

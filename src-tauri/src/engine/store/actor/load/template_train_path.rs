@@ -1,7 +1,7 @@
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use todorailway_io::{IoError, IoOp, IoOpTarget, IoTemplateTrainPath};
 
-use crate::engine::store::actor::internal_io_error;
+use crate::engine::store::actor::{internal_io_error, load::not_found_error};
 
 pub(in super::super) fn load_template_train_path(
     conn: &Connection,
@@ -32,7 +32,9 @@ pub(in super::super) fn load_template_train_path(
                 })
             },
         )
-        .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::TemplateTrainPath)))?;
+        .optional()
+        .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::TemplateTrainPath)))?
+        .ok_or(not_found_error(IoOpTarget::TemplateTrainPath, id))?;
 
     Ok(path)
 }

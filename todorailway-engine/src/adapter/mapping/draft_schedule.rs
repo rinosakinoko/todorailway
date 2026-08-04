@@ -14,7 +14,7 @@ pub(crate) fn try_draft_schedule_io_into_mapping(
     io: io::IoDraftSchedule,
 ) -> Result<core::DraftScheduleMapping, EngineError> {
     let schedule_key = (
-        ScheduleId::from_uuid(try_string_into_uuid(io.id, "draft_schedule.id")?),
+        ScheduleId::from_uuid(try_string_into_uuid(io.schedule_id, "draft_schedule.id")?),
         ScheduleVersionId::from_value(io.version),
     );
     let draft_id = DraftScheduleId::from_uuid(try_string_into_uuid(
@@ -39,7 +39,7 @@ pub(crate) fn try_draft_schedule_mapping_into_io(
 ) -> Result<io::IoDraftSchedule, EngineError> {
     let (schedule_id, schedule_version) = mapping.schedule_key;
     Ok(io::IoDraftSchedule {
-        id: schedule_id.as_uuid().to_string(),
+        schedule_id: schedule_id.as_uuid().to_string(),
         version: schedule_version.value(),
         draft_id: mapping.draft_id.as_uuid().to_string(),
         name: mapping.name.clone(),

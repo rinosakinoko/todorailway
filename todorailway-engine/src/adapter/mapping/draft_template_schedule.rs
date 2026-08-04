@@ -65,7 +65,7 @@ pub(crate) fn try_draft_template_schedule_mapping_into_io(
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(io::IoDraftTemplateScheduleForPersistence {
-        id: mapping.schedule_id.as_uuid().to_string(),
+        template_schedule_id: mapping.schedule_id.as_uuid().to_string(),
         draft_id: mapping.draft_id.as_uuid().to_string(),
         name: mapping.name.clone(),
         note: mapping.note.clone(),

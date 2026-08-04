@@ -24,7 +24,9 @@ pub async fn delete_draft_template_schedule_success(
 
     // when
     let delete_result = store
-        .delete(DeleteOpType::DraftTemplateSchedule { id: id.to_string() })
+        .delete(DeleteOpType::DraftTemplateSchedule {
+            draft_template_schedule_id: id.to_string(),
+        })
         .await;
 
     // then
@@ -51,7 +53,7 @@ pub async fn error_when_delete_not_existing_draft_template_schedule(
     // when
     let res = store
         .delete(DeleteOpType::DraftTemplateSchedule {
-            id: "not_existing_id".to_string(),
+            draft_template_schedule_id: "not_existing_id".to_string(),
         })
         .await;
 

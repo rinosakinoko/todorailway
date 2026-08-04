@@ -117,7 +117,7 @@ impl TodorailwayStore for StoreHandler {
         schedule_id: &str,
     ) -> Result<IoTemplateScheduleForRestore, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadTemplateSchedule {
-            schedule_id: schedule_id.to_string(),
+            template_schedule_id: schedule_id.to_string(),
             res_tx,
         };
 
@@ -131,7 +131,7 @@ impl TodorailwayStore for StoreHandler {
         train_id: &str,
     ) -> Result<IoTemplateTrainPath, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadTemplateTrainPath {
-            path_id: train_id.to_string(),
+            template_train_path_id: train_id.to_string(),
             res_tx,
         };
 
@@ -142,7 +142,7 @@ impl TodorailwayStore for StoreHandler {
 
     async fn load_draft_schedule(&self, schedule_id: &str) -> Result<IoDraftSchedule, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadDraftSchedule {
-            schedule_id: schedule_id.to_string(),
+            draft_schedule_id: schedule_id.to_string(),
             res_tx,
         };
         let io_op = IoOp::Load(IoOpTarget::DraftSchedule);
@@ -155,7 +155,7 @@ impl TodorailwayStore for StoreHandler {
         schedule_id: &str,
     ) -> Result<IoDraftTemplateScheduleForRestore, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadDraftTemplateSchedule {
-            schedule_id: schedule_id.to_string(),
+            draft_template_schedule_id: schedule_id.to_string(),
             res_tx,
         };
 
@@ -169,7 +169,7 @@ impl TodorailwayStore for StoreHandler {
         train_id: &str,
     ) -> Result<IoDraftTemplateTrainPath, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadDraftTemplateTrainPath {
-            path_id: train_id.to_string(),
+            draft_template_train_path_id: train_id.to_string(),
             res_tx,
         };
 

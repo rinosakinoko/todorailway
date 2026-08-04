@@ -17,7 +17,9 @@ pub async fn delete_schedule_success(store: &impl TodorailwayStore) -> Result<()
 
     // when
     let delete_result = store
-        .delete(DeleteOpType::Schedule { id: id.to_string() })
+        .delete(DeleteOpType::Schedule {
+            schedule_id: id.to_string(),
+        })
         .await;
 
     // then
@@ -47,7 +49,9 @@ pub async fn delete_schedule_at_every_version(
 
     // when
     let delete_result = store
-        .delete(DeleteOpType::Schedule { id: id.to_string() })
+        .delete(DeleteOpType::Schedule {
+            schedule_id: id.to_string(),
+        })
         .await;
 
     // then
@@ -87,7 +91,7 @@ pub async fn error_when_delete_not_existing_schedule(
     // when
     let res = store
         .delete(DeleteOpType::Schedule {
-            id: "not_existing_id".to_string(),
+            schedule_id: "not_existing_id".to_string(),
         })
         .await;
 

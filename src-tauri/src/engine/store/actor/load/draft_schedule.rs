@@ -1,11 +1,11 @@
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use todorailway_io::{IoDraftSchedule, IoError, IoOp, IoOpTarget};
 
-use crate::engine::store::actor::internal_io_error;
+use crate::engine::store::actor::{internal_io_error, load::not_found_error};
 
 pub(in super::super) fn load_draft_schedule(
     conn: &Connection,
-    id: &str,
+    draft_schedule_id: &str,
 ) -> Result<IoDraftSchedule, IoError> {
     let schedule = conn
         .query_row(
@@ -25,11 +25,11 @@ pub(in super::super) fn load_draft_schedule(
         WHERE
             draft_id = ?
         ",
-            params![id],
+            params![draft_schedule_id],
             |row| {
                 Ok(IoDraftSchedule {
                     draft_id: row.get(0)?,
-                    id: row.get(1)?,
+                    schedule_id: row.get(1)?,
                     version: row.get::<_, i64>(2).map(|v| v as u64)?,
                     name: row.get(3)?,
                     note: row.get(4)?,
@@ -40,7 +40,12 @@ pub(in super::super) fn load_draft_schedule(
                 })
             },
         )
-        .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::DraftSchedule)))?;
+        .optional()
+        .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::DraftSchedule)))?
+        .ok_or(not_found_error(
+            IoOpTarget::DraftSchedule,
+            draft_schedule_id,
+        ))?;
 
     Ok(schedule)
 }

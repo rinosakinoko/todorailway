@@ -119,7 +119,7 @@ impl TodorailwayStore for MockStoreInMemory {
 
     async fn schedule_is_editing(&self, schedule_id: &str) -> Result<bool, IoError> {
         let lock = self.draft_schedules.lock().await;
-        let is_editing = lock.iter().any(|s| s.id == schedule_id);
+        let is_editing = lock.iter().any(|s| s.schedule_id == schedule_id);
         Ok(is_editing)
     }
 
@@ -128,9 +128,6 @@ impl TodorailwayStore for MockStoreInMemory {
         match op {
             O::Schedule(schedule) => {
                 let mut lock = self.instance_schedules.lock().await;
-
-                let save_key = (&schedule.id, schedule.version);
-                let already_exists = lock.iter().any(|s| (&s.id, s.version) == save_key);
 
                 let version_is_latest = lock
                     .iter()
@@ -145,15 +142,7 @@ impl TodorailwayStore for MockStoreInMemory {
                     .max_by_key(|s| s.version)
                     .is_some_and(|s| s.is_archived);
 
-                if already_exists {
-                    return Err(IoError {
-                        op: IoOp::Save(IoOpTarget::Schedule),
-                        kind: IoErrorKind::UniqueConstraintViolation {
-                            source: None,
-                            details: Some("Schedule already exists".to_string()),
-                        },
-                    });
-                } else if !version_is_latest {
+                if !version_is_latest {
                     return Err(IoError {
                         op: IoOp::Save(IoOpTarget::Schedule),
                         kind: IoErrorKind::VersionInconsistency {
@@ -216,14 +205,18 @@ impl TodorailwayStore for MockStoreInMemory {
                 );
             }
             O::DraftSchedule(draft_schedule) => {
-                upsert(self.draft_schedules.lock().await, draft_schedule, |s| &s.id);
+                upsert(self.draft_schedules.lock().await, draft_schedule, |s| {
+                    &s.schedule_id
+                });
             }
             O::DraftTemplateSchedule(draft_template_schedule) => {
                 let (sche, paths) = draft_template_schedule.devide_schedule_and_train_paths();
 
                 {
-                    let columns =
-                        draft_template_schedule_persists_into_item_map_columns(paths, &sche.id);
+                    let columns = draft_template_schedule_persists_into_item_map_columns(
+                        paths,
+                        &sche.template_schedule_id,
+                    );
 
                     let mut m_lock = self.draft_template_schedule_item_map.lock().await;
 
@@ -235,14 +228,14 @@ impl TodorailwayStore for MockStoreInMemory {
 
                 {
                     let s_lock = self.draft_template_schedules.lock().await;
-                    upsert(s_lock, sche, |s| &s.id);
+                    upsert(s_lock, sche, |s| &s.template_schedule_id);
                 }
             }
             O::DraftTemplateTrainPath(draft_template_train_path) => {
                 upsert(
                     self.draft_template_train_paths.lock().await,
                     draft_template_train_path,
-                    |s| &s.id,
+                    |s| &s.template_train_path_id,
                 );
             }
         };
@@ -252,32 +245,40 @@ impl TodorailwayStore for MockStoreInMemory {
     async fn delete(&self, op: DeleteOpType) -> Result<(), IoError> {
         type O = DeleteOpType;
         match op {
-            O::DraftSchedule { id } => {
+            O::DraftSchedule { draft_schedule_id } => {
                 let lock = self.draft_schedules.lock().await;
                 let target = IoOpTarget::DraftSchedule;
-                delete(lock, &id, |s| &s.id, target)
+                delete(lock, &id, |s| &s.schedule_id, target)
             }
-            O::DraftTemplateSchedule { id } => {
+            O::DraftTemplateSchedule {
+                draft_template_schedule_id,
+            } => {
                 let lock = self.draft_template_schedules.lock().await;
                 let target = IoOpTarget::DraftTemplateSchedule;
-                delete(lock, &id, |s| &s.id, target)
+                delete(lock, &id, |s| &s.template_schedule_id, target)
             }
-            O::DraftTemplateTrainPath { id } => {
+            O::DraftTemplateTrainPath {
+                draft_template_train_path_id,
+            } => {
                 let lock = self.draft_template_train_paths.lock().await;
                 let target = IoOpTarget::DraftTemplateTrainPath;
-                delete(lock, &id, |s| &s.id, target)
+                delete(lock, &id, |s| &s.template_train_path_id, target)
             }
-            O::TemplateSchedule { id } => {
+            O::TemplateSchedule {
+                template_schedule_id,
+            } => {
                 let lock = self.template_schedules.lock().await;
                 let target = IoOpTarget::TemplateSchedule;
                 delete(lock, &id, |s| &s.id, target)
             }
-            O::TemplateTrainPath { id } => {
+            O::TemplateTrainPath {
+                template_train_path_id,
+            } => {
                 let lock = self.template_train_paths.lock().await;
                 let target = IoOpTarget::TemplateTrainPath;
                 delete(lock, &id, |s| &s.id, target)
             }
-            O::Schedule { id } => {
+            O::Schedule { schedule_id } => {
                 let lock = self.instance_schedules.lock().await;
                 let target = IoOpTarget::Schedule;
                 delete(lock, &id, |s| &s.id, target)
@@ -481,7 +482,7 @@ impl TodorailwayStore for MockStoreInMemory {
         let vec = clone_amvec(&self.draft_schedules).await;
         let target = IoOpTarget::DraftSchedule;
         let op = IoOp::Load(target);
-        load_from_slice(&vec, schedule_id, |s| &s.id, &target).into_error(op)
+        load_from_slice(&vec, schedule_id, |s| &s.schedule_id, &target).into_error(op)
     }
 
     async fn load_draft_template_schedule(
@@ -492,7 +493,8 @@ impl TodorailwayStore for MockStoreInMemory {
             let sche_vec = clone_amvec(&self.draft_template_schedules).await;
             let target = IoOpTarget::DraftTemplateSchedule;
             let op = IoOp::Load(target);
-            load_from_slice(&sche_vec, schedule_id, |s| &s.id, &target).into_error(op)?
+            load_from_slice(&sche_vec, schedule_id, |s| &s.template_schedule_id, &target)
+                .into_error(op)?
         };
 
         let paths = {
@@ -524,7 +526,7 @@ impl TodorailwayStore for MockStoreInMemory {
         let vec = clone_amvec(&self.draft_template_train_paths).await;
         let target = IoOpTarget::DraftTemplateTrainPath;
         let op = IoOp::Load(target);
-        load_from_slice(&vec, train_id, |s| &s.id, &target).into_error(op)
+        load_from_slice(&vec, train_id, |s| &s.template_train_path_id, &target).into_error(op)
     }
 }
 

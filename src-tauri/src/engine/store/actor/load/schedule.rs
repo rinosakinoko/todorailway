@@ -1,7 +1,7 @@
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use todorailway_io::{IoError, IoOp, IoOpTarget, IoSchedule};
 
-use crate::engine::store::actor::internal_io_error;
+use crate::engine::store::actor::{internal_io_error, load::not_found_error};
 
 pub(in super::super) fn load_schedule(conn: &Connection, id: &str) -> Result<IoSchedule, IoError> {
     let schedule = conn
@@ -40,7 +40,9 @@ pub(in super::super) fn load_schedule(conn: &Connection, id: &str) -> Result<IoS
                 })
             },
         )
-        .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::Schedule)))?;
+        .optional()
+        .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::Schedule)))?
+        .ok_or(not_found_error(IoOpTarget::Schedule, id))?;
 
     Ok(schedule)
 }

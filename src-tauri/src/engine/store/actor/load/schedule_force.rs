@@ -1,8 +1,8 @@
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 
 use todorailway_io::{IoError, IoOp, IoOpTarget, IoSchedule};
 
-use crate::engine::store::actor::internal_io_error;
+use crate::engine::store::actor::{internal_io_error, load::not_found_error};
 
 pub(in super::super) fn load_schedule_force(
     conn: &Connection,
@@ -53,7 +53,9 @@ fn load_without_version(conn: &Connection, id: &str) -> Result<IoSchedule, IoErr
                 })
             },
         )
-        .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::Schedule)))?;
+        .optional()
+        .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::Schedule)))?
+        .ok_or(not_found_error(IoOpTarget::Schedule, id))?;
 
     Ok(schedule)
 }
@@ -94,7 +96,9 @@ fn load_with_version(conn: &Connection, id: &str, version: u64) -> Result<IoSche
                 })
             },
         )
-        .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::Schedule)))?;
+        .optional()
+        .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::Schedule)))?
+        .ok_or(not_found_error(IoOpTarget::Schedule, id))?;
 
     Ok(schedule)
 }

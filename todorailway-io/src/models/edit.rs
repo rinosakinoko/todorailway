@@ -16,12 +16,25 @@ pub enum UpsertOpType {
     TemplateTrainPath(IoTemplateTrainPath),
 }
 
+// 学習メモ：idで、NewTypeを使わないのであれば、しっかりとフィールド名で区別できるようにすること！！！！！曖昧な名前にすると、後々混同して地獄を見るぞ！！！！
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DeleteOpType {
-    DraftSchedule { id: String },
-    DraftTemplateSchedule { id: String },
-    DraftTemplateTrainPath { id: String },
-    TemplateSchedule { id: String },
-    TemplateTrainPath { id: String },
-    Schedule { id: String },
+    DraftSchedule {
+        draft_schedule_id: String,
+    },
+    DraftTemplateSchedule {
+        draft_template_schedule_id: String,
+    },
+    DraftTemplateTrainPath {
+        draft_template_train_path_id: String,
+    },
+    TemplateSchedule {
+        template_schedule_id: String,
+    },
+    TemplateTrainPath {
+        template_train_path_id: String,
+    },
+    Schedule {
+        schedule_id: String,
+    },
 }

@@ -4,7 +4,7 @@ use crate::IoTemplateTrainPath;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct IoDraftTemplateSchedule {
-    pub id: String,
+    pub template_schedule_id: String,
     pub draft_id: String,
     pub name: Option<String>,
     pub note: Option<String>,
@@ -17,7 +17,7 @@ impl IoDraftTemplateSchedule {
         train_paths: Vec<IoTemplateTrainPathOrSpaceTimeForDraftRestore>,
     ) -> IoDraftTemplateScheduleForRestore {
         IoDraftTemplateScheduleForRestore {
-            id: self.id,
+            id: self.template_schedule_id,
             draft_id: self.draft_id,
             name: self.name,
             note: self.note,
@@ -49,7 +49,7 @@ pub enum IoTemplateTrainPathOrSpaceTimeForDraftRestore {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct IoDraftTemplateScheduleForPersistence {
-    pub id: String,
+    pub template_schedule_id: String,
     pub draft_id: String,
     pub name: Option<String>,
     pub note: Option<String>,
@@ -65,7 +65,7 @@ impl IoDraftTemplateScheduleForPersistence {
         Vec<IoTemplateTrainPathOrSpaceTimeForDraftPersistence>,
     ) {
         let schedule = IoDraftTemplateSchedule {
-            id: self.id,
+            template_schedule_id: self.template_schedule_id,
             draft_id: self.draft_id,
             name: self.name,
             note: self.note,
