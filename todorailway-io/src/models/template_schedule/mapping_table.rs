@@ -12,7 +12,7 @@ pub struct IoTemplateScheduleAndTrainPathsMappingTableColumn {
     pub order_index: usize,
     pub kind: String,
     pub train_path_id: Option<String>,
-    pub duration: Option<i64>, // ミリ秒単位の時間
+    pub space_time_ms: Option<i64>, // ミリ秒単位の時間
 }
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct IoDraftTemplateScheduleAndTrainPathsMappingTableColumn {
@@ -21,7 +21,7 @@ pub struct IoDraftTemplateScheduleAndTrainPathsMappingTableColumn {
     pub order_index: usize,
     pub kind: String,
     pub train_path_id: Option<String>,
-    pub duration: Option<i64>, // ミリ秒単位の時間
+    pub space_time_ms: Option<i64>, // ミリ秒単位の時間
 }
 
 pub async fn try_draft_template_schedule_item_map_columns_into_restore<F>(
@@ -71,7 +71,7 @@ fn try_draft_temp_sche_i_map_cols_into_kinds(
             IoTemplateScheduleItemKind::from_db_parts(
                 &column.kind,
                 column.train_path_id,
-                column.duration,
+                column.space_time_ms,
             )
         })
         .collect()
@@ -95,7 +95,7 @@ pub fn draft_template_schedule_persists_into_item_map_columns(
                 order_index,
                 kind: kind_str,
                 train_path_id,
-                duration,
+                space_time_ms: duration,
             }
         })
         .collect()
@@ -147,7 +147,7 @@ fn try_temp_sche_i_map_cols_into_kinds(
             IoTemplateScheduleItemKind::from_db_parts(
                 &column.kind,
                 column.train_path_id,
-                column.duration,
+                column.space_time_ms,
             )
         })
         .collect()
@@ -171,7 +171,7 @@ pub fn template_schedule_persists_into_item_map_columns(
                 order_index,
                 kind: kind_str,
                 train_path_id,
-                duration,
+                space_time_ms: duration,
             }
         })
         .collect()

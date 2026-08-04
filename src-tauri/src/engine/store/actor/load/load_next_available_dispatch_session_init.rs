@@ -1,7 +1,8 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use todorailway_io::{
     ActualData, ActualDataKind, ActualTaskCompletion, ActualTimelineElement,
-    DispatchSessionInitData, DispatcherSnapshot, IoError, IoSchedule, RestoreTriplet,
+    DispatchSessionInitData, DispatcherSnapshot, IoError, IoErrorKind, IoOp, IoOpTarget,
+    IoSchedule, RestoreTriplet,
 };
 
 pub(crate) fn load_next_available_dispatch_session_init(
@@ -33,10 +34,9 @@ pub(crate) fn load_next_available_dispatch_session_init(
         (None, None) => Ok(DispatchSessionInitData::ScheduleWithoutRestoration(
             io_schedule,
         )),
-        (None, Some(_)) => Err(IoError::BrokenDataDetected {
-            details: "Actual data exists without snapshot".to_string(),
-            source: None,
-        }),
+        (None, Some(_)) => Err(internal_error_with_details(
+            "Actual data exists without snapshot",
+        )),
     }
 }
 
@@ -51,7 +51,8 @@ fn load_next_available_schedule(conn: &Connection) -> Result<Option<IoSchedule>,
               is_archived,
               train_paths_json,
               tasks_json,
-              start_time
+              start_time,
+              cached_duration_ms
             FROM
               instance_schedule
             WHERE 
@@ -72,11 +73,12 @@ fn load_next_available_schedule(conn: &Connection) -> Result<Option<IoSchedule>,
                 train_paths_json: row.get(5)?,
                 tasks_json: row.get(6)?,
                 start_time: row.get(7)?,
+                cached_duration_ms: row.get(8)?,
             })
         },
     )
     .optional()
-    .map_err(|e| IoError::LoadFailed(Box::new(e)))
+    .map_err(internal_error_with_source)
 }
 
 fn load_actual_data(
@@ -89,26 +91,24 @@ fn load_actual_data(
             "
             SELECT 
               timeline_element_id,
-              start_time,
-              end_time
+              state_json
             FROM
               actual_timeline_element
             WHERE 
               schedule_id = ? AND schedule_version = ?
             ",
         )
-        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
+        .map_err(internal_error_with_source)?;
 
     let actual_timeline_elements = elem_stmt
         .query_map(params![schedule_id, schedule_version as i64], |row| {
             Ok(ActualTimelineElement {
-                timeline_element_id: row.get(0)?,
-                start_time: row.get(1)?,
-                end_time: row.get(2)?,
+                element_id: row.get(0)?,
+                state_json: row.get(1)?,
             }
             .into())
         })
-        .map_err(|e| IoError::UnsupportedStorageFormat(Box::new(e)))?;
+        .map_err(unsupported_storage_format_with_source)?;
 
     let mut task_stmt = conn
         .prepare(
@@ -122,7 +122,7 @@ fn load_actual_data(
               schedule_id = ? AND schedule_version = ?
             ",
         )
-        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
+        .map_err(internal_error_with_source)?;
 
     let actual_tasks = task_stmt
         .query_map(params![schedule_id, schedule_version as i64], |row| {
@@ -132,12 +132,12 @@ fn load_actual_data(
             }
             .into())
         })
-        .map_err(|e| IoError::UnsupportedStorageFormat(Box::new(e)))?;
+        .map_err(unsupported_storage_format_with_source)?;
 
     let actual_data = actual_timeline_elements
         .chain(actual_tasks)
         .collect::<Result<Vec<ActualDataKind>, _>>()
-        .map_err(|e| IoError::UnsupportedStorageFormat(Box::new(e)))?;
+        .map_err(unsupported_storage_format_with_source)?;
 
     if actual_data.is_empty() {
         Ok(None)
@@ -172,7 +172,7 @@ fn load_snapshot(
             |row| row.get(0),
         )
         .optional()
-        .map_err(|e| IoError::LoadFailed(Box::new(e)))?;
+        .map_err(internal_error_with_source)?;
 
     if let Some(state_json) = state_json {
         let snapshot = DispatcherSnapshot {
@@ -184,4 +184,28 @@ fn load_snapshot(
     } else {
         Ok(None)
     }
+}
+
+fn internal_error_with_details(details: &str) -> IoError {
+    IoErrorKind::Internal {
+        details: Some(details.to_string()),
+        source: None,
+    }
+    .into_error(IoOp::Load(IoOpTarget::Schedule))
+}
+fn internal_error_with_source(source: impl std::error::Error + Send + Sync + 'static) -> IoError {
+    IoErrorKind::Internal {
+        details: None,
+        source: Some(Box::new(source)),
+    }
+    .into_error(IoOp::Load(IoOpTarget::Schedule))
+}
+fn unsupported_storage_format_with_source(
+    source: impl std::error::Error + Send + Sync + 'static,
+) -> IoError {
+    IoErrorKind::UnsupportedStorageFormat {
+        source: Some(Box::new(source)),
+        details: None,
+    }
+    .into_error(IoOp::Load(IoOpTarget::Schedule))
 }

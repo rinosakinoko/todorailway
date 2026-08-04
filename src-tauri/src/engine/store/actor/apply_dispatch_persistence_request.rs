@@ -1,7 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use todorailway_io::{
-    ActualDataKind, ActualTaskCompletion, ActualTimelineElement, DispatchPersistOp,
-    DispatchPersistenceRequest, DispatcherSnapshot, IoError,
+    ActualDataKind, ActualTaskCompletion, ActualTimelineElement, DispatchPersistOp as PersistOp,
+    DispatchPersistenceRequest, DispatcherSnapshot, IoError, IoErrorKind, IoOp,
 };
 
 pub(super) fn apply_dispatch_persistence_request(
@@ -10,9 +10,7 @@ pub(super) fn apply_dispatch_persistence_request(
     saved_at_millis: i64,
 ) -> Result<(), IoError> {
     // 永続化リクエストは、一度にすべてを正しく処理できないとデータが破損するので、全体を一つのトランザクションで処理する。
-    let tx = conn
-        .transaction()
-        .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
+    let tx = conn.transaction().map_err(internal_error_with_source)?;
 
     {
         persistence_request
@@ -23,17 +21,15 @@ pub(super) fn apply_dispatch_persistence_request(
                     insert_dispatcher_snapshot(&tx, snapshot, saved_at_millis)
                 }
                 PersistOp::UpsertTimelineElementActual(ActualTimelineElement {
-                    timeline_element_id,
-                    start_time,
-                    end_time,
+                    element_id,
+                    state_json,
                 }) => upsert_timeline_element_actual(
                     &tx,
                     UpsertTimelineElementActualParams {
                         schedule_id: &persistence_request.schedule_id,
                         schedule_version: persistence_request.schedule_version,
-                        element_id: &timeline_element_id,
-                        start: start_time,
-                        end: end_time,
+                        element_id: &element_id,
+                        state_json: &state_json,
                         saved_at_millis,
                     },
                 ),
@@ -58,9 +54,8 @@ pub(super) fn apply_dispatch_persistence_request(
                             UpsertTimelineElementActualParams {
                                 schedule_id: &persistence_request.schedule_id,
                                 schedule_version: persistence_request.schedule_version,
-                                element_id: &elem.timeline_element_id,
-                                start: elem.start_time,
-                                end: elem.end_time,
+                                element_id: &elem.element_id,
+                                state_json: &elem.state_json,
                                 saved_at_millis,
                             },
                         ),
@@ -79,7 +74,7 @@ pub(super) fn apply_dispatch_persistence_request(
             })?;
     }
 
-    tx.commit().map_err(|e| IoError::SaveFailed(Box::new(e)))?;
+    tx.commit().map_err(internal_error_with_source)?;
 
     Ok(())
 }
@@ -111,7 +106,7 @@ fn insert_dispatcher_snapshot(
             |row| row.get(0),
         )
         .optional()
-        .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
+        .map_err(internal_error_with_source)?;
 
     let new_snapshot_version = latest_snapshot_version.unwrap_or(0) + 1;
 
@@ -133,7 +128,7 @@ fn insert_dispatcher_snapshot(
             saved_at_millis,
         ],
     )
-    .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
+    .map_err(internal_error_with_source)?;
 
     Ok(())
 }
@@ -146,8 +141,7 @@ struct UpsertTimelineElementActualParams<'a> {
     schedule_id: &'a str,
     schedule_version: u64,
     element_id: &'a str,
-    start: i64,
-    end: i64,
+    state_json: &'a str,
     saved_at_millis: i64,
 }
 fn upsert_timeline_element_actual(
@@ -160,21 +154,19 @@ fn upsert_timeline_element_actual(
             schedule_id,
             schedule_version,
             timeline_element_id,
-            start_time,
-            end_time,
+            state_json,
             saved_at
-        ) VALUES (?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?)
    ",
         params![
             params.schedule_id,
             params.schedule_version as i64,
             params.element_id,
-            params.start,
-            params.end,
+            params.state_json,
             params.saved_at_millis,
         ],
     )
-    .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
+    .map_err(internal_error_with_source)?;
 
     Ok(())
 }
@@ -209,6 +201,13 @@ fn upsert_task_completion(
             params.saved_at_millis,
         ],
     )
-    .map_err(|e| IoError::SaveFailed(Box::new(e)))?;
+    .map_err(internal_error_with_source)?;
     Ok(())
+}
+fn internal_error_with_source(source: impl std::error::Error + Send + Sync + 'static) -> IoError {
+    IoErrorKind::Internal {
+        details: None,
+        source: Some(Box::new(source)),
+    }
+    .into_error(IoOp::Persistence)
 }

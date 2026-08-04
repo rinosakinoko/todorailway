@@ -9,12 +9,14 @@ use crate::engine::store::{message::StoreRequest, StoreCfg};
 mod apply_dispatch_persistence_request;
 mod archive_schedule;
 mod delete;
+mod helper;
 mod load;
 mod save;
 mod upsert;
 use apply_dispatch_persistence_request::*;
 use archive_schedule::*;
 use delete::*;
+use helper::*;
 use load::*;
 use save::*;
 use upsert::*;
@@ -70,6 +72,14 @@ impl StoreActor {
                     let result = save(&mut conn, op_type);
                     let _ = res_tx.send(result);
                 }
+                StoreRequest::Upsert { op_type, res_tx } => {
+                    let result = upsert(&mut conn, op_type);
+                    let _ = res_tx.send(result);
+                }
+                StoreRequest::Delete { op_type, res_tx } => {
+                    let result = delete(&mut conn, op_type);
+                    let _ = res_tx.send(result);
+                }
             };
         }
         tracing::info!(event = "store.actor.ended", status = "success",);
@@ -88,10 +98,10 @@ fn get_connection(cfg: &StoreCfg) -> Result<Connection, IoError> {
             Connection::open(&db_file_path)
         }
     }
-    .map_err(|e| internal_io_error(Box::new(e), IoOp::Setup))?;
+    .map_err(|e| internal_io_error(e, IoOp::Setup))?;
 
     conn.execute("PRAGMA foreign_keys = ON;", [])
-        .map_err(|e| internal_io_error(Box::new(e), IoOp::Setup))?;
+        .map_err(|e| internal_io_error(e, IoOp::Setup))?;
 
     Ok(conn)
 }
@@ -100,25 +110,11 @@ fn migrate_database(conn: &mut Connection) -> Result<(), IoError> {
     let migrations = Migrations::new(vec![M::up(include_str!("./../store/sql/migration/v1.sql"))]);
 
     conn.execute("PRAGMA foreign_keys = ON;", [])
-        .map_err(|e| internal_io_error(Box::new(e), IoOp::Setup))?;
+        .map_err(|e| internal_io_error(e, IoOp::Setup))?;
 
     migrations
         .to_latest(conn)
-        .map_err(|e| internal_io_error(Box::new(e), IoOp::Setup))?;
+        .map_err(|e| internal_io_error(e, IoOp::Setup))?;
 
     Ok(())
-}
-
-fn now_timestamp_millis() -> i64 {
-    Utc::now().timestamp_millis()
-}
-
-fn internal_io_error(e: Box<dyn std::error::Error + Send + Sync + 'static>, op: IoOp) -> IoError {
-    IoError {
-        op,
-        kind: IoErrorKind::Internal {
-            source: Some(e),
-            details: None,
-        },
-    }
 }

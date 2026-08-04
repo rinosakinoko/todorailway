@@ -1,8 +1,8 @@
 use todorailway_io::{
     DeleteOpType, DispatchPersistenceRequest, DispatchSessionInitData, IoDraftSchedule,
-    IoDraftTemplateScheduleForRestore, IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp, IoOpTarget,
-    IoSchedule, IoTemplateScheduleForRestore, IoTemplateTrainPath, SaveOpType, TodorailwayStore,
-    UpsertOpType,
+    IoDraftTemplateScheduleForRestore, IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp,
+    IoOpTarget, IoSchedule, IoTemplateScheduleForRestore, IoTemplateTrainPath, SaveOpType,
+    TodorailwayStore, UpsertOpType,
 };
 
 use tokio::sync::{mpsc, oneshot};
@@ -131,7 +131,7 @@ impl TodorailwayStore for StoreHandler {
         train_id: &str,
     ) -> Result<IoTemplateTrainPath, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadTemplateTrainPath {
-            train_id: train_id.to_string(),
+            path_id: train_id.to_string(),
             res_tx,
         };
 
@@ -169,7 +169,7 @@ impl TodorailwayStore for StoreHandler {
         train_id: &str,
     ) -> Result<IoDraftTemplateTrainPath, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadDraftTemplateTrainPath {
-            train_id: train_id.to_string(),
+            path_id: train_id.to_string(),
             res_tx,
         };
 
