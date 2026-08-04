@@ -5,7 +5,7 @@ use todorailway_io::{
     IoSchedule, RestoreTriplet,
 };
 
-pub(crate) fn load_next_available_dispatch_session_init(
+pub(in super::super) fn load_next_available_dispatch_session_init(
     conn: &Connection,
 ) -> Result<DispatchSessionInitData, IoError> {
     let Some(io_schedule) = load_next_available_schedule(conn)? else {

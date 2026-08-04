@@ -114,13 +114,16 @@ impl StoreActor {
                     schedule_id,
                     res_tx,
                 } => {
-                    execute(|| load_template_schedule(&conn, &schedule_id), res_tx);
+                    execute(|| load_template_schedule(&mut conn, &schedule_id), res_tx);
                 }
                 StoreRequest::LoadDraftTemplateSchedule {
                     schedule_id,
                     res_tx,
                 } => {
-                    execute(|| load_draft_template_schedule(&conn, &schedule_id), res_tx);
+                    execute(
+                        || load_draft_template_schedule(&mut conn, &schedule_id),
+                        res_tx,
+                    );
                 }
                 StoreRequest::LoadTemplateTrainPath { path_id, res_tx } => {
                     execute(|| load_template_train_path(&conn, &path_id), res_tx);

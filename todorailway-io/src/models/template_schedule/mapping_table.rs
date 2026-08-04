@@ -14,6 +14,11 @@ pub struct IoTemplateScheduleAndTrainPathsMappingTableColumn {
     pub train_path_id: Option<String>,
     pub space_time_ms: Option<i64>, // ミリ秒単位の時間
 }
+impl IoTemplateScheduleAndTrainPathsMappingTableColumn {
+    pub fn is_train_path(&self) -> bool {
+        self.kind == KIND_TRAIN_PATH
+    }
+}
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct IoDraftTemplateScheduleAndTrainPathsMappingTableColumn {
     // schedule_idとorder_indexの組み合わせで一意に決まる
@@ -22,6 +27,11 @@ pub struct IoDraftTemplateScheduleAndTrainPathsMappingTableColumn {
     pub kind: String,
     pub train_path_id: Option<String>,
     pub space_time_ms: Option<i64>, // ミリ秒単位の時間
+}
+impl IoDraftTemplateScheduleAndTrainPathsMappingTableColumn {
+    pub fn is_train_path(&self) -> bool {
+        self.kind == KIND_TRAIN_PATH
+    }
 }
 
 pub async fn try_draft_template_schedule_item_map_columns_into_restore<F>(
