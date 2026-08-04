@@ -29,9 +29,10 @@ fn save_schedule(
             train_paths_json,
             tasks_json,
             start_time,
+            cached_duration_ms,
             updated_at_unix_ms
 
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ",
         params![
             schedule.id,
@@ -42,6 +43,7 @@ fn save_schedule(
             schedule.train_paths_json,
             schedule.tasks_json,
             schedule.start_time,
+            schedule.cached_duration_ms,
             now_timestamp_millis()
         ],
     )

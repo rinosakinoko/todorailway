@@ -1,4 +1,4 @@
-use todorailway_io::{DeleteOpType, IoError};
+use todorailway_io::{DeleteOpType, IoError, IoErrorKind, IoOp, IoOpTarget};
 
 use crate::engine::store::actor::delete::{
     draft_schedule::delete_draft_schedule, draft_template_schedule::delete_draft_template_schedule,
@@ -24,5 +24,27 @@ pub(super) fn delete(
         T::TemplateSchedule { id } => delete_template_schedule(conn, &id),
         T::DraftTemplateSchedule { id } => delete_draft_template_schedule(conn, &id),
         T::Schedule { id } => delete_schedule(conn, &id),
+    }
+}
+
+fn check_deleted_rows(
+    deleted_rows: usize,
+    delete_type: IoOpTarget,
+    id: &str,
+) -> Result<(), IoError> {
+    if deleted_rows == 0 {
+        Err(IoError {
+            op: IoOp::Delete(delete_type),
+            kind: IoErrorKind::NotFound {
+                source: None,
+                details: Some(format!(
+                    "{} with specified ID not found(id: {})",
+                    delete_type.as_str(),
+                    id
+                )),
+            },
+        })
+    } else {
+        Ok(())
     }
 }
