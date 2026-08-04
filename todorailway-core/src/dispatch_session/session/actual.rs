@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
 use crate::dispatch_session::train_dispatcher::ActualDataDelta;
@@ -14,7 +15,8 @@ pub struct ActualData {
     timeline_elements: HashMap<TimelineElementId, TimelineElementActualState>,
     tasks_completed_at: HashMap<TaskId, DateTime<Utc>>,
 }
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum TimelineElementActualState {
     SegmentRunning {
         segment_started_at: DateTime<Utc>,

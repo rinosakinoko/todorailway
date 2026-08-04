@@ -62,32 +62,13 @@ pub enum ActualDataKind {
 impl Display for ActualDataKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         type K = ActualDataKind;
-        type S = ActualTimelineElementState;
+
         match self {
-            K::TimelineElement(e) => match e.state {
-                S::SegmentRunning { segment_started_at } => write!(
-                    f,
-                    "(id: {}))SegmentRunning: segment_started_at={}",
-                    e.element_id, segment_started_at
-                ),
-                S::BufferRunning {
-                    segment_started_at,
-                    buffer_started_at,
-                } => write!(
-                    f,
-                    "(id: {}))BufferRunning: segment_started_at={}, buffer_started_at={}",
-                    e.element_id, segment_started_at, buffer_started_at
-                ),
-                S::Finished {
-                    segment_started_at,
-                    buffer_started_at,
-                    ended_at,
-                } => write!(
-                    f,
-                    "(id: {}))Finished: segment_started_at={}, buffer_started_at={}, ended_at={}",
-                    e.element_id, segment_started_at, buffer_started_at, ended_at
-                ),
-            },
+            K::TimelineElement(e) => write!(
+                f,
+                "(id: {}))TimelineElement: state_json={}",
+                e.element_id, e.state_json
+            ),
             K::TaskCompletion(t) => write!(
                 f,
                 "(id: {}))TaskCompletion: completed_at={}",
@@ -113,24 +94,7 @@ impl From<ActualTaskCompletion> for ActualDataKind {
 #[serde(rename_all = "camelCase")]
 pub struct ActualTimelineElement {
     pub element_id: String,
-    pub state: ActualTimelineElementState,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub enum ActualTimelineElementState {
-    SegmentRunning {
-        segment_started_at: i64,
-    },
-    BufferRunning {
-        segment_started_at: i64,
-        buffer_started_at: i64,
-    },
-    Finished {
-        segment_started_at: i64,
-        buffer_started_at: i64,
-        ended_at: i64,
-    },
+    pub state_json: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]

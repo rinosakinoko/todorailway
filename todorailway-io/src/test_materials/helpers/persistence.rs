@@ -1,6 +1,6 @@
 use crate::{
-    ActualData, ActualTaskCompletion, ActualTimelineElement, ActualTimelineElementState,
-    DispatchPersistOp, DispatchPersistenceRequest, DispatcherSnapshot,
+    ActualData, ActualTaskCompletion, ActualTimelineElement, DispatchPersistOp,
+    DispatchPersistenceRequest, DispatcherSnapshot,
 };
 
 pub struct InsertDispatcherSnapshotRequest {
@@ -25,34 +25,14 @@ pub struct UpsertTimelineElementActualRequest {
     pub schedule_id: String,
     pub schedule_version: u64,
     pub timeline_element_id: String,
-    pub segment_start_time: i64,
-    pub buffer_start_time: Option<i64>,
-    pub end_time: Option<i64>,
+    pub state_json: String,
 }
 
 impl From<UpsertTimelineElementActualRequest> for DispatchPersistenceRequest {
     fn from(request: UpsertTimelineElementActualRequest) -> Self {
-        type S = ActualTimelineElementState;
-        let elem_status = match (
-            request.segment_start_time,
-            request.buffer_start_time,
-            request.end_time,
-        ) {
-            (segment_started_at, None, None) => S::SegmentRunning { segment_started_at },
-            (segment_started_at, Some(buffer_started_at), None) => S::BufferRunning {
-                segment_started_at,
-                buffer_started_at,
-            },
-            (segment_started_at, Some(buffer_started_at), Some(ended_at)) => S::Finished {
-                segment_started_at,
-                buffer_started_at,
-                ended_at,
-            },
-            _ => panic!("Invalid combination of times for UpsertTimelineElementActualRequest"),
-        };
         let actual_elem = ActualTimelineElement {
             element_id: request.timeline_element_id,
-            state: elem_status,
+            state_json: request.state_json,
         };
         Self {
             schedule_id: request.schedule_id,

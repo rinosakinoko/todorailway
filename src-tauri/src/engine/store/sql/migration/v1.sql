@@ -1,7 +1,6 @@
--- データ構造は、ドキュメント-リレーショナル-ハイブリッド的な感じ
--- -- -- -- -- -- -- -- --
--- スケジュールインスタンステーブルの追加
 -- -- -- -- -- -- -- -- -- 
+-- InstanceScheduleテーブルの追加
+-- -- -- -- -- -- -- -- --
 CREATE TABLE
     instance_schedule (
         schedule_id TEXT NOT NULL,
@@ -16,7 +15,7 @@ CREATE TABLE
         tasks_json TEXT NOT NULL CHECK (json_valid (tasks_json)),
         -- jsonとして正しい形式であることを保証する
         start_time INTEGER NOT NULL,
-        updated_at INTEGER NOT NULL,
+        updated_at_unix_ms INTEGER NOT NULL,
         -- unixタイムスタンプで保存
         PRIMARY KEY (schedule_id, schedule_version)
     );
@@ -25,25 +24,134 @@ CREATE INDEX instance_schedule_id_version_idx ON instance_schedule (schedule_id,
 
 CREATE INDEX instance_schedule_start_time_idx ON instance_schedule (start_time ASC);
 
--- 解説: unixミリ秒タイムスタンプ
--- 1. CAST(strftime('%s','now') AS INTEGER) * 1000 -> 現在の秒数をミリ秒に変換
--- 2. CAST(strftime('%f','now') * 1000 AS INTEGER) % 1000 -> 現在の秒数の小数部分をミリ秒に変換
--- 3. 1.が現在のミリ秒の1000の位以降、2.が現在のミリ秒の1000の位未満を表すため、両者を足すことで現在の正確なミリ秒タイムスタンプを得ることができる。
--- -- 基礎解説：
--- -- CAST(value AS TYPE) : valueを指定したTYPEに変換する
--- -- %f : 秒＋ミリ秒: SS.SSS
--- -- %s : 1970-01-01からの経過秒数
+CREATE TABLE
+    draft_instance_schedule (
+        draft_id TEXT NOT NULL,
+        schedule_id TEXT NOT NULL,
+        schedule_version INTEGER NOT NULL,
+        schedule_name TEXT,
+        note TEXT,
+        is_archived INTEGER,
+        -- 0: false, 1: true
+        train_paths_json TEXT NOT NULL CHECK (json_valid (train_paths_json)),
+        -- jsonとして正しい形式であることを保証する
+        tasks_json TEXT NOT NULL CHECK (json_valid (tasks_json)),
+        -- jsonとして正しい形式であることを保証する
+        start_time INTEGER NOT NULL,
+        updated_at_unix_ms INTEGER NOT NULL,
+        -- unixタイムスタンプで保存
+        PRIMARY KEY (draft_id)
+    );
+
+-- -- -- -- -- -- -- -- -- 
+-- TemplateScheduleテーブルの追加
+-- -- -- -- -- -- -- -- --
+CREATE TABLE
+    template_schedule (
+        template_id TEXT NOT NULL,
+        template_name TEXT NOT NULL,
+        note TEXT,
+        start_time TEXT NOT NULL, -- ISO 8601 形式の文字列
+        cached_duration_ms INTEGER NOT NULL,
+        -- jsonとして正しい形式であることを保証する
+        updated_at_unix_ms INTEGER NOT NULL, -- Unixタイムスタンプ
+        PRIMARY KEY (template_id)
+    );
+
+CREATE TABLE
+    template_schedule_and_train_path_mapping (
+        template_schedule_id TEXT NOT NULL,
+        order_index INTEGER NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('train_path', 'space_time')),
+        template_train_path_id TEXT, -- 外部キー制約は設けない。参照の不整合が生じた場合はRust側で対処する
+        space_time_ms INTEGER,
+        updated_at_unix_ms INTEGER NOT NULL, -- Unixタイムスタンプ
+        PRIMARY KEY (template_schedule_id, order_index),
+        CHECK (
+            (
+                kind = 'train_path'
+                AND template_train_path_id IS NOT NULL
+                AND space_time_ms IS NULL
+            )
+            OR (
+                kind = 'space_time'
+                AND template_train_path_id IS NULL
+                AND space_time_ms IS NOT NULL
+            )
+        )
+    );
+
+CREATE TABLE
+    draft_template_schedule (
+        draft_id TEXT NOT NULL,
+        template_id TEXT NOT NULL,
+        template_name TEXT,
+        note TEXT,
+        start_time TEXT, -- ISO 8601 形式の文字列
+        updated_at_unix_ms INTEGER NOT NULL, -- Unixタイムスタンプ
+        PRIMARY KEY (draft_id)
+    );
+
+CREATE TABLE
+    draft_template_schedule_and_train_path_mapping (
+        template_schedule_draft_id TEXT NOT NULL,
+        order_index INTEGER NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('train_path', 'space_time')),
+        template_train_path_id TEXT, -- 外部キー制約は設けない。参照の不整合が生じた場合はRust側で対処する
+        space_time_ms INTEGER,
+        updated_at_unix_ms INTEGER NOT NULL, -- Unixタイムスタンプ
+        PRIMARY KEY (template_schedule_draft_id, order_index),
+        CHECK (
+            (
+                kind = 'train_path'
+                AND template_train_path_id IS NOT NULL
+                AND space_time_ms IS NULL
+            )
+            OR (
+                kind = 'space_time'
+                AND template_train_path_id IS NULL
+                AND space_time_ms IS NOT NULL
+            )
+        )
+    );
+
+-- -- -- -- -- -- -- -- -- 
+-- TemplateTrainPathテーブルの追加
+-- -- -- -- -- -- -- -- --
+CREATE TABLE
+    template_train_path (
+        template_id TEXT NOT NULL,
+        template_name TEXT NOT NULL,
+        train_type TEXT NOT NULL,
+        timeline_elements_json TEXT NOT NULL CHECK (json_valid (timeline_elements_json)),
+        cached_duration_ms INTEGER NOT NULL,
+        updated_at_unix_ms INTEGER NOT NULL, -- Unixタイムスタンプ
+        PRIMARY KEY (template_id)
+    );
+
+CREATE TABLE
+    draft_template_train_path (
+        draft_id TEXT NOT NULL,
+        template_id TEXT NOT NULL,
+        template_name TEXT,
+        train_type TEXT,
+        timeline_elements_json TEXT NOT NULL CHECK (json_valid (timeline_elements_json)),
+        updated_at_unix_ms INTEGER NOT NULL, -- Unixタイムスタンプ
+        PRIMARY KEY (draft_id)
+    );
+
 -- -- -- -- -- -- -- -- --
 -- 実績テーブルの追加
+-- 今回の設計では実績は上書きを基本とするため、履歴は残さない。
 -- -- -- -- -- -- -- -- --
 CREATE TABLE
     actual_timeline_element (
         schedule_id TEXT NOT NULL,
         schedule_version INTEGER NOT NULL,
-        timeline_element_id TEXT,
-        start_time INTEGER NOT NULL,
-        end_time INTEGER NOT NULL,
-        saved_at INTEGER NOT NULL,
+        timeline_element_id TEXT NOT NULL,
+        state_json TEXT NOT NULL CHECK (json_valid (state_json)),
+        -- 学習メモ：状態は列の組み合わせで表すより、1つの state カラムに寄せた方が安全。
+        saved_at_unix_ms INTEGER NOT NULL,
         PRIMARY KEY (
             timeline_element_id,
             schedule_id,
@@ -60,7 +168,7 @@ CREATE TABLE
         schedule_version INTEGER NOT NULL,
         task_id TEXT,
         completed_at INTEGER NOT NULL,
-        saved_at INTEGER NOT NULL,
+        saved_at_unix_ms INTEGER NOT NULL,
         PRIMARY KEY (task_id, schedule_id, schedule_version),
         FOREIGN KEY (schedule_id, schedule_version) REFERENCES instance_schedule (schedule_id, schedule_version) ON DELETE CASCADE
     );
@@ -77,7 +185,7 @@ CREATE TABLE
         snapshot_version INTEGER NOT NULL,
         -- snapshot_versionの採番はトランザクションごとにインクリメントする。
         dispatcher_state_json TEXT NOT NULL CHECK (json_valid (dispatcher_state_json)),
-        saved_at INTEGER NOT NULL,
+        saved_at_unix_ms INTEGER NOT NULL,
         -- unixタイムスタンプで保存
         PRIMARY KEY (schedule_id, schedule_version, snapshot_version),
         FOREIGN KEY (schedule_id, schedule_version) REFERENCES instance_schedule (schedule_id, schedule_version) ON DELETE CASCADE
@@ -96,18 +204,3 @@ CREATE INDEX schedule_snapshot_schedule_id_version_idx ON schedule_snapshot (
 -- 
 -- 学習メモ：　ON DELETE CASCADEについて
 -- ON DELETE CASCADE は、親テーブルの行が削除されたときに、子テーブルの関連する行も自動的に削除するための外部キー制約。これにより、データの整合性が保たれ、孤立したレコードが残ることを防ぐ。
--- -- -- -- -- -- -- -- -- 
--- TemplateScheduleテーブルの追加
--- -- -- -- -- -- -- -- --
-CREATE TABLE
-    template_schedule (
-        template_id TEXT NOT NULL,
-        template_name TEXT NOT NULL,
-        note TEXT,
-        start_time TEXT NOT NULL, -- ISO 8601 形式の文字列
-        cached_duration_ms INTEGER NOT NULL,
-        train_paths_json TEXT NOT NULL CHECK (json_valid (train_paths_json)),
-        -- jsonとして正しい形式であることを保証する
-        updated_at INTEGER NOT NULL, -- Unixタイムスタンプ
-        PRIMARY KEY (template_id)
-    );

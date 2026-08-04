@@ -4,8 +4,8 @@ mod schedule;
 mod template_schedule;
 mod template_train_path;
 pub use dispatch::{
-    ActualData, ActualDataKind, ActualTaskCompletion, ActualTimelineElement,
-    ActualTimelineElementState, DispatchPersistOp, DispatchPersistenceRequest, DispatcherSnapshot,
+    ActualData, ActualDataKind, ActualTaskCompletion, ActualTimelineElement, DispatchPersistOp,
+    DispatchPersistenceRequest, DispatcherSnapshot,
 };
 
 pub use edit::{DeleteOpType, SaveOpType, UpsertOpType};
