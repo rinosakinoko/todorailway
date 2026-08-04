@@ -69,6 +69,20 @@ fn save_schedule(
 
     tx.execute(
         "
+        UPDATE
+            instance_schedule
+        SET
+            is_archived = 1,
+            updated_at_unix_ms = ?
+        WHERE
+            schedule_id = ?
+        ",
+        params![now_timestamp_millis(), schedule.id],
+    )
+    .map_err(internal_io_error)?;
+
+    tx.execute(
+        "
         INSERT INTO instance_schedule (
             schedule_id,
             schedule_version,

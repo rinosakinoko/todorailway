@@ -116,23 +116,23 @@ pub async fn save_schedule_with_old_version_fails(
     }
 }
 
-pub async fn save_schedule_with_same_id_and_version_fails(
+pub async fn save_schedule_with_same_version_fails(
     store: &impl TodorailwayStore,
 ) -> Result<(), IoTestError> {
     // given
-    let schedule = TestDataFactory::new().create_schedule("test_1", 1);
+    let schedule_v1 = TestDataFactory::new().create_schedule("test_1", 1);
 
-    store.save(SaveOpType::Schedule(schedule.clone())).await?;
+    store
+        .save(SaveOpType::Schedule(schedule_v1.clone()))
+        .await?;
 
     // when
-    let result = store.save(SaveOpType::Schedule(schedule.clone())).await;
+    let result = store.save(SaveOpType::Schedule(schedule_v1.clone())).await;
 
     // then
-
-    const FAILED_ASSERTION_MESSAGE: &str =
-        "UniqueConstraintViolationが返るはずだが、異なる結果が返されました";
+    const FAILED_ASSERTION_MESSAGE: &str = "同じversionのscheduleを保存しようとした場合、VersionInconsistencyが返るはずだが、異なる結果が返されました";
     match result {
-        Err(e) if matches!(e.kind, IoErrorKind::UniqueConstraintViolation { .. }) => Ok(()),
+        Err(e) if matches!(e.kind, IoErrorKind::VersionInconsistency { .. }) => Ok(()),
         Err(e) => Err(IoTestError::AssertionFailed {
             details: FAILED_ASSERTION_MESSAGE.to_string(),
             source: Some(Box::new(e)),
