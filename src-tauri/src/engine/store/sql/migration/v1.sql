@@ -67,6 +67,7 @@ CREATE TABLE
         space_time_ms INTEGER,
         updated_at_unix_ms INTEGER NOT NULL, -- Unixタイムスタンプ
         PRIMARY KEY (template_schedule_id, order_index),
+        FOREIGN KEY (template_schedule_id) REFERENCES template_schedule (template_id) ON DELETE CASCADE,
         CHECK (
             (
                 kind = 'train_path'
@@ -101,6 +102,7 @@ CREATE TABLE
         space_time_ms INTEGER,
         updated_at_unix_ms INTEGER NOT NULL, -- Unixタイムスタンプ
         PRIMARY KEY (template_schedule_draft_id, order_index),
+        FOREIGN KEY (template_schedule_draft_id) REFERENCES draft_template_schedule (draft_id) ON DELETE CASCADE,
         CHECK (
             (
                 kind = 'train_path'

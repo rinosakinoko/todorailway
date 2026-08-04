@@ -46,7 +46,7 @@ pub(super) fn upsert_template_schedule(
             .try_for_each(|c| {
                 tx.execute(
                     "
-                INSERT OR REPLACE INTO template_schedule_and_train_path_mappingp (
+                INSERT OR REPLACE INTO template_schedule_and_train_path_mapping (
                     template_schedule_id,
                     order_index,
                     kind,
