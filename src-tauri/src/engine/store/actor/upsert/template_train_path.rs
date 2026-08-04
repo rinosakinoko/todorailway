@@ -13,9 +13,9 @@ pub(super) fn upsert_template_train_path(
             template_id,
             template_name,
             train_type,
-            timeline_elements_json,,
+            timeline_elements_json,
             cached_duration_ms,
-            updated_at_unix_ms,
+            updated_at_unix_ms
         ) VALUES (?, ?, ?, ?, ?, ?)
    ",
         params![

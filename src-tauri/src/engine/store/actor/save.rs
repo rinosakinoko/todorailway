@@ -29,7 +29,7 @@ fn save_schedule(
             train_paths_json,
             tasks_json,
             start_time,
-            updated_at
+            updated_at_unix_ms
 
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ",

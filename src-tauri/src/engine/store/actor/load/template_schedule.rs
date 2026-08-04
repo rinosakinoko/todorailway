@@ -59,7 +59,7 @@ pub(in super::super) fn load_template_schedule(
         .prepare(
             "
             SELECT
-                m.template_schedule_template_id, -- 0
+                m.template_schedule_id, -- 0
                 m.order_index, -- 1
                 m.kind, -- 2
                 m.template_train_path_id, -- 3
@@ -77,7 +77,7 @@ pub(in super::super) fn load_template_schedule(
                 template_train_path t
                 ON t.template_id = m.template_train_path_id
             WHERE
-                m.template_schedule_template_id = ? 
+                m.template_schedule_id = ? 
             ORDER BY
                 m.order_index ASC  -- 順番はここで決定。Rust側で改めてソートしない
         ",

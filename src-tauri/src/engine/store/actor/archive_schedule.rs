@@ -30,7 +30,7 @@ fn with_version_specified(
         UPDATE 
           instance_schedule
         SET
-          is_archived = 1, updated_at = ?
+          is_archived = 1, updated_at_unix_ms = ?
         WHERE
           schedule_id = ? AND schedule_version = ?
         ",
@@ -61,7 +61,7 @@ fn without_version_specified(
         UPDATE 
           instance_schedule
         SET
-          is_archived = 1, updated_at = ?
+          is_archived = 1, updated_at_unix_ms = ?
         WHERE
           schedule_id = ?
         ",

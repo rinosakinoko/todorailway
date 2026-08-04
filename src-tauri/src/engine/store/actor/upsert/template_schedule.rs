@@ -25,8 +25,8 @@ pub(super) fn upsert_template_schedule(
                 note,
                 start_time,
                 cached_duration_ms,
-                updated_at_unix_ms,
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                updated_at_unix_ms
+            ) VALUES (?, ?, ?, ?, ?, ?)
             ",
             params![
                 sche.id,

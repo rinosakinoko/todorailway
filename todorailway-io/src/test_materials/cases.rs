@@ -11,14 +11,13 @@ pub mod upsert;
 // 学習メモ：`#[doc(hidden)]`を付与すると、APIドキュメントや入力補完に表示されなくなる。
 
 #[doc(hidden)]
-pub use paste::paste as __paste;
-
-#[doc(hidden)]
 #[macro_export]
 macro_rules! __test_cases {
     ($setup_store:expr, $($test_name:ident),+ $(,)?) => {
             // $(,)?は、マクロの引数リストの最後にカンマがあってもなくてもよいことを意味する。これにより、マクロの呼び出し時に最後の引数の後にカンマを付けてもエラーにならない。忘れずに記述しよう！！これのせいでカンマを付けてエラーが出まくって原因特定に時間がかかった
-        __paste! {
+
+            // 学習メモ：$crate::__paste の $crate は、必ず**クレートのルート（根底）**を指すので、use paste::paste as __paste;は、lib.rsに記述する
+        $crate::__paste! {
             $(
                 #[tokio::test]
                 async fn [<test_ $test_name>]() {

@@ -25,8 +25,8 @@ pub(super) fn upsert_draft_template_schedule(
                 template_name,
                 note,
                 start_time,
-                updated_at_unix_ms,
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                updated_at_unix_ms
+            ) VALUES (?, ?, ?, ?, ?, ?)
             ",
             params![
                 sche.draft_id,
