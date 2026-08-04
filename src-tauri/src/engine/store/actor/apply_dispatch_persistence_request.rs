@@ -117,7 +117,7 @@ fn insert_dispatcher_snapshot(
               schedule_version, 
               snapshot_version, 
               dispatcher_state_json,
-              saved_at
+              saved_at_unix_ms
             ) VALUES (?, ?, ?, ?, ?)
           ",
         params![
@@ -155,7 +155,7 @@ fn upsert_timeline_element_actual(
             schedule_version,
             timeline_element_id,
             state_json,
-            saved_at
+            saved_at_unix_ms
         ) VALUES (?, ?, ?, ?, ?)
    ",
         params![
@@ -190,7 +190,7 @@ fn upsert_task_completion(
             schedule_version,
             task_id,
             completed_at,
-            saved_at
+            saved_at_unix_ms
         ) VALUES (?, ?, ?, ?, ?)
         ",
         params![
