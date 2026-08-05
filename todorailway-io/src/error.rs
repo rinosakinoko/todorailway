@@ -114,37 +114,43 @@ impl IoOp {
         }
     }
 }
-impl From<&DeleteOpType> for IoOpTarget {
+impl From<&DeleteOpType> for IoOp {
     fn from(op_type: &DeleteOpType) -> Self {
         type D = DeleteOpType;
-        match op_type {
-            D::Schedule { .. } => Self::Schedule,
-            D::TemplateSchedule { .. } => Self::TemplateSchedule,
-            D::TemplateTrainPath { .. } => Self::TemplateTrainPath,
-            D::DraftSchedule { .. } => Self::DraftSchedule,
-            D::DraftTemplateSchedule { .. } => Self::DraftTemplateSchedule,
-            D::DraftTemplateTrainPath { .. } => Self::DraftTemplateTrainPath,
-        }
+        type T = IoOpTarget;
+        let target = match op_type {
+            D::Schedule { .. } => T::Schedule,
+            D::TemplateSchedule { .. } => T::TemplateSchedule,
+            D::TemplateTrainPath { .. } => T::TemplateTrainPath,
+            D::DraftSchedule { .. } => T::DraftSchedule,
+            D::DraftTemplateSchedule { .. } => T::DraftTemplateSchedule,
+            D::DraftTemplateTrainPath { .. } => T::DraftTemplateTrainPath,
+        };
+        Self::Delete(target)
     }
 }
-impl From<&SaveOpType> for IoOpTarget {
+impl From<&SaveOpType> for IoOp {
     fn from(op_type: &SaveOpType) -> Self {
         type S = SaveOpType;
-        match op_type {
-            S::Schedule { .. } => Self::Schedule,
-        }
+        type T = IoOpTarget;
+        let target = match op_type {
+            S::Schedule { .. } => T::Schedule,
+        };
+        Self::Save(target)
     }
 }
-impl From<&UpsertOpType> for IoOpTarget {
+impl From<&UpsertOpType> for IoOp {
     fn from(op_type: &UpsertOpType) -> Self {
         type U = UpsertOpType;
-        match op_type {
-            U::TemplateSchedule { .. } => Self::TemplateSchedule,
-            U::TemplateTrainPath { .. } => Self::TemplateTrainPath,
-            U::DraftSchedule { .. } => Self::DraftSchedule,
-            U::DraftTemplateSchedule { .. } => Self::DraftTemplateSchedule,
-            U::DraftTemplateTrainPath { .. } => Self::DraftTemplateTrainPath,
-        }
+        type T = IoOpTarget;
+        let target = match op_type {
+            U::TemplateSchedule { .. } => T::TemplateSchedule,
+            U::TemplateTrainPath { .. } => T::TemplateTrainPath,
+            U::DraftSchedule { .. } => T::DraftSchedule,
+            U::DraftTemplateSchedule { .. } => T::DraftTemplateSchedule,
+            U::DraftTemplateTrainPath { .. } => T::DraftTemplateTrainPath,
+        };
+        Self::Upsert(target)
     }
 }
 

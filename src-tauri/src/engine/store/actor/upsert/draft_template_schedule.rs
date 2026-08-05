@@ -53,6 +53,8 @@ pub(super) fn upsert_draft_template_schedule(
 
         let columns =
             draft_template_schedule_persists_into_item_map_columns(paths, &schedule.id_source);
+
+        // 学習メモ：Rusqliteで複数のINSERTを行う場合、execute_batchを使う方法もあるが、ループとtransactionを使う方法もある。今回は、ループとtransactionを使っている。
         columns
             .into_iter()
             .try_for_each(|c| {

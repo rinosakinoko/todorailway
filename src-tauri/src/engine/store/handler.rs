@@ -31,19 +31,19 @@ impl TodorailwayStore for StoreHandler {
     }
 
     async fn save(&self, op_type: SaveOpType) -> Result<(), IoError> {
-        let io_op = IoOp::Save((&op_type).into());
+        let io_op = (&op_type).into();
         let req_gen = |res_tx| StoreRequest::Save { op_type, res_tx };
         request_store_actor(self.tx.clone(), req_gen, io_op).await
     }
 
     async fn upsert(&self, op_type: UpsertOpType) -> Result<(), IoError> {
-        let io_op = IoOp::Upsert((&op_type).into());
+        let io_op = (&op_type).into();
         let req_gen = |res_tx| StoreRequest::Upsert { op_type, res_tx };
         request_store_actor(self.tx.clone(), req_gen, io_op).await
     }
 
     async fn delete(&self, op_type: DeleteOpType) -> Result<(), IoError> {
-        let io_op = IoOp::Delete((&op_type).into());
+        let io_op = (&op_type).into();
         let req_gen = |res_tx| StoreRequest::Delete { op_type, res_tx };
         request_store_actor(self.tx.clone(), req_gen, io_op).await
     }
