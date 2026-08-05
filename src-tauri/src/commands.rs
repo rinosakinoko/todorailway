@@ -3,7 +3,9 @@ use std::error::Error;
 use crate::{engine::EngineHandler, error::BackendError};
 use serde_json::json;
 use tauri::{AppHandle, Manager};
-use todorailway_contracts::{ApiError, DispatchCommandForm, OperationCommandForm, OperationInfo};
+use todorailway_contracts::{
+    ApiError, DispatchCommandForm, EditCommandForm, OperationCommandForm, OperationInfo,
+};
 use tracing::{instrument, Span};
 
 use uuid::Uuid;
@@ -22,6 +24,22 @@ pub async fn apply_dispatch_command(
     let engine_handler = get_engine_handler(&app_handle);
     engine_handler
         .apply_dispatch_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_edit_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_edit_command(
+    app_handle: AppHandle,
+    command: EditCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<OperationInfo, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_edit_command(command.into(), Span::current())
         .await
         .inspect_err(output_error_log)
         .map_err(Into::into)

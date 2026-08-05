@@ -37,6 +37,14 @@ impl EngineActor {
                         .await;
                     let _ = reply_tx.send(result);
                 }
+                EngineRequest::ApplyEditCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_edit_command(command)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
                 EngineRequest::GetOperationInfo { reply_tx } => {
                     let _guard = span.enter();
                     let result = self.engine.get_operation_info();

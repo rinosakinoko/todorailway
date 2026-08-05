@@ -146,6 +146,7 @@ impl StoreActor {
 
 fn get_connection(cfg: &StoreCfg) -> Result<Connection, IoError> {
     let conn = match cfg {
+        #[cfg(test)]
         StoreCfg::InMemory => Connection::open_in_memory(),
         StoreCfg::OnDisk {
             app_dir_path,

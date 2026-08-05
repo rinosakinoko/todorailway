@@ -1,4 +1,4 @@
-use todorailway_contracts::{DispatchCommand, OperationCommand, OperationInfo};
+use todorailway_contracts::{DispatchCommand, EditCommand, OperationCommand, OperationInfo};
 
 use todorailway_engine::EngineError;
 use tokio::sync::{mpsc, oneshot};
@@ -35,6 +35,17 @@ impl EngineHandler {
     ) -> Result<OperationInfo, BackendError> {
         let (reply_tx, reply_rx) = oneshot::channel();
         let request = EngineRequest::ApplyOperationCommand { command, reply_tx };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
+    pub(crate) async fn apply_edit_command(
+        &self,
+        command: EditCommand,
+        span: Span,
+    ) -> Result<OperationInfo, BackendError> {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request = EngineRequest::ApplyEditCommand { command, reply_tx };
         let with_context = EngineRequestWithContext { request, span };
         self.request_engine_actor(with_context, reply_rx).await
     }

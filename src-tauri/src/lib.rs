@@ -50,6 +50,7 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
             commands::apply_dispatch_command,
+            commands::apply_edit_command,
             commands::apply_operation_command,
             commands::get_operation_info
         ])

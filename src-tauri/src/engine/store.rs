@@ -19,6 +19,7 @@ mod message;
 mod fixture;
 
 pub(crate) enum StoreCfg {
+    #[cfg(test)]
     InMemory,
     OnDisk {
         app_dir_path: PathBuf,
