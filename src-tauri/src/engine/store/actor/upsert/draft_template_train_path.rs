@@ -9,7 +9,7 @@ pub(super) fn upsert_draft_template_train_path(
 ) -> Result<(), IoError> {
     eprintln!(
         "⚠Upserting draft_template_train_path with id: {}",
-        path.template_train_path_id
+        path.id_source
     );
     conn.execute(
         "
@@ -24,7 +24,7 @@ pub(super) fn upsert_draft_template_train_path(
    ",
         params![
             path.draft_id,
-            path.template_train_path_id,
+            path.id_source,
             path.name,
             path.train_type,
             path.timeline_elements_json,

@@ -5,7 +5,7 @@ use crate::engine::store::actor::{delete::check_deleted_rows, internal_io_error}
 
 pub(super) fn delete_draft_template_train_path(
     conn: &mut Connection,
-    id: &str,
+    draft_id: &str,
 ) -> Result<(), IoError> {
     let deleted_rows = conn
         .execute(
@@ -15,9 +15,9 @@ pub(super) fn delete_draft_template_train_path(
         WHERE
             draft_id = ?
         ",
-            params![id],
+            params![draft_id],
         )
         .map_err(|e| internal_io_error(e, IoOp::Delete(IoOpTarget::DraftTemplateTrainPath)))?;
 
-    check_deleted_rows(deleted_rows, IoOpTarget::DraftTemplateTrainPath, id)
+    check_deleted_rows(deleted_rows, IoOpTarget::DraftTemplateTrainPath, draft_id)
 }

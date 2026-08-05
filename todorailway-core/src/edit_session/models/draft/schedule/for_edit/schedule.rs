@@ -19,7 +19,7 @@ use crate::edit_session::{
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftSchedule {
-    schedule_key: (ScheduleId, ScheduleVersionId),
+    key_source: (ScheduleId, ScheduleVersionId),
     draft_id: DraftScheduleId,
     name: Option<String>,
     note: Option<String>,
@@ -32,7 +32,7 @@ pub(crate) struct DraftSchedule {
 impl DraftSchedule {
     pub(crate) fn new(start_time: DateTime<Utc>) -> Self {
         Self {
-            schedule_key: (ScheduleId::new_v4(), ScheduleVersionId::default()),
+            key_source: (ScheduleId::new_v4(), ScheduleVersionId::default()),
             draft_id: DraftScheduleId::new_v4(),
             name: None,
             note: None,
@@ -44,7 +44,7 @@ impl DraftSchedule {
     }
     pub(crate) fn restore(mapping: DraftScheduleMapping) -> Self {
         Self {
-            schedule_key: mapping.schedule_key,
+            key_source: mapping.key_source,
             draft_id: mapping.draft_id,
             name: mapping.name,
             note: mapping.note,
@@ -63,7 +63,7 @@ impl DraftSchedule {
         let start_naive_datetime = target_date.and_time(schedule.start_time());
         let start_datetime = Utc.from_utc_datetime(&start_naive_datetime);
         Self {
-            schedule_key: (ScheduleId::new_v4(), ScheduleVersionId::default()),
+            key_source: (ScheduleId::new_v4(), ScheduleVersionId::default()),
             draft_id: DraftScheduleId::new_v4(),
             name: schedule.name().to_string().into(),
             note: schedule.note().map(Into::into),
@@ -76,8 +76,8 @@ impl DraftSchedule {
             tasks: Vec::new(),
         }
     }
-    pub(crate) fn schedule_key(&self) -> (ScheduleId, ScheduleVersionId) {
-        self.schedule_key
+    pub(crate) fn key_source(&self) -> (ScheduleId, ScheduleVersionId) {
+        self.key_source
     }
     pub(crate) fn draft_id(&self) -> DraftScheduleId {
         self.draft_id

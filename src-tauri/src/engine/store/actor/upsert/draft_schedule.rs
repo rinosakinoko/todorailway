@@ -5,7 +5,7 @@ use crate::engine::store::actor::{internal_io_error, now_timestamp_millis};
 
 pub(super) fn upsert_draft_schedule(
     conn: &mut Connection,
-    sche: &IoDraftSchedule,
+    schedule: &IoDraftSchedule,
 ) -> Result<(), IoError> {
     conn.execute(
         "
@@ -23,15 +23,15 @@ pub(super) fn upsert_draft_schedule(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
    ",
         params![
-            sche.draft_id,
-            sche.schedule_id,
-            sche.version as i64,
-            sche.name,
-            sche.note,
-            sche.is_archived,
-            sche.train_paths_json,
-            sche.tasks_json,
-            sche.start_time,
+            schedule.draft_id,
+            schedule.id_source,
+            schedule.version as i64,
+            schedule.name,
+            schedule.note,
+            schedule.is_archived,
+            schedule.train_paths_json,
+            schedule.tasks_json,
+            schedule.start_time,
             now_timestamp_millis(),
         ],
     )

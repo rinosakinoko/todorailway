@@ -17,7 +17,7 @@ pub enum TemplateTrainPathOrSpaceTimeForDraftPersistMap {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateSchedulePersistMap {
-    pub schedule_id: TemplateScheduleId,
+    pub id_source: TemplateScheduleId,
     pub draft_id: DraftTemplateScheduleId,
     pub name: Option<String>,
     pub note: Option<String>,
@@ -45,7 +45,7 @@ impl DraftTemplateSchedulePersistMap {
 impl From<&DraftTemplateSchedule> for DraftTemplateSchedulePersistMap {
     fn from(value: &DraftTemplateSchedule) -> Self {
         Self {
-            schedule_id: value.schedule_id(),
+            id_source: value.id_source(),
             draft_id: value.draft_id(),
             name: value.name().map(|n| n.to_string()),
             note: value.note().map(|n| n.to_string()),

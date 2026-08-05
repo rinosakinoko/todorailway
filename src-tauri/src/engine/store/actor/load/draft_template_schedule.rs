@@ -9,7 +9,7 @@ use crate::engine::store::actor::internal_io_error;
 
 pub(in super::super) fn load_draft_template_schedule(
     conn: &mut Connection,
-    draft_template_schedule_id: &str,
+    draft_id: &str,
 ) -> Result<IoDraftTemplateScheduleForRestore, IoError> {
     let tx = conn
         .transaction()
@@ -30,11 +30,11 @@ pub(in super::super) fn load_draft_template_schedule(
             WHERE
                 draft_id = ?
         ",
-                params![draft_template_schedule_id],
+                params![draft_id],
                 |row| {
                     Ok(IoDraftTemplateSchedule {
                         draft_id: row.get(0)?,
-                        template_schedule_id: row.get(1)?,
+                        id_source: row.get(1)?,
                         name: row.get(2)?,
                         note: row.get(3)?,
                         start_time: row.get(4)?,
@@ -51,7 +51,7 @@ pub(in super::super) fn load_draft_template_schedule(
                 source: None,
                 details: Some(format!(
                     "Draft template schedule with id {} not found",
-                    draft_template_schedule_id
+                    draft_id
                 )),
             }
             .into_error(IoOp::Load(IoOpTarget::DraftTemplateSchedule)));

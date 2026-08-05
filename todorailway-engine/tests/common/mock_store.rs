@@ -119,7 +119,7 @@ impl TodorailwayStore for MockStoreInMemory {
 
     async fn schedule_is_editing(&self, schedule_id: &str) -> Result<bool, IoError> {
         let lock = self.draft_schedules.lock().await;
-        let is_editing = lock.iter().any(|s| s.schedule_id == schedule_id);
+        let is_editing = lock.iter().any(|s| s.id_source == schedule_id);
         Ok(is_editing)
     }
 
@@ -206,7 +206,7 @@ impl TodorailwayStore for MockStoreInMemory {
             }
             O::DraftSchedule(draft_schedule) => {
                 upsert(self.draft_schedules.lock().await, draft_schedule, |s| {
-                    &s.schedule_id
+                    &s.id_source
                 });
             }
             O::DraftTemplateSchedule(draft_template_schedule) => {
@@ -215,7 +215,7 @@ impl TodorailwayStore for MockStoreInMemory {
                 {
                     let columns = draft_template_schedule_persists_into_item_map_columns(
                         paths,
-                        &sche.template_schedule_id,
+                        &sche.id_source,
                     );
 
                     let mut m_lock = self.draft_template_schedule_item_map.lock().await;
@@ -228,14 +228,14 @@ impl TodorailwayStore for MockStoreInMemory {
 
                 {
                     let s_lock = self.draft_template_schedules.lock().await;
-                    upsert(s_lock, sche, |s| &s.template_schedule_id);
+                    upsert(s_lock, sche, |s| &s.id_source);
                 }
             }
             O::DraftTemplateTrainPath(draft_template_train_path) => {
                 upsert(
                     self.draft_template_train_paths.lock().await,
                     draft_template_train_path,
-                    |s| &s.template_train_path_id,
+                    |s| &s.id_source,
                 );
             }
         };
@@ -248,40 +248,40 @@ impl TodorailwayStore for MockStoreInMemory {
             O::DraftSchedule { draft_schedule_id } => {
                 let lock = self.draft_schedules.lock().await;
                 let target = IoOpTarget::DraftSchedule;
-                delete(lock, &id, |s| &s.schedule_id, target)
+                delete(lock, &draft_schedule_id, |s| &s.draft_id, target)
             }
             O::DraftTemplateSchedule {
                 draft_template_schedule_id,
             } => {
                 let lock = self.draft_template_schedules.lock().await;
                 let target = IoOpTarget::DraftTemplateSchedule;
-                delete(lock, &id, |s| &s.template_schedule_id, target)
+                delete(lock, &draft_template_schedule_id, |s| &s.draft_id, target)
             }
             O::DraftTemplateTrainPath {
                 draft_template_train_path_id,
             } => {
                 let lock = self.draft_template_train_paths.lock().await;
                 let target = IoOpTarget::DraftTemplateTrainPath;
-                delete(lock, &id, |s| &s.template_train_path_id, target)
+                delete(lock, &draft_template_train_path_id, |s| &s.draft_id, target)
             }
             O::TemplateSchedule {
                 template_schedule_id,
             } => {
                 let lock = self.template_schedules.lock().await;
                 let target = IoOpTarget::TemplateSchedule;
-                delete(lock, &id, |s| &s.id, target)
+                delete(lock, &template_schedule_id, |s| &s.id, target)
             }
             O::TemplateTrainPath {
                 template_train_path_id,
             } => {
                 let lock = self.template_train_paths.lock().await;
                 let target = IoOpTarget::TemplateTrainPath;
-                delete(lock, &id, |s| &s.id, target)
+                delete(lock, &template_train_path_id, |s| &s.id, target)
             }
             O::Schedule { schedule_id } => {
                 let lock = self.instance_schedules.lock().await;
                 let target = IoOpTarget::Schedule;
-                delete(lock, &id, |s| &s.id, target)
+                delete(lock, &schedule_id, |s| &s.id, target)
             }
         }
     }
@@ -478,29 +478,28 @@ impl TodorailwayStore for MockStoreInMemory {
         load_from_slice(&vec, train_id, |s| &s.id, &target).into_error(op)
     }
 
-    async fn load_draft_schedule(&self, schedule_id: &str) -> Result<IoDraftSchedule, IoError> {
+    async fn load_draft_schedule(&self, draft_id: &str) -> Result<IoDraftSchedule, IoError> {
         let vec = clone_amvec(&self.draft_schedules).await;
         let target = IoOpTarget::DraftSchedule;
         let op = IoOp::Load(target);
-        load_from_slice(&vec, schedule_id, |s| &s.schedule_id, &target).into_error(op)
+        load_from_slice(&vec, draft_id, |s| &s.draft_id, &target).into_error(op)
     }
 
     async fn load_draft_template_schedule(
         &self,
-        schedule_id: &str,
+        draft_id: &str,
     ) -> Result<IoDraftTemplateScheduleForRestore, IoError> {
         let schedule = {
             let sche_vec = clone_amvec(&self.draft_template_schedules).await;
             let target = IoOpTarget::DraftTemplateSchedule;
             let op = IoOp::Load(target);
-            load_from_slice(&sche_vec, schedule_id, |s| &s.template_schedule_id, &target)
-                .into_error(op)?
+            load_from_slice(&sche_vec, draft_id, |s| &s.draft_id, &target).into_error(op)?
         };
 
         let paths = {
             let train_paths_vec = clone_amvec(&self.template_train_paths).await;
             let path_map = clone_amhashmap(&self.draft_template_schedule_item_map).await;
-            let paths = load_multi_from_hashmap(path_map, |k| k.0 == schedule_id);
+            let paths = load_multi_from_hashmap(path_map, |k| k.0 == draft_id);
 
             // 学習メモ：moveを付与しないと複数スレッド間で参照が競合する可能性があるため、コンパイルエラーになる。
             try_draft_template_schedule_item_map_columns_into_restore(paths, async move |ids| {
@@ -521,12 +520,12 @@ impl TodorailwayStore for MockStoreInMemory {
 
     async fn load_draft_template_train_path(
         &self,
-        train_id: &str,
+        draft_id: &str,
     ) -> Result<IoDraftTemplateTrainPath, IoError> {
         let vec = clone_amvec(&self.draft_template_train_paths).await;
         let target = IoOpTarget::DraftTemplateTrainPath;
         let op = IoOp::Load(target);
-        load_from_slice(&vec, train_id, |s| &s.template_train_path_id, &target).into_error(op)
+        load_from_slice(&vec, draft_id, |s| &s.draft_id, &target).into_error(op)
     }
 }
 

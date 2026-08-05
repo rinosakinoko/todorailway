@@ -20,7 +20,7 @@ pub(in super::super) fn load_schedule(conn: &Connection, id: &str) -> Result<IoS
         FROM 
             instance_schedule
         WHERE
-            schedule_id = ? AND is_archived = 0
+            schedule_id = ?
         ORDER BY
             schedule_version DESC
         LIMIT 1
@@ -43,6 +43,16 @@ pub(in super::super) fn load_schedule(conn: &Connection, id: &str) -> Result<IoS
         .optional()
         .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::Schedule)))?
         .ok_or(not_found_error(IoOpTarget::Schedule, id))?;
+
+    if schedule.is_archived {
+        return Err(IoError {
+            op: IoOp::Load(IoOpTarget::Schedule),
+            kind: todorailway_io::IoErrorKind::AlreadyArchived {
+                source: None,
+                details: Some(format!("schedule with id {} is archived", id)),
+            },
+        });
+    }
 
     Ok(schedule)
 }

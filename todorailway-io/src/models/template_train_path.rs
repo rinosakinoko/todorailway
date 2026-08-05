@@ -13,8 +13,8 @@ pub struct IoTemplateTrainPath {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct IoDraftTemplateTrainPath {
-    pub template_train_path_id: String,
     pub draft_id: String,
+    pub id_source: String,
     pub name: Option<String>,
     pub train_type: Option<String>,
     pub timeline_elements_json: String,

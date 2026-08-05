@@ -5,7 +5,7 @@ use crate::engine::store::actor::{internal_io_error, load::not_found_error};
 
 pub(in super::super) fn load_draft_schedule(
     conn: &Connection,
-    draft_schedule_id: &str,
+    draft_id: &str,
 ) -> Result<IoDraftSchedule, IoError> {
     let schedule = conn
         .query_row(
@@ -25,11 +25,11 @@ pub(in super::super) fn load_draft_schedule(
         WHERE
             draft_id = ?
         ",
-            params![draft_schedule_id],
+            params![draft_id],
             |row| {
                 Ok(IoDraftSchedule {
                     draft_id: row.get(0)?,
-                    schedule_id: row.get(1)?,
+                    id_source: row.get(1)?,
                     version: row.get::<_, i64>(2).map(|v| v as u64)?,
                     name: row.get(3)?,
                     note: row.get(4)?,
@@ -42,10 +42,7 @@ pub(in super::super) fn load_draft_schedule(
         )
         .optional()
         .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::DraftSchedule)))?
-        .ok_or(not_found_error(
-            IoOpTarget::DraftSchedule,
-            draft_schedule_id,
-        ))?;
+        .ok_or(not_found_error(IoOpTarget::DraftSchedule, draft_id))?;
 
     Ok(schedule)
 }

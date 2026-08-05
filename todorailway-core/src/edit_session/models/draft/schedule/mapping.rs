@@ -16,7 +16,7 @@ use crate::{
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftScheduleMapping {
-    pub schedule_key: (ScheduleId, ScheduleVersionId),
+    pub key_source: (ScheduleId, ScheduleVersionId),
     pub draft_id: DraftScheduleId,
     pub name: Option<String>,
     pub note: Option<String>,
@@ -28,7 +28,7 @@ pub struct DraftScheduleMapping {
 impl From<&DraftSchedule> for DraftScheduleMapping {
     fn from(value: &DraftSchedule) -> Self {
         Self {
-            schedule_key: value.schedule_key(),
+            key_source: value.key_source(),
             draft_id: value.draft_id(),
             name: value.name().map(|n| n.to_string()),
             note: value.note().map(|n| n.to_string()),
@@ -61,7 +61,7 @@ impl DraftScheduleMapping {
         };
 
         Self {
-            schedule_key: new_key,
+            key_source: new_key,
             draft_id: DraftScheduleId::new_v4(),
             name: Some(schedule.name.to_string()),
             note: schedule.note.map(|n| n.to_string()),

@@ -5,7 +5,7 @@ use todorailway_types::{DraftTemplateTrainPathId, TemplateTrainPathId, TrainType
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateTrainPathMapping {
-    pub train_path_id: TemplateTrainPathId,
+    pub id_source: TemplateTrainPathId,
     pub draft_id: DraftTemplateTrainPathId,
     pub name: Option<String>,
     pub train_type: Option<TrainType>,

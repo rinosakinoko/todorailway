@@ -16,7 +16,7 @@ pub enum TemplateTrainPathOrSpaceTimeForDraftRestoreMap {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateScheduleRestoreMap {
-    pub schedule_id: TemplateScheduleId,
+    pub id_source: TemplateScheduleId,
     pub draft_id: DraftTemplateScheduleId,
     pub name: Option<String>,
     pub note: Option<String>,

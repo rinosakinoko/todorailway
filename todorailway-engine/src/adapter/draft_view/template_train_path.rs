@@ -9,7 +9,7 @@ mod core_to_contracts {
         core: core::DraftTemplateTrainPathView,
     ) -> cont::DraftTemplateTrainPathView {
         cont::DraftTemplateTrainPathView {
-            train_path_id: *core.train_path_id.as_uuid(),
+            train_path_id: *core.id_source.as_uuid(),
             draft_id: *core.draft_id.as_uuid(),
             name: core.name,
             train_type: core.train_type,

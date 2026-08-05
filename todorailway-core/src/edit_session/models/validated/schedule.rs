@@ -60,7 +60,7 @@ impl ValidatedSchedule {
         };
 
         let key = {
-            let (id, ver) = draft.schedule_key();
+            let (id, ver) = draft.key_source();
             ScheduleKey::from_id_and_version(id, ver)
         };
 

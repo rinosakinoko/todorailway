@@ -84,10 +84,10 @@ impl TestDataFactory {
         }
     }
 
-    pub fn create_draft_schedule(&self, id: &'static str, version: u64) -> IoDraftSchedule {
+    pub fn create_draft_schedule(&self, draft_id: &'static str, version: u64) -> IoDraftSchedule {
         IoDraftSchedule {
-            draft_id: id.to_string(),
-            schedule_id: format!("{}_draft", id),
+            draft_id: draft_id.to_string(),
+            id_source: format!("template_id_{}", draft_id),
             version,
             name: "Test Draft Schedule".to_string().into(),
             note: "Test draft schedule for unit tests".to_string().into(),
@@ -100,12 +100,12 @@ impl TestDataFactory {
 
     pub fn create_draft_template_schedule(
         &self,
-        id: &'static str,
+        draft_id: &'static str,
         start_time: NaiveTime,
     ) -> IoDraftTemplateScheduleForRestore {
         IoDraftTemplateScheduleForRestore {
-            draft_id: id.to_string(),
-            id: format!("{}_draft", id),
+            draft_id: draft_id.to_string(),
+            id_source: format!("template_id_{}", draft_id),
             name: "Test Draft Template Schedule".to_string().into(),
             note: "Test draft template schedule for unit tests"
                 .to_string()
@@ -117,12 +117,12 @@ impl TestDataFactory {
 
     pub fn create_draft_template_schedule_for_persistence(
         &self,
-        id: &'static str,
+        draft_id: &'static str,
         start_time: NaiveTime,
     ) -> IoDraftTemplateScheduleForPersistence {
         IoDraftTemplateScheduleForPersistence {
-            template_schedule_id: format!("{}_draft", id),
-            draft_id: id.to_string(),
+            id_source: format!("template_id_{}", draft_id),
+            draft_id: draft_id.to_string(),
             name: "Test Draft Template Schedule".to_string().into(),
             note: "Test draft template schedule for unit tests"
                 .to_string()
@@ -132,10 +132,13 @@ impl TestDataFactory {
         }
     }
 
-    pub fn create_draft_template_train_path(&self, id: &'static str) -> IoDraftTemplateTrainPath {
+    pub fn create_draft_template_train_path(
+        &self,
+        draft_id: &'static str,
+    ) -> IoDraftTemplateTrainPath {
         IoDraftTemplateTrainPath {
-            draft_id: id.to_string(),
-            template_train_path_id: format!("{}_draft", id),
+            draft_id: draft_id.to_string(),
+            id_source: format!("template_id_{}", draft_id),
             name: "Test Draft Template Train Path".to_string().into(),
             train_type: "Test Type".to_string().into(),
             timeline_elements_json: serde_json::Value::Null.to_string(),

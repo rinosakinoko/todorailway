@@ -8,13 +8,13 @@ use crate::engine::store::actor::{internal_io_error, now_timestamp_millis};
 
 pub(super) fn upsert_draft_template_schedule(
     conn: &mut Connection,
-    sche: IoDraftTemplateScheduleForPersistence,
+    schedule: IoDraftTemplateScheduleForPersistence,
 ) -> Result<(), IoError> {
     let tx = conn
         .transaction()
         .map_err(|e| internal_io_error(e, IoOp::Upsert(IoOpTarget::DraftTemplateSchedule)))?;
 
-    let (schedule, paths) = sche.devide_schedule_and_train_paths();
+    let (schedule, paths) = schedule.devide_schedule_and_train_paths();
 
     {
         tx.execute(
@@ -30,7 +30,7 @@ pub(super) fn upsert_draft_template_schedule(
             ",
             params![
                 schedule.draft_id,
-                schedule.template_schedule_id,
+                schedule.id_source,
                 schedule.name,
                 schedule.note,
                 schedule.start_time,
@@ -51,10 +51,8 @@ pub(super) fn upsert_draft_template_schedule(
         )
         .map_err(|e| internal_io_error(e, IoOp::Upsert(IoOpTarget::DraftTemplateSchedule)))?;
 
-        let columns = draft_template_schedule_persists_into_item_map_columns(
-            paths,
-            &schedule.template_schedule_id,
-        );
+        let columns =
+            draft_template_schedule_persists_into_item_map_columns(paths, &schedule.id_source);
         columns
             .into_iter()
             .try_for_each(|c| {

@@ -7,13 +7,14 @@ pub async fn true_when_draft_schedule_with_specified_id_is_existing(
     store: &impl TodorailwayStore,
 ) -> Result<(), IoTestError> {
     // given
-    let id = "test_schedule_id";
+    let draft_id = "test_schedule_id";
     let version = 1;
-    let schedule = TestDataFactory::new().create_draft_schedule(id, version);
+    let schedule = TestDataFactory::new().create_draft_schedule(draft_id, version);
+    let id_source = schedule.id_source.clone();
     store.upsert(UpsertOpType::DraftSchedule(schedule)).await?;
 
     // when
-    let is_editing = store.schedule_is_editing(id).await?;
+    let is_editing = store.schedule_is_editing(&id_source).await?;
 
     // then
     if !is_editing {
@@ -30,10 +31,15 @@ pub async fn false_when_draft_schedule_with_specified_id_is_not_existing(
     store: &impl TodorailwayStore,
 ) -> Result<(), IoTestError> {
     // given
-    let id = "test_schedule_id";
+    let draft_id = "test_schedule_id";
+    let version = 1;
+    let schedule = TestDataFactory::new().create_draft_schedule(draft_id, version);
+    store.upsert(UpsertOpType::DraftSchedule(schedule)).await?;
 
     // when
-    let is_editing = store.schedule_is_editing(id).await?;
+    let is_editing = store
+        .schedule_is_editing("non_existing_schedule_id")
+        .await?;
 
     // then
     if is_editing {

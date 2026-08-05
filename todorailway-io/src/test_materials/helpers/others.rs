@@ -57,7 +57,7 @@ pub fn draft_temp_sche_into_for_persist(
             .collect()
     };
     IoDraftTemplateScheduleForPersistence {
-        template_schedule_id: s.id,
+        id_source: s.id_source,
         draft_id: s.draft_id,
         name: s.name,
         note: s.note,

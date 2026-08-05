@@ -38,7 +38,7 @@ impl ValidatedTemplateTrainPath {
             timeline_elements,
             duration,
             |name, train_type, timeline_elements, cached_duration| Self {
-                id: draft.train_path_id(),
+                id: draft.id_source(),
                 name,
                 train_type,
                 timeline_elements,

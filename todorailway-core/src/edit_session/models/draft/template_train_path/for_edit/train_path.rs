@@ -11,8 +11,8 @@ use crate::edit_session::{
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTemplateTrainPath {
-    train_path_id: TemplateTrainPathId,
     draft_id: DraftTemplateTrainPathId,
+    id_source: TemplateTrainPathId,
     name: Option<String>,
     train_type: Option<TrainType>,
     timeline_elements: Vec<DraftTemplateTimelineElement>,
@@ -20,7 +20,7 @@ pub(crate) struct DraftTemplateTrainPath {
 impl Default for DraftTemplateTrainPath {
     fn default() -> Self {
         Self {
-            train_path_id: TemplateTrainPathId::new_v4(),
+            id_source: TemplateTrainPathId::new_v4(),
             draft_id: DraftTemplateTrainPathId::new_v4(),
             name: None,
             train_type: None,
@@ -31,7 +31,7 @@ impl Default for DraftTemplateTrainPath {
 impl DraftTemplateTrainPath {
     pub(crate) fn restore(mapping: DraftTemplateTrainPathMapping) -> Self {
         Self {
-            train_path_id: mapping.train_path_id,
+            id_source: mapping.id_source,
             draft_id: mapping.draft_id,
             name: mapping.name,
             train_type: mapping.train_type,
@@ -43,8 +43,8 @@ impl DraftTemplateTrainPath {
         }
     }
 
-    pub(crate) fn train_path_id(&self) -> TemplateTrainPathId {
-        self.train_path_id
+    pub(crate) fn id_source(&self) -> TemplateTrainPathId {
+        self.id_source
     }
     pub(crate) fn draft_id(&self) -> DraftTemplateTrainPathId {
         self.draft_id
@@ -99,7 +99,7 @@ fn elem_index_error(len: usize, index: usize) -> CoreEditError {
 impl From<&DraftTemplateTrainPath> for DraftTemplateTrainPathMapping {
     fn from(train_path: &DraftTemplateTrainPath) -> Self {
         Self {
-            train_path_id: train_path.train_path_id(),
+            id_source: train_path.id_source(),
             draft_id: train_path.draft_id(),
             name: train_path.name.clone(),
             train_type: train_path.train_type.clone(),
@@ -111,7 +111,7 @@ impl From<&DraftTemplateTrainPath> for DraftTemplateTrainPathMapping {
 impl From<&DraftTemplateTrainPath> for DraftTemplateTrainPathView {
     fn from(train_path: &DraftTemplateTrainPath) -> Self {
         Self {
-            train_path_id: train_path.train_path_id(),
+            id_source: train_path.id_source(),
             draft_id: train_path.draft_id(),
             name: train_path.name.clone(),
             train_type: train_path.train_type.clone(),
@@ -123,7 +123,7 @@ impl From<&DraftTemplateTrainPath> for DraftTemplateTrainPathView {
 impl From<DraftTemplateTrainPathMapping> for DraftTemplateTrainPath {
     fn from(mapping: DraftTemplateTrainPathMapping) -> Self {
         Self {
-            train_path_id: mapping.train_path_id,
+            id_source: mapping.id_source,
             draft_id: mapping.draft_id,
             name: mapping.name,
             train_type: mapping.train_type,

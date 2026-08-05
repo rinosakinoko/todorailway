@@ -8,7 +8,7 @@ mod core_to_contracts {
     pub(crate) fn draft_schedule_view_core_to_contract(
         core: core::DraftScheduleView,
     ) -> cont::DraftScheduleView {
-        let schedule_key = (*core.schedule_key.0.as_uuid(), core.schedule_key.1.value());
+        let schedule_key = (*core.key_source.0.as_uuid(), core.key_source.1.value());
 
         cont::DraftScheduleView {
             schedule_key,
@@ -101,7 +101,7 @@ mod contracts_to_core {
         );
 
         core::DraftScheduleView {
-            schedule_key,
+            key_source: schedule_key,
             draft_id: DraftScheduleId::from_uuid(contract.draft_id),
             name: contract.name,
             note: contract.note,

@@ -13,7 +13,7 @@ use crate::edit_session::models::draft::schedule::{
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftScheduleView {
-    pub schedule_key: (ScheduleId, ScheduleVersionId),
+    pub key_source: (ScheduleId, ScheduleVersionId),
     pub draft_id: DraftScheduleId,
     pub name: Option<String>,
     pub note: Option<String>,
@@ -25,7 +25,7 @@ pub struct DraftScheduleView {
 impl From<&DraftSchedule> for DraftScheduleView {
     fn from(value: &DraftSchedule) -> Self {
         Self {
-            schedule_key: value.schedule_key(),
+            key_source: value.key_source(),
             draft_id: value.draft_id(),
             name: value.name().map(|n| n.to_string()),
             note: value.note().map(|n| n.to_string()),

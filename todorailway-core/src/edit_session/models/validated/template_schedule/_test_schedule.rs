@@ -199,7 +199,7 @@ fn refuse_deleted_train_path() {
     // given
     let draft_restore = DraftTemplateScheduleRestoreMap {
         draft_id: DraftTemplateScheduleId::new_v4(),
-        schedule_id: TemplateScheduleId::new_v4(),
+        id_source: TemplateScheduleId::new_v4(),
         name: None,
         note: None,
         train_paths: vec![

@@ -8,13 +8,13 @@ use crate::engine::store::actor::{internal_io_error, now_timestamp_millis};
 
 pub(super) fn upsert_template_schedule(
     conn: &mut Connection,
-    sche: IoTemplateScheduleForPersistence,
+    schedule: IoTemplateScheduleForPersistence,
 ) -> Result<(), IoError> {
     let tx = conn
         .transaction()
         .map_err(|e| internal_io_error(e, IoOp::Upsert(IoOpTarget::TemplateSchedule)))?;
 
-    let (schedule, paths) = sche.devide_schedule_and_train_paths();
+    let (schedule, paths) = schedule.devide_schedule_and_train_paths();
 
     {
         tx.execute(

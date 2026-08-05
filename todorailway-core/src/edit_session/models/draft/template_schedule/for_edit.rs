@@ -24,7 +24,7 @@ pub(crate) enum TemplateTrainPathOrSpaceTimeForDraft {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTemplateSchedule {
-    schedule_id: TemplateScheduleId,
+    id_source: TemplateScheduleId,
     draft_id: DraftTemplateScheduleId,
     name: Option<String>,
     note: Option<String>,
@@ -34,7 +34,7 @@ pub(crate) struct DraftTemplateSchedule {
 impl Default for DraftTemplateSchedule {
     fn default() -> Self {
         Self {
-            schedule_id: TemplateScheduleId::new_v4(),
+            id_source: TemplateScheduleId::new_v4(),
             draft_id: DraftTemplateScheduleId::new_v4(),
             name: None,
             note: None,
@@ -49,7 +49,7 @@ impl DraftTemplateSchedule {
         type POrTMap = TemplateTrainPathOrSpaceTimeForDraftRestoreMap;
         type POrT = TemplateTrainPathOrSpaceTimeForDraft;
         Ok(Self {
-            schedule_id: mapping.schedule_id,
+            id_source: mapping.id_source,
             draft_id: mapping.draft_id,
             name: mapping.name,
             note: mapping.note,
@@ -68,8 +68,8 @@ impl DraftTemplateSchedule {
         })
     }
 
-    pub(crate) fn schedule_id(&self) -> TemplateScheduleId {
-        self.schedule_id
+    pub(crate) fn id_source(&self) -> TemplateScheduleId {
+        self.id_source
     }
     pub(crate) fn draft_id(&self) -> DraftTemplateScheduleId {
         self.draft_id

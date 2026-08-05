@@ -12,8 +12,10 @@ use super::*;
 pub(crate) fn try_draft_template_schedule_io_into_mapping(
     io: io::IoDraftTemplateScheduleForRestore,
 ) -> Result<core::DraftTemplateScheduleRestoreMap, EngineError> {
-    let schedule_id =
-        TemplateScheduleId::from_uuid(try_string_into_uuid(io.id, "draft_template_schedule.id")?);
+    let schedule_id = TemplateScheduleId::from_uuid(try_string_into_uuid(
+        io.id_source,
+        "draft_template_schedule.id",
+    )?);
     let draft_id = DraftTemplateScheduleId::from_uuid(try_string_into_uuid(
         io.draft_id,
         "draft_template_schedule.draft_id",
@@ -26,7 +28,7 @@ pub(crate) fn try_draft_template_schedule_io_into_mapping(
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(core::DraftTemplateScheduleRestoreMap {
-        schedule_id,
+        id_source: schedule_id,
         draft_id,
         name: io.name,
         note: io.note,
@@ -65,7 +67,7 @@ pub(crate) fn try_draft_template_schedule_mapping_into_io(
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(io::IoDraftTemplateScheduleForPersistence {
-        template_schedule_id: mapping.schedule_id.as_uuid().to_string(),
+        id_source: mapping.id_source.as_uuid().to_string(),
         draft_id: mapping.draft_id.as_uuid().to_string(),
         name: mapping.name.clone(),
         note: mapping.note.clone(),
