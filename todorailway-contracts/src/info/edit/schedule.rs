@@ -21,7 +21,7 @@ pub struct DraftScheduleView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftScheduleWarning {
     NotNamed,
     WithoutStartTime,
@@ -44,10 +44,10 @@ pub enum DraftScheduleWarning {
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTrainPathOrSpaceTimeView {
-    TrainPath(DraftTrainPathView),
-    SpaceTime(TimeDelta),
+    TrainPath { view: DraftTrainPathView },
+    SpaceTime { duration: TimeDelta },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -62,7 +62,7 @@ pub struct DraftTrainPathView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTrainPathWarning {
     NotNamed,
     WithoutTrainType,
@@ -87,7 +87,7 @@ pub struct DraftTimelineElementView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTimelineElementWarning {
     NotNamed,
     InvalidSegmentDuration,
@@ -106,7 +106,7 @@ pub struct DraftTaskView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTaskWarning {
     NotTitled,
 }

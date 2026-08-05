@@ -35,12 +35,14 @@ mod core_to_contracts {
     ) -> cont::DraftTrainPathOrSpaceTimeView {
         match core {
             core::DraftTrainPathOrSpaceTimeView::TrainPath(train_path) => {
-                cont::DraftTrainPathOrSpaceTimeView::TrainPath(
-                    draft_train_path_view_core_to_contract(train_path),
-                )
+                cont::DraftTrainPathOrSpaceTimeView::TrainPath {
+                    view: draft_train_path_view_core_to_contract(train_path),
+                }
             }
             core::DraftTrainPathOrSpaceTimeView::SpaceTime(space_time) => {
-                cont::DraftTrainPathOrSpaceTimeView::SpaceTime(space_time)
+                cont::DraftTrainPathOrSpaceTimeView::SpaceTime {
+                    duration: space_time,
+                }
             }
         }
     }
@@ -124,13 +126,13 @@ mod contracts_to_core {
         contract: cont::DraftTrainPathOrSpaceTimeView,
     ) -> core::DraftTrainPathOrSpaceTimeView {
         match contract {
-            cont::DraftTrainPathOrSpaceTimeView::TrainPath(train_path) => {
+            cont::DraftTrainPathOrSpaceTimeView::TrainPath { view: train_path } => {
                 core::DraftTrainPathOrSpaceTimeView::TrainPath(
                     draft_train_path_view_contract_to_core(train_path),
                 )
             }
-            cont::DraftTrainPathOrSpaceTimeView::SpaceTime(space_time) => {
-                core::DraftTrainPathOrSpaceTimeView::SpaceTime(space_time)
+            cont::DraftTrainPathOrSpaceTimeView::SpaceTime { duration } => {
+                core::DraftTrainPathOrSpaceTimeView::SpaceTime(duration)
             }
         }
     }

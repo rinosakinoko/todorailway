@@ -27,17 +27,17 @@ mod core_to_contracts {
     ) -> cont::TemplateTrainPathOrSpaceTimeForDraftView {
         type V = core::TemplateTrainPathOrSpaceTimeForDraftView;
         match core {
-            V::TrainPath(train_path) => cont::TemplateTrainPathOrSpaceTimeForDraftView::TrainPath(
-                template_train_path_for_draft_view_core_to_contract(train_path),
-            ),
+            V::TrainPath(train_path) => cont::TemplateTrainPathOrSpaceTimeForDraftView::TrainPath {
+                view: template_train_path_for_draft_view_core_to_contract(train_path),
+            },
             V::DeletedTrainPath(train_path_id) => {
-                cont::TemplateTrainPathOrSpaceTimeForDraftView::DeletedTrainPath(
-                    *train_path_id.as_uuid(),
-                )
+                cont::TemplateTrainPathOrSpaceTimeForDraftView::DeletedTrainPath {
+                    id: *train_path_id.as_uuid(),
+                }
             }
-            V::SpaceTime(space_time) => {
-                cont::TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime(space_time)
-            }
+            V::SpaceTime(space_time) => cont::TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime {
+                duration: space_time,
+            },
         }
     }
 

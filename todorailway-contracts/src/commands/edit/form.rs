@@ -18,9 +18,15 @@ use crate::commands::edit::command::EditCommand;
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum EditCommandForm {
-    Schedule(ScheduleEditCommandForm),
-    TemplateSchedule(TemplateScheduleEditCommandForm),
-    TemplateTrainPath(TemplateTrainPathEditCommandForm),
+    Schedule {
+        detail: ScheduleEditCommandForm,
+    },
+    TemplateSchedule {
+        detail: TemplateScheduleEditCommandForm,
+    },
+    TemplateTrainPath {
+        detail: TemplateTrainPathEditCommandForm,
+    },
     Finalize,
     Close,
 }
@@ -28,9 +34,9 @@ impl EditCommandForm {
     pub fn kind_str(&self) -> &'static str {
         type F = EditCommandForm;
         match self {
-            F::Schedule(_) => "schedule",
-            F::TemplateSchedule(_) => "templateSchedule",
-            F::TemplateTrainPath(_) => "templateTrainPath",
+            F::Schedule { .. } => "schedule",
+            F::TemplateSchedule { .. } => "templateSchedule",
+            F::TemplateTrainPath { .. } => "templateTrainPath",
             F::Finalize => "finalize",
             F::Close => "close",
         }
@@ -40,9 +46,9 @@ impl From<EditCommandForm> for EditCommand {
     fn from(form: EditCommandForm) -> Self {
         type F = EditCommandForm;
         match form {
-            F::Schedule(command) => Self::Schedule(command.into()),
-            F::TemplateSchedule(command) => Self::TemplateSchedule(command.into()),
-            F::TemplateTrainPath(command) => Self::TemplateTrainPath(command.into()),
+            F::Schedule { detail } => Self::Schedule(detail.into()),
+            F::TemplateSchedule { detail } => Self::TemplateSchedule(detail.into()),
+            F::TemplateTrainPath { detail } => Self::TemplateTrainPath(detail.into()),
             F::Finalize => Self::Finalize,
             F::Close => Self::Close,
         }

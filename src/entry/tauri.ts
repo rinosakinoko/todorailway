@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import {
   DispatchCommandForm,
+  EditCommandForm,
   OperationCommandForm,
   OperationInfo,
 } from "../bindings/contracts";
@@ -33,6 +34,14 @@ class TauriBackend implements TodorailwayBackend {
       traceId: this.traceId,
     });
   }
+  async applyEditCommand(cmd: EditCommandForm): Promise<OperationInfo> {
+    return invokeWithApiErrorHandling<OperationInfo>("apply_edit_command", {
+      command: cmd,
+      commandId: crypto.randomUUID(),
+      traceId: this.traceId,
+    });
+  }
+
   async getOperationInfo(): Promise<OperationInfo> {
     return invokeWithApiErrorHandling<OperationInfo>("get_operation_info", {
       commandId: crypto.randomUUID(),

@@ -16,8 +16,8 @@ pub struct OperationInfo {
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum SessionInfo {
     NotInitialized,
-    Dispatch(Box<DispatchSessionInfo>),
-    Edit(Box<EditSessionInfo>),
+    Dispatch { detail: DispatchSessionInfo },
+    Edit { detail: EditSessionInfo },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]

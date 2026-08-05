@@ -6,7 +6,9 @@ pub(crate) fn operation_info_with_dispatch_session(
     dispatch_session_info: DispatchSessionInfo,
 ) -> OperationInfo {
     OperationInfo {
-        session_info: SessionInfo::Dispatch(Box::new(dispatch_session_info)),
+        session_info: SessionInfo::Dispatch {
+            detail: dispatch_session_info,
+        },
         available_commands: vec![],
     }
 }
@@ -15,7 +17,9 @@ pub(crate) fn operation_info_with_edit_session(
     edit_session_info: EditSessionInfo,
 ) -> OperationInfo {
     OperationInfo {
-        session_info: SessionInfo::Edit(Box::new(edit_session_info)),
+        session_info: SessionInfo::Edit {
+            detail: edit_session_info,
+        },
         available_commands: vec![],
     }
 }

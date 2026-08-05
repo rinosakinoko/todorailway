@@ -19,11 +19,11 @@ pub struct DraftTemplateScheduleView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", tag = "kind")]
 pub enum TemplateTrainPathOrSpaceTimeForDraftView {
-    TrainPath(TemplateTrainPathViewForDraft),
-    DeletedTrainPath(Uuid),
-    SpaceTime(TimeDelta),
+    TrainPath { view: TemplateTrainPathViewForDraft },
+    DeletedTrainPath { id: Uuid },
+    SpaceTime { duration: TimeDelta },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -48,7 +48,7 @@ pub struct TemplateTimelineElementViewForDraft {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTemplateScheduleWarning {
     NotNamed,
     EmptySchedule,

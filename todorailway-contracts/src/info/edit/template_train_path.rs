@@ -17,7 +17,7 @@ pub struct DraftTemplateTrainPathView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTemplateTrainPathWarning {
     NotNamed,
     WithoutTrainType,
@@ -41,7 +41,7 @@ pub struct DraftTemplateTimelineElementView {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTemplateTimelineElementWarning {
     NotNamed,
     InvalidSegmentDuration,

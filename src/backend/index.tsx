@@ -3,6 +3,7 @@ import React, { createContext, useContext } from "react";
 import { DeepReadonly } from "../utils/customUtilityTypes";
 import {
   DispatchCommandForm,
+  EditCommandForm,
   OperationCommandForm,
   OperationInfo,
 } from "../bindings/contracts";
@@ -50,5 +51,6 @@ export type TodorailwayBackend = {
   applyDispatchCommand: (
     command: DispatchCommandForm,
   ) => Promise<OperationInfo>;
+  applyEditCommand: (command: EditCommandForm) => Promise<OperationInfo>;
   getOperationInfo: () => Promise<OperationInfo>;
 };

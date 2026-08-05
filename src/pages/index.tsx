@@ -1,5 +1,6 @@
 import { useToDoRailway } from "../backend/useToDoRailway";
 import Dispatch from "./dispatch";
+import Edit from "./edit";
 import MainMenu from "./mainMenu";
 
 export default function Pages() {
@@ -7,6 +8,7 @@ export default function Pages() {
     opInfo,
     operationMutation,
     dispatchMutation,
+    editMutation,
     isLoading,
     isError,
     error,
@@ -30,12 +32,17 @@ export default function Pages() {
           case "dispatch":
             return (
               <Dispatch
-                sessionInfo={opInfo.sessionInfo}
+                sessionInfo={opInfo.sessionInfo.detail}
                 mutation={dispatchMutation}
               />
             );
           case "edit":
-            return <p>Edit mode is unimplemented</p>;
+            return (
+              <Edit
+                sessionInfo={opInfo.sessionInfo.detail}
+                mutation={editMutation}
+              />
+            );
           default:
             return <MainMenu info={opInfo} mutation={operationMutation} />;
         }
