@@ -48,6 +48,16 @@ impl Session {
         }
     }
 
+    pub(crate) fn into_edit_core(self) -> Result<CoreEditSession, InvalidSequenceError> {
+        match self {
+            Session::Edit(core) => Ok(*core),
+            _ => Err(InvalidSequenceError::UnexpectedSession {
+                expected: "Edit",
+                found: self.current_session_kind(),
+            }),
+        }
+    }
+
     fn current_session_kind(&self) -> &'static str {
         match self {
             Session::Dispatch(_) => "Dispatch",

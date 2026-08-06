@@ -47,23 +47,30 @@ impl TodorailwayEngine {
     ) -> Result<OperationInfo, EngineError> {
         type C = cont::EditCommand;
         let op = EngineOp::EditCommand;
-        let session = require_edit_session(&mut self.session, op)?;
 
         let (persist_req, inspection) = match command {
-            C::Finalize => (
-                session.finalize().map_err_into_engine(op)?,
-                session.inspect(),
-            ),
+            C::Finalize => {
+                let session = self
+                    .take_session()
+                    .map_err_into_engine(op)?
+                    .into_edit_core()
+                    .map_err_into_engine(op)?;
+                let persist_req = session.finalize().map_err_into_engine(op)?;
+                apply_persist_request(&*self.store, persist_req, op).await?;
+                return Ok(operation_info_with_no_session());
+            }
             C::Close => {
-                self.session = None;
+                self.take_session().map_err_into_engine(op)?;
                 return Ok(operation_info_with_no_session());
             }
             C::Schedule(c) => {
+                let session = require_edit_session(&mut self.session, op)?;
                 let cmd = try_schedule_edit_command_contracts_into_core(c, &*self.store).await?;
                 let res = session.edit_schedule(cmd).map_err_into_engine(op)?;
                 (res.persistence_request, res.draft)
             }
             C::TemplateSchedule(c) => {
+                let session = require_edit_session(&mut self.session, op)?;
                 let cmd =
                     try_template_schedule_edit_command_contracts_into_core(c, &*self.store).await?;
                 let res = session
@@ -72,6 +79,7 @@ impl TodorailwayEngine {
                 (res.persistence_request, res.draft)
             }
             C::TemplateTrainPath(c) => {
+                let session = require_edit_session(&mut self.session, op)?;
                 let cmd = template_train_path_edit_command_contracts_into_core(c);
                 let res = session
                     .edit_template_train_path(cmd)
