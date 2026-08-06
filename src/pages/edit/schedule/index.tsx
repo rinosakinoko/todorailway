@@ -2,8 +2,15 @@ import { t } from "i18next";
 import { ScheduleEditView } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
 import {
+  arrayMove,
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import {
   DraftScheduleWarning,
   DraftTaskWarning,
+  DraftTrainPathOrSpaceTimeView,
   DraftTrainPathWarning,
   ScheduleEditCommandForm,
   TaskEditCommandForm,
@@ -16,6 +23,10 @@ import {
 } from "../../../utils/time";
 import TrainPathOrTimeSpace from "./train_path";
 import Task from "./task";
+
+import { IdentifierForFrontend } from "../../../utils/uuid";
+import { closestCenter, DndContext } from "@dnd-kit/core";
+import React from "react";
 
 export default function Schedule({
   view: { view, available_commands, warnings },
@@ -66,52 +77,11 @@ export default function Schedule({
           />
         </div>
         <div>
-          {view.trainPaths.map((trainPath, index) => {
-            const mutateTrainPath: TrainPathOrSpaceTimeMutation = (
-              command: TrainPathEditCommandForm,
-            ) => {
-              mutateSchedule({ kind: "editTrainPath", index, command });
-            };
-            return (
-              <div
-                key={
-                  trainPath.kind === "trainPath"
-                    ? trainPath.view.trainPathId
-                    : index
-                }
-              >
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "insertTrainPath", index });
-                  }}
-                >
-                  {t("edit.schedule.newTrainPath")}
-                </button>
-                <hr />
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "removeFromTrainPaths", index });
-                  }}
-                >
-                  {t("edit.schedule.delete")}
-                </button>
-                <TrainPathOrTimeSpace
-                  view={trainPath}
-                  mutate={mutateTrainPath}
-                  warnings={extractTrainPathsWarnings(index, warnings)}
-                />
-
-                <hr />
-              </div>
-            );
-          })}
-          <button
-            onClick={() => {
-              mutateSchedule({ kind: "pushTrainPath" });
-            }}
-          >
-            {t("edit.schedule.newTrainPath")}
-          </button>
+          <TrainPathOrTimeSpaceSortableList
+            mutate={mutateSchedule}
+            views={view.trainPaths}
+            warnings={warnings}
+          />
         </div>
         <div>
           {view.tasks.map((task, index) => {
@@ -173,6 +143,110 @@ export default function Schedule({
         ))}
       </div>
     </>
+  );
+}
+
+function TrainPathOrTimeSpaceSortableList({
+  views,
+  mutate,
+  warnings,
+}: {
+  views: DraftTrainPathOrSpaceTimeView[];
+  mutate: ScheduleMutation;
+  warnings: DraftScheduleWarning[];
+}) {
+  const handleDragEnd = (event: any) => {
+    const { active, over } = event;
+    if (active.id !== over?.id) {
+      const oldIndex = views.indexOf(active.id);
+      const newIndex = views.indexOf(over.id);
+
+      mutate({
+        kind: "reorderTrainPath",
+        from_index: oldIndex,
+        to_index: newIndex,
+      });
+    }
+  };
+  let items = views.map((view) => {
+    let id =
+      view.kind === "trainPath"
+        ? view.view.trainPathId
+        : IdentifierForFrontend();
+    return { id, view };
+  });
+
+  return (
+    <>
+      <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={items} strategy={verticalListSortingStrategy}>
+          <div>
+            {items.map((item, index) => (
+              <React.Fragment key={item.id}>
+                <button
+                  onClick={() => {
+                    mutate({ kind: "insertTrainPath", index });
+                  }}
+                >
+                  {t("edit.schedule.newTrainPath")}
+                </button>
+                <hr />
+                <button
+                  onClick={() => {
+                    mutate({ kind: "removeFromTrainPaths", index });
+                  }}
+                >
+                  {t("edit.schedule.delete")}
+                </button>
+                <SortableItem
+                  key={item.id}
+                  id={item.id}
+                  index={items.indexOf(item)}
+                >
+                  <TrainPathOrTimeSpace
+                    view={item.view}
+                    mutate={(command: TrainPathEditCommandForm) => {
+                      mutate({
+                        kind: "editTrainPath",
+                        index,
+                        command,
+                      });
+                    }}
+                    warnings={extractTrainPathsWarnings(
+                      items.indexOf(item),
+                      warnings,
+                    )}
+                  />
+                </SortableItem>
+              </React.Fragment>
+            ))}
+          </div>
+        </SortableContext>
+      </DndContext>
+      <button
+        onClick={() => {
+          mutate({ kind: "pushTrainPath" });
+        }}
+      >
+        {t("edit.schedule.newTrainPath")}
+      </button>
+    </>
+  );
+}
+function SortableItem({
+  children,
+  id,
+  index,
+}: {
+  children: React.ReactNode;
+  id: string;
+  index: number;
+}) {
+  const { attributes, listeners, setNodeRef } = useSortable({ id });
+  return (
+    <div ref={setNodeRef} {...attributes} {...listeners}>
+      {children}
+    </div>
   );
 }
 
