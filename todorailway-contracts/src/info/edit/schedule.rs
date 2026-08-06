@@ -69,7 +69,7 @@ pub enum DraftTrainPathWarning {
     EmptyTrainPath,
     TimelineElement {
         index: usize,
-        detail: Vec<DraftTimelineElementWarning>,
+        details: Vec<DraftTimelineElementWarning>,
     },
     InvalidTotalDuration,
 }

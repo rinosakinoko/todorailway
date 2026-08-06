@@ -41,7 +41,7 @@ pub(crate) fn train_path_warning_core_to_contract(
         C::EmptyTrainPath => Cont::EmptyTrainPath,
         C::TimelineElement { index, detail } => Cont::TimelineElement {
             index,
-            detail: detail
+            details: detail
                 .into_iter()
                 .map(timeline_element_warning_core_to_contract)
                 .collect(),

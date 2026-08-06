@@ -162,8 +162,8 @@ mod schedule {
     #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
     #[serde(rename_all = "camelCase")]
     pub enum TimelineElementEditCommand {
-        Name { name: String },
-        Note { note: String },
+        SetName { name: String },
+        SetNote { note: String },
         DeleteNote,
         SegmentDuration { duration: TimeDelta },
         BufferDuration { duration: TimeDelta },
@@ -172,8 +172,8 @@ mod schedule {
         pub fn kind_str(&self) -> &'static str {
             type C = TimelineElementEditCommand;
             match self {
-                C::Name { .. } => "name",
-                C::Note { .. } => "note",
+                C::SetName { .. } => "setName",
+                C::SetNote { .. } => "setNote",
                 C::DeleteNote => "deleteNote",
                 C::SegmentDuration { .. } => "segmentDuration",
                 C::BufferDuration { .. } => "bufferDuration",
@@ -307,8 +307,8 @@ mod template_train_path {
     #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
     #[serde(rename_all = "camelCase")]
     pub enum TemplateTimelineElementEditCommand {
-        Name { name: String },
-        Note { note: String },
+        SetName { name: String },
+        SetNote { note: String },
         DeleteNote,
         SegmentDuration { duration: TimeDelta },
         BufferDuration { duration: TimeDelta },
@@ -317,8 +317,8 @@ mod template_train_path {
         pub fn kind_str(&self) -> &'static str {
             type C = TemplateTimelineElementEditCommand;
             match self {
-                C::Name { .. } => "name",
-                C::Note { .. } => "note",
+                C::SetName { .. } => "setName",
+                C::SetNote { .. } => "setNote",
                 C::DeleteNote => "deleteNote",
                 C::SegmentDuration { .. } => "segmentDuration",
                 C::BufferDuration { .. } => "bufferDuration",

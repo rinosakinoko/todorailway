@@ -136,8 +136,8 @@ fn apply_command_to_draft_timeline_element(
 
     type C = EditCommandForTimelineElement;
     match command {
-        C::Name(n) => elem.set_name(n),
-        C::Note(n) => elem.set_note(Some(n)),
+        C::SetName(n) => elem.set_name(n),
+        C::SetNote(n) => elem.set_note(Some(n)),
         C::DeleteNote => elem.set_note(None),
         C::SegmentDuration(d) => elem.set_segment(d),
         C::BufferDuration(d) => elem.set_buffer(d),

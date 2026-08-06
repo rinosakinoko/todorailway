@@ -267,8 +267,8 @@ mod schedule {
     #[ts(export, export_to = "../../src/bindings/contracts.ts")]
     #[serde(tag = "kind", rename_all = "camelCase")]
     pub enum TimelineElementEditCommandForm {
-        Name { name: String },
-        Note { note: String },
+        SetName { name: String },
+        SetNote { note: String },
         DeleteNote,
         SegmentDuration { duration: TimeDelta },
         BufferDuration { duration: TimeDelta },
@@ -277,8 +277,8 @@ mod schedule {
         pub fn kind_str(&self) -> &'static str {
             type F = TimelineElementEditCommandForm;
             match self {
-                F::Name { .. } => "name",
-                F::Note { .. } => "note",
+                F::SetName { .. } => "setName",
+                F::SetNote { .. } => "setNote",
                 F::DeleteNote => "deleteNote",
                 F::SegmentDuration { .. } => "segmentDuration",
                 F::BufferDuration { .. } => "bufferDuration",
@@ -289,8 +289,8 @@ mod schedule {
         fn from(form: TimelineElementEditCommandForm) -> Self {
             type F = TimelineElementEditCommandForm;
             match form {
-                F::Name { name } => Self::Name { name },
-                F::Note { note } => Self::Note { note },
+                F::SetName { name } => Self::SetName { name },
+                F::SetNote { note } => Self::SetNote { note },
                 F::DeleteNote => Self::DeleteNote,
                 F::SegmentDuration { duration } => Self::SegmentDuration { duration },
                 F::BufferDuration { duration } => Self::BufferDuration { duration },
@@ -501,8 +501,8 @@ mod template_train_path {
     #[ts(export, export_to = "../../src/bindings/contracts.ts")]
     #[serde(tag = "kind", rename_all = "camelCase")]
     pub enum TemplateTimelineElementEditCommandForm {
-        Name { name: String },
-        Note { note: String },
+        SetName { name: String },
+        SetNote { note: String },
         DeleteNote,
         SegmentDuration { duration: TimeDelta },
         BufferDuration { duration: TimeDelta },
@@ -512,8 +512,8 @@ mod template_train_path {
         pub fn kind_str(&self) -> &'static str {
             type F = TemplateTimelineElementEditCommandForm;
             match self {
-                F::Name { .. } => "name",
-                F::Note { .. } => "note",
+                F::SetName { .. } => "setName",
+                F::SetNote { .. } => "setNote",
                 F::DeleteNote => "deleteNote",
                 F::SegmentDuration { .. } => "segmentDuration",
                 F::BufferDuration { .. } => "bufferDuration",
@@ -524,8 +524,8 @@ mod template_train_path {
         fn from(form: TemplateTimelineElementEditCommandForm) -> Self {
             type F = TemplateTimelineElementEditCommandForm;
             match form {
-                F::Name { name } => Self::Name { name },
-                F::Note { note } => Self::Note { note },
+                F::SetName { name } => Self::SetName { name },
+                F::SetNote { note } => Self::SetNote { note },
                 F::DeleteNote => Self::DeleteNote,
                 F::SegmentDuration { duration } => Self::SegmentDuration { duration },
                 F::BufferDuration { duration } => Self::BufferDuration { duration },

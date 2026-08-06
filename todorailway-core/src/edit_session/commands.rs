@@ -103,8 +103,8 @@ mod domain {
         },
     }
     pub enum EditCommandForTimelineElement {
-        Name(String),
-        Note(String),
+        SetName(String),
+        SetNote(String),
         DeleteNote,
         SegmentDuration(Duration),
         BufferDuration(Duration),
@@ -164,8 +164,8 @@ mod template {
     }
 
     pub enum EditCommandForTemplateTimelineElement {
-        Name(String),
-        Note(String),
+        SetName(String),
+        SetNote(String),
         DeleteNote,
         SegmentDuration(Duration),
         BufferDuration(Duration),

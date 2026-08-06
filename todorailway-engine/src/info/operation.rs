@@ -7,7 +7,7 @@ pub(crate) fn operation_info_with_dispatch_session(
 ) -> OperationInfo {
     OperationInfo {
         session_info: SessionInfo::Dispatch {
-            detail: dispatch_session_info,
+            details: dispatch_session_info,
         },
         available_commands: vec![],
     }
@@ -18,7 +18,7 @@ pub(crate) fn operation_info_with_edit_session(
 ) -> OperationInfo {
     OperationInfo {
         session_info: SessionInfo::Edit {
-            detail: edit_session_info,
+            details: edit_session_info,
         },
         available_commands: vec![],
     }

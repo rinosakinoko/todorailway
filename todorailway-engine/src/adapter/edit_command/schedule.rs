@@ -95,8 +95,8 @@ pub(crate) fn timeline_element_edit_command_contracts_into_core(
     type Core = core::EditCommandForTimelineElement;
 
     match command {
-        C::Name { name } => Core::Name(name),
-        C::Note { note } => Core::Note(note),
+        C::SetName { name } => Core::SetName(name),
+        C::SetNote { note } => Core::SetNote(note),
         C::DeleteNote => Core::DeleteNote,
         C::SegmentDuration { duration } => Core::SegmentDuration(duration),
         C::BufferDuration { duration } => Core::BufferDuration(duration),
