@@ -24,7 +24,9 @@ export default function Schedule({
   view: ScheduleEditView;
   mutation: EditMutation;
 }) {
-  let mutateSchedule: ScheduleMutation = (command: ScheduleEditCommandForm) => {
+  const mutateSchedule: ScheduleMutation = (
+    command: ScheduleEditCommandForm,
+  ) => {
     mutation.mutate({ kind: "schedule", detail: command });
   };
 
@@ -65,7 +67,7 @@ export default function Schedule({
         </div>
         <div>
           {view.trainPaths.map((trainPath, index) => {
-            let mutateTrainPath: TrainPathOrSpaceTimeMutation = (
+            const mutateTrainPath: TrainPathOrSpaceTimeMutation = (
               command: TrainPathEditCommandForm,
             ) => {
               mutateSchedule({ kind: "editTrainPath", index, command });
@@ -113,7 +115,7 @@ export default function Schedule({
         </div>
         <div>
           {view.tasks.map((task, index) => {
-            let mutateTask: TaskMutation = (command: TaskEditCommandForm) => {
+            const mutateTask: TaskMutation = (command: TaskEditCommandForm) => {
               mutateSchedule({ kind: "editTask", index, command });
             };
             return (

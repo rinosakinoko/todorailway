@@ -84,7 +84,7 @@ function TrainPath({
         defaultValue={view.trainType ? view.trainType : undefined}
       />
       {view.timelineElements.map((timelineElement, index) => {
-        let mutateTimelineElement: TimelineElementMutation = (
+        const mutateTimelineElement: TimelineElementMutation = (
           command: TimelineElementEditCommandForm,
         ) => {
           mutate({ kind: "editTimelineElement", index, command });
