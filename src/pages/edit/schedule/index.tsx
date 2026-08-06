@@ -2,7 +2,6 @@ import { t } from "i18next";
 import { ScheduleEditView } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
 import {
-  arrayMove,
   SortableContext,
   useSortable,
   verticalListSortingStrategy,
@@ -24,9 +23,16 @@ import {
 import TrainPathOrTimeSpace from "./train_path";
 import Task from "./task";
 
-import { IdentifierForFrontend } from "../../../utils/uuid";
-import { closestCenter, DndContext } from "@dnd-kit/core";
+import {
+  closestCenter,
+  DndContext,
+  DragEndEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 import React from "react";
+import { CSS } from "@dnd-kit/utilities";
 
 export default function Schedule({
   view: { view, available_commands, warnings },
@@ -155,72 +161,98 @@ function TrainPathOrTimeSpaceSortableList({
   mutate: ScheduleMutation;
   warnings: DraftScheduleWarning[];
 }) {
-  const handleDragEnd = (event: any) => {
-    const { active, over } = event;
-    if (active.id !== over?.id) {
-      const oldIndex = views.indexOf(active.id);
-      const newIndex = views.indexOf(over.id);
+  const idMapRef = React.useRef(
+    new WeakMap<DraftTrainPathOrSpaceTimeView, string>(),
+  );
 
+  // IDが重複しないよう、0, 1, 2... とカウントアップ
+  // useRefなので、再レンダリングされても値は保持され、衝突の危険性がない
+  const sequenceRef = React.useRef(0);
+
+  // 「すでにあるIDを返す」か「新しいIDを発行して記憶する」かを判定する
+  const getIdForView = (view: DraftTrainPathOrSpaceTimeView) => {
+    const map = idMapRef.current;
+    let id = map.get(view);
+    if (!id) {
+      id = `view-${sequenceRef.current++}`;
+      map.set(view, id);
+    }
+    return id;
+  };
+
+  // views（元のデータ配列）が更新されたときだけ、新しい items 配列を作る
+  const items = React.useMemo(
+    () => views.map((v) => ({ id: getIdForView(v), view: v })),
+    [views],
+  );
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return; // 移動がない、または外側にドロップしたら終了
+    const from = items.findIndex((item) => item.id === active.id);
+    const to = items.findIndex((item) => item.id === over.id);
+    if (from < 0 || to < 0) return;
+    if (active.id !== over?.id) {
       mutate({
         kind: "reorderTrainPath",
-        from_index: oldIndex,
-        to_index: newIndex,
+        from_index: from,
+        to_index: to,
       });
     }
   };
-  let items = views.map((view) => {
-    let id =
-      view.kind === "trainPath"
-        ? view.view.trainPathId
-        : IdentifierForFrontend();
-    return { id, view };
-  });
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5, // 5px 以上マウスを動かしたらドラッグを開始する（クリックと誤爆を防ぐ）（この設定がないと、テキストボックスへの入力ができなくなる）
+      },
+    }),
+  );
 
   return (
     <>
-      <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <SortableContext items={items} strategy={verticalListSortingStrategy}>
-          <div>
-            {items.map((item, index) => (
-              <React.Fragment key={item.id}>
-                <button
-                  onClick={() => {
-                    mutate({ kind: "insertTrainPath", index });
+      <DndContext
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+        sensors={sensors}
+      >
+        <SortableContext
+          items={items.map((item) => item.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          {items.map((item, index) => (
+            <React.Fragment key={item.id}>
+              <button
+                onClick={() => {
+                  mutate({ kind: "insertTrainPath", index });
+                }}
+              >
+                {t("edit.schedule.newTrainPath")}
+              </button>
+              <hr />
+              <button
+                onClick={() => {
+                  mutate({ kind: "removeFromTrainPaths", index });
+                }}
+              >
+                {t("edit.schedule.delete")}
+              </button>
+              <SortableItem key={item.id} id={item.id}>
+                <TrainPathOrTimeSpace
+                  view={item.view}
+                  mutate={(command: TrainPathEditCommandForm) => {
+                    mutate({
+                      kind: "editTrainPath",
+                      index,
+                      command,
+                    });
                   }}
-                >
-                  {t("edit.schedule.newTrainPath")}
-                </button>
-                <hr />
-                <button
-                  onClick={() => {
-                    mutate({ kind: "removeFromTrainPaths", index });
-                  }}
-                >
-                  {t("edit.schedule.delete")}
-                </button>
-                <SortableItem
-                  key={item.id}
-                  id={item.id}
-                  index={items.indexOf(item)}
-                >
-                  <TrainPathOrTimeSpace
-                    view={item.view}
-                    mutate={(command: TrainPathEditCommandForm) => {
-                      mutate({
-                        kind: "editTrainPath",
-                        index,
-                        command,
-                      });
-                    }}
-                    warnings={extractTrainPathsWarnings(
-                      items.indexOf(item),
-                      warnings,
-                    )}
-                  />
-                </SortableItem>
-              </React.Fragment>
-            ))}
-          </div>
+                  warnings={extractTrainPathsWarnings(
+                    items.indexOf(item),
+                    warnings,
+                  )}
+                />
+              </SortableItem>
+            </React.Fragment>
+          ))}
         </SortableContext>
       </DndContext>
       <button
@@ -236,15 +268,26 @@ function TrainPathOrTimeSpaceSortableList({
 function SortableItem({
   children,
   id,
-  index,
 }: {
   children: React.ReactNode;
   id: string;
-  index: number;
 }) {
-  const { attributes, listeners, setNodeRef } = useSortable({ id });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    cursor: isDragging ? "grabbing" : "grab",
+  };
   return (
-    <div ref={setNodeRef} {...attributes} {...listeners}>
+    <div ref={setNodeRef} {...attributes} {...listeners} style={style}>
       {children}
     </div>
   );
