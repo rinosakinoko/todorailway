@@ -3,6 +3,7 @@ import { ScheduleEditView } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
 import {
   DraftScheduleWarning,
+  DraftTaskWarning,
   DraftTrainPathWarning,
   ScheduleEditCommandForm,
   TaskEditCommandForm,
@@ -14,6 +15,7 @@ import {
   withTimeZone,
 } from "../../../utils/time";
 import TrainPathOrTimeSpace from "./train_path";
+import Task from "./task";
 
 export default function Schedule({
   view: { view, available_commands, warnings },
@@ -48,13 +50,16 @@ export default function Schedule({
           )}
           <input
             type="datetime-local"
+            value={toLocalDateTime(view.startTime)}
             onChange={(e) => {
-              mutateSchedule({
-                kind: "setStartTime",
-                start_time: withTimeZone(
-                  e.currentTarget.value as ISOLocalDateTime,
-                ),
-              });
+              if (e.currentTarget.value) {
+                mutateSchedule({
+                  kind: "setStartTime",
+                  start_time: withTimeZone(
+                    e.currentTarget.value as ISOLocalDateTime,
+                  ),
+                });
+              }
             }}
           />
         </div>
@@ -66,7 +71,13 @@ export default function Schedule({
               mutateSchedule({ kind: "editTrainPath", index, command });
             };
             return (
-              <>
+              <div
+                key={
+                  trainPath.kind === "trainPath"
+                    ? trainPath.view.trainPathId
+                    : index
+                }
+              >
                 <button
                   onClick={() => {
                     mutateSchedule({ kind: "insertTrainPath", index });
@@ -83,18 +94,13 @@ export default function Schedule({
                   {t("edit.schedule.delete")}
                 </button>
                 <TrainPathOrTimeSpace
-                  key={
-                    trainPath.kind === "trainPath"
-                      ? trainPath.view.trainPathId
-                      : index
-                  }
                   view={trainPath}
                   mutate={mutateTrainPath}
                   warnings={extractTrainPathsWarnings(index, warnings)}
                 />
 
                 <hr />
-              </>
+              </div>
             );
           })}
           <button
@@ -105,15 +111,44 @@ export default function Schedule({
             {t("edit.schedule.newTrainPath")}
           </button>
         </div>
-        {/* <div>
-          {  let mutateTask: TaskMutation = (
-    index: number,
-    command: TaskEditCommandForm,
-  ) => {
-    mutateSchedule({ kind: "editTask", index, command });
-  };
-}
-        </div> */}
+        <div>
+          {view.tasks.map((task, index) => {
+            let mutateTask: TaskMutation = (command: TaskEditCommandForm) => {
+              mutateSchedule({ kind: "editTask", index, command });
+            };
+            return (
+              <>
+                <button
+                  onClick={() => {
+                    mutateSchedule({ kind: "insertTask", index });
+                  }}
+                >
+                  {t("edit.schedule.newTask")}
+                </button>
+                <Task
+                  key={task.id}
+                  view={task}
+                  mutate={mutateTask}
+                  warnings={extractTasksWarnings(index, warnings)}
+                />
+                <button
+                  onClick={() => {
+                    mutateSchedule({ kind: "removeTask", index });
+                  }}
+                >
+                  {t("edit.schedule.task.delete")}
+                </button>
+              </>
+            );
+          })}
+          <button
+            onClick={() => {
+              mutateSchedule({ kind: "pushTask" });
+            }}
+          >
+            {t("edit.schedule.newTask")}
+          </button>
+        </div>
         <button
           onClick={() => {
             mutation.mutate({ kind: "close" });
@@ -129,6 +164,11 @@ export default function Schedule({
         >
           {t("edit.schedule.finalize")}
         </button>
+      </div>
+      <div>
+        {warnings.map((warning, index) => (
+          <p key={index}>{JSON.stringify(warning)}</p>
+        ))}
       </div>
     </>
   );
@@ -148,6 +188,16 @@ function extractTrainPathsWarnings(
 ): DraftTrainPathWarning[] {
   return warnings
     .filter((w) => w.kind === "trainPath")
+    .filter((w) => w.index === index)
+    .flatMap((w) => w.details);
+}
+
+function extractTasksWarnings(
+  index: number,
+  warnings: DraftScheduleWarning[],
+): DraftTaskWarning[] {
+  return warnings
+    .filter((w) => w.kind === "task")
     .filter((w) => w.index === index)
     .flatMap((w) => w.details);
 }

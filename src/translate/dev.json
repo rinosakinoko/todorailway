@@ -10,6 +10,7 @@
         "withoutStartTime": "開始時刻を設定してください"
       },
       "newTrainPath": "新規トレパス",
+      "newTask": "新規タスク",
       "delete": "削除",
       "close": "編集を中断",
       "finalize": "編集を完了して保存",
@@ -26,6 +27,12 @@
             "notNamed": "TL名を入力してください"
           }
         }
+      },
+      "task": {
+        "warning": {
+          "notTitled": "タスク名を入力してください"
+        },
+        "delete": "削除"
       }
     }
   },
