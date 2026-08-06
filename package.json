@@ -19,6 +19,7 @@
     "@tanstack/react-query-devtools": "^5.95.2",
     "@tauri-apps/api": "2.11.x",
     "@tauri-apps/plugin-opener": "^2",
+    "dayjs": "^1.11.21",
     "i18next": "^26.0.8",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

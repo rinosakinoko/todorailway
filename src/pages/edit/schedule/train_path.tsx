@@ -1,54 +1,175 @@
-import { TrainPathEditView } from ".";
-import { ScheduleEditView } from "..";
-import { EditMutation } from "../../../backend/useToDoRailway";
+import {
+  TrainPathOrSpaceTimeEditView,
+  TrainPathOrSpaceTimeMutation,
+  warningsIncludes,
+} from ".";
+import {
+  DraftTimelineElementView,
+  DraftTimelineElementWarning,
+  DraftTrainPathWarning,
+  TimelineElementEditCommandForm,
+} from "../../../bindings/contracts";
 
-export default function TrainPath({
-  view
-  mutation,
+import { TrainTypeSelect } from "../../../utils/trainTypes";
+
+export default function TrainPathOrTimeSpace({
+  view,
+  mutate,
+  warnings,
 }: {
-  view: TrainPathEditView;
-  mutation: EditMutation;
+  view: TrainPathOrSpaceTimeEditView;
+  mutate: TrainPathOrSpaceTimeMutation;
+  warnings: DraftTrainPathWarning[];
 }) {
   return (
     <>
       <div>
-        <div>
-          <h1>編集中：{view.name}</h1>
-          {warnings.includes({ kind: "notNamed" }) && (
-            <p>名前が設定されていません</p>
-          )}
-          <input
-            type="text"
-            onBlur={(e) => {
-              mutation.mutate({
-                kind: "schedule",
-                detail: { kind: "setName", name: e.target.value },
-              });
-            }}
-          />
-        </div>
-        <div>
-          <p>{view.startTime}</p>
-        </div>
-        <button
-          onClick={() => {
-            mutation.mutate({ kind: "close" });
-          }}
-        >
-          やめた
-        </button>
-        <button
-          disabled={!(warnings.length === 0)}
-          onClick={() => {
-            mutation.mutate({ kind: "finalize" });
-          }}
-          onMouseOver={(e) => {
-            e.currentTarget.title = "警告を消してね";
-          }}
-        >
-          確定申告
-        </button>
+        {view.kind === "trainPath" && (
+          <TrainPath
+            view={view.view}
+            mutate={mutate}
+            warnings={warnings}
+          ></TrainPath>
+        )}
+        {view.kind === "spaceTime" && (
+          <SpaceTime duration={view.duration} mutate={mutate}></SpaceTime>
+        )}
       </div>
+    </>
+  );
+}
+type TrainPathEditView = Extract<
+  TrainPathOrSpaceTimeEditView,
+  { kind: "trainPath" }
+>["view"];
+type SpaceTimeEditView = Extract<
+  TrainPathOrSpaceTimeEditView,
+  { kind: "spaceTime" }
+>["duration"];
+
+function TrainPath({
+  view,
+  mutate,
+  warnings,
+}: {
+  view: TrainPathEditView;
+  mutate: TrainPathOrSpaceTimeMutation;
+  warnings: DraftTrainPathWarning[];
+}) {
+  return (
+    <>
+      <h2>{view.name}</h2>
+      {warningsIncludes(warnings, "notNamed") && (
+        <p>名前が設定されていません</p>
+      )}
+      <input
+        type="text"
+        onBlur={(e) => {
+          mutate({ kind: "setName", name: e.currentTarget.value });
+        }}
+      />
+      <p>{view.trainType}</p>
+      {warningsIncludes(warnings, "withoutTrainType") && (
+        <p>列車種別が設定されていません</p>
+      )}
+      <TrainTypeSelect
+        exclude={["extra"]}
+        onChange={(t) => {
+          mutate({ kind: "setTrainType", train_type: t });
+        }}
+        defaultValue={view.trainType ? view.trainType : undefined}
+      />
+      {view.timelineElements.map((timelineElement, index) => {
+        let mutateTimelineElement: TimelineElementMutation = (
+          command: TimelineElementEditCommandForm,
+        ) => {
+          mutate({ kind: "editTimelineElement", index, command });
+        };
+        return (
+          <>
+            <button
+              onClick={() => {
+                mutate({ kind: "insertTimelineElement", index });
+              }}
+            >
+              おにゅえれめんと
+            </button>
+
+            <TimelineElement
+              key={index}
+              view={timelineElement}
+              mutate={mutateTimelineElement}
+              warnings={extractTrainPathsWarnings(index, warnings)}
+            />
+            <button
+              onClick={() => {
+                mutate({ kind: "removeTimelineElement", index });
+              }}
+            >
+              ゔぁにっしゅえれめんと
+            </button>
+          </>
+        );
+      })}
+
+      <button
+        onClick={() => {
+          mutate({ kind: "pushTimelineElement" });
+        }}
+      >
+        おにゅえれめんと
+      </button>
+    </>
+  );
+}
+
+type TimelineElementMutation = (
+  command: TimelineElementEditCommandForm,
+) => void;
+function extractTrainPathsWarnings(
+  index: number,
+  warnings: DraftTrainPathWarning[],
+): DraftTimelineElementWarning[] {
+  return warnings
+    .filter((w) => w.kind === "timelineElement")
+    .filter((w) => w.index === index)
+    .flatMap((w) => w.detail);
+}
+function TimelineElement({
+  view,
+  mutate,
+  warnings,
+}: {
+  view: DraftTimelineElementView;
+  mutate: TimelineElementMutation;
+  warnings: DraftTimelineElementWarning[];
+}) {
+  return (
+    <>
+      <h3>{view.name}</h3>
+      {warningsIncludes(warnings, "notNamed") && (
+        <p>名前が設定されていません</p>
+      )}
+      <input
+        type="text"
+        onBlur={(e) => {
+          mutate({ kind: "name", name: e.currentTarget.value });
+        }}
+      />
+    </>
+  );
+}
+
+function SpaceTime({
+  duration,
+  mutate,
+}: {
+  duration: SpaceTimeEditView;
+  mutate: TrainPathOrSpaceTimeMutation;
+}) {
+  return (
+    <>
+      <h2>ブランク{duration}</h2>
     </>
   );
 }

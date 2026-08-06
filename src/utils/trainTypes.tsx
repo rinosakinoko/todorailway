@@ -45,3 +45,57 @@ export const convertTrainTypeForDisplay = (trainType: TrainType) => {
       return trainType;
   }
 };
+
+export function TrainTypeSelect({
+  onChange,
+  exclude,
+  defaultValue,
+  className,
+  OptionStyles,
+}: {
+  onChange?: (trainType: TrainType) => void;
+  exclude?: TrainType[];
+  defaultValue?: TrainType;
+  className?: string;
+  OptionStyles?: string;
+}) {
+  let types: TrainType[] = [
+    "local",
+    "semiExpress",
+    "express",
+    "rapidExpress",
+    "limitedExpress",
+    "extra",
+  ];
+  if (exclude) {
+    types = types.filter((t) => !exclude.includes(t));
+  }
+  return (
+    <>
+      <select
+        className={className}
+        onChange={(e) => {
+          onChange?.(e.currentTarget.value as TrainType);
+        }}
+        value={defaultValue}
+      >
+        {types.map((t) => (
+          <TrainTypeOption key={t} trainType={t} OptionStyles={OptionStyles} />
+        ))}
+      </select>
+    </>
+  );
+}
+function TrainTypeOption({
+  trainType,
+  OptionStyles,
+}: {
+  trainType: TrainType;
+  OptionStyles?: string;
+}) {
+  return (
+    <option className={OptionStyles} value={trainType}>
+      {convertTrainTypeForDisplay(trainType)}
+    </option>
+  );
+}

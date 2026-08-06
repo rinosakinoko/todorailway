@@ -1,6 +1,6 @@
 import { OperationInfo } from "../../bindings/contracts";
 import { OperationMutation } from "../../backend/useToDoRailway";
-import { nowISOString } from "../../utils/nowISOString";
+import { nowISOString } from "../../utils/time";
 
 export default function MainMenu({
   info,

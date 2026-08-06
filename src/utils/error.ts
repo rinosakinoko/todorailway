@@ -6,7 +6,7 @@ export function toApiError(err: unknown): ApiError {
   debugPrinter?.error("Unexpected error format:", err);
   return {
     tdr_api_error_type: "API_CONNECTION",
-    message: "An unexpected error occurred.",
+    message: "Something went wron.",
     details: typeof err === "string" ? err : JSON.stringify(err),
   };
 }

@@ -3,10 +3,10 @@
 
 /*一旦仮に見やすくしているだけ*/
 button {
-  @apply bg-blue-500 text-white px-1 py-1 mx-1 my-1 rounded disabled:bg-gray-400 disabled:cursor-not-allowed;
+  @apply mx-1 my-1 rounded bg-blue-500 px-1 py-1 text-white disabled:cursor-not-allowed disabled:bg-gray-400;
 }
 button:disabled {
-  @apply bg-gray-400 cursor-not-allowed;
+  @apply cursor-not-allowed bg-gray-400;
 }
 button:not(:disabled):hover {
   @apply bg-blue-600;
@@ -88,4 +88,8 @@ body {
 
 .glass-non-shadow {
   box-shadow: none;
+}
+
+input[type="text"] {
+  @apply rounded border border-gray-300 px-2 py-1;
 }

@@ -27,26 +27,18 @@ export default function Pages() {
       <a target="_blank" href="https://bgjar.com">
         BGJar
       </a>
-      {(() => {
-        switch (opInfo.sessionInfo.status) {
-          case "dispatch":
-            return (
-              <Dispatch
-                sessionInfo={opInfo.sessionInfo.detail}
-                mutation={dispatchMutation}
-              />
-            );
-          case "edit":
-            return (
-              <Edit
-                sessionInfo={opInfo.sessionInfo.detail}
-                mutation={editMutation}
-              />
-            );
-          default:
-            return <MainMenu info={opInfo} mutation={operationMutation} />;
-        }
-      })()}
+      {opInfo.sessionInfo.status === "notInitialized" && (
+        <MainMenu info={opInfo} mutation={operationMutation} />
+      )}
+      {opInfo.sessionInfo.status === "dispatch" && (
+        <Dispatch
+          sessionInfo={opInfo.sessionInfo.detail}
+          mutation={dispatchMutation}
+        />
+      )}
+      {opInfo.sessionInfo.status === "edit" && (
+        <Edit sessionInfo={opInfo.sessionInfo.detail} mutation={editMutation} />
+      )}
     </main>
   );
 }
