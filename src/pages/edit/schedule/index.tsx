@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { ScheduleEditView } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
 import {
@@ -31,7 +32,7 @@ export default function Schedule({
         <div>
           <h1>編集中：{view.name}</h1>
           {warningsIncludes(warnings, "notNamed") && (
-            <p>名前が設定されていません</p>
+            <p>{t("edit.schedule.warning.notNamed")}</p>
           )}
           <input
             type="text"
@@ -43,7 +44,7 @@ export default function Schedule({
         <div>
           <p>{toLocalDateTime(view.startTime)}</p>
           {warningsIncludes(warnings, "withoutStartTime") && (
-            <p>開始時間が設定されていません</p>
+            <p>{t("edit.schedule.warning.withoutStartTime")}</p>
           )}
           <input
             type="datetime-local"
@@ -71,7 +72,7 @@ export default function Schedule({
                     mutateSchedule({ kind: "insertTrainPath", index });
                   }}
                 >
-                  トレインパスを追加
+                  {t("edit.schedule.newTrainPath")}
                 </button>
                 <hr />
                 <button
@@ -79,7 +80,7 @@ export default function Schedule({
                     mutateSchedule({ kind: "removeFromTrainPaths", index });
                   }}
                 >
-                  削除
+                  {t("edit.schedule.delete")}
                 </button>
                 <TrainPathOrTimeSpace
                   key={
@@ -101,7 +102,7 @@ export default function Schedule({
               mutateSchedule({ kind: "pushTrainPath" });
             }}
           >
-            トレインパスを追加
+            {t("edit.schedule.newTrainPath")}
           </button>
         </div>
         {/* <div>
@@ -118,18 +119,15 @@ export default function Schedule({
             mutation.mutate({ kind: "close" });
           }}
         >
-          やめた
+          {t("edit.schedule.close")}
         </button>
         <button
           disabled={!(warnings.length === 0)}
           onClick={() => {
             mutation.mutate({ kind: "finalize" });
           }}
-          onMouseOver={(e) => {
-            e.currentTarget.title = "警告を消してね";
-          }}
         >
-          確定申告
+          {t("edit.schedule.finalize")}
         </button>
       </div>
     </>

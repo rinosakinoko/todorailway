@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import {
   TrainPathOrSpaceTimeEditView,
   TrainPathOrSpaceTimeMutation,
@@ -10,7 +11,10 @@ import {
   TimelineElementEditCommandForm,
 } from "../../../bindings/contracts";
 
-import { TrainTypeSelect } from "../../../utils/trainTypes";
+import {
+  convertTrainTypeForDisplay,
+  TrainTypeSelect,
+} from "../../../utils/trainTypes";
 
 export default function TrainPathOrTimeSpace({
   view,
@@ -60,7 +64,7 @@ function TrainPath({
     <>
       <h2>{view.name}</h2>
       {warningsIncludes(warnings, "notNamed") && (
-        <p>名前が設定されていません</p>
+        <p>{t("edit.schedule.trainPath.warning.notNamed")}</p>
       )}
       <input
         type="text"
@@ -68,9 +72,9 @@ function TrainPath({
           mutate({ kind: "setName", name: e.currentTarget.value });
         }}
       />
-      <p>{view.trainType}</p>
+      <p>{view.trainType ? convertTrainTypeForDisplay(view.trainType) : ""}</p>
       {warningsIncludes(warnings, "withoutTrainType") && (
-        <p>列車種別が設定されていません</p>
+        <p>{t("edit.schedule.trainPath.warning.withoutTrainType")}</p>
       )}
       <TrainTypeSelect
         exclude={["extra"]}
@@ -92,7 +96,7 @@ function TrainPath({
                 mutate({ kind: "insertTimelineElement", index });
               }}
             >
-              おにゅえれめんと
+              {t("edit.schedule.trainPath.newTimelineElement")}
             </button>
 
             <TimelineElement
@@ -106,7 +110,7 @@ function TrainPath({
                 mutate({ kind: "removeTimelineElement", index });
               }}
             >
-              ゔぁにっしゅえれめんと
+              {t("edit.schedule.trainPath.delete")}
             </button>
           </>
         );
@@ -117,7 +121,7 @@ function TrainPath({
           mutate({ kind: "pushTimelineElement" });
         }}
       >
-        おにゅえれめんと
+        {t("edit.schedule.trainPath.newTimelineElement")}
       </button>
     </>
   );
@@ -148,7 +152,7 @@ function TimelineElement({
     <>
       <h3>{view.name}</h3>
       {warningsIncludes(warnings, "notNamed") && (
-        <p>名前が設定されていません</p>
+        <p>{t("edit.schedule.trainPath.timelineElement.warning.notNamed")}</p>
       )}
       <input
         type="text"

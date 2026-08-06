@@ -1,6 +1,6 @@
 import ReactDOM from "react-dom/client";
 import App from "../App";
-
+import "../i18n";
 import React from "react";
 import { TodorailwayBackend, TodorailwayBackendProvider } from "../backend";
 

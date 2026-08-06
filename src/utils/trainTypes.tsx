@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { TrainType } from "../bindings/type";
 
 export const deriveTrainTypeColor = (trainType: TrainType) => {
@@ -30,19 +31,17 @@ export const deriveTrainTypeColor = (trainType: TrainType) => {
 export const convertTrainTypeForDisplay = (trainType: TrainType) => {
   switch (trainType) {
     case "local":
-      return "普通";
+      return t("trainType.local");
     case "semiExpress":
-      return "準急";
+      return t("trainType.semiExpress");
     case "express":
-      return "急行";
+      return t("trainType.express");
     case "rapidExpress":
-      return "快速急行";
+      return t("trainType.rapidExpress");
     case "limitedExpress":
-      return "特急";
+      return t("trainType.limitedExpress");
     case "extra":
-      return "臨時";
-    default:
-      return trainType;
+      return t("trainType.extra");
   }
 };
 

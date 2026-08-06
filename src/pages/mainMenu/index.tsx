@@ -1,6 +1,7 @@
 import { OperationInfo } from "../../bindings/contracts";
 import { OperationMutation } from "../../backend/useToDoRailway";
 import { nowISOString } from "../../utils/time";
+import { t } from "i18next";
 
 export default function MainMenu({
   info,
@@ -20,7 +21,7 @@ export default function MainMenu({
           });
         }}
       >
-        でぃすぱっち
+        {t("mainMenu.initDispatchSessionNextAvailable")}
       </button>
       <button
         onClick={() => {
@@ -30,7 +31,7 @@ export default function MainMenu({
           });
         }}
       >
-        すけへん
+        {t("mainMenu.editNewSchedule")}
       </button>
     </>
   );

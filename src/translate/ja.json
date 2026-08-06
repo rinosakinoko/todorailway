@@ -1,0 +1,37 @@
+{
+  "mainMenu": {
+    "initDispatchSessionNextAvailable": "次回の運行情報を取得する",
+    "editNewSchedule": "スケジュール新規作成"
+  },
+  "edit": {
+    "schedule": {
+      "warning": {
+        "notNamed": "スケジュール名を入力してください",
+        "withoutStartTime": "開始時刻を設定してください"
+      },
+      "newTrainPath": "新規トレパス",
+      "delete": "削除",
+      "close": "編集を中断",
+      "finalize": "編集を完了して保存",
+      "trainPath": {
+        "warning": {
+          "notNamed": "トレインパス名を入力してください",
+          "withoutTrainType": "列車番号を入力してください"
+        },
+        "trainType": "種別",
+        "newTimelineElement": "新規TL",
+        "delete": "削除"
+      }
+    }
+  },
+  "loading": "読み込み中...",
+  "trainType": {
+    "title": "列車種別",
+    "local": "普通",
+    "semiExpress": "準急",
+    "express": "急行",
+    "rapidExpress": "快速急行",
+    "limitedExpress": "特急",
+    "extra": "臨時"
+  }
+}
