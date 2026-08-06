@@ -133,7 +133,7 @@ function extractTrainPathsWarnings(
   return warnings
     .filter((w) => w.kind === "timelineElement")
     .filter((w) => w.index === index)
-    .flatMap((w) => w.detail);
+    .flatMap((w) => w.details);
 }
 function TimelineElement({
   view,
@@ -153,7 +153,7 @@ function TimelineElement({
       <input
         type="text"
         onBlur={(e) => {
-          mutate({ kind: "name", name: e.currentTarget.value });
+          mutate({ kind: "setName", name: e.currentTarget.value });
         }}
       />
     </>

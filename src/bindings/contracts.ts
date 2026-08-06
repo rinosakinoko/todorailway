@@ -44,7 +44,7 @@ export type DraftTrainPathOrSpaceTimeView = { "kind": "trainPath", view: DraftTr
 
 export type DraftTrainPathView = { trainPathId: string, name: string | null, trainType: TrainType | null, timelineElements: Array<DraftTimelineElementView>, };
 
-export type DraftTrainPathWarning = { "kind": "notNamed" } | { "kind": "withoutTrainType" } | { "kind": "emptyTrainPath" } | { "kind": "timelineElement", index: number, detail: Array<DraftTimelineElementWarning>, } | { "kind": "invalidTotalDuration" };
+export type DraftTrainPathWarning = { "kind": "notNamed" } | { "kind": "withoutTrainType" } | { "kind": "emptyTrainPath" } | { "kind": "timelineElement", index: number, details: Array<DraftTimelineElementWarning>, } | { "kind": "invalidTotalDuration" };
 
 export type EditCommandCandidate = { "kind": "schedule" } | { "kind": "templateSchedule" } | { "kind": "templateTrainPath" } | { "kind": "finalize" } | { "kind": "temporarilyClose" };
 
@@ -62,7 +62,7 @@ export type ScheduleEditCommandForm = { "kind": "setName", name: string, } | { "
 
 export type ScheduleView = { key: ScheduleKey, name: string, };
 
-export type SessionInfo = { "status": "notInitialized" } | { "status": "dispatch", detail: DispatchSessionInfo, } | { "status": "edit", detail: EditSessionInfo, };
+export type SessionInfo = { "status": "notInitialized" } | { "status": "dispatch", details: DispatchSessionInfo, } | { "status": "edit", details: EditSessionInfo, };
 
 export type TaskEditCommandForm = { "kind": "setTitle", title: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "setElement", element_id: string, } | { "kind": "deleteElement" };
 
@@ -70,7 +70,7 @@ export type TaskView = { id: TaskId, title: string, note: string | null, element
 
 export type TemplateScheduleEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "setStartTime", start_time: string, } | { "kind": "pushTrainPath", template_path_id: string, } | { "kind": "insertTrainPath", template_path_id: string, index: number, } | { "kind": "pushSpaceTime", duration: [number, number], } | { "kind": "insertSpaceTime", duration: [number, number], index: number, } | { "kind": "reorderTrainPath", from_index: number, to_index: number, } | { "kind": "removeFromTrainPaths", index: number, };
 
-export type TemplateTimelineElementEditCommandForm = { "kind": "name", name: string, } | { "kind": "note", note: string, } | { "kind": "deleteNote" } | { "kind": "segmentDuration", duration: [number, number], } | { "kind": "bufferDuration", duration: [number, number], };
+export type TemplateTimelineElementEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "segmentDuration", duration: [number, number], } | { "kind": "bufferDuration", duration: [number, number], };
 
 export type TemplateTimelineElementViewForDraft = { name: string, note: string | null, segment: [number, number], buffer: [number, number], };
 
@@ -80,7 +80,7 @@ export type TemplateTrainPathOrSpaceTimeForDraftView = { "kind": "trainPath", vi
 
 export type TemplateTrainPathViewForDraft = { id: string, name: string, trainType: TrainType, timelineElements: Array<TemplateTimelineElementViewForDraft>, cachedDuration: [number, number], };
 
-export type TimelineElementEditCommandForm = { "kind": "name", name: string, } | { "kind": "note", note: string, } | { "kind": "deleteNote" } | { "kind": "segmentDuration", duration: [number, number], } | { "kind": "bufferDuration", duration: [number, number], };
+export type TimelineElementEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "segmentDuration", duration: [number, number], } | { "kind": "bufferDuration", duration: [number, number], };
 
 export type TimelineElementView = { "type": "TimelineElementView", id: TimelineElementId, name: string, note: string | null, segmentStart: string, bufferStart: string, end: string, };
 
