@@ -4,7 +4,11 @@ import {
   EditCommandForm,
   OperationCommandForm,
 } from "../../bindings/contracts";
-import { toApiError } from "../../utils/error";
+import {
+  intoErrApiResult,
+  intoOkApiResult,
+  toApiError,
+} from "../../utils/error";
 import { useBackend } from "..";
 
 export const useToDoRailway = () => {
@@ -21,10 +25,11 @@ export const useToDoRailway = () => {
       backend.applyOperationCommand(command),
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
+      return intoOkApiResult(result);
     },
-    onError: (error) => {
-      console.error("Operation mutation error:", error);
+    onError: (e) => {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+      return intoErrApiResult(toApiError(e));
     },
   });
 
@@ -33,10 +38,11 @@ export const useToDoRailway = () => {
       backend.applyDispatchCommand(command),
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
+      return intoOkApiResult(result);
     },
-    onError: (error) => {
-      console.error("Dispatch mutation error:", error);
+    onError: (e) => {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+      return intoErrApiResult(toApiError(e));
     },
   });
 
@@ -44,10 +50,11 @@ export const useToDoRailway = () => {
     mutationFn: (command: EditCommandForm) => backend.applyEditCommand(command),
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
+      return intoOkApiResult(result);
     },
-    onError: (error) => {
-      console.error("Edit mutation error:", error);
+    onError: (e) => {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+      return intoErrApiResult(toApiError(e));
     },
   });
 

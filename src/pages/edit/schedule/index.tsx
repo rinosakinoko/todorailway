@@ -6,8 +6,11 @@ import {
   DraftScheduleWarning,
   DraftTaskWarning,
   DraftTrainPathWarning,
+  EditCommandForm,
+  OperationInfo,
   ScheduleEditCommandForm,
   TaskEditCommandForm,
+  TimelineElementEditCommandForm,
   TrainPathEditCommandForm,
 } from "../../../bindings/contracts";
 import {
@@ -20,6 +23,7 @@ import TrainPathOrTimeSpace from "./train_path";
 import Task from "./task";
 
 import { SortableList } from "../utils";
+import { useMutation } from "@tanstack/react-query";
 
 export default function Schedule({
   view: { view, available_commands, warnings },
@@ -28,10 +32,11 @@ export default function Schedule({
   view: ScheduleEditView;
   mutation: EditMutation;
 }) {
-  const mutateSchedule: ScheduleMutation = (
+  const mutateSchedule: Mutatior<ScheduleEditCommandForm> = (
     command: ScheduleEditCommandForm,
+    option?: MutationCustomizeOptions,
   ) => {
-    mutation.mutate({ kind: "schedule", detail: command });
+    mutation.mutate({ kind: "schedule", detail: command }, option);
   };
 
   return (
@@ -166,19 +171,28 @@ export default function Schedule({
                 );
               },
             }}
-            childComponent={({ item, index }) => (
-              <TrainPathOrTimeSpace
-                view={item}
-                mutate={(command: TrainPathEditCommandForm) => {
-                  mutateSchedule({
+            childComponent={({ item, index }) => {
+              let mutate: Mutatior<TrainPathEditCommandForm> = (
+                command: TrainPathEditCommandForm,
+                option?: MutationCustomizeOptions,
+              ) => {
+                mutateSchedule(
+                  {
                     kind: "editTrainPath",
                     index,
                     command,
-                  });
-                }}
-                warnings={extractTrainPathsWarnings(index, warnings)}
-              />
-            )}
+                  },
+                  option,
+                );
+              };
+              return (
+                <TrainPathOrTimeSpace
+                  view={item}
+                  mutate={mutate}
+                  warnings={extractTrainPathsWarnings(index, warnings)}
+                />
+              );
+            }}
           />
         </div>
         <div>
@@ -227,7 +241,7 @@ export default function Schedule({
               },
             }}
             childComponent={({ item, index }) => {
-              const mutateTask: TaskMutation = (
+              const mutateTask: Mutatior<TaskEditCommandForm> = (
                 command: TaskEditCommandForm,
               ) => {
                 mutateSchedule({ kind: "editTask", index, command });
@@ -256,11 +270,19 @@ export default function Schedule({
 export type TrainPathOrSpaceTimeEditView =
   ScheduleEditView["view"]["trainPaths"][number];
 export type TaskEditView = ScheduleEditView["view"]["tasks"][number];
-export type ScheduleMutation = (command: ScheduleEditCommandForm) => void;
-export type TrainPathOrSpaceTimeMutation = (
-  command: TrainPathEditCommandForm,
-) => void;
-export type TaskMutation = (command: TaskEditCommandForm) => void;
+export type MutationCustomizeOptions = Parameters<
+  ReturnType<
+    typeof useMutation<OperationInfo, unknown, EditCommandForm>
+  >["mutate"]
+>[1];
+export type Mutatior<
+  F extends
+    | ScheduleEditCommandForm
+    | TrainPathEditCommandForm
+    | TaskEditCommandForm
+    | TimelineElementEditCommandForm,
+> = (command: F, option?: MutationCustomizeOptions) => void;
+
 function extractTrainPathsWarnings(
   index: number,
   warnings: DraftScheduleWarning[],

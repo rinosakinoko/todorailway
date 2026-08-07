@@ -14,6 +14,7 @@ import {
 import React, { useEffect, useMemo, useState } from "react";
 import { CSS } from "@dnd-kit/utilities";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
+import { MutationCustomizeOptions } from "../schedule";
 
 export default function SortableList<T extends object>({
   childComponent,
@@ -23,7 +24,10 @@ export default function SortableList<T extends object>({
 }: {
   childComponent: (props: { item: T; index: number }) => React.ReactNode;
   items: T[];
-  sortFn: ({ from, to }: { from: number; to: number }) => void;
+  sortFn: (
+    { from, to }: { from: number; to: number },
+    options: MutationCustomizeOptions,
+  ) => void;
   buttons: {
     pushNewItemButton: () => React.ReactNode;
     insertNewItemButton: (props: { index: number }) => React.ReactNode;
@@ -63,7 +67,7 @@ export default function SortableList<T extends object>({
     if (from < 0 || to < 0) return;
     setLocalItems((prev) => arrayMove(prev, from, to));
     if (active.id !== over?.id) {
-      sortFn({ from, to });
+      sortFn({ from, to: to }, undefined);
     }
   };
 

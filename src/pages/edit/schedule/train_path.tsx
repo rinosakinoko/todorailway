@@ -1,14 +1,11 @@
 import { t } from "i18next";
-import {
-  TrainPathOrSpaceTimeEditView,
-  TrainPathOrSpaceTimeMutation,
-  warningsIncludes,
-} from ".";
+import { Mutatior, TrainPathOrSpaceTimeEditView, warningsIncludes } from ".";
 import {
   DraftTimelineElementView,
   DraftTimelineElementWarning,
   DraftTrainPathWarning,
   TimelineElementEditCommandForm,
+  TrainPathEditCommandForm,
 } from "../../../bindings/contracts";
 
 import {
@@ -24,7 +21,7 @@ export default function TrainPathOrTimeSpace({
   warnings,
 }: {
   view: TrainPathOrSpaceTimeEditView;
-  mutate: TrainPathOrSpaceTimeMutation;
+  mutate: Mutatior<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
 }) {
   return (
@@ -58,7 +55,7 @@ function TrainPath({
   warnings,
 }: {
   view: TrainPathEditView;
-  mutate: TrainPathOrSpaceTimeMutation;
+  mutate: Mutatior<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
 }) {
   return (
@@ -130,9 +127,9 @@ function TrainPath({
           },
         }}
         childComponent={({ index, item }) => {
-          const mutateTimelineElement: TimelineElementMutation = (
-            command: TimelineElementEditCommandForm,
-          ) => {
+          const mutateTimelineElement: Mutatior<
+            TimelineElementEditCommandForm
+          > = (command: TimelineElementEditCommandForm) => {
             mutate({ kind: "editTimelineElement", index, command });
           };
           return (
@@ -222,7 +219,7 @@ function SpaceTime({
   mutate,
 }: {
   duration_sec: number;
-  mutate: TrainPathOrSpaceTimeMutation;
+  mutate: Mutatior<TrainPathEditCommandForm>;
 }) {
   return (
     <>
