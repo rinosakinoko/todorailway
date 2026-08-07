@@ -17,11 +17,11 @@ import { SortableList } from "../utils";
 
 export default function TrainPathOrTimeSpace({
   view,
-  mutate,
+  mutateTrainPath,
   warnings,
 }: {
   view: TrainPathOrSpaceTimeEditView;
-  mutate: Mutatior<TrainPathEditCommandForm>;
+  mutateTrainPath: Mutatior<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
 }) {
   return (
@@ -30,14 +30,14 @@ export default function TrainPathOrTimeSpace({
         {view.kind === "trainPath" && (
           <TrainPath
             view={view.view}
-            mutate={mutate}
+            mutateTrainPath={mutateTrainPath}
             warnings={warnings}
           ></TrainPath>
         )}
         {view.kind === "spaceTime" && (
           <SpaceTime
             duration_sec={view.duration_sec}
-            mutate={mutate}
+            mutateTrainPath={mutateTrainPath}
           ></SpaceTime>
         )}
       </div>
@@ -51,11 +51,11 @@ type TrainPathEditView = Extract<
 
 function TrainPath({
   view,
-  mutate,
+  mutateTrainPath,
   warnings,
 }: {
   view: TrainPathEditView;
-  mutate: Mutatior<TrainPathEditCommandForm>;
+  mutateTrainPath: Mutatior<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
 }) {
   return (
@@ -67,7 +67,7 @@ function TrainPath({
       <input
         type="text"
         onBlur={(e) => {
-          mutate({ kind: "setName", name: e.currentTarget.value });
+          mutateTrainPath({ kind: "setName", name: e.currentTarget.value });
         }}
       />
       <p>{view.trainType ? convertTrainTypeForDisplay(view.trainType) : ""}</p>
@@ -77,7 +77,7 @@ function TrainPath({
       <TrainTypeSelect
         exclude={["extra"]}
         onChange={(t) => {
-          mutate({ kind: "setTrainType", train_type: t });
+          mutateTrainPath({ kind: "setTrainType", train_type: t });
         }}
         defaultValue={view.trainType ? view.trainType : undefined}
       />
@@ -85,7 +85,7 @@ function TrainPath({
       <SortableList
         items={view.timelineElements}
         sortFn={({ from, to }) => {
-          mutate({
+          mutateTrainPath({
             kind: "reorderTimelineElement",
             from_index: from,
             to_index: to,
@@ -96,7 +96,7 @@ function TrainPath({
             return (
               <button
                 onClick={() => {
-                  mutate({ kind: "pushTimelineElement" });
+                  mutateTrainPath({ kind: "pushTimelineElement" });
                 }}
               >
                 {t("edit.schedule.trainPath.newTimelineElement")}
@@ -107,7 +107,7 @@ function TrainPath({
             return (
               <button
                 onClick={() => {
-                  mutate({ kind: "insertTimelineElement", index });
+                  mutateTrainPath({ kind: "insertTimelineElement", index });
                 }}
               >
                 {t("edit.schedule.trainPath.newTimelineElement")}
@@ -118,7 +118,7 @@ function TrainPath({
             return (
               <button
                 onClick={() => {
-                  mutate({ kind: "removeTimelineElement", index });
+                  mutateTrainPath({ kind: "removeTimelineElement", index });
                 }}
               >
                 {t("edit.schedule.trainPath.delete")}
@@ -130,12 +130,12 @@ function TrainPath({
           const mutateTimelineElement: Mutatior<
             TimelineElementEditCommandForm
           > = (command: TimelineElementEditCommandForm) => {
-            mutate({ kind: "editTimelineElement", index, command });
+            mutateTrainPath({ kind: "editTimelineElement", index, command });
           };
           return (
             <TimelineElement
               view={item}
-              mutate={mutateTimelineElement}
+              mutateTimeElem={mutateTimelineElement}
               warnings={extractTrainPathsWarnings(index, warnings)}
             />
           );
@@ -145,9 +145,6 @@ function TrainPath({
   );
 }
 
-type TimelineElementMutation = (
-  command: TimelineElementEditCommandForm,
-) => void;
 function extractTrainPathsWarnings(
   index: number,
   warnings: DraftTrainPathWarning[],
@@ -159,11 +156,11 @@ function extractTrainPathsWarnings(
 }
 function TimelineElement({
   view,
-  mutate,
+  mutateTimeElem,
   warnings,
 }: {
   view: DraftTimelineElementView;
-  mutate: TimelineElementMutation;
+  mutateTimeElem: Mutatior<TimelineElementEditCommandForm>;
   warnings: DraftTimelineElementWarning[];
 }) {
   return (
@@ -175,13 +172,13 @@ function TimelineElement({
       <input
         type="text"
         onBlur={(e) => {
-          mutate({ kind: "setName", name: e.currentTarget.value });
+          mutateTimeElem({ kind: "setName", name: e.currentTarget.value });
         }}
       />
       <input
         type="text"
         onBlur={(e) => {
-          mutate({ kind: "setNote", note: e.currentTarget.value });
+          mutateTimeElem({ kind: "setNote", note: e.currentTarget.value });
         }}
       />
       <p>
@@ -191,7 +188,7 @@ function TimelineElement({
       <DurationInput
         defaultValueSec={view.segmentSec}
         blurHandler={(totalSeconds) => {
-          mutate({
+          mutateTimeElem({
             kind: "segmentDuration",
             duration_sec: totalSeconds,
           });
@@ -204,7 +201,7 @@ function TimelineElement({
       <DurationInput
         defaultValueSec={view.bufferSec}
         blurHandler={(totalSeconds) => {
-          mutate({
+          mutateTimeElem({
             kind: "bufferDuration",
             duration_sec: totalSeconds,
           });
@@ -216,10 +213,10 @@ function TimelineElement({
 
 function SpaceTime({
   duration_sec,
-  mutate,
+  mutateTrainPath,
 }: {
   duration_sec: number;
-  mutate: Mutatior<TrainPathEditCommandForm>;
+  mutateTrainPath: Mutatior<TrainPathEditCommandForm>;
 }) {
   return (
     <>
@@ -230,7 +227,7 @@ function SpaceTime({
       <DurationInput
         defaultValueSec={duration_sec}
         blurHandler={(totalSeconds) => {
-          mutate({
+          mutateTrainPath({
             kind: "setSpaceTime",
             duration_sec: totalSeconds,
           });

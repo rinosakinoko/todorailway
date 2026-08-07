@@ -172,7 +172,7 @@ export default function Schedule({
               },
             }}
             childComponent={({ item, index }) => {
-              let mutate: Mutatior<TrainPathEditCommandForm> = (
+              let mutateTrainPath: Mutatior<TrainPathEditCommandForm> = (
                 command: TrainPathEditCommandForm,
                 option?: MutationCustomizeOptions,
               ) => {
@@ -188,7 +188,7 @@ export default function Schedule({
               return (
                 <TrainPathOrTimeSpace
                   view={item}
-                  mutate={mutate}
+                  mutateTrainPath={mutateTrainPath}
                   warnings={extractTrainPathsWarnings(index, warnings)}
                 />
               );
@@ -250,7 +250,7 @@ export default function Schedule({
                 <Task
                   key={item.id}
                   view={item}
-                  mutate={mutateTask}
+                  mutateTask={mutateTask}
                   warnings={extractTasksWarnings(index, warnings)}
                 />
               );

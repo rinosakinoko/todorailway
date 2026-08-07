@@ -1,14 +1,17 @@
 import { t } from "i18next";
-import { TaskEditView, TaskMutation, warningsIncludes } from ".";
-import { DraftTaskWarning } from "../../../bindings/contracts";
+import { Mutatior, TaskEditView, warningsIncludes } from ".";
+import {
+  DraftTaskWarning,
+  TaskEditCommandForm,
+} from "../../../bindings/contracts";
 
 export default function Task({
   view,
-  mutate,
+  mutateTask,
   warnings,
 }: {
   view: TaskEditView;
-  mutate: TaskMutation;
+  mutateTask: Mutatior<TaskEditCommandForm>;
   warnings: DraftTaskWarning[];
 }) {
   return (
@@ -20,7 +23,7 @@ export default function Task({
       <input
         type="text"
         onBlur={(e) => {
-          mutate({ kind: "setTitle", title: e.currentTarget.value });
+          mutateTask({ kind: "setTitle", title: e.currentTarget.value });
         }}
       />
     </>
