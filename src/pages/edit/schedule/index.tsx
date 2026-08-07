@@ -1,15 +1,10 @@
 import { t } from "i18next";
 import { ScheduleEditView } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
-import {
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+
 import {
   DraftScheduleWarning,
   DraftTaskWarning,
-  DraftTrainPathOrSpaceTimeView,
   DraftTrainPathWarning,
   ScheduleEditCommandForm,
   TaskEditCommandForm,
@@ -23,16 +18,7 @@ import {
 import TrainPathOrTimeSpace from "./train_path";
 import Task from "./task";
 
-import {
-  closestCenter,
-  DndContext,
-  DragEndEvent,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import React from "react";
-import { CSS } from "@dnd-kit/utilities";
+import { SortableList } from "../utils";
 
 export default function Schedule({
   view: { view, available_commands, warnings },
@@ -83,50 +69,105 @@ export default function Schedule({
           />
         </div>
         <div>
-          <TrainPathOrTimeSpaceSortableList
-            mutate={mutateSchedule}
-            views={view.trainPaths}
-            warnings={warnings}
+          <p>{view.note}</p>
+          <input
+            type="text"
+            defaultValue={view.note ? view.note : ""}
+            onBlur={(e) => {
+              mutateSchedule({ kind: "setNote", note: e.currentTarget.value });
+            }}
+          />
+          <input
+            type="button"
+            value={t("edit.schedule.delete")}
+            onClick={() => {
+              mutateSchedule({ kind: "deleteNote" });
+            }}
           />
         </div>
         <div>
-          {view.tasks.map((task, index) => {
-            const mutateTask: TaskMutation = (command: TaskEditCommandForm) => {
-              mutateSchedule({ kind: "editTask", index, command });
-            };
-            return (
-              <>
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "insertTask", index });
-                  }}
-                >
-                  {t("edit.schedule.newTask")}
-                </button>
+          <SortableList
+            items={view.trainPaths}
+            fns={{
+              sortFn: ({ from, to }) => {
+                mutateSchedule({
+                  kind: "reorderTrainPath",
+                  from_index: from,
+                  to_index: to,
+                });
+              },
+              pushNewItemFn: () => {
+                mutateSchedule({ kind: "pushTrainPath" });
+              },
+              insertNewItemFn: (index) => {
+                mutateSchedule({ kind: "insertTrainPath", index });
+              },
+              deleteItemFn: (index) => {
+                mutateSchedule({ kind: "removeFromTrainPaths", index });
+              },
+            }}
+            labels={{
+              NewItemFnLabel: t("edit.schedule.newTrainPath"),
+              deleteItemFnLabel: t("edit.schedule.delete"),
+            }}
+            childComponent={({ item, index }) => (
+              <TrainPathOrTimeSpace
+                view={item}
+                mutate={(command: TrainPathEditCommandForm) => {
+                  mutateSchedule({
+                    kind: "editTrainPath",
+                    index,
+                    command,
+                  });
+                }}
+                warnings={extractTrainPathsWarnings(index, warnings)}
+              />
+            )}
+          />
+        </div>
+        <div>
+          <SortableList
+            items={view.tasks}
+            fns={{
+              sortFn: ({ from, to }) => {
+                mutateSchedule({
+                  kind: "reorderTask",
+                  from_index: from,
+                  to_index: to,
+                });
+              },
+              pushNewItemFn: () => {
+                mutateSchedule({ kind: "pushTask" });
+              },
+              insertNewItemFn: (index) => {
+                mutateSchedule({ kind: "insertTask", index });
+              },
+              deleteItemFn: (index) => {
+                mutateSchedule({ kind: "removeTask", index });
+              },
+            }}
+            labels={{
+              NewItemFnLabel: t("edit.schedule.newTask"),
+              deleteItemFnLabel: t("edit.schedule.task.delete"),
+            }}
+            childComponent={({ item, index }) => {
+              const mutateTask: TaskMutation = (
+                command: TaskEditCommandForm,
+              ) => {
+                mutateSchedule({ kind: "editTask", index, command });
+              };
+              return (
                 <Task
-                  key={task.id}
-                  view={task}
+                  key={item.id}
+                  view={item}
                   mutate={mutateTask}
                   warnings={extractTasksWarnings(index, warnings)}
                 />
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "removeTask", index });
-                  }}
-                >
-                  {t("edit.schedule.task.delete")}
-                </button>
-              </>
-            );
-          })}
-          <button
-            onClick={() => {
-              mutateSchedule({ kind: "pushTask" });
+              );
             }}
-          >
-            {t("edit.schedule.newTask")}
-          </button>
+          />
         </div>
+
         <button
           onClick={() => {
             mutation.mutate({ kind: "close" });
@@ -149,147 +190,6 @@ export default function Schedule({
         ))}
       </div>
     </>
-  );
-}
-
-function TrainPathOrTimeSpaceSortableList({
-  views,
-  mutate,
-  warnings,
-}: {
-  views: DraftTrainPathOrSpaceTimeView[];
-  mutate: ScheduleMutation;
-  warnings: DraftScheduleWarning[];
-}) {
-  const idMapRef = React.useRef(
-    new WeakMap<DraftTrainPathOrSpaceTimeView, string>(),
-  );
-
-  // IDが重複しないよう、0, 1, 2... とカウントアップ
-  // useRefなので、再レンダリングされても値は保持され、衝突の危険性がない
-  const sequenceRef = React.useRef(0);
-
-  // 「すでにあるIDを返す」か「新しいIDを発行して記憶する」かを判定する
-  const getIdForView = (view: DraftTrainPathOrSpaceTimeView) => {
-    const map = idMapRef.current;
-    let id = map.get(view);
-    if (!id) {
-      id = `view-${sequenceRef.current++}`;
-      map.set(view, id);
-    }
-    return id;
-  };
-
-  // views（元のデータ配列）が更新されたときだけ、新しい items 配列を作る
-  const items = React.useMemo(
-    () => views.map((v) => ({ id: getIdForView(v), view: v })),
-    [views],
-  );
-
-  const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return; // 移動がない、または外側にドロップしたら終了
-    const from = items.findIndex((item) => item.id === active.id);
-    const to = items.findIndex((item) => item.id === over.id);
-    if (from < 0 || to < 0) return;
-    if (active.id !== over?.id) {
-      mutate({
-        kind: "reorderTrainPath",
-        from_index: from,
-        to_index: to,
-      });
-    }
-  };
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5, // 5px 以上マウスを動かしたらドラッグを開始する（クリックと誤爆を防ぐ）（この設定がないと、テキストボックスへの入力ができなくなる）
-      },
-    }),
-  );
-
-  return (
-    <>
-      <DndContext
-        collisionDetection={closestCenter}
-        onDragEnd={handleDragEnd}
-        sensors={sensors}
-      >
-        <SortableContext
-          items={items.map((item) => item.id)}
-          strategy={verticalListSortingStrategy}
-        >
-          {items.map((item, index) => (
-            <React.Fragment key={item.id}>
-              <button
-                onClick={() => {
-                  mutate({ kind: "insertTrainPath", index });
-                }}
-              >
-                {t("edit.schedule.newTrainPath")}
-              </button>
-              <hr />
-              <button
-                onClick={() => {
-                  mutate({ kind: "removeFromTrainPaths", index });
-                }}
-              >
-                {t("edit.schedule.delete")}
-              </button>
-              <SortableItem key={item.id} id={item.id}>
-                <TrainPathOrTimeSpace
-                  view={item.view}
-                  mutate={(command: TrainPathEditCommandForm) => {
-                    mutate({
-                      kind: "editTrainPath",
-                      index,
-                      command,
-                    });
-                  }}
-                  warnings={extractTrainPathsWarnings(
-                    items.indexOf(item),
-                    warnings,
-                  )}
-                />
-              </SortableItem>
-            </React.Fragment>
-          ))}
-        </SortableContext>
-      </DndContext>
-      <button
-        onClick={() => {
-          mutate({ kind: "pushTrainPath" });
-        }}
-      >
-        {t("edit.schedule.newTrainPath")}
-      </button>
-    </>
-  );
-}
-function SortableItem({
-  children,
-  id,
-}: {
-  children: React.ReactNode;
-  id: string;
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id });
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-    cursor: isDragging ? "grabbing" : "grab",
-  };
-  return (
-    <div ref={setNodeRef} {...attributes} {...listeners} style={style}>
-      {children}
-    </div>
   );
 }
 
