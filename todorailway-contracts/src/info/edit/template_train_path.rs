@@ -1,4 +1,4 @@
-use chrono::TimeDelta;
+use crate::SecDelta;
 use serde::{Deserialize, Serialize};
 use todorailway_types::TrainType;
 use ts_rs::TS;
@@ -35,8 +35,8 @@ pub enum DraftTemplateTrainPathWarning {
 pub struct DraftTemplateTimelineElementView {
     pub name: Option<String>,
     pub note: Option<String>,
-    pub segment: TimeDelta,
-    pub buffer: TimeDelta,
+    pub segment_sec: SecDelta,
+    pub buffer_sec: SecDelta,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]

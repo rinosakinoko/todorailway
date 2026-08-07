@@ -1,4 +1,4 @@
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, Utc};
 pub use schedule::{
     ScheduleEditCommandForm, TaskEditCommandForm, TimelineElementEditCommandForm,
     TrainPathEditCommandForm,
@@ -12,6 +12,7 @@ use todorailway_types::TrainType;
 use ts_rs::TS;
 use uuid::Uuid;
 
+use crate::SecDelta;
 use crate::commands::edit::command::EditCommand;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -89,10 +90,10 @@ mod schedule {
             index: usize,
         },
         PushSpaceTime {
-            duration: TimeDelta,
+            duration_sec: SecDelta,
         },
         InsertSpaceTime {
-            duration: TimeDelta,
+            duration_sec: SecDelta,
             index: usize,
         },
         ReorderTrainPath {
@@ -167,8 +168,18 @@ mod schedule {
                     template_path_id,
                     index,
                 },
-                F::PushSpaceTime { duration } => Self::PushSpaceTime { duration },
-                F::InsertSpaceTime { duration, index } => Self::InsertSpaceTime { duration, index },
+                F::PushSpaceTime {
+                    duration_sec: duration,
+                } => Self::PushSpaceTime {
+                    duration_sec: duration,
+                },
+                F::InsertSpaceTime {
+                    duration_sec: duration,
+                    index,
+                } => Self::InsertSpaceTime {
+                    duration_sec: duration,
+                    index,
+                },
                 F::ReorderTrainPath {
                     from_index,
                     to_index,
@@ -224,6 +235,9 @@ mod schedule {
             index: usize,
             command: TimelineElementEditCommandForm,
         },
+        SetSpaceTime {
+            duration_sec: SecDelta,
+        },
     }
     impl TrainPathEditCommandForm {
         pub fn kind_str(&self) -> &'static str {
@@ -236,6 +250,8 @@ mod schedule {
                 F::RemoveTimelineElement { .. } => "removeTimelineElement",
                 F::ReorderTimelineElement { .. } => "reorderTimelineElement",
                 F::EditTimelineElement { .. } => "editTimelineElement",
+
+                F::SetSpaceTime { .. } => "setSpaceTime",
             }
         }
     }
@@ -259,6 +275,7 @@ mod schedule {
                     index,
                     command: command.into(),
                 },
+                F::SetSpaceTime { duration_sec } => Self::SetSpaceTime { duration_sec },
             }
         }
     }
@@ -270,8 +287,8 @@ mod schedule {
         SetName { name: String },
         SetNote { note: String },
         DeleteNote,
-        SegmentDuration { duration: TimeDelta },
-        BufferDuration { duration: TimeDelta },
+        SegmentDuration { duration_sec: SecDelta },
+        BufferDuration { duration_sec: SecDelta },
     }
     impl TimelineElementEditCommandForm {
         pub fn kind_str(&self) -> &'static str {
@@ -292,8 +309,16 @@ mod schedule {
                 F::SetName { name } => Self::SetName { name },
                 F::SetNote { note } => Self::SetNote { note },
                 F::DeleteNote => Self::DeleteNote,
-                F::SegmentDuration { duration } => Self::SegmentDuration { duration },
-                F::BufferDuration { duration } => Self::BufferDuration { duration },
+                F::SegmentDuration {
+                    duration_sec: duration,
+                } => Self::SegmentDuration {
+                    duration_sec: duration,
+                },
+                F::BufferDuration {
+                    duration_sec: duration,
+                } => Self::BufferDuration {
+                    duration_sec: duration,
+                },
             }
         }
     }
@@ -362,10 +387,10 @@ mod template_schedule {
             index: usize,
         },
         PushSpaceTime {
-            duration: TimeDelta,
+            duration_sec: SecDelta,
         },
         InsertSpaceTime {
-            duration: TimeDelta,
+            duration_sec: SecDelta,
             index: usize,
         },
         ReorderTrainPath {
@@ -411,8 +436,18 @@ mod template_schedule {
                     template_path_id,
                     index,
                 },
-                F::PushSpaceTime { duration } => Self::PushSpaceTime { duration },
-                F::InsertSpaceTime { duration, index } => Self::InsertSpaceTime { duration, index },
+                F::PushSpaceTime {
+                    duration_sec: duration,
+                } => Self::PushSpaceTime {
+                    duration_sec: duration,
+                },
+                F::InsertSpaceTime {
+                    duration_sec: duration,
+                    index,
+                } => Self::InsertSpaceTime {
+                    duration_sec: duration,
+                    index,
+                },
                 F::ReorderTrainPath {
                     from_index,
                     to_index,
@@ -504,8 +539,8 @@ mod template_train_path {
         SetName { name: String },
         SetNote { note: String },
         DeleteNote,
-        SegmentDuration { duration: TimeDelta },
-        BufferDuration { duration: TimeDelta },
+        SegmentDuration { duration_sec: SecDelta },
+        BufferDuration { duration_sec: SecDelta },
     }
 
     impl TemplateTimelineElementEditCommandForm {
@@ -527,8 +562,16 @@ mod template_train_path {
                 F::SetName { name } => Self::SetName { name },
                 F::SetNote { note } => Self::SetNote { note },
                 F::DeleteNote => Self::DeleteNote,
-                F::SegmentDuration { duration } => Self::SegmentDuration { duration },
-                F::BufferDuration { duration } => Self::BufferDuration { duration },
+                F::SegmentDuration {
+                    duration_sec: duration,
+                } => Self::SegmentDuration {
+                    duration_sec: duration,
+                },
+                F::BufferDuration {
+                    duration_sec: duration,
+                } => Self::BufferDuration {
+                    duration_sec: duration,
+                },
             }
         }
     }

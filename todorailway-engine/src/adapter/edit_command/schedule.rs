@@ -32,8 +32,16 @@ pub(crate) async fn try_schedule_edit_command_contracts_into_core(
         C::PushTrainPath => Core::PushTrainPath,
         C::InsertTrainPath { index } => Core::InsertTrainPath { index },
 
-        C::PushSpaceTime { duration } => Core::PushSpaceTime(duration),
-        C::InsertSpaceTime { index, duration } => Core::InsertSpaceTime { index, duration },
+        C::PushSpaceTime {
+            duration_sec: duration,
+        } => Core::PushSpaceTime(*duration),
+        C::InsertSpaceTime {
+            index,
+            duration_sec: duration,
+        } => Core::InsertSpaceTime {
+            index,
+            duration: *duration,
+        },
         C::ReorderTrainPath {
             from_index,
             to_index,
@@ -85,6 +93,9 @@ pub(crate) fn train_path_edit_command_contracts_into_core(
             index,
             command: timeline_element_edit_command_contracts_into_core(command),
         },
+        C::SetSpaceTime { duration_sec } => Core::SetSpaceTime {
+            duration: *duration_sec,
+        },
     }
 }
 
@@ -98,8 +109,12 @@ pub(crate) fn timeline_element_edit_command_contracts_into_core(
         C::SetName { name } => Core::SetName(name),
         C::SetNote { note } => Core::SetNote(note),
         C::DeleteNote => Core::DeleteNote,
-        C::SegmentDuration { duration } => Core::SegmentDuration(duration),
-        C::BufferDuration { duration } => Core::BufferDuration(duration),
+        C::SegmentDuration {
+            duration_sec: duration,
+        } => Core::SegmentDuration(*duration),
+        C::BufferDuration {
+            duration_sec: duration,
+        } => Core::BufferDuration(*duration),
     }
 }
 

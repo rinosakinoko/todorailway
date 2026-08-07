@@ -37,7 +37,6 @@
       }
     }
   },
-  "loading": "読み込み中...",
   "trainType": {
     "title": "列車種別",
     "local": "普通",
@@ -46,5 +45,8 @@
     "rapidExpress": "快速急行",
     "limitedExpress": "特急",
     "extra": "臨時"
-  }
+  },
+  "loading": "読み込み中...",
+  "minutes": "分",
+  "hours": "時間"
 }

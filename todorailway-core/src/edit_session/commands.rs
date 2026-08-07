@@ -101,6 +101,9 @@ mod domain {
             index: usize,
             command: EditCommandForTimelineElement,
         },
+        SetSpaceTime {
+            duration: Duration,
+        },
     }
     pub enum EditCommandForTimelineElement {
         SetName(String),

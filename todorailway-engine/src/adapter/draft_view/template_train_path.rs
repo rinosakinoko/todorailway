@@ -27,8 +27,8 @@ mod core_to_contracts {
         cont::DraftTemplateTimelineElementView {
             name: core.name,
             note: core.note,
-            segment: core.segment,
-            buffer: core.buffer,
+            segment_sec: core.segment.into(),
+            buffer_sec: core.buffer.into(),
         }
     }
 }

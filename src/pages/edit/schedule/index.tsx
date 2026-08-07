@@ -12,6 +12,7 @@ import {
 } from "../../../bindings/contracts";
 import {
   ISOLocalDateTime,
+  minToSec,
   toLocalDateTime,
   withTimeZone,
 } from "../../../utils/time";
@@ -120,7 +121,7 @@ export default function Schedule({
                       onClick={() => {
                         mutateSchedule({
                           kind: "pushSpaceTime",
-                          duration: [60, 0],
+                          duration_sec: minToSec(5),
                         });
                       }}
                     >
@@ -144,7 +145,7 @@ export default function Schedule({
                         mutateSchedule({
                           kind: "insertSpaceTime",
                           index,
-                          duration: [60, 0],
+                          duration_sec: minToSec(5),
                         });
                       }}
                     >

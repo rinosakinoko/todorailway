@@ -15,6 +15,13 @@ import {
   convertTrainTypeForDisplay,
   TrainTypeSelect,
 } from "../../../utils/trainTypes";
+import {
+  DurationInput,
+  minToSec,
+  SECOND_24_HOURS,
+  secToHourMin,
+  secToMin,
+} from "../../../utils/time";
 
 export default function TrainPathOrTimeSpace({
   view,
@@ -36,7 +43,10 @@ export default function TrainPathOrTimeSpace({
           ></TrainPath>
         )}
         {view.kind === "spaceTime" && (
-          <SpaceTime duration={view.duration} mutate={mutate}></SpaceTime>
+          <SpaceTime
+            duration_sec={view.duration_sec}
+            mutate={mutate}
+          ></SpaceTime>
         )}
       </div>
     </>
@@ -46,10 +56,6 @@ type TrainPathEditView = Extract<
   TrainPathOrSpaceTimeEditView,
   { kind: "trainPath" }
 >["view"];
-type SpaceTimeEditView = Extract<
-  TrainPathOrSpaceTimeEditView,
-  { kind: "spaceTime" }
->["duration"];
 
 function TrainPath({
   view,
@@ -165,15 +171,27 @@ function TimelineElement({
 }
 
 function SpaceTime({
-  duration,
+  duration_sec,
   mutate,
 }: {
-  duration: SpaceTimeEditView;
+  duration_sec: number;
   mutate: TrainPathOrSpaceTimeMutation;
 }) {
   return (
     <>
-      <h2>ブランク{duration}</h2>
+      <h2>
+        {secToHourMin(duration_sec).hour} {t("hours")}
+        {secToHourMin(duration_sec).min} {t("minutes")}
+      </h2>
+      <DurationInput
+        defaultValueSec={duration_sec}
+        blurHandler={(totalSeconds) => {
+          mutate({
+            kind: "setSpaceTime",
+            duration_sec: totalSeconds,
+          });
+        }}
+      />
     </>
   );
 }
