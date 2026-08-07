@@ -15,13 +15,8 @@ import {
   convertTrainTypeForDisplay,
   TrainTypeSelect,
 } from "../../../utils/trainTypes";
-import {
-  DurationInput,
-  minToSec,
-  SECOND_24_HOURS,
-  secToHourMin,
-  secToMin,
-} from "../../../utils/time";
+import { DurationInput, secToHourMin, secToMin } from "../../../utils/time";
+import { SortableList } from "../utils";
 
 export default function TrainPathOrTimeSpace({
   view,
@@ -89,46 +84,66 @@ function TrainPath({
         }}
         defaultValue={view.trainType ? view.trainType : undefined}
       />
-      {view.timelineElements.map((timelineElement, index) => {
-        const mutateTimelineElement: TimelineElementMutation = (
-          command: TimelineElementEditCommandForm,
-        ) => {
-          mutate({ kind: "editTimelineElement", index, command });
-        };
-        return (
-          <>
-            <button
-              onClick={() => {
-                mutate({ kind: "insertTimelineElement", index });
-              }}
-            >
-              {t("edit.schedule.trainPath.newTimelineElement")}
-            </button>
 
+      <SortableList
+        items={view.timelineElements}
+        sortFn={({ from, to }) => {
+          mutate({
+            kind: "reorderTimelineElement",
+            from_index: from,
+            to_index: to,
+          });
+        }}
+        buttons={{
+          pushNewItemButton() {
+            return (
+              <button
+                onClick={() => {
+                  mutate({ kind: "pushTimelineElement" });
+                }}
+              >
+                {t("edit.schedule.trainPath.newTimelineElement")}
+              </button>
+            );
+          },
+          insertNewItemButton({ index }) {
+            return (
+              <button
+                onClick={() => {
+                  mutate({ kind: "insertTimelineElement", index });
+                }}
+              >
+                {t("edit.schedule.trainPath.newTimelineElement")}
+              </button>
+            );
+          },
+          deleteItemButton({ index }) {
+            return (
+              <button
+                onClick={() => {
+                  mutate({ kind: "removeTimelineElement", index });
+                }}
+              >
+                {t("edit.schedule.trainPath.delete")}
+              </button>
+            );
+          },
+        }}
+        childComponent={({ index, item }) => {
+          const mutateTimelineElement: TimelineElementMutation = (
+            command: TimelineElementEditCommandForm,
+          ) => {
+            mutate({ kind: "editTimelineElement", index, command });
+          };
+          return (
             <TimelineElement
-              key={index}
-              view={timelineElement}
+              view={item}
               mutate={mutateTimelineElement}
               warnings={extractTrainPathsWarnings(index, warnings)}
             />
-            <button
-              onClick={() => {
-                mutate({ kind: "removeTimelineElement", index });
-              }}
-            >
-              {t("edit.schedule.trainPath.delete")}
-            </button>
-          </>
-        );
-      })}
-
-      <button
-        onClick={() => {
-          mutate({ kind: "pushTimelineElement" });
+          );
         }}
-      >
-        {t("edit.schedule.trainPath.newTimelineElement")}
-      </button>
+      />
     </>
   );
 }
@@ -164,6 +179,38 @@ function TimelineElement({
         type="text"
         onBlur={(e) => {
           mutate({ kind: "setName", name: e.currentTarget.value });
+        }}
+      />
+      <input
+        type="text"
+        onBlur={(e) => {
+          mutate({ kind: "setNote", note: e.currentTarget.value });
+        }}
+      />
+      <p>
+        {secToMin(view.segmentSec)}
+        {t("minutes")}
+      </p>
+      <DurationInput
+        defaultValueSec={view.segmentSec}
+        blurHandler={(totalSeconds) => {
+          mutate({
+            kind: "segmentDuration",
+            duration_sec: totalSeconds,
+          });
+        }}
+      />
+      <p>
+        {secToMin(view.bufferSec)}
+        {t("minutes")}
+      </p>
+      <DurationInput
+        defaultValueSec={view.bufferSec}
+        blurHandler={(totalSeconds) => {
+          mutate({
+            kind: "bufferDuration",
+            duration_sec: totalSeconds,
+          });
         }}
       />
     </>

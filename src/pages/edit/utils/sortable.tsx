@@ -1,4 +1,5 @@
 import {
+  arrayMove,
   SortableContext,
   useSortable,
   verticalListSortingStrategy,
@@ -8,14 +9,13 @@ import {
   closestCenter,
   DndContext,
   DragEndEvent,
-  PointerSensor,
-  useSensor,
-  useSensors,
+  TraversalOrder,
 } from "@dnd-kit/core";
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { CSS } from "@dnd-kit/utilities";
+import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 
-export default function SortableList<T extends {}>({
+export default function SortableList<T extends object>({
   childComponent,
   items,
   sortFn,
@@ -37,51 +37,52 @@ export default function SortableList<T extends {}>({
   const sequenceRef = React.useRef(0);
 
   // 「すでにあるIDを返す」か「新しいIDを発行して記憶する」かを判定する
-  const getIdForView = (view: T) => {
+  const getIdForView = (item: T) => {
     const map = idMapRef.current;
-    let id = map.get(view);
+    let id = map.get(item);
     if (!id) {
       id = `item-${sequenceRef.current++}`;
-      map.set(view, id);
+      map.set(item, id);
     }
     return id;
   };
+  const [localItems, setLocalItems] = useState(() =>
+    items.map((i) => ({ id: getIdForView(i), view: i })),
+  );
 
   // views（元のデータ配列）が更新されたときだけ、新しい items 配列を作る
-  const itemsWithId = React.useMemo(
-    () => items.map((v) => ({ id: getIdForView(v), view: v })),
+  useEffect(
+    () => setLocalItems(items.map((i) => ({ id: getIdForView(i), view: i }))),
     [items],
   );
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return; // 移動がない、または外側にドロップしたら終了
-    const from = itemsWithId.findIndex((item) => item.id === active.id);
-    const to = itemsWithId.findIndex((item) => item.id === over.id);
+    const from = localItems.findIndex((item) => item.id === active.id);
+    const to = localItems.findIndex((item) => item.id === over.id);
     if (from < 0 || to < 0) return;
+    setLocalItems((prev) => arrayMove(prev, from, to));
     if (active.id !== over?.id) {
       sortFn({ from, to });
     }
   };
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5, // 5px 以上マウスを動かしたらドラッグを開始する（クリックと誤爆を防ぐ）（この設定がないと、テキストボックスへの入力ができなくなる）
-      },
-    }),
-  );
 
   return (
     <>
       <DndContext
         collisionDetection={closestCenter}
         onDragEnd={handleDragEnd}
-        sensors={sensors}
+        autoScroll={{
+          enabled: true,
+          order: TraversalOrder.TreeOrder,
+        }}
+        modifiers={[restrictToWindowEdges]} // 際限なくスクロールしてしまうのを防ぐ
       >
         <SortableContext
-          items={itemsWithId.map((item) => item.id)}
+          items={useMemo(() => localItems.map(({ id }) => id), [localItems])}
           strategy={verticalListSortingStrategy}
         >
-          {itemsWithId.map((item, index) => (
+          {localItems.map((item, index) => (
             <React.Fragment key={item.id}>
               <hr />
               {buttons.insertNewItemButton({ index })}
@@ -113,16 +114,30 @@ function SortableItem({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id });
-  const style = {
+  } = useSortable({
+    id,
+  });
+
+  const handleStyle = {
+    cursor: isDragging ? "grabbing" : "grab",
+    marginRight: "12px",
+    padding: "4px",
+  };
+  const sortableItemStyle = {
+    opacity: isDragging ? 0.5 : 1,
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.5 : 1,
-    cursor: isDragging ? "grabbing" : "grab",
   };
   return (
-    <div ref={setNodeRef} {...attributes} {...listeners} style={style}>
-      {children}
+    <div ref={setNodeRef} style={sortableItemStyle}>
+      <div>
+        {/* 学習メモ: フォーカスが当たる要素にすることで、アクセシビリティ向上 */}
+        <button {...attributes} {...listeners} style={handleStyle}>
+          ⣿
+        </button>
+        <span>👈️並べ替えできます</span>
+      </div>
+      <div>{children}</div>
     </div>
   );
 }

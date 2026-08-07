@@ -22,6 +22,10 @@ export const useToDoRailway = () => {
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
     },
+    onError: (error) => {
+      console.error("Operation mutation error:", error);
+      queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+    },
   });
 
   const dispatchMutation = useMutation({
@@ -30,12 +34,20 @@ export const useToDoRailway = () => {
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
     },
+    onError: (error) => {
+      console.error("Dispatch mutation error:", error);
+      queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+    },
   });
 
   const editMutation = useMutation({
     mutationFn: (command: EditCommandForm) => backend.applyEditCommand(command),
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
+    },
+    onError: (error) => {
+      console.error("Edit mutation error:", error);
+      queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
     },
   });
 
