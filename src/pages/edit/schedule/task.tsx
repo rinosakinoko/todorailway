@@ -13,7 +13,7 @@ export default function Task({
 }) {
   return (
     <>
-      <p>{view.title}</p>{" "}
+      <p>{view.title}</p>
       {warningsIncludes(warnings, "notTitled") && (
         <p>{t("edit.schedule.task.warning.notTitled")}</p>
       )}

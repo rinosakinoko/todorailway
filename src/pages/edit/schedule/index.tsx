@@ -77,38 +77,93 @@ export default function Schedule({
               mutateSchedule({ kind: "setNote", note: e.currentTarget.value });
             }}
           />
-          <input
-            type="button"
-            value={t("edit.schedule.delete")}
+        </div>
+        <div>
+          <button
             onClick={() => {
-              mutateSchedule({ kind: "deleteNote" });
+              mutation.mutate({ kind: "close" });
             }}
-          />
+          >
+            {t("edit.schedule.close")}
+          </button>
+          <button
+            disabled={!(warnings.length === 0)}
+            onClick={() => {
+              mutation.mutate({ kind: "finalize" });
+            }}
+          >
+            {t("edit.schedule.finalize")}
+          </button>
         </div>
         <div>
           <SortableList
             items={view.trainPaths}
-            fns={{
-              sortFn: ({ from, to }) => {
-                mutateSchedule({
-                  kind: "reorderTrainPath",
-                  from_index: from,
-                  to_index: to,
-                });
-              },
-              pushNewItemFn: () => {
-                mutateSchedule({ kind: "pushTrainPath" });
-              },
-              insertNewItemFn: (index) => {
-                mutateSchedule({ kind: "insertTrainPath", index });
-              },
-              deleteItemFn: (index) => {
-                mutateSchedule({ kind: "removeFromTrainPaths", index });
-              },
+            sortFn={({ from, to }) => {
+              mutateSchedule({
+                kind: "reorderTrainPath",
+                from_index: from,
+                to_index: to,
+              });
             }}
-            labels={{
-              NewItemFnLabel: t("edit.schedule.newTrainPath"),
-              deleteItemFnLabel: t("edit.schedule.delete"),
+            buttons={{
+              pushNewItemButton() {
+                return (
+                  <>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({ kind: "pushTrainPath" });
+                      }}
+                    >
+                      {t("edit.schedule.newTrainPath")}
+                    </button>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({
+                          kind: "pushSpaceTime",
+                          duration: [60, 0],
+                        });
+                      }}
+                    >
+                      {t("edit.schedule.newSpaceTime")}
+                    </button>
+                  </>
+                );
+              },
+              insertNewItemButton({ index }) {
+                return (
+                  <>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({ kind: "insertTrainPath", index });
+                      }}
+                    >
+                      {t("edit.schedule.newTrainPath")}
+                    </button>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({
+                          kind: "insertSpaceTime",
+                          index,
+                          duration: [60, 0],
+                        });
+                      }}
+                    >
+                      {t("edit.schedule.newSpaceTime")}
+                    </button>
+                  </>
+                );
+              },
+              deleteItemButton({ index }) {
+                return (
+                  <button
+                    onClick={() => {
+                      mutateSchedule({ kind: "removeFromTrainPaths", index });
+                    }}
+                  >
+                    {t("edit.schedule.delete")}
+                  </button>
+                );
+              },
             }}
             childComponent={({ item, index }) => (
               <TrainPathOrTimeSpace
@@ -128,27 +183,47 @@ export default function Schedule({
         <div>
           <SortableList
             items={view.tasks}
-            fns={{
-              sortFn: ({ from, to }) => {
-                mutateSchedule({
-                  kind: "reorderTask",
-                  from_index: from,
-                  to_index: to,
-                });
-              },
-              pushNewItemFn: () => {
-                mutateSchedule({ kind: "pushTask" });
-              },
-              insertNewItemFn: (index) => {
-                mutateSchedule({ kind: "insertTask", index });
-              },
-              deleteItemFn: (index) => {
-                mutateSchedule({ kind: "removeTask", index });
-              },
+            sortFn={({ from, to }) => {
+              mutateSchedule({
+                kind: "reorderTask",
+                from_index: from,
+                to_index: to,
+              });
             }}
-            labels={{
-              NewItemFnLabel: t("edit.schedule.newTask"),
-              deleteItemFnLabel: t("edit.schedule.task.delete"),
+            buttons={{
+              pushNewItemButton() {
+                return (
+                  <button
+                    onClick={() => {
+                      mutateSchedule({ kind: "pushTask" });
+                    }}
+                  >
+                    {t("edit.schedule.newTask")}
+                  </button>
+                );
+              },
+              insertNewItemButton({ index }) {
+                return (
+                  <button
+                    onClick={() => {
+                      mutateSchedule({ kind: "insertTask", index });
+                    }}
+                  >
+                    {t("edit.schedule.newTask")}
+                  </button>
+                );
+              },
+              deleteItemButton({ index }) {
+                return (
+                  <button
+                    onClick={() => {
+                      mutateSchedule({ kind: "removeTask", index });
+                    }}
+                  >
+                    {t("edit.schedule.delete")}
+                  </button>
+                );
+              },
             }}
             childComponent={({ item, index }) => {
               const mutateTask: TaskMutation = (
@@ -167,22 +242,6 @@ export default function Schedule({
             }}
           />
         </div>
-
-        <button
-          onClick={() => {
-            mutation.mutate({ kind: "close" });
-          }}
-        >
-          {t("edit.schedule.close")}
-        </button>
-        <button
-          disabled={!(warnings.length === 0)}
-          onClick={() => {
-            mutation.mutate({ kind: "finalize" });
-          }}
-        >
-          {t("edit.schedule.finalize")}
-        </button>
       </div>
       <div>
         {warnings.map((warning, index) => (

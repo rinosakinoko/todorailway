@@ -10,6 +10,7 @@
         "withoutStartTime": "開始時刻を設定してください"
       },
       "newTrainPath": "新規トレパス",
+      "newSpaceTime": "乗り継ぎ時間を追加",
       "newTask": "新規タスク",
       "delete": "削除",
       "close": "編集を中断",

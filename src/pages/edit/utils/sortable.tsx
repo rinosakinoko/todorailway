@@ -18,20 +18,16 @@ import { CSS } from "@dnd-kit/utilities";
 export default function SortableList<T extends {}>({
   childComponent,
   items,
-  fns: { sortFn, pushNewItemFn, insertNewItemFn, deleteItemFn },
-  labels: { NewItemFnLabel, deleteItemFnLabel },
+  sortFn,
+  buttons,
 }: {
   childComponent: (props: { item: T; index: number }) => React.ReactNode;
   items: T[];
-  fns: {
-    sortFn: ({ from, to }: { from: number; to: number }) => void;
-    pushNewItemFn: () => void;
-    insertNewItemFn: (index: number) => void;
-    deleteItemFn: (index: number) => void;
-  };
-  labels: {
-    NewItemFnLabel?: string;
-    deleteItemFnLabel?: string;
+  sortFn: ({ from, to }: { from: number; to: number }) => void;
+  buttons: {
+    pushNewItemButton: () => React.ReactNode;
+    insertNewItemButton: (props: { index: number }) => React.ReactNode;
+    deleteItemButton: (props: { index: number }) => React.ReactNode;
   };
 }) {
   const idMapRef = React.useRef(new WeakMap<T, string>());
@@ -88,34 +84,16 @@ export default function SortableList<T extends {}>({
           {itemsWithId.map((item, index) => (
             <React.Fragment key={item.id}>
               <hr />
-              <button
-                onClick={() => {
-                  insertNewItemFn(index);
-                }}
-              >
-                {NewItemFnLabel ?? ""}
-              </button>
+              {buttons.insertNewItemButton({ index })}
               <hr />
               <SortableItem key={item.id} id={item.id}>
                 {childComponent({ item: item.view, index })}
-                <button
-                  onClick={() => {
-                    deleteItemFn(index);
-                  }}
-                >
-                  {deleteItemFnLabel ?? ""}
-                </button>
+                {buttons.deleteItemButton({ index })}
               </SortableItem>
             </React.Fragment>
           ))}
           <hr />
-          <button
-            onClick={() => {
-              pushNewItemFn();
-            }}
-          >
-            {NewItemFnLabel ?? ""}
-          </button>
+          {buttons.pushNewItemButton()}
         </SortableContext>
       </DndContext>
     </>
