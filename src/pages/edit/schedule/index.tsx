@@ -185,13 +185,15 @@ export default function Schedule({
                   option,
                 );
               };
-              return (
-                <TrainPathOrTimeSpace
-                  view={item}
-                  mutateTrainPath={mutateTrainPath}
-                  warnings={extractTrainPathsWarnings(index, warnings)}
-                />
-              );
+              return {
+                children: (
+                  <TrainPathOrTimeSpace
+                    view={item}
+                    mutateTrainPath={mutateTrainPath}
+                    warnings={extractTrainPathsWarnings(index, warnings)}
+                  />
+                ),
+              };
             }}
           />
         </div>
@@ -246,14 +248,16 @@ export default function Schedule({
               ) => {
                 mutateSchedule({ kind: "editTask", index, command });
               };
-              return (
-                <Task
-                  key={item.id}
-                  view={item}
-                  mutateTask={mutateTask}
-                  warnings={extractTasksWarnings(index, warnings)}
-                />
-              );
+              return {
+                children: (
+                  <Task
+                    key={item.id}
+                    view={item}
+                    mutateTask={mutateTask}
+                    warnings={extractTasksWarnings(index, warnings)}
+                  />
+                ),
+              };
             }}
           />
         </div>

@@ -132,13 +132,15 @@ function TrainPath({
           > = (command: TimelineElementEditCommandForm) => {
             mutateTrainPath({ kind: "editTimelineElement", index, command });
           };
-          return (
-            <TimelineElement
-              view={item}
-              mutateTimeElem={mutateTimelineElement}
-              warnings={extractTrainPathsWarnings(index, warnings)}
-            />
-          );
+          return {
+            children: (
+              <TimelineElement
+                view={item}
+                mutateTimeElem={mutateTimelineElement}
+                warnings={extractTrainPathsWarnings(index, warnings)}
+              />
+            ),
+          };
         }}
       />
     </>

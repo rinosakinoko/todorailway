@@ -1,15 +1,11 @@
-import {
-  arrayMove,
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { arrayMove, SortableContext, useSortable } from "@dnd-kit/sortable";
 
 import {
   closestCenter,
   DndContext,
   DragEndEvent,
-  TraversalOrder,
+  DragOverlay,
+  DragStartEvent,
 } from "@dnd-kit/core";
 import React, { useEffect, useMemo, useState } from "react";
 import { CSS } from "@dnd-kit/utilities";
@@ -22,7 +18,10 @@ export default function SortableList<T extends object>({
   sortFn,
   buttons,
 }: {
-  childComponent: (props: { item: T; index: number }) => React.ReactNode;
+  childComponent: (props: { item: T; index: number }) => {
+    children: React.ReactNode;
+    header?: React.ReactNode;
+  };
   items: T[];
   sortFn: (
     { from, to }: { from: number; to: number },
@@ -60,12 +59,18 @@ export default function SortableList<T extends object>({
     [items],
   );
 
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  const handleDragStart = ({ active }: DragStartEvent) => {
+    setActiveId(String(active.id));
+  };
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return; // 移動がない、または外側にドロップしたら終了
     const from = localItems.findIndex((item) => item.id === active.id);
     const to = localItems.findIndex((item) => item.id === over.id);
     if (from < 0 || to < 0) return;
     setLocalItems((prev) => arrayMove(prev, from, to));
+    setActiveId(null);
     if (active.id !== over?.id) {
       sortFn({ from, to: to }, undefined);
     }
@@ -75,41 +80,70 @@ export default function SortableList<T extends object>({
     <>
       <DndContext
         collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         autoScroll={{
           enabled: true,
-          order: TraversalOrder.TreeOrder,
         }}
         modifiers={[restrictToWindowEdges]} // 際限なくスクロールしてしまうのを防ぐ
       >
         <SortableContext
           items={useMemo(() => localItems.map(({ id }) => id), [localItems])}
-          strategy={verticalListSortingStrategy}
         >
-          {localItems.map((item, index) => (
-            <React.Fragment key={item.id}>
-              <hr />
-              {buttons.insertNewItemButton({ index })}
-              <hr />
-              <SortableItem key={item.id} id={item.id}>
-                {childComponent({ item: item.view, index })}
-                {buttons.deleteItemButton({ index })}
-              </SortableItem>
-            </React.Fragment>
-          ))}
+          {localItems.map((item, index) => {
+            const { children, header } = childComponent({
+              item: item.view,
+              index,
+            });
+            return (
+              <React.Fragment key={item.id}>
+                <hr />
+                {buttons.insertNewItemButton({ index })}
+                <hr />
+                <SortableItem key={item.id} id={item.id} header={header}>
+                  {children}
+                  {buttons.deleteItemButton({ index })}
+                </SortableItem>
+              </React.Fragment>
+            );
+          })}
           <hr />
           {buttons.pushNewItemButton()}
         </SortableContext>
+        <DragOverlay
+          dropAnimation={{
+            duration: 200,
+            easing: "cubic-bezier(0.25, 1, 0.5, 1)",
+          }}
+        >
+          {activeId
+            ? (() => {
+                const { children, header } = childComponent({
+                  item: localItems.find((i) => i.id === activeId)?.view as T,
+                  index: localItems.findIndex((i) => i.id === activeId),
+                });
+                return (
+                  <SortableItem id={activeId} opacity={0.5} header={header}>
+                    {children}
+                  </SortableItem>
+                );
+              })()
+            : null}
+        </DragOverlay>
       </DndContext>
     </>
   );
 }
 function SortableItem({
   children,
+  header,
   id,
+  opacity = 0,
 }: {
   children: React.ReactNode;
+  header?: React.ReactNode;
   id: string;
+  opacity?: number;
 }) {
   const {
     attributes,
@@ -120,6 +154,7 @@ function SortableItem({
     isDragging,
   } = useSortable({
     id,
+    transition: { easing: "cubic-bezier(0.25, 1, 0.5, 1)", duration: 200 },
   });
 
   const handleStyle = {
@@ -128,7 +163,7 @@ function SortableItem({
     padding: "4px",
   };
   const sortableItemStyle = {
-    opacity: isDragging ? 0.5 : 1,
+    opacity: opacity ? opacity : isDragging ? 0 : 1,
     transform: CSS.Transform.toString(transform),
     transition,
   };
@@ -139,7 +174,7 @@ function SortableItem({
         <button {...attributes} {...listeners} style={handleStyle}>
           ⣿
         </button>
-        <span>👈️並べ替えできます</span>
+        {header}
       </div>
       <div>{children}</div>
     </div>
