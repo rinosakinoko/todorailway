@@ -9,6 +9,8 @@
         "notNamed": "スケジュール名を入力してください",
         "withoutStartTime": "開始時刻を設定してください"
       },
+      "namePlaceholder": "無題",
+      "notePlaceholder": "メモ(任意)",
       "newTrainPath": "新規トレパス",
       "newSpaceTime": "乗り継ぎ時間を追加",
       "newTask": "新規タスク",
@@ -18,8 +20,9 @@
       "trainPath": {
         "warning": {
           "notNamed": "トレインパス名を入力してください",
-          "withoutTrainType": "列車番号を入力してください"
+          "withoutTrainType": "種別を選択してください"
         },
+        "namePlaceholder": "無題のトレパス",
         "trainType": "種別",
         "newTimelineElement": "新規TL",
         "delete": "削除",

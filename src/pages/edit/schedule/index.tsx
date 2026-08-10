@@ -24,6 +24,7 @@ import Task from "./task";
 
 import { SortableList } from "../utils";
 import { useMutation } from "@tanstack/react-query";
+import { InlineDateTimeEditor, InlineTextEditor } from "../utils/inlineEditor";
 
 export default function Schedule({
   view: { view, warnings },
@@ -44,45 +45,41 @@ export default function Schedule({
     <>
       <div>
         <div>
-          <h1>編集中：{view.name}</h1>
+          <h1>
+            編集中：
+            <InlineTextEditor
+              onConfirm={(text) => {
+                mutateSchedule({ kind: "setName", name: text });
+              }}
+              defaultValue={view.name || undefined}
+              placeholder={t("edit.schedule.namePlaceholder")}
+            />
+          </h1>
           {warningsIncludes(warnings, "notNamed") && (
             <p>{t("edit.schedule.warning.notNamed")}</p>
           )}
-          <input
-            type="text"
-            onBlur={(e) => {
-              mutateSchedule({ kind: "setName", name: e.currentTarget.value });
-            }}
-          />
         </div>
         <div>
-          <p>{toLocalDateTime(view.startTime)}</p>
           {warningsIncludes(warnings, "withoutStartTime") && (
             <p>{t("edit.schedule.warning.withoutStartTime")}</p>
           )}
-          <input
-            type="datetime-local"
-            value={toLocalDateTime(view.startTime)}
-            onChange={(e) => {
-              if (e.currentTarget.value) {
-                mutateSchedule({
-                  kind: "setStartTime",
-                  start_time: withTimeZone(
-                    e.currentTarget.value as ISOLocalDateTime,
-                  ),
-                });
-              }
+          <InlineDateTimeEditor
+            defaultISODateTime={view.startTime}
+            onConfirm={(newISODateTime) => {
+              mutateSchedule({
+                kind: "setStartTime",
+                start_time: newISODateTime,
+              });
             }}
           />
         </div>
         <div>
-          <p>{view.note}</p>
-          <input
-            type="text"
-            defaultValue={view.note ? view.note : ""}
-            onBlur={(e) => {
-              mutateSchedule({ kind: "setNote", note: e.currentTarget.value });
+          <InlineTextEditor
+            onConfirm={(text) => {
+              mutateSchedule({ kind: "setNote", note: text });
             }}
+            defaultValue={view.note || undefined}
+            placeholder={t("edit.schedule.notePlaceholder")}
           />
         </div>
         <div>
@@ -182,11 +179,6 @@ export default function Schedule({
                 ),
                 sortableItem: (
                   <>
-                    <TrainPathOrTimeSpace
-                      view={item}
-                      mutateTrainPath={mutateTrainPath}
-                      warnings={extractTrainPathsWarnings(index, warnings)}
-                    />
                     <button
                       onClick={() => {
                         mutateSchedule({ kind: "removeFromTrainPaths", index });
@@ -194,6 +186,11 @@ export default function Schedule({
                     >
                       {t("edit.schedule.delete")}
                     </button>
+                    <TrainPathOrTimeSpace
+                      view={item}
+                      mutateTrainPath={mutateTrainPath}
+                      warnings={extractTrainPathsWarnings(index, warnings)}
+                    />
                   </>
                 ),
               };

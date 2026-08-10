@@ -8,12 +8,13 @@ import {
   TrainPathEditCommandForm,
 } from "../../../bindings/contracts";
 
-import {
-  convertTrainTypeForDisplay,
-  TrainTypeSelect,
-} from "../../../utils/trainTypes";
-import { DurationInput, secToHourMin, secToMin } from "../../../utils/time";
+import { DurationInput, secToMin } from "../../../utils/time";
 import { SortableList } from "../utils";
+import {
+  InlineTextEditor,
+  InlineTimeDeltaEditor,
+  InlineTrainTypeEditor,
+} from "../utils/inlineEditor";
 
 export default function TrainPathOrTimeSpace({
   view,
@@ -26,21 +27,19 @@ export default function TrainPathOrTimeSpace({
 }) {
   return (
     <>
-      <div>
-        {view.kind === "trainPath" && (
-          <TrainPath
-            view={view.view}
-            mutateTrainPath={mutateTrainPath}
-            warnings={warnings}
-          ></TrainPath>
-        )}
-        {view.kind === "spaceTime" && (
-          <SpaceTime
-            duration_sec={view.duration_sec}
-            mutateTrainPath={mutateTrainPath}
-          ></SpaceTime>
-        )}
-      </div>
+      {view.kind === "trainPath" && (
+        <TrainPath
+          view={view.view}
+          mutateTrainPath={mutateTrainPath}
+          warnings={warnings}
+        ></TrainPath>
+      )}
+      {view.kind === "spaceTime" && (
+        <SpaceTime
+          duration_sec={view.duration_sec}
+          mutateTrainPath={mutateTrainPath}
+        ></SpaceTime>
+      )}
     </>
   );
 }
@@ -60,26 +59,29 @@ function TrainPath({
 }) {
   return (
     <>
-      <h2>{view.name}</h2>
+      <h2>
+        <InlineTextEditor
+          defaultValue={view.name || undefined}
+          onConfirm={(text) => {
+            mutateTrainPath({ kind: "setName", name: text });
+          }}
+          placeholder={t("edit.schedule.trainPath.namePlaceholder")}
+        />
+      </h2>
       {warningsIncludes(warnings, "notNamed") && (
         <p>{t("edit.schedule.trainPath.warning.notNamed")}</p>
       )}
-      <input
-        type="text"
-        onBlur={(e) => {
-          mutateTrainPath({ kind: "setName", name: e.currentTarget.value });
-        }}
-      />
-      <p>{view.trainType ? convertTrainTypeForDisplay(view.trainType) : ""}</p>
+
       {warningsIncludes(warnings, "withoutTrainType") && (
         <p>{t("edit.schedule.trainPath.warning.withoutTrainType")}</p>
       )}
-      <TrainTypeSelect
+
+      <InlineTrainTypeEditor
         exclude={["extra"]}
-        onChange={(t) => {
+        defaultTrainType={view.trainType ? view.trainType : undefined}
+        onConfirm={(t) => {
           mutateTrainPath({ kind: "setTrainType", train_type: t });
         }}
-        defaultValue={view.trainType ? view.trainType : undefined}
       />
 
       <SortableList
@@ -230,18 +232,11 @@ function SpaceTime({
 }) {
   return (
     <>
-      <h2>
-        {secToHourMin(duration_sec).hour} {t("hours")}
-        {secToHourMin(duration_sec).min} {t("minutes")}
-      </h2>
-      <DurationInput
-        defaultValueSec={duration_sec}
-        blurHandler={(totalSeconds) => {
-          mutateTrainPath({
-            kind: "setSpaceTime",
-            duration_sec: totalSeconds,
-          });
+      <InlineTimeDeltaEditor
+        onConfirm={(sec) => {
+          mutateTrainPath({ kind: "setSpaceTime", duration_sec: sec });
         }}
+        defaultValueSec={duration_sec}
       />
     </>
   );

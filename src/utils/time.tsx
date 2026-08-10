@@ -46,7 +46,7 @@ export function secToHourMin(sec: number): { hour: number; min: number } {
   const min = Math.floor((sec % SECOND_1_HOUR) / 60);
   return { hour, min };
 }
-function hourToMin(hour: number): number {
+export function hourToMin(hour: number): number {
   return hour * 60;
 }
 
