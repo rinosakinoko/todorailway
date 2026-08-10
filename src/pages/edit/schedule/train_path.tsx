@@ -84,8 +84,8 @@ function TrainPath({
 
       <SortableList
         items={view.timelineElements}
-        sortFn={({ from, to }) => {
-          mutateTrainPath({
+        sortFn={async ({ from, to }) => {
+          await mutateTrainPath({
             kind: "reorderTimelineElement",
             from_index: from,
             to_index: to,
@@ -129,8 +129,12 @@ function TrainPath({
         childComponent={({ index, item }) => {
           const mutateTimelineElement: Mutatior<
             TimelineElementEditCommandForm
-          > = (command: TimelineElementEditCommandForm) => {
-            mutateTrainPath({ kind: "editTimelineElement", index, command });
+          > = async (command: TimelineElementEditCommandForm) => {
+            await mutateTrainPath({
+              kind: "editTimelineElement",
+              index,
+              command,
+            });
           };
           return {
             children: (

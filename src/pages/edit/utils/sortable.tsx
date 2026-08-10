@@ -3,11 +3,12 @@ import { arrayMove, SortableContext, useSortable } from "@dnd-kit/sortable";
 import {
   closestCenter,
   DndContext,
+  DragCancelEvent,
   DragEndEvent,
   DragOverlay,
   DragStartEvent,
 } from "@dnd-kit/core";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { CSS } from "@dnd-kit/utilities";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { MutationCustomizeOptions } from "../schedule";
@@ -26,7 +27,7 @@ export default function SortableList<T extends object>({
   sortFn: (
     { from, to }: { from: number; to: number },
     options: MutationCustomizeOptions,
-  ) => void;
+  ) => Promise<void>;
   buttons: {
     pushNewItemButton: () => React.ReactNode;
     insertNewItemButton: (props: { index: number }) => React.ReactNode;
@@ -40,39 +41,77 @@ export default function SortableList<T extends object>({
   const sequenceRef = React.useRef(0);
 
   // 「すでにあるIDを返す」か「新しいIDを発行して記憶する」かを判定する
-  const getIdForView = (item: T) => {
-    const map = idMapRef.current;
-    let id = map.get(item);
-    if (!id) {
-      id = `item-${sequenceRef.current++}`;
-      map.set(item, id);
+  const getIdForItem = React.useCallback((item: T) => {
+    if (!idMapRef.current.has(item)) {
+      const id = `item-${sequenceRef.current++}`;
+      idMapRef.current.set(item, id);
     }
-    return id;
-  };
-  const [localItems, setLocalItems] = useState(() =>
-    items.map((i) => ({ id: getIdForView(i), view: i })),
+    return idMapRef.current.get(item)!;
+  }, []);
+  const toLocal = React.useCallback(
+    (items: T[]) => {
+      return items.map((i) => ({ id: getIdForItem(i), view: i }));
+    },
+    [getIdForItem],
   );
 
-  // views（元のデータ配列）が更新されたときだけ、新しい items 配列を作る
-  useEffect(
-    () => setLocalItems(items.map((i) => ({ id: getIdForView(i), view: i }))),
-    [items],
-  );
+  const [localItems, setLocalItems] = useState(() => toLocal(items));
 
   const [activeId, setActiveId] = useState<string | null>(null);
+  const isActiveRef = useRef(false);
+  const activateDrag = (id: string) => {
+    isActiveRef.current = true;
+    setActiveId(id);
+  };
+  const deactivateDrag = () => {
+    isActiveRef.current = false;
+    setActiveId(null);
+  };
+
+  // views（元のデータ配列）が更新されたときだけ、新しい items 配列を作る
+  useEffect(() => {
+    if (isActiveRef.current) return; // ドラッグ中は更新しない
+    setLocalItems(toLocal(items));
+  }, [items, toLocal]);
+
+  const prevItems = React.useRef<typeof localItems | null>(null);
 
   const handleDragStart = ({ active }: DragStartEvent) => {
-    setActiveId(String(active.id));
+    activateDrag(String(active.id));
   };
-  const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return; // 移動がない、または外側にドロップしたら終了
+  const onDragCancel = React.useCallback(
+    (_e: DragCancelEvent) => {
+      deactivateDrag();
+      setLocalItems(toLocal(items));
+    },
+    [items, toLocal],
+  );
+  const handleDragEnd = async ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) {
+      // 移動がない、または外側にドロップしたら終了
+      deactivateDrag();
+      return;
+    }
+
     const from = localItems.findIndex((item) => item.id === active.id);
     const to = localItems.findIndex((item) => item.id === over.id);
-    if (from < 0 || to < 0) return;
-    setLocalItems((prev) => arrayMove(prev, from, to));
-    setActiveId(null);
-    if (active.id !== over?.id) {
-      sortFn({ from, to: to }, undefined);
+    if (from < 0 || to < 0) {
+      deactivateDrag();
+      return;
+    }
+
+    const prev = localItems;
+    const next = arrayMove(localItems, from, to);
+    prevItems.current = prev;
+    setLocalItems(next);
+
+    try {
+      // 終了時のdeactivateDragはfinallyで行うので、ここでは行わない
+      await sortFn({ from, to }, undefined);
+    } catch (error) {
+      setLocalItems(prev);
+    } finally {
+      deactivateDrag();
     }
   };
 
@@ -82,6 +121,7 @@ export default function SortableList<T extends object>({
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
+        onDragCancel={onDragCancel}
         autoScroll={{
           enabled: true,
         }}

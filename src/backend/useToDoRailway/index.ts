@@ -4,11 +4,7 @@ import {
   EditCommandForm,
   OperationCommandForm,
 } from "../../bindings/contracts";
-import {
-  intoErrApiResult,
-  intoOkApiResult,
-  toApiError,
-} from "../../utils/error";
+import { toApiError } from "../../utils/error";
 import { useBackend } from "..";
 
 export const useToDoRailway = () => {
@@ -23,38 +19,45 @@ export const useToDoRailway = () => {
   const operationMutation = useMutation({
     mutationFn: (command: OperationCommandForm) =>
       backend.applyOperationCommand(command),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["operationInfo"] });
+    },
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
-      return intoOkApiResult(result);
     },
-    onError: (e) => {
+    onSettled() {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
-      return intoErrApiResult(toApiError(e));
     },
   });
 
   const dispatchMutation = useMutation({
     mutationFn: (command: DispatchCommandForm) =>
       backend.applyDispatchCommand(command),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["operationInfo"] });
+    },
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
-      return intoOkApiResult(result);
     },
-    onError: (e) => {
+    onSettled() {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
-      return intoErrApiResult(toApiError(e));
     },
   });
 
   const editMutation = useMutation({
     mutationFn: (command: EditCommandForm) => backend.applyEditCommand(command),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["operationInfo"] });
+    },
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
-      return intoOkApiResult(result);
+      console.log("Edit command applied successfully:", result);
     },
-    onError: (e) => {
+    onError: (error) => {
+      console.error("Error applying edit command:", error);
+    },
+    onSettled() {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
-      return intoErrApiResult(toApiError(e));
     },
   });
 

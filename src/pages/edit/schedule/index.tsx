@@ -32,11 +32,11 @@ export default function Schedule({
   view: ScheduleEditView;
   mutation: EditMutation;
 }) {
-  const mutateSchedule: Mutatior<ScheduleEditCommandForm> = (
+  const mutateSchedule: Mutatior<ScheduleEditCommandForm> = async (
     command: ScheduleEditCommandForm,
     option?: MutationCustomizeOptions,
   ) => {
-    mutation.mutate({ kind: "schedule", detail: command }, option);
+    await mutation.mutateAsync({ kind: "schedule", detail: command }, option);
   };
 
   return (
@@ -104,8 +104,8 @@ export default function Schedule({
         <div>
           <SortableList
             items={view.trainPaths}
-            sortFn={({ from, to }) => {
-              mutateSchedule({
+            sortFn={async ({ from, to }) => {
+              await mutateSchedule({
                 kind: "reorderTrainPath",
                 from_index: from,
                 to_index: to,
@@ -172,11 +172,11 @@ export default function Schedule({
               },
             }}
             childComponent={({ item, index }) => {
-              let mutateTrainPath: Mutatior<TrainPathEditCommandForm> = (
+              let mutateTrainPath: Mutatior<TrainPathEditCommandForm> = async (
                 command: TrainPathEditCommandForm,
                 option?: MutationCustomizeOptions,
               ) => {
-                mutateSchedule(
+                await mutateSchedule(
                   {
                     kind: "editTrainPath",
                     index,
@@ -200,8 +200,8 @@ export default function Schedule({
         <div>
           <SortableList
             items={view.tasks}
-            sortFn={({ from, to }) => {
-              mutateSchedule({
+            sortFn={async ({ from, to }) => {
+              await mutateSchedule({
                 kind: "reorderTask",
                 from_index: from,
                 to_index: to,
@@ -243,10 +243,10 @@ export default function Schedule({
               },
             }}
             childComponent={({ item, index }) => {
-              const mutateTask: Mutatior<TaskEditCommandForm> = (
+              const mutateTask: Mutatior<TaskEditCommandForm> = async (
                 command: TaskEditCommandForm,
               ) => {
-                mutateSchedule({ kind: "editTask", index, command });
+                await mutateSchedule({ kind: "editTask", index, command });
               };
               return {
                 children: (
@@ -285,7 +285,7 @@ export type Mutatior<
     | TrainPathEditCommandForm
     | TaskEditCommandForm
     | TimelineElementEditCommandForm,
-> = (command: F, option?: MutationCustomizeOptions) => void;
+> = (command: F, option?: MutationCustomizeOptions) => Promise<void>;
 
 function extractTrainPathsWarnings(
   index: number,
