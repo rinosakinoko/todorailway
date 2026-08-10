@@ -13,15 +13,21 @@ import { CSS } from "@dnd-kit/utilities";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { MutationCustomizeOptions } from "../schedule";
 
+interface ItemData<T extends object> {
+  item: T;
+  index: number;
+}
+
 export default function SortableList<T extends object>({
-  childComponent,
+  children,
   items,
   sortFn,
   buttons,
 }: {
-  childComponent: (props: { item: T; index: number }) => {
-    children: React.ReactNode;
-    header?: React.ReactNode;
+  children: (data: ItemData<T>) => {
+    header: React.ReactNode;
+    sortableItem: React.ReactNode;
+    insertButton: React.ReactNode;
   };
   items: T[];
   sortFn: (
@@ -30,8 +36,6 @@ export default function SortableList<T extends object>({
   ) => Promise<void>;
   buttons: {
     pushNewItemButton: () => React.ReactNode;
-    insertNewItemButton: (props: { index: number }) => React.ReactNode;
-    deleteItemButton: (props: { index: number }) => React.ReactNode;
   };
 }) {
   const idMapRef = React.useRef(new WeakMap<T, string>());
@@ -76,6 +80,9 @@ export default function SortableList<T extends object>({
 
   const prevItems = React.useRef<typeof localItems | null>(null);
 
+  // ===================
+  // ドラッグ操作のハンドラ
+  // ===================
   const handleDragStart = ({ active }: DragStartEvent) => {
     activateDrag(String(active.id));
   };
@@ -131,18 +138,19 @@ export default function SortableList<T extends object>({
           items={useMemo(() => localItems.map(({ id }) => id), [localItems])}
         >
           {localItems.map((item, index) => {
-            const { children, header } = childComponent({
-              item: item.view,
-              index,
-            });
+            const components = children({ item: item.view, index });
             return (
               <React.Fragment key={item.id}>
                 <hr />
-                {buttons.insertNewItemButton({ index })}
+                {components.insertButton}
                 <hr />
-                <SortableItem key={item.id} id={item.id} header={header}>
-                  {children}
-                  {buttons.deleteItemButton({ index })}
+                <SortableItem
+                  key={item.id}
+                  id={item.id}
+                  header={components.header}
+                  shouldFold={!!dragItemId}
+                >
+                  {components.sortableItem}
                 </SortableItem>
               </React.Fragment>
             );
@@ -158,13 +166,18 @@ export default function SortableList<T extends object>({
         >
           {dragItemId
             ? (() => {
-                const { children, header } = childComponent({
+                const components = children({
                   item: localItems.find((i) => i.id === dragItemId)?.view as T,
                   index: localItems.findIndex((i) => i.id === dragItemId),
                 });
                 return (
-                  <SortableItem id={dragItemId} opacity={0.5} header={header}>
-                    {children}
+                  <SortableItem
+                    id={dragItemId}
+                    opacity={0.5}
+                    header={components.header}
+                    shouldFold={true}
+                  >
+                    {components.sortableItem}
                   </SortableItem>
                 );
               })()
@@ -179,11 +192,13 @@ function SortableItem({
   header,
   id,
   opacity = 0,
+  shouldFold = false,
 }: {
   children: React.ReactNode;
   header?: React.ReactNode;
   id: string;
   opacity?: number;
+  shouldFold?: boolean;
 }) {
   const {
     attributes,
@@ -209,14 +224,14 @@ function SortableItem({
   };
   return (
     <div ref={setNodeRef} style={sortableItemStyle}>
-      <div>
+      <div className="flex">
         {/* 学習メモ: フォーカスが当たる要素にすることで、アクセシビリティ向上 */}
         <button {...attributes} {...listeners} style={handleStyle}>
           ⣿
         </button>
         {header}
       </div>
-      <div>{children}</div>
+      <div>{shouldFold || children}</div>
     </div>
   );
 }

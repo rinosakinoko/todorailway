@@ -136,43 +136,9 @@ export default function Schedule({
                   </>
                 );
               },
-              insertNewItemButton({ index }) {
-                return (
-                  <>
-                    <button
-                      onClick={() => {
-                        mutateSchedule({ kind: "insertTrainPath", index });
-                      }}
-                    >
-                      {t("edit.schedule.newTrainPath")}
-                    </button>
-                    <button
-                      onClick={() => {
-                        mutateSchedule({
-                          kind: "insertSpaceTime",
-                          index,
-                          duration_sec: minToSec(5),
-                        });
-                      }}
-                    >
-                      {t("edit.schedule.newSpaceTime")}
-                    </button>
-                  </>
-                );
-              },
-              deleteItemButton({ index }) {
-                return (
-                  <button
-                    onClick={() => {
-                      mutateSchedule({ kind: "removeFromTrainPaths", index });
-                    }}
-                  >
-                    {t("edit.schedule.delete")}
-                  </button>
-                );
-              },
             }}
-            childComponent={({ item, index }) => {
+          >
+            {({ item, index }) => {
               let mutateTrainPath: Mutatior<TrainPathEditCommandForm> = async (
                 command: TrainPathEditCommandForm,
                 option?: MutationCustomizeOptions,
@@ -187,16 +153,52 @@ export default function Schedule({
                 );
               };
               return {
-                children: (
-                  <TrainPathOrTimeSpace
-                    view={item}
-                    mutateTrainPath={mutateTrainPath}
-                    warnings={extractTrainPathsWarnings(index, warnings)}
-                  />
+                insertButton: (
+                  <>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({ kind: "insertTrainPath", index });
+                      }}
+                    >
+                      {t("edit.schedule.newTrainPath")}
+                    </button>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({
+                          kind: "insertSpaceTime",
+                          duration_sec: minToSec(5),
+                          index,
+                        });
+                      }}
+                    >
+                      {t("edit.schedule.newSpaceTime")}
+                    </button>
+                  </>
+                ),
+                header: (
+                  <>
+                    <p>{item.kind}</p>
+                  </>
+                ),
+                sortableItem: (
+                  <>
+                    <TrainPathOrTimeSpace
+                      view={item}
+                      mutateTrainPath={mutateTrainPath}
+                      warnings={extractTrainPathsWarnings(index, warnings)}
+                    />
+                    <button
+                      onClick={() => {
+                        mutateSchedule({ kind: "removeFromTrainPaths", index });
+                      }}
+                    >
+                      {t("edit.schedule.delete")}
+                    </button>
+                  </>
                 ),
               };
             }}
-          />
+          </SortableList>
         </div>
         <div>
           <SortableList
@@ -220,47 +222,51 @@ export default function Schedule({
                   </button>
                 );
               },
-              insertNewItemButton({ index }) {
-                return (
-                  <button
-                    onClick={() => {
-                      mutateSchedule({ kind: "insertTask", index });
-                    }}
-                  >
-                    {t("edit.schedule.newTask")}
-                  </button>
-                );
-              },
-              deleteItemButton({ index }) {
-                return (
-                  <button
-                    onClick={() => {
-                      mutateSchedule({ kind: "removeTask", index });
-                    }}
-                  >
-                    {t("edit.schedule.delete")}
-                  </button>
-                );
-              },
             }}
-            childComponent={({ item, index }) => {
+          >
+            {({ item, index }) => {
               const mutateTask: Mutatior<TaskEditCommandForm> = async (
                 command: TaskEditCommandForm,
               ) => {
                 await mutateSchedule({ kind: "editTask", index, command });
               };
               return {
-                children: (
-                  <Task
-                    key={item.id}
-                    view={item}
-                    mutateTask={mutateTask}
-                    warnings={extractTasksWarnings(index, warnings)}
-                  />
+                sortableItem: (
+                  <>
+                    <Task
+                      key={item.id}
+                      view={item}
+                      mutateTask={mutateTask}
+                      warnings={extractTasksWarnings(index, warnings)}
+                    />
+                    <button
+                      onClick={() => {
+                        mutateSchedule({ kind: "removeTask", index });
+                      }}
+                    >
+                      {t("edit.schedule.delete")}
+                    </button>
+                  </>
+                ),
+                header: (
+                  <>
+                    <p>{item.title}</p>
+                  </>
+                ),
+                insertButton: (
+                  <>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({ kind: "insertTask", index });
+                      }}
+                    >
+                      {t("edit.schedule.newTask")}
+                    </button>
+                  </>
                 ),
               };
             }}
-          />
+          </SortableList>
         </div>
       </div>
       <div>

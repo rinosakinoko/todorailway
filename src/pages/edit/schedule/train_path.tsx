@@ -103,30 +103,9 @@ function TrainPath({
               </button>
             );
           },
-          insertNewItemButton({ index }) {
-            return (
-              <button
-                onClick={() => {
-                  mutateTrainPath({ kind: "insertTimelineElement", index });
-                }}
-              >
-                {t("edit.schedule.trainPath.newTimelineElement")}
-              </button>
-            );
-          },
-          deleteItemButton({ index }) {
-            return (
-              <button
-                onClick={() => {
-                  mutateTrainPath({ kind: "removeTimelineElement", index });
-                }}
-              >
-                {t("edit.schedule.trainPath.delete")}
-              </button>
-            );
-          },
         }}
-        childComponent={({ index, item }) => {
+      >
+        {({ index, item }) => {
           const mutateTimelineElement: Mutatior<
             TimelineElementEditCommandForm
           > = async (command: TimelineElementEditCommandForm) => {
@@ -137,16 +116,41 @@ function TrainPath({
             });
           };
           return {
-            children: (
-              <TimelineElement
-                view={item}
-                mutateTimeElem={mutateTimelineElement}
-                warnings={extractTrainPathsWarnings(index, warnings)}
-              />
+            sortableItem: (
+              <>
+                <TimelineElement
+                  view={item}
+                  mutateTimeElem={mutateTimelineElement}
+                  warnings={extractTrainPathsWarnings(index, warnings)}
+                />
+                <button
+                  onClick={() => {
+                    mutateTrainPath({ kind: "removeTimelineElement", index });
+                  }}
+                >
+                  {t("edit.schedule.trainPath.delete")}
+                </button>
+              </>
+            ),
+            header: (
+              <>
+                <span>{item.name}</span>
+              </>
+            ),
+            insertButton: (
+              <>
+                <button
+                  onClick={() => {
+                    mutateTrainPath({ kind: "insertTimelineElement", index });
+                  }}
+                >
+                  {t("edit.schedule.trainPath.newTimelineElement")}
+                </button>
+              </>
             ),
           };
         }}
-      />
+      </SortableList>
     </>
   );
 }
