@@ -20,12 +20,16 @@ export const useToDoRailway = () => {
     mutationFn: (command: OperationCommandForm) =>
       backend.applyOperationCommand(command),
     onMutate: async () => {
+      // 進行中の通信があればキャンセル（競合防止）
+      // 楽観的更新を行う前に、古いデータの取得通信を止めて競合を防いでいる
       await queryClient.cancelQueries({ queryKey: ["operationInfo"] });
     },
     onSuccess: (result) => {
+      // invalidateQueriesではなく、mutateの結果を直接setQueryDataで反映させる
+      // よってonSettleでのinvalidateQueriesは使用しない
       queryClient.setQueryData(["operationInfo"], result);
     },
-    onSettled() {
+    onError() {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
     },
   });
@@ -39,7 +43,7 @@ export const useToDoRailway = () => {
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
     },
-    onSettled() {
+    onError() {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
     },
   });
@@ -51,12 +55,8 @@ export const useToDoRailway = () => {
     },
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
-      console.log("Edit command applied successfully:", result);
     },
-    onError: (error) => {
-      console.error("Error applying edit command:", error);
-    },
-    onSettled() {
+    onError() {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
     },
   });

@@ -2,7 +2,7 @@ import { TemplateScheduleEditView } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
 
 export default function TemplateSchedule({
-  view: { view, available_commands, warnings },
+  view: { view },
   mutation,
 }: {
   view: TemplateScheduleEditView;

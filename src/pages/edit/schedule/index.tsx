@@ -26,7 +26,7 @@ import { SortableList } from "../utils";
 import { useMutation } from "@tanstack/react-query";
 
 export default function Schedule({
-  view: { view, available_commands, warnings },
+  view: { view, warnings },
   mutation,
 }: {
   view: ScheduleEditView;
@@ -36,6 +36,7 @@ export default function Schedule({
     command: ScheduleEditCommandForm,
     option?: MutationCustomizeOptions,
   ) => {
+    // 学習メモ：mutateAsyncを使うことで、mutateの完了を待つことができるようになります。
     await mutation.mutateAsync({ kind: "schedule", detail: command }, option);
   };
 

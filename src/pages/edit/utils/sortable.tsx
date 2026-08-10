@@ -57,20 +57,20 @@ export default function SortableList<T extends object>({
 
   const [localItems, setLocalItems] = useState(() => toLocal(items));
 
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const isActiveRef = useRef(false);
+  const [dragItemId, setDragItemId] = useState<string | null>(null);
+  const isDragging = useRef(false);
   const activateDrag = (id: string) => {
-    isActiveRef.current = true;
-    setActiveId(id);
+    isDragging.current = true;
+    setDragItemId(id);
   };
   const deactivateDrag = () => {
-    isActiveRef.current = false;
-    setActiveId(null);
+    isDragging.current = false;
+    setDragItemId(null);
   };
 
   // views（元のデータ配列）が更新されたときだけ、新しい items 配列を作る
   useEffect(() => {
-    if (isActiveRef.current) return; // ドラッグ中は更新しない
+    if (isDragging.current) return; // ドラッグ中は更新しない
     setLocalItems(toLocal(items));
   }, [items, toLocal]);
 
@@ -79,7 +79,7 @@ export default function SortableList<T extends object>({
   const handleDragStart = ({ active }: DragStartEvent) => {
     activateDrag(String(active.id));
   };
-  const onDragCancel = React.useCallback(
+  const handleDragCancel = React.useCallback(
     (_e: DragCancelEvent) => {
       deactivateDrag();
       setLocalItems(toLocal(items));
@@ -121,7 +121,7 @@ export default function SortableList<T extends object>({
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
-        onDragCancel={onDragCancel}
+        onDragCancel={handleDragCancel}
         autoScroll={{
           enabled: true,
         }}
@@ -156,14 +156,14 @@ export default function SortableList<T extends object>({
             easing: "cubic-bezier(0.25, 1, 0.5, 1)",
           }}
         >
-          {activeId
+          {dragItemId
             ? (() => {
                 const { children, header } = childComponent({
-                  item: localItems.find((i) => i.id === activeId)?.view as T,
-                  index: localItems.findIndex((i) => i.id === activeId),
+                  item: localItems.find((i) => i.id === dragItemId)?.view as T,
+                  index: localItems.findIndex((i) => i.id === dragItemId),
                 });
                 return (
-                  <SortableItem id={activeId} opacity={0.5} header={header}>
+                  <SortableItem id={dragItemId} opacity={0.5} header={header}>
                     {children}
                   </SortableItem>
                 );
