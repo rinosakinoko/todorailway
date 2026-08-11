@@ -29,13 +29,15 @@
         "timelineElement": {
           "warning": {
             "notNamed": "TL名を入力してください"
-          }
+          },
+          "namePlaceholder": "無題"
         }
       },
       "task": {
         "warning": {
           "notTitled": "タスク名を入力してください"
         },
+        "titlePlaceholder": "無題のタスク",
         "delete": "削除"
       }
     }

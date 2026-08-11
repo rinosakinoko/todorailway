@@ -14,12 +14,12 @@ import {
   TrainPathEditCommandForm,
 } from "../../../bindings/contracts";
 import { minToSec } from "../../../utils/time";
-import TrainPathOrTimeSpace from "./train_path";
+import TrainPathOrTimeSpace from "./trainPath";
 import Task from "./task";
 
 import { SortableList } from "../utils";
 import { useMutation } from "@tanstack/react-query";
-import { InlineDateTimeEditor, InlineTextEditor } from "../utils/inlineEditor";
+import { InlineDateTimeEditor, InlineTextEditor } from "../utils";
 
 export default function Schedule({
   view: { view, warnings },
@@ -28,7 +28,7 @@ export default function Schedule({
   view: ScheduleEditView;
   mutation: EditMutation;
 }) {
-  const mutateSchedule: Mutatior<ScheduleEditCommandForm> = async (
+  const mutateSchedule: Mutator<ScheduleEditCommandForm> = async (
     command: ScheduleEditCommandForm,
     option?: MutationCustomizeOptions,
   ) => {
@@ -38,63 +38,65 @@ export default function Schedule({
 
   return (
     <>
-      <div>
-        <div>
-          <h1>
-            編集中：
+      <section>
+        <header>
+          <div>
+            <h1>
+              編集中：
+              <InlineTextEditor
+                onConfirm={(text) => {
+                  mutateSchedule({ kind: "setName", name: text });
+                }}
+                defaultValue={view.name || undefined}
+                placeholder={t("edit.schedule.namePlaceholder")}
+              />
+            </h1>
+            {warningsIncludes(warnings, "notNamed") && (
+              <p>{t("edit.schedule.warning.notNamed")}</p>
+            )}
+          </div>
+          <div>
+            {warningsIncludes(warnings, "withoutStartTime") && (
+              <p>{t("edit.schedule.warning.withoutStartTime")}</p>
+            )}
+            <InlineDateTimeEditor
+              defaultISODateTime={view.startTime}
+              onConfirm={(newISODateTime) => {
+                mutateSchedule({
+                  kind: "setStartTime",
+                  start_time: newISODateTime,
+                });
+              }}
+            />
+          </div>
+          <div>
             <InlineTextEditor
               onConfirm={(text) => {
-                mutateSchedule({ kind: "setName", name: text });
+                mutateSchedule({ kind: "setNote", note: text });
               }}
-              defaultValue={view.name || undefined}
-              placeholder={t("edit.schedule.namePlaceholder")}
+              defaultValue={view.note || undefined}
+              placeholder={t("edit.schedule.notePlaceholder")}
             />
-          </h1>
-          {warningsIncludes(warnings, "notNamed") && (
-            <p>{t("edit.schedule.warning.notNamed")}</p>
-          )}
-        </div>
-        <div>
-          {warningsIncludes(warnings, "withoutStartTime") && (
-            <p>{t("edit.schedule.warning.withoutStartTime")}</p>
-          )}
-          <InlineDateTimeEditor
-            defaultISODateTime={view.startTime}
-            onConfirm={(newISODateTime) => {
-              mutateSchedule({
-                kind: "setStartTime",
-                start_time: newISODateTime,
-              });
-            }}
-          />
-        </div>
-        <div>
-          <InlineTextEditor
-            onConfirm={(text) => {
-              mutateSchedule({ kind: "setNote", note: text });
-            }}
-            defaultValue={view.note || undefined}
-            placeholder={t("edit.schedule.notePlaceholder")}
-          />
-        </div>
-        <div>
-          <button
-            onClick={() => {
-              mutation.mutate({ kind: "close" });
-            }}
-          >
-            {t("edit.schedule.close")}
-          </button>
-          <button
-            disabled={!(warnings.length === 0)}
-            onClick={() => {
-              mutation.mutate({ kind: "finalize" });
-            }}
-          >
-            {t("edit.schedule.finalize")}
-          </button>
-        </div>
-        <div>
+          </div>
+          <div>
+            <button
+              onClick={() => {
+                mutation.mutate({ kind: "close" });
+              }}
+            >
+              {t("edit.schedule.close")}
+            </button>
+            <button
+              disabled={!(warnings.length === 0)}
+              onClick={() => {
+                mutation.mutate({ kind: "finalize" });
+              }}
+            >
+              {t("edit.schedule.finalize")}
+            </button>
+          </div>
+        </header>
+        <article>
           <SortableList
             items={view.trainPaths}
             getFoldableId={(i) => {
@@ -160,7 +162,7 @@ export default function Schedule({
             }}
           >
             {({ item, index, dragHandle: dragHandle, openFoldState }) => {
-              let mutateTrainPath: Mutatior<TrainPathEditCommandForm> = async (
+              let mutateTrainPath: Mutator<TrainPathEditCommandForm> = async (
                 command: TrainPathEditCommandForm,
                 option?: MutationCustomizeOptions,
               ) => {
@@ -193,7 +195,7 @@ export default function Schedule({
               );
             }}
           </SortableList>
-        </div>
+        </article>
         <div>
           <SortableList
             items={view.tasks}
@@ -233,7 +235,7 @@ export default function Schedule({
             }}
           >
             {({ item, index, dragHandle: dragHandle, openFoldState }) => {
-              const mutateTask: Mutatior<TaskEditCommandForm> = async (
+              const mutateTask: Mutator<TaskEditCommandForm> = async (
                 command: TaskEditCommandForm,
               ) => {
                 await mutateSchedule({ kind: "editTask", index, command });
@@ -260,12 +262,12 @@ export default function Schedule({
             }}
           </SortableList>
         </div>
-      </div>
-      <div>
+      </section>
+      <section>
         {warnings.map((warning, index) => (
           <p key={index}>{JSON.stringify(warning)}</p>
         ))}
-      </div>
+      </section>
     </>
   );
 }
@@ -278,7 +280,7 @@ export type MutationCustomizeOptions = Parameters<
     typeof useMutation<OperationInfo, unknown, EditCommandForm>
   >["mutate"]
 >[1];
-export type Mutatior<
+export type Mutator<
   F extends
     | ScheduleEditCommandForm
     | TrainPathEditCommandForm

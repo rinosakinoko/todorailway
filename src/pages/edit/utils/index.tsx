@@ -1,3 +1,16 @@
 import SortableList from "./sortable";
 
-export { SortableList };
+import {
+  InlineTextEditor,
+  InlineTimeDeltaEditor,
+  InlineTrainTypeEditor,
+  InlineDateTimeEditor,
+} from "./inlineEditor";
+
+export {
+  SortableList,
+  InlineTextEditor,
+  InlineTimeDeltaEditor,
+  InlineTrainTypeEditor,
+  InlineDateTimeEditor,
+};
