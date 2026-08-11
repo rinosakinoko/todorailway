@@ -1,3 +1,4 @@
+import { ChevronDownCircle, ChevronRightCircle } from "lucide-react";
 import { OpenFoldState } from "../utils/sortable";
 
 export default function Foldable({
@@ -11,7 +12,7 @@ export default function Foldable({
 }) {
   const childrenResult = children(
     <button onClick={openFoldState.toggleFoldState}>
-      {openFoldState.isOpen ? "▼" : "▶"}
+      {openFoldState.isOpen ? <ChevronDownCircle /> : <ChevronRightCircle />}
     </button>,
   );
   return (

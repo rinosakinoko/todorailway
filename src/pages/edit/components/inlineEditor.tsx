@@ -10,22 +10,23 @@ import {
 } from "../../../utils/time";
 import { convertTrainTypeForDisplay } from "../../../utils/trainTypes";
 import { TrainType } from "../../../bindings/type";
+import { PencilLine } from "lucide-react";
 
 export function InlineTextEditor({
   onConfirm,
+  placeholder,
   inputBoxStyles,
   displaySpanStyles,
-  placeholder,
   defaultValue,
 }: {
   onConfirm: (text: string) => void;
+  placeholder?: string;
   inputBoxStyles?: string;
   displaySpanStyles?: string;
-  placeholder: string;
   defaultValue?: string;
 }) {
   //  テキストの内容を管理するState
-  const [text, setText] = useState(defaultValue || placeholder);
+  const [text, setText] = useState(defaultValue || "");
   const [prevText, setPrevText] = useState("");
   //  編集モード（true）と通常モード（false）を切り替えるState
   const [isEditing, setIsEditing] = useState(false);
@@ -65,13 +66,13 @@ export function InlineTextEditor({
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
           className={inputBoxStyles}
-          placeholder={placeholder}
           autoFocus // クリックされた瞬間、自動でテキストボックスにフォーカスを当てる
         />
       ) : (
         // ─── 通常モード（通常のテキスト要素を表示） ───
         <span onClick={startEditing} className={displaySpanStyles}>
-          {text || placeholder}
+          {text || <span className="text-gray-600">{placeholder}</span>}
+          <PencilLine />
         </span>
       )}
     </>

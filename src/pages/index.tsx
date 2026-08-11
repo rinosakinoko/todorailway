@@ -30,29 +30,33 @@ export default function Pages() {
     );
 
   return (
-    <main className="container">
-      Free SVG Background by{" "}
-      <a target="_blank" href="https://bgjar.com">
-        BGJar
-      </a>
-      <button onClick={toggleLanguage}>
-        {i18n.language === "ja" ? "Switch to dev" : "Switch to ja"}
-      </button>
-      {opInfo.sessionInfo.status === "notInitialized" && (
-        <MainMenu info={opInfo} mutation={operationMutation} />
-      )}
-      {opInfo.sessionInfo.status === "dispatch" && (
-        <Dispatch
-          sessionInfo={opInfo.sessionInfo.details}
-          mutation={dispatchMutation}
-        />
-      )}
-      {opInfo.sessionInfo.status === "edit" && (
-        <Edit
-          sessionInfo={opInfo.sessionInfo.details}
-          mutation={editMutation}
-        />
-      )}
-    </main>
+    <>
+      <header>
+        Free SVG Background by{" "}
+        <a target="_blank" href="https://bgjar.com">
+          BGJar
+        </a>
+        <button onClick={toggleLanguage}>
+          {i18n.language === "ja" ? "Switch to dev" : "Switch to ja"}
+        </button>
+      </header>
+      <main className="container">
+        {opInfo.sessionInfo.status === "notInitialized" && (
+          <MainMenu info={opInfo} mutation={operationMutation} />
+        )}
+        {opInfo.sessionInfo.status === "dispatch" && (
+          <Dispatch
+            sessionInfo={opInfo.sessionInfo.details}
+            mutation={dispatchMutation}
+          />
+        )}
+        {opInfo.sessionInfo.status === "edit" && (
+          <Edit
+            sessionInfo={opInfo.sessionInfo.details}
+            mutation={editMutation}
+          />
+        )}
+      </main>
+    </>
   );
 }

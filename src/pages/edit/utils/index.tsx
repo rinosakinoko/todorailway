@@ -5,7 +5,7 @@ import {
   InlineTimeDeltaEditor,
   InlineTrainTypeEditor,
   InlineDateTimeEditor,
-} from "./inlineEditor";
+} from "../components/inlineEditor";
 
 export {
   SortableList,

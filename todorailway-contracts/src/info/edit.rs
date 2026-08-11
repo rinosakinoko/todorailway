@@ -21,7 +21,7 @@ use crate::EditCommandCandidate;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(rename_all = "camelCase", tag = "edit_target")]
+#[serde(rename_all = "camelCase", tag = "editTarget")]
 pub enum EditSessionInfo {
     Schedule {
         view: DraftScheduleView,

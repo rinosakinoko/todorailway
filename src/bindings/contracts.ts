@@ -50,7 +50,7 @@ export type EditCommandCandidate = { "kind": "schedule" } | { "kind": "templateS
 
 export type EditCommandForm = { "kind": "schedule", detail: ScheduleEditCommandForm, } | { "kind": "templateSchedule", detail: TemplateScheduleEditCommandForm, } | { "kind": "templateTrainPath", detail: TemplateTrainPathEditCommandForm, } | { "kind": "finalize" } | { "kind": "close" };
 
-export type EditSessionInfo = { "edit_target": "schedule", view: DraftScheduleView, warnings: Array<DraftScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "edit_target": "templateSchedule", view: DraftTemplateScheduleView, warnings: Array<DraftTemplateScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "edit_target": "templateTrainPath", view: DraftTemplateTrainPathView, warnings: Array<DraftTemplateTrainPathWarning>, available_commands: Array<EditCommandCandidate>, };
+export type EditSessionInfo = { "editTarget": "schedule", view: DraftScheduleView, warnings: Array<DraftScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "editTarget": "templateSchedule", view: DraftTemplateScheduleView, warnings: Array<DraftTemplateScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "editTarget": "templateTrainPath", view: DraftTemplateTrainPathView, warnings: Array<DraftTemplateTrainPathWarning>, available_commands: Array<EditCommandCandidate>, };
 
 export type OperationCommandCandidate = { "kind": "initDispatchSessionNextAvailable" };
 

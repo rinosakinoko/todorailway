@@ -1,12 +1,12 @@
 import { t } from "i18next";
-import { Mutator, TaskEditView, warningsIncludes } from ".";
+import { Mutator, TaskEditView, warningsIncludes } from "../..";
 import {
   DraftTaskWarning,
   TaskEditCommandForm,
-} from "../../../bindings/contracts";
-import { InlineTextEditor } from "../utils";
-import { OpenFoldState } from "../utils/sortable";
-import Foldable from "../components/foldable";
+} from "../../../../../bindings/contracts";
+import { InlineTextEditor } from "../../../utils";
+import { OpenFoldState } from "../../../utils/sortable";
+import Foldable from "../../../components/foldable";
 
 export default function Task({
   view,
