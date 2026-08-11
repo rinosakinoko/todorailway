@@ -13,12 +13,7 @@ import {
   TimelineElementEditCommandForm,
   TrainPathEditCommandForm,
 } from "../../../bindings/contracts";
-import {
-  ISOLocalDateTime,
-  minToSec,
-  toLocalDateTime,
-  withTimeZone,
-} from "../../../utils/time";
+import { minToSec } from "../../../utils/time";
 import TrainPathOrTimeSpace from "./train_path";
 import Task from "./task";
 
@@ -102,6 +97,11 @@ export default function Schedule({
         <div>
           <SortableList
             items={view.trainPaths}
+            getFoldableId={(i) => {
+              if (i.kind === "trainPath")
+                return `trainPath-${i.view.trainPathId}`;
+              return undefined;
+            }}
             sortFn={async ({ from, to }) => {
               await mutateSchedule({
                 kind: "reorderTrainPath",
@@ -110,6 +110,30 @@ export default function Schedule({
               });
             }}
             buttons={{
+              insertButton(index) {
+                return (
+                  <>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({ kind: "insertTrainPath", index });
+                      }}
+                    >
+                      {t("edit.schedule.newTrainPath")}
+                    </button>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({
+                          kind: "insertSpaceTime",
+                          duration_sec: minToSec(5),
+                          index,
+                        });
+                      }}
+                    >
+                      {t("edit.schedule.newSpaceTime")}
+                    </button>
+                  </>
+                );
+              },
               pushNewItemButton() {
                 return (
                   <>
@@ -135,7 +159,7 @@ export default function Schedule({
               },
             }}
           >
-            {({ item, index }) => {
+            {({ item, index, dragHandle: dragHandle, openFoldState }) => {
               let mutateTrainPath: Mutatior<TrainPathEditCommandForm> = async (
                 command: TrainPathEditCommandForm,
                 option?: MutationCustomizeOptions,
@@ -149,57 +173,31 @@ export default function Schedule({
                   option,
                 );
               };
-              return {
-                insertButton: (
-                  <>
-                    <button
-                      onClick={() => {
-                        mutateSchedule({ kind: "insertTrainPath", index });
-                      }}
-                    >
-                      {t("edit.schedule.newTrainPath")}
-                    </button>
-                    <button
-                      onClick={() => {
-                        mutateSchedule({
-                          kind: "insertSpaceTime",
-                          duration_sec: minToSec(5),
-                          index,
-                        });
-                      }}
-                    >
-                      {t("edit.schedule.newSpaceTime")}
-                    </button>
-                  </>
-                ),
-                header: (
-                  <>
-                    <p>{item.kind}</p>
-                  </>
-                ),
-                sortableItem: (
-                  <>
-                    <button
-                      onClick={() => {
-                        mutateSchedule({ kind: "removeFromTrainPaths", index });
-                      }}
-                    >
-                      {t("edit.schedule.delete")}
-                    </button>
-                    <TrainPathOrTimeSpace
-                      view={item}
-                      mutateTrainPath={mutateTrainPath}
-                      warnings={extractTrainPathsWarnings(index, warnings)}
-                    />
-                  </>
-                ),
-              };
+              return (
+                <>
+                  <button
+                    onClick={() => {
+                      mutateSchedule({ kind: "removeFromTrainPaths", index });
+                    }}
+                  >
+                    {t("edit.schedule.delete")}
+                  </button>
+                  <TrainPathOrTimeSpace
+                    view={item}
+                    mutateTrainPath={mutateTrainPath}
+                    warnings={extractTrainPathsWarnings(index, warnings)}
+                    dragHandle={dragHandle}
+                    openFoldState={openFoldState}
+                  />
+                </>
+              );
             }}
           </SortableList>
         </div>
         <div>
           <SortableList
             items={view.tasks}
+            getFoldableId={(i) => `task-${i.id}`}
             sortFn={async ({ from, to }) => {
               await mutateSchedule({
                 kind: "reorderTask",
@@ -219,38 +217,8 @@ export default function Schedule({
                   </button>
                 );
               },
-            }}
-          >
-            {({ item, index }) => {
-              const mutateTask: Mutatior<TaskEditCommandForm> = async (
-                command: TaskEditCommandForm,
-              ) => {
-                await mutateSchedule({ kind: "editTask", index, command });
-              };
-              return {
-                sortableItem: (
-                  <>
-                    <Task
-                      key={item.id}
-                      view={item}
-                      mutateTask={mutateTask}
-                      warnings={extractTasksWarnings(index, warnings)}
-                    />
-                    <button
-                      onClick={() => {
-                        mutateSchedule({ kind: "removeTask", index });
-                      }}
-                    >
-                      {t("edit.schedule.delete")}
-                    </button>
-                  </>
-                ),
-                header: (
-                  <>
-                    <p>{item.title}</p>
-                  </>
-                ),
-                insertButton: (
+              insertButton(index) {
+                return (
                   <>
                     <button
                       onClick={() => {
@@ -260,8 +228,35 @@ export default function Schedule({
                       {t("edit.schedule.newTask")}
                     </button>
                   </>
-                ),
+                );
+              },
+            }}
+          >
+            {({ item, index, dragHandle: dragHandle, openFoldState }) => {
+              const mutateTask: Mutatior<TaskEditCommandForm> = async (
+                command: TaskEditCommandForm,
+              ) => {
+                await mutateSchedule({ kind: "editTask", index, command });
               };
+              return (
+                <>
+                  <Task
+                    key={item.id}
+                    view={item}
+                    mutateTask={mutateTask}
+                    warnings={extractTasksWarnings(index, warnings)}
+                    dragHandle={dragHandle}
+                    openFoldState={openFoldState}
+                  />
+                  <button
+                    onClick={() => {
+                      mutateSchedule({ kind: "removeTask", index });
+                    }}
+                  >
+                    {t("edit.schedule.delete")}
+                  </button>
+                </>
+              );
             }}
           </SortableList>
         </div>

@@ -15,15 +15,20 @@ import {
   InlineTimeDeltaEditor,
   InlineTrainTypeEditor,
 } from "../utils/inlineEditor";
+import { OpenFoldState } from "../utils/sortable";
 
 export default function TrainPathOrTimeSpace({
   view,
   mutateTrainPath,
   warnings,
+  dragHandle,
+  openFoldState,
 }: {
   view: TrainPathOrSpaceTimeEditView;
   mutateTrainPath: Mutatior<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
+  dragHandle: React.ReactNode;
+  openFoldState: OpenFoldState;
 }) {
   return (
     <>
@@ -32,12 +37,15 @@ export default function TrainPathOrTimeSpace({
           view={view.view}
           mutateTrainPath={mutateTrainPath}
           warnings={warnings}
+          dragHandle={dragHandle}
+          openFoldState={openFoldState}
         ></TrainPath>
       )}
       {view.kind === "spaceTime" && (
         <SpaceTime
           duration_sec={view.duration_sec}
           mutateTrainPath={mutateTrainPath}
+          dragHandle={dragHandle}
         ></SpaceTime>
       )}
     </>
@@ -52,13 +60,18 @@ function TrainPath({
   view,
   mutateTrainPath,
   warnings,
+  dragHandle,
+  openFoldState,
 }: {
   view: TrainPathEditView;
   mutateTrainPath: Mutatior<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
+  dragHandle: React.ReactNode;
+  openFoldState: OpenFoldState;
 }) {
   return (
     <>
+      {dragHandle}
       <h2>
         <InlineTextEditor
           defaultValue={view.name || undefined}
@@ -68,91 +81,88 @@ function TrainPath({
           placeholder={t("edit.schedule.trainPath.namePlaceholder")}
         />
       </h2>
-      {warningsIncludes(warnings, "notNamed") && (
-        <p>{t("edit.schedule.trainPath.warning.notNamed")}</p>
+      {openFoldState.isOpen && (
+        <>
+          {warningsIncludes(warnings, "notNamed") && (
+            <p>{t("edit.schedule.trainPath.warning.notNamed")}</p>
+          )}
+          {warningsIncludes(warnings, "withoutTrainType") && (
+            <p>{t("edit.schedule.trainPath.warning.withoutTrainType")}</p>
+          )}
+          <InlineTrainTypeEditor
+            exclude={["extra"]}
+            defaultTrainType={view.trainType ? view.trainType : undefined}
+            onConfirm={(t) => {
+              mutateTrainPath({ kind: "setTrainType", train_type: t });
+            }}
+          />
+          <SortableList
+            items={view.timelineElements}
+            getFoldableId={(i) => `timelineElement-${i.id}`}
+            sortFn={async ({ from, to }) => {
+              await mutateTrainPath({
+                kind: "reorderTimelineElement",
+                from_index: from,
+                to_index: to,
+              });
+            }}
+            buttons={{
+              pushNewItemButton() {
+                return (
+                  <button
+                    onClick={() => {
+                      mutateTrainPath({ kind: "pushTimelineElement" });
+                    }}
+                  >
+                    {t("edit.schedule.trainPath.newTimelineElement")}
+                  </button>
+                );
+              },
+              insertButton(index) {
+                return (
+                  <button
+                    onClick={() => {
+                      mutateTrainPath({ kind: "insertTimelineElement", index });
+                    }}
+                  >
+                    {t("edit.schedule.trainPath.newTimelineElement")}
+                  </button>
+                );
+              },
+            }}
+          >
+            {({ index, item, dragHandle: handleProps, openFoldState }) => {
+              const mutateTimelineElement: Mutatior<
+                TimelineElementEditCommandForm
+              > = async (command: TimelineElementEditCommandForm) => {
+                await mutateTrainPath({
+                  kind: "editTimelineElement",
+                  index,
+                  command,
+                });
+              };
+              return (
+                <>
+                  <TimelineElement
+                    view={item}
+                    mutateTimeElem={mutateTimelineElement}
+                    warnings={extractTrainPathsWarnings(index, warnings)}
+                    dragHandle={dragHandle}
+                    openFoldState={openFoldState}
+                  />
+                  <button
+                    onClick={() => {
+                      mutateTrainPath({ kind: "removeTimelineElement", index });
+                    }}
+                  >
+                    {t("edit.schedule.trainPath.delete")}
+                  </button>
+                </>
+              );
+            }}
+          </SortableList>
+        </>
       )}
-
-      {warningsIncludes(warnings, "withoutTrainType") && (
-        <p>{t("edit.schedule.trainPath.warning.withoutTrainType")}</p>
-      )}
-
-      <InlineTrainTypeEditor
-        exclude={["extra"]}
-        defaultTrainType={view.trainType ? view.trainType : undefined}
-        onConfirm={(t) => {
-          mutateTrainPath({ kind: "setTrainType", train_type: t });
-        }}
-      />
-
-      <SortableList
-        items={view.timelineElements}
-        sortFn={async ({ from, to }) => {
-          await mutateTrainPath({
-            kind: "reorderTimelineElement",
-            from_index: from,
-            to_index: to,
-          });
-        }}
-        buttons={{
-          pushNewItemButton() {
-            return (
-              <button
-                onClick={() => {
-                  mutateTrainPath({ kind: "pushTimelineElement" });
-                }}
-              >
-                {t("edit.schedule.trainPath.newTimelineElement")}
-              </button>
-            );
-          },
-        }}
-      >
-        {({ index, item }) => {
-          const mutateTimelineElement: Mutatior<
-            TimelineElementEditCommandForm
-          > = async (command: TimelineElementEditCommandForm) => {
-            await mutateTrainPath({
-              kind: "editTimelineElement",
-              index,
-              command,
-            });
-          };
-          return {
-            sortableItem: (
-              <>
-                <TimelineElement
-                  view={item}
-                  mutateTimeElem={mutateTimelineElement}
-                  warnings={extractTrainPathsWarnings(index, warnings)}
-                />
-                <button
-                  onClick={() => {
-                    mutateTrainPath({ kind: "removeTimelineElement", index });
-                  }}
-                >
-                  {t("edit.schedule.trainPath.delete")}
-                </button>
-              </>
-            ),
-            header: (
-              <>
-                <span>{item.name}</span>
-              </>
-            ),
-            insertButton: (
-              <>
-                <button
-                  onClick={() => {
-                    mutateTrainPath({ kind: "insertTimelineElement", index });
-                  }}
-                >
-                  {t("edit.schedule.trainPath.newTimelineElement")}
-                </button>
-              </>
-            ),
-          };
-        }}
-      </SortableList>
     </>
   );
 }
@@ -170,10 +180,14 @@ function TimelineElement({
   view,
   mutateTimeElem,
   warnings,
+  dragHandle,
+  openFoldState,
 }: {
   view: DraftTimelineElementView;
   mutateTimeElem: Mutatior<TimelineElementEditCommandForm>;
   warnings: DraftTimelineElementWarning[];
+  dragHandle: React.ReactNode;
+  openFoldState: OpenFoldState;
 }) {
   return (
     <>
@@ -226,12 +240,15 @@ function TimelineElement({
 function SpaceTime({
   duration_sec,
   mutateTrainPath,
+  dragHandle,
 }: {
   duration_sec: number;
   mutateTrainPath: Mutatior<TrainPathEditCommandForm>;
+  dragHandle: React.ReactNode;
 }) {
   return (
     <>
+      {dragHandle}
       <InlineTimeDeltaEditor
         onConfirm={(sec) => {
           mutateTrainPath({ kind: "setSpaceTime", duration_sec: sec });

@@ -8,10 +8,7 @@ import {
   toLocalDateTime,
   withTimeZone,
 } from "../../../utils/time";
-import {
-  convertTrainTypeForDisplay,
-  TrainTypeSelect,
-} from "../../../utils/trainTypes";
+import { convertTrainTypeForDisplay } from "../../../utils/trainTypes";
 import { TrainType } from "../../../bindings/type";
 
 export function InlineTextEditor({

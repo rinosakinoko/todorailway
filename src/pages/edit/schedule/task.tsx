@@ -4,15 +4,20 @@ import {
   DraftTaskWarning,
   TaskEditCommandForm,
 } from "../../../bindings/contracts";
+import { OpenFoldState } from "../utils/sortable";
 
 export default function Task({
   view,
   mutateTask,
   warnings,
+  dragHandle,
+  openFoldState,
 }: {
   view: TaskEditView;
   mutateTask: Mutatior<TaskEditCommandForm>;
   warnings: DraftTaskWarning[];
+  dragHandle: React.ReactNode;
+  openFoldState: OpenFoldState;
 }) {
   return (
     <>
