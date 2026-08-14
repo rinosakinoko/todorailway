@@ -33,6 +33,15 @@ export default function MainMenu({
       >
         {t("mainMenu.editNewSchedule")}
       </button>
+      <button
+        onClick={() => {
+          mutation.mutate({
+            kind: "editNewTemplateTrainPath",
+          });
+        }}
+      >
+        {t("mainMenu.editNewSchedule")}
+      </button>
     </>
   );
 }
