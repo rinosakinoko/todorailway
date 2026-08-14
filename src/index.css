@@ -1,17 +1,6 @@
 @import "tailwindcss";
 /* tailwindcssの中にリセットCSSも内包されています。便利だね★ */
 
-/*一旦仮に見やすくしているだけ*/
-button {
-  @apply mx-1 my-1 rounded bg-blue-500 px-1 py-1 text-white disabled:cursor-not-allowed disabled:bg-gray-400;
-}
-button:disabled {
-  @apply cursor-not-allowed bg-gray-400;
-}
-button:not(:disabled):hover {
-  @apply bg-blue-600;
-}
-
 html {
   font-size: 16px;
   color: rgb(75, 75, 75);
