@@ -5,8 +5,7 @@ import {
   TimelineElementEditCommandForm,
 } from "../../../../../../../bindings/contracts";
 
-import { OpenFoldState } from "../../../../../utils/sortable";
-import Foldable from "../../../../../components/foldable";
+import FoldableItems from "../../../../../components/foldable";
 import TimelineElementHeader from "./header";
 import TimelineElementArticle from "./article";
 
@@ -15,31 +14,45 @@ export default function TimelineElement({
   mutateTimeElem,
   warnings,
   dragHandle,
-  openFoldState,
+  forceClose = false,
 }: {
   view: DraftTimelineElementView;
   mutateTimeElem: Mutator<TimelineElementEditCommandForm>;
   warnings: DraftTimelineElementWarning[];
   dragHandle: React.ReactNode;
-  openFoldState: OpenFoldState;
+  forceClose?: boolean;
 }) {
   return (
     <section>
-      <Foldable openFoldState={openFoldState}>
-        {(btn) => [
-          <TimelineElementHeader
-            dragHandle={dragHandle}
-            toggleOpenBtn={btn}
-            view={view}
-            mutateTimeElem={mutateTimeElem}
-          />,
-          <TimelineElementArticle
-            view={view}
-            mutateTimeElem={mutateTimeElem}
-            warnings={warnings}
-          />,
-        ]}
-      </Foldable>
+      <FoldableItems
+        forceCloseAll={forceClose}
+        items={view}
+        getIdForFoldableItem={(v) => v.id}
+      >
+        {({ item, isOpen, toggleFoldState }) => {
+          return (
+            <>
+              <TimelineElementHeader
+                dragHandle={dragHandle}
+                toggleOpenBtn={
+                  <button onClick={toggleFoldState}>
+                    {isOpen ? "▼" : "▶"}
+                  </button>
+                }
+                view={view}
+                mutateTimeElem={mutateTimeElem}
+              />
+              {isOpen && (
+                <TimelineElementArticle
+                  view={view}
+                  mutateTimeElem={mutateTimeElem}
+                  warnings={warnings}
+                />
+              )}
+            </>
+          );
+        }}
+      </FoldableItems>
     </section>
   );
 }

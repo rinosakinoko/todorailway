@@ -12,7 +12,6 @@ import React, { useMemo } from "react";
 
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { MutationCustomizeOptions } from "../../schedule";
-import useFoldable from "./foldable";
 import useSort from "./sort";
 import SortableItem from "./sortableItem";
 
@@ -23,28 +22,27 @@ export interface OpenFoldState {
 export interface ItemData<T extends object> {
   item: T;
   index: number;
-  dragHandle: React.ReactNode;
-  openFoldState: OpenFoldState;
+  sortItemId: string;
+  isAnyoneDragging: boolean;
 }
+export { SortableItem };
 
-export default function SortableList<T extends object>({
+export function SortableList<T extends object>({
   children,
+  tailChildren,
+  draggingOverlayChildren,
   items,
-  getFoldableId,
   sortFn,
-  buttons,
 }: {
   children: (data: ItemData<T>) => React.ReactNode;
+  tailChildren?: React.ReactNode;
+  draggingOverlayChildren?: (data: ItemData<T>) => React.ReactNode;
   items: T[];
-  getFoldableId: (item: T) => string | undefined;
+
   sortFn: (
     { from, to }: { from: number; to: number },
     options: MutationCustomizeOptions,
   ) => Promise<void>;
-  buttons: {
-    pushNewItemButton: () => React.ReactNode;
-    insertButton: (index: number) => React.ReactNode;
-  };
 }) {
   const {
     activateDrag,
@@ -54,14 +52,8 @@ export default function SortableList<T extends object>({
     resetLocalItems,
     rollback,
     setLocalItemsOptimistically,
-    isDragging,
+    isDragging: isAnyoneDragging,
   } = useSort(items);
-
-  const { isOpen, toggleFoldState } = useFoldable(
-    items,
-    getFoldableId,
-    isDragging,
-  );
 
   // -------------------------->>
   // ドラッグ操作のハンドラ
@@ -121,30 +113,19 @@ export default function SortableList<T extends object>({
         <SortableContext
           items={useMemo(() => localItems.map(({ id }) => id), [localItems])}
         >
-          {localItems.map((item, index) => {
+          {localItems.map((i, index) => {
             return (
-              <React.Fragment key={item.id}>
-                <hr />
-                {buttons.insertButton(index)}
-                <hr />
-                <SortableItem key={item.id} id={item.id}>
-                  {(handleProps) =>
-                    children({
-                      item: item.view,
-                      index,
-                      dragHandle: handleProps,
-                      openFoldState: {
-                        isOpen: isOpen(item.view),
-                        toggleFoldState: () => toggleFoldState(item.view),
-                      },
-                    })
-                  }
-                </SortableItem>
+              <React.Fragment key={i.id}>
+                {children({
+                  item: i.item,
+                  index,
+                  sortItemId: i.id,
+                  isAnyoneDragging,
+                })}
               </React.Fragment>
             );
           })}
-          <hr />
-          {buttons.pushNewItemButton()}
+          {tailChildren}
         </SortableContext>
         <DragOverlay
           dropAnimation={{
@@ -156,26 +137,17 @@ export default function SortableList<T extends object>({
             ? (() => {
                 const item = localItems.find(
                   (i) => i.id === dragItemSortId,
-                )?.view;
+                )?.item;
                 if (!item) return null;
                 const index = localItems.findIndex(
                   (i) => i.id === dragItemSortId,
                 );
-                return (
-                  <SortableItem id={dragItemSortId} opacity={0.5}>
-                    {(handleProps) =>
-                      children({
-                        item,
-                        index,
-                        dragHandle: handleProps,
-                        openFoldState: {
-                          isOpen: isOpen(item),
-                          toggleFoldState: () => toggleFoldState(item),
-                        },
-                      })
-                    }
-                  </SortableItem>
-                );
+                return draggingOverlayChildren?.({
+                  item,
+                  index,
+                  sortItemId: dragItemSortId,
+                  isAnyoneDragging,
+                });
               })()
             : null}
         </DragOverlay>

@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from "react";
  * idを返さないものは、常に開いている状態と扱われる
  * @returns
  */
-export default function useFoldable<T extends object>(
+export default function _useFoldables<T extends object>(
   items: T[],
   getIdForFoldableItem: (item: T) => string | undefined,
   forceCloseAll: boolean,

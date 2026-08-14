@@ -1,6 +1,11 @@
 import { t } from "i18next";
 import { Mutator, warningsIncludes } from "../../..";
-import { InlineTrainTypeEditor, SortableList } from "../../../../utils";
+import {
+  InlineTrainTypeEditor,
+  SortableItem,
+  SortableList,
+  useFoldables,
+} from "../../../../utils";
 import {
   DraftTimelineElementWarning,
   DraftTrainPathView,
@@ -104,6 +109,7 @@ function ElementsList({
       {({
         index,
         item,
+        sortItemId,
         dragHandle: elemDHandle,
         openFoldState: elemOpenHandle,
       }) => {
@@ -117,25 +123,17 @@ function ElementsList({
           });
         };
         return (
-          <>
-            <TimelineElement
-              view={item}
-              mutateTimeElem={mutateTimelineElement}
-              warnings={extractTrainPathsWarnings(index, warnings)}
-              dragHandle={elemDHandle}
-              openFoldState={elemOpenHandle}
-            />
-            <button
-              onClick={() => {
-                mutateTrainPath({
-                  kind: "removeTimelineElement",
-                  index,
-                });
-              }}
-            >
-              <Trash2 />
-            </button>
-          </>
+          <SortableItem id={sortItemId}>
+            {(dragHandle) => {
+              return (
+                <TimelineElement
+                  dragHandle={dragHandle}
+                  mutateTimeElem={mutateTimelineElement}
+                  openFoldState={elemOpenHandle}
+                />
+              );
+            }}
+          </SortableItem>
         );
       }}
     </SortableList>

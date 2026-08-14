@@ -7,7 +7,7 @@ import {
 import { InlineTimeDeltaEditor } from "../../../components/inlineEditor";
 import { OpenFoldState } from "../../../utils/sortable";
 
-import Foldable from "../../../components/foldable";
+import FoldableItems from "../../../components/foldable";
 import TrainPathHeader from "./header";
 import TrainPathArticle from "./article";
 
@@ -65,7 +65,7 @@ function TrainPath({
 }) {
   return (
     <section>
-      <Foldable openFoldState={openFoldState}>
+      <FoldableItems openFoldState={openFoldState}>
         {(btn) => [
           <TrainPathHeader
             dragHandle={dragHandle}
@@ -79,7 +79,7 @@ function TrainPath({
             view={view}
           />,
         ]}
-      </Foldable>
+      </FoldableItems>
     </section>
   );
 }

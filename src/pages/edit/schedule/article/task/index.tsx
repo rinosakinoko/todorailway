@@ -6,7 +6,7 @@ import {
 } from "../../../../../bindings/contracts";
 import { InlineTextEditor } from "../../../utils";
 import { OpenFoldState } from "../../../utils/sortable";
-import Foldable from "../../../components/foldable";
+import FoldableItems from "../../../components/foldable";
 
 export default function Task({
   view,
@@ -23,7 +23,7 @@ export default function Task({
 }) {
   return (
     <section>
-      <Foldable openFoldState={openFoldState}>
+      <FoldableItems openFoldState={openFoldState}>
         {(btn) => {
           return [
             <header>
@@ -45,7 +45,7 @@ export default function Task({
             </article>,
           ];
         }}
-      </Foldable>
+      </FoldableItems>
     </section>
   );
 }

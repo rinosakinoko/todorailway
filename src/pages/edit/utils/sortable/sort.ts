@@ -19,7 +19,7 @@ export default function useSort<T extends object>(items: T[]) {
   }, []);
   const toLocal = useCallback(
     (items: T[]) => {
-      return items.map((i) => ({ id: getSortId(i), view: i }));
+      return items.map((i) => ({ id: getSortId(i), item: i }));
     },
     [getSortId],
   );
