@@ -151,7 +151,7 @@ export function TrainRouteTimeline3() {
           {/* --- 線と白丸（最前面レイヤー） --- */}
           {/* 【変更点】全てのカードで top-0 から -bottom-8 まで線を貫通させる */}
           <div
-            className={`absolute top-0 -bottom-8 left-8 z-10 w-5 bg-cyan-400 ${index === 0 ? "rounded-t-full" : ""}`}
+            className={`absolute -bottom-8 left-8 z-10 w-5 bg-cyan-400 ${index === 0 ? "-top-10 rounded-t-full" : "top-0"}`}
           />
           <div className="absolute bottom-4 left-8 z-20 h-5 w-5 rounded-full border-4 border-cyan-400 bg-white" />
 
@@ -170,7 +170,7 @@ export function TrainRouteTimeline3() {
       {/* gap-8 のフローにそのまま乗せて配置。少し高さを確保する */}
       <div className="relative h-12">
         <button
-          className="absolute top-0 left-6.5 z-20 flex h-8 w-8 items-center justify-center rounded-lg border-[3px] border-cyan-400 bg-white text-xl font-bold text-cyan-400 transition-colors hover:bg-cyan-50"
+          className="absolute -top-2 left-5.5 z-20 flex h-8 w-8 items-center justify-center rounded-lg border-[3px] border-cyan-400 bg-white text-xl font-bold text-cyan-400 transition-colors hover:bg-cyan-50"
           onClick={handleAdd}
         >
           +
