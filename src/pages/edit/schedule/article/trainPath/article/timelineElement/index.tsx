@@ -5,7 +5,6 @@ import {
   TimelineElementEditCommandForm,
 } from "../../../../../../../bindings/contracts";
 
-import FoldableItems from "../../../../../components/foldable";
 import TimelineElementHeader from "./header";
 import TimelineElementArticle from "./article";
 
@@ -14,45 +13,33 @@ export default function TimelineElement({
   mutateTimeElem,
   warnings,
   dragHandle,
-  forceClose = false,
+  shouldOpen = false,
+  toggleOpen,
 }: {
   view: DraftTimelineElementView;
   mutateTimeElem: Mutator<TimelineElementEditCommandForm>;
   warnings: DraftTimelineElementWarning[];
   dragHandle: React.ReactNode;
-  forceClose?: boolean;
+  toggleOpen: () => void;
+  shouldOpen?: boolean;
 }) {
   return (
     <section>
-      <FoldableItems
-        forceCloseAll={forceClose}
-        items={view}
-        getIdForFoldableItem={(v) => v.id}
-      >
-        {({ item, isOpen, toggleFoldState }) => {
-          return (
-            <>
-              <TimelineElementHeader
-                dragHandle={dragHandle}
-                toggleOpenBtn={
-                  <button onClick={toggleFoldState}>
-                    {isOpen ? "▼" : "▶"}
-                  </button>
-                }
-                view={view}
-                mutateTimeElem={mutateTimeElem}
-              />
-              {isOpen && (
-                <TimelineElementArticle
-                  view={view}
-                  mutateTimeElem={mutateTimeElem}
-                  warnings={warnings}
-                />
-              )}
-            </>
-          );
-        }}
-      </FoldableItems>
+      <TimelineElementHeader
+        dragHandle={dragHandle}
+        toggleOpenBtn={
+          <button onClick={toggleOpen}>{shouldOpen ? "▼" : "▶"}</button>
+        }
+        view={view}
+        mutateTimeElem={mutateTimeElem}
+      />
+      {shouldOpen && (
+        <TimelineElementArticle
+          view={view}
+          mutateTimeElem={mutateTimeElem}
+          warnings={warnings}
+        />
+      )}
     </section>
   );
 }

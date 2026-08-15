@@ -5,7 +5,7 @@ import {
 } from "../../../../../bindings/contracts";
 
 import { InlineTimeDeltaEditor } from "../../../components/inlineEditor";
-import { OpenFoldState } from "../../../utils/sortable";
+import { OpenFoldState } from "../../../components/sortable";
 
 import FoldableItems from "../../../components/foldable";
 import TrainPathHeader from "./header";

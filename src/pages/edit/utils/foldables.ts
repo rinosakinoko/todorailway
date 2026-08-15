@@ -9,7 +9,6 @@ import { useCallback, useMemo, useState } from "react";
 export default function useFoldables<T extends object>(
   items: T[],
   getIdForFoldableItem: (item: T) => string | undefined,
-  forceCloseAll: boolean,
 ) {
   const [closeMap, setCloseMap] = useState<Record<string, boolean>>({});
 
@@ -43,11 +42,10 @@ export default function useFoldables<T extends object>(
     (item: T) => {
       const id = getIdForFoldableItem(item);
       if (!id) return true; // IDがないものは常に開く
-      if (forceCloseAll) return false;
       if (!existingIds.has(id)) return true; // 存在しない(IDがない)ものは常に開く
       return !closeMap[id];
     },
-    [closeMap, forceCloseAll, existingIds],
+    [closeMap, existingIds],
   );
 
   return { isOpen, toggleFoldState };

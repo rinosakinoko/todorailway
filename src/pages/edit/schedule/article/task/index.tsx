@@ -5,7 +5,7 @@ import {
   TaskEditCommandForm,
 } from "../../../../../bindings/contracts";
 import { InlineTextEditor } from "../../../utils";
-import { OpenFoldState } from "../../../utils/sortable";
+import { OpenFoldState } from "../../../components/sortable";
 import FoldableItems from "../../../components/foldable";
 
 export default function Task({

@@ -4,9 +4,9 @@ import {
   InlineTrainTypeEditor,
   SortableItem,
   SortableList,
-  useFoldables,
-} from "../../../../utils";
+} from "../../../../components";
 import {
+  DraftTimelineElementView,
   DraftTimelineElementWarning,
   DraftTrainPathView,
   DraftTrainPathWarning,
@@ -14,7 +14,8 @@ import {
   TrainPathEditCommandForm,
 } from "../../../../../../bindings/contracts";
 import TimelineElement from "./timelineElement";
-import { Trash2 } from "lucide-react";
+import { useFoldables } from "../../../../utils";
+import { useMemo } from "react";
 
 export default function TrainPathArticle({
   view,
@@ -41,7 +42,7 @@ export default function TrainPathArticle({
         }}
       />
       <ElementsList
-        view={view}
+        views={view.timelineElements}
         mutateTrainPath={mutateTrainPath}
         warnings={warnings}
       />
@@ -49,28 +50,32 @@ export default function TrainPathArticle({
   );
 }
 
-function extractTrainPathsWarnings(
-  index: number,
-  warnings: DraftTrainPathWarning[],
-): DraftTimelineElementWarning[] {
-  return warnings
-    .filter((w) => w.kind === "timelineElement")
-    .filter((w) => w.index === index)
-    .flatMap((w) => w.details);
-}
 function ElementsList({
-  view,
+  views,
   mutateTrainPath,
   warnings,
 }: {
-  view: DraftTrainPathView;
+  views: DraftTimelineElementView[];
   mutateTrainPath: Mutator<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
 }) {
+  const warningMap = useMemo(() => {
+    const m = new Map<number, DraftTimelineElementWarning[]>();
+    for (const w of warnings) {
+      if (w.kind === "timelineElement") {
+        const arr = m.get(w.index) ?? [];
+        arr.push(...w.details);
+        m.set(w.index, arr);
+      }
+    }
+    return m;
+  }, [warnings]);
+
+  const { isOpen, toggleFoldState } = useFoldables(views, (i) => i.id);
+
   return (
     <SortableList
-      items={view.timelineElements}
-      getFoldableId={(i) => `timelineElement-${i.id}`}
+      items={views}
       sortFn={async ({ from, to }) => {
         await mutateTrainPath({
           kind: "reorderTimelineElement",
@@ -78,41 +83,17 @@ function ElementsList({
           to_index: to,
         });
       }}
-      buttons={{
-        pushNewItemButton() {
-          return (
-            <button
-              onClick={() => {
-                mutateTrainPath({ kind: "pushTimelineElement" });
-              }}
-            >
-              {t("edit.schedule.trainPath.newTimelineElement")}
-            </button>
-          );
-        },
-        insertButton(index) {
-          return (
-            <button
-              onClick={() => {
-                mutateTrainPath({
-                  kind: "insertTimelineElement",
-                  index,
-                });
-              }}
-            >
-              {t("edit.schedule.trainPath.newTimelineElement")}
-            </button>
-          );
-        },
-      }}
+      tailChildren={
+        <button
+          onClick={() => {
+            mutateTrainPath({ kind: "pushTimelineElement" });
+          }}
+        >
+          {t("edit.schedule.trainPath.newTimelineElement")}
+        </button>
+      }
     >
-      {({
-        index,
-        item,
-        sortItemId,
-        dragHandle: elemDHandle,
-        openFoldState: elemOpenHandle,
-      }) => {
+      {({ item, index, sortItemId, isAnyoneDragging }) => {
         const mutateTimelineElement: Mutator<
           TimelineElementEditCommandForm
         > = async (command: TimelineElementEditCommandForm) => {
@@ -124,15 +105,18 @@ function ElementsList({
         };
         return (
           <SortableItem id={sortItemId}>
-            {(dragHandle) => {
-              return (
-                <TimelineElement
-                  dragHandle={dragHandle}
-                  mutateTimeElem={mutateTimelineElement}
-                  openFoldState={elemOpenHandle}
-                />
-              );
-            }}
+            {(dragHandle) => (
+              <TimelineElement
+                view={item}
+                warnings={warningMap.get(index) ?? []}
+                dragHandle={dragHandle}
+                mutateTimeElem={mutateTimelineElement}
+                shouldOpen={!isAnyoneDragging && isOpen(item)}
+                toggleOpen={() => {
+                  toggleFoldState(item);
+                }}
+              />
+            )}
           </SortableItem>
         );
       }}

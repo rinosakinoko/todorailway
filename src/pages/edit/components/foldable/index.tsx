@@ -5,7 +5,7 @@ interface PropsForChildren<T> {
   isOpen: boolean;
   toggleFoldState: () => void;
 }
-export default function FoldableItems<T extends object>({
+export function FoldableItems<T extends object>({
   children,
   forceCloseAll = false,
   items,

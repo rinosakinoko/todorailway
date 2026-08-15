@@ -3,7 +3,7 @@ import {
   DraftTemplateTimelineElementView,
   TimelineElementEditCommandForm,
 } from "../../../../../../../bindings/contracts";
-import { InlineTextEditor } from "../../../../../utils";
+import { InlineTextEditor } from "../../../../../components";
 import { Mutator } from "../../../..";
 
 export default function TimelineElementHeader({

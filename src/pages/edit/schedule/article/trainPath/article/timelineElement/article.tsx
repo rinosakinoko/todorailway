@@ -5,7 +5,10 @@ import {
   DraftTimelineElementWarning,
   TimelineElementEditCommandForm,
 } from "../../../../../../../bindings/contracts";
-import { InlineTextEditor, InlineTimeDeltaEditor } from "../../../../../utils";
+import {
+  InlineTextEditor,
+  InlineTimeDeltaEditor,
+} from "../../../../../components";
 
 export default function TimelineElementArticle({
   view,
