@@ -4,7 +4,7 @@ import {
   DraftTrainPathView,
   TrainPathEditCommandForm,
 } from "../../../../../bindings/contracts";
-import { InlineTextEditor } from "../../../utils";
+import { InlineTextEditor } from "../../../components";
 
 export default function TrainPathHeader({
   view,

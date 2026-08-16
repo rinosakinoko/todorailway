@@ -7,7 +7,7 @@ import {
 import { InlineTimeDeltaEditor } from "../../../components/inlineEditor";
 import { OpenFoldState } from "../../../components/sortable";
 
-import FoldableItems from "../../../components/foldable";
+import { FoldableItems } from "../../../components";
 import TrainPathHeader from "./header";
 import TrainPathArticle from "./article";
 

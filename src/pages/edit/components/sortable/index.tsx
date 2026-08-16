@@ -20,25 +20,20 @@ export interface OpenFoldState {
   toggleFoldState: () => void;
 }
 export interface ItemData<T extends object> {
-  item: T;
-  index: number;
-  sortItemId: string;
+  draggableItems: ReturnType<typeof useSort<T>>["localItems"];
   isAnyoneDragging: boolean;
 }
 export { SortableItem };
 
 export function SortableList<T extends object>({
   children,
-  tailChildren,
   draggingOverlayChildren,
   items,
   sortFn,
 }: {
   children: (data: ItemData<T>) => React.ReactNode;
-  tailChildren?: React.ReactNode;
-  draggingOverlayChildren?: (data: ItemData<T>) => React.ReactNode;
+  draggingOverlayChildren: (item: T) => React.ReactNode;
   items: T[];
-
   sortFn: (
     { from, to }: { from: number; to: number },
     options: MutationCustomizeOptions,
@@ -76,8 +71,8 @@ export function SortableList<T extends object>({
         return;
       }
 
-      const from = localItems.findIndex((item) => item.id === active.id);
-      const to = localItems.findIndex((item) => item.id === over.id);
+      const from = localItems.findIndex((item) => item.sortId === active.id);
+      const to = localItems.findIndex((item) => item.sortId === over.id);
       if (from < 0 || to < 0) {
         deactivateDrag();
         return;
@@ -111,21 +106,9 @@ export function SortableList<T extends object>({
         modifiers={[restrictToWindowEdges]} // 際限なくスクロールしてしまうのを防ぐ
       >
         <SortableContext
-          items={useMemo(() => localItems.map(({ id }) => id), [localItems])}
+          items={useMemo(() => localItems.map((i) => i.sortId), [localItems])}
         >
-          {localItems.map((i, index) => {
-            return (
-              <React.Fragment key={i.id}>
-                {children({
-                  item: i.item,
-                  index,
-                  sortItemId: i.id,
-                  isAnyoneDragging,
-                })}
-              </React.Fragment>
-            );
-          })}
-          {tailChildren}
+          {children({ draggableItems: localItems, isAnyoneDragging })}
         </SortableContext>
         <DragOverlay
           dropAnimation={{
@@ -133,23 +116,10 @@ export function SortableList<T extends object>({
             easing: "cubic-bezier(0.25, 1, 0.5, 1)",
           }}
         >
-          {dragItemSortId
-            ? (() => {
-                const item = localItems.find(
-                  (i) => i.id === dragItemSortId,
-                )?.item;
-                if (!item) return null;
-                const index = localItems.findIndex(
-                  (i) => i.id === dragItemSortId,
-                );
-                return draggingOverlayChildren?.({
-                  item,
-                  index,
-                  sortItemId: dragItemSortId,
-                  isAnyoneDragging,
-                });
-              })()
-            : null}
+          {dragItemSortId &&
+            draggingOverlayChildren(
+              localItems.find((i) => i.sortId === dragItemSortId)!.item,
+            )}
         </DragOverlay>
       </DndContext>
     </>
