@@ -5,9 +5,8 @@ import {
 } from "../../../../../bindings/contracts";
 
 import { InlineTimeDeltaEditor } from "../../../components/inlineEditor";
-import { OpenFoldState } from "../../../components/sortable";
+import { OpenFoldState } from "../../../utils";
 
-import { FoldableItems } from "../../../components";
 import TrainPathHeader from "./header";
 import TrainPathArticle from "./article";
 
@@ -55,7 +54,7 @@ function TrainPath({
   mutateTrainPath,
   warnings,
   dragHandle,
-  openFoldState,
+  openFoldState: { isOpen, toggleFoldState },
 }: {
   view: TrainPathEditView;
   mutateTrainPath: Mutator<TrainPathEditCommandForm>;
@@ -65,21 +64,20 @@ function TrainPath({
 }) {
   return (
     <section>
-      <FoldableItems openFoldState={openFoldState}>
-        {(btn) => [
-          <TrainPathHeader
-            dragHandle={dragHandle}
-            toggleOpenBtn={btn}
-            view={view}
-            mutateTrainPath={mutateTrainPath}
-          />,
-          <TrainPathArticle
-            mutateTrainPath={mutateTrainPath}
-            warnings={warnings}
-            view={view}
-          />,
-        ]}
-      </FoldableItems>
+      <TrainPathHeader
+        dragHandle={dragHandle}
+        toggleOpenBtn={<button onClick={toggleFoldState}>Toggle</button>}
+        view={view}
+        mutateTrainPath={mutateTrainPath}
+      />
+
+      {isOpen && (
+        <TrainPathArticle
+          mutateTrainPath={mutateTrainPath}
+          warnings={warnings}
+          view={view}
+        />
+      )}
     </section>
   );
 }

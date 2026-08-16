@@ -7,12 +7,12 @@
   outline: 1px solid rgba(255, 0, 0, 0.3) !important;
 } */
 
-button {
-  @apply mx-1 my-1 rounded border border-gray-400 px-1 py-1;
+/* button {
+  @apply border border-gray-400;
 }
 button:disabled {
   @apply cursor-not-allowed line-through;
 }
 button:not(:disabled):hover {
   @apply border-gray-950;
-}
+} */

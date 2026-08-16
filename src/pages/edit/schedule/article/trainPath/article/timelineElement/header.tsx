@@ -7,19 +7,14 @@ import { InlineTextEditor } from "../../../../../components";
 import { Mutator } from "../../../..";
 
 export default function TimelineElementHeader({
-  dragHandle,
-  toggleOpenBtn,
   view,
   mutateTimeElem,
 }: {
-  dragHandle: React.ReactNode;
-  toggleOpenBtn: React.ReactNode;
   view: DraftTemplateTimelineElementView;
   mutateTimeElem: Mutator<TimelineElementEditCommandForm>;
 }) {
   return (
     <header>
-      {dragHandle}
       <h3>
         {view.name}
         <InlineTextEditor
@@ -32,7 +27,6 @@ export default function TimelineElementHeader({
           }}
         />
       </h3>
-      {toggleOpenBtn}
     </header>
   );
 }

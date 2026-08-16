@@ -15,10 +15,6 @@ import { MutationCustomizeOptions } from "../../schedule";
 import useSort from "./sort";
 import SortableItem from "./sortableItem";
 
-export interface OpenFoldState {
-  isOpen: boolean;
-  toggleFoldState: () => void;
-}
 export interface ItemData<T extends object> {
   draggableItems: ReturnType<typeof useSort<T>>["localItems"];
   isAnyoneDragging: boolean;

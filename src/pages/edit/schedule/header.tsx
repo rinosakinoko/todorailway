@@ -3,7 +3,7 @@ import { Mutator, warningsIncludes } from ".";
 import { ScheduleEditView } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
 import { ScheduleEditCommandForm } from "../../../bindings/contracts";
-import { InlineTextEditor } from "../utils";
+import { InlineTextEditor } from "../components";
 import { TriangleAlert } from "lucide-react";
 
 export default function ScheduleHeader({

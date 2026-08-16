@@ -1,23 +1,25 @@
 import { t } from "i18next";
-import { MutationCustomizeOptions, Mutator, warningsIncludes } from "..";
+import { Mutator, warningsIncludes } from "..";
 import { ScheduleEditView } from "../..";
 import {
   DraftScheduleWarning,
-  DraftTaskWarning,
+  DraftTrainPathOrSpaceTimeView,
   DraftTrainPathWarning,
   ScheduleEditCommandForm,
-  TaskEditCommandForm,
   TrainPathEditCommandForm,
 } from "../../../../bindings/contracts";
 import { minToSec } from "../../../../utils/time";
 import {
   InlineDateTimeEditor,
   InlineTextEditor,
+  SortableItem,
   SortableList,
-} from "../../utils";
-import Task from "./task";
+} from "../../components";
+
 import TrainPathOrTimeSpace from "./trainPath";
-import { Trash2 } from "lucide-react";
+
+import React, { useMemo } from "react";
+import { useFoldables } from "../../utils";
 
 export default function ScheduleArticle({
   view,
@@ -53,104 +55,13 @@ export default function ScheduleArticle({
           placeholder={t("edit.schedule.notePlaceholder")}
         />
       </div>
-      <SortableList
-        items={view.trainPaths}
-        getFoldableId={(i) => {
-          if (i.kind === "trainPath") return `trainPath-${i.view.trainPathId}`;
-          return undefined;
-        }}
-        sortFn={async ({ from, to }) => {
-          await mutateSchedule({
-            kind: "reorderTrainPath",
-            from_index: from,
-            to_index: to,
-          });
-        }}
-        buttons={{
-          insertButton(index) {
-            return (
-              <>
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "insertTrainPath", index });
-                  }}
-                >
-                  {t("edit.schedule.newTrainPath")}
-                </button>
-                <button
-                  onClick={() => {
-                    mutateSchedule({
-                      kind: "insertSpaceTime",
-                      duration_sec: minToSec(5),
-                      index,
-                    });
-                  }}
-                >
-                  {t("edit.schedule.newSpaceTime")}
-                </button>
-              </>
-            );
-          },
-          pushNewItemButton() {
-            return (
-              <>
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "pushTrainPath" });
-                  }}
-                >
-                  {t("edit.schedule.newTrainPath")}
-                </button>
-                <button
-                  onClick={() => {
-                    mutateSchedule({
-                      kind: "pushSpaceTime",
-                      duration_sec: minToSec(5),
-                    });
-                  }}
-                >
-                  {t("edit.schedule.newSpaceTime")}
-                </button>
-              </>
-            );
-          },
-        }}
-      >
-        {({ item, index, dragHandle: dragHandle, openFoldState }) => {
-          let mutateTrainPath: Mutator<TrainPathEditCommandForm> = async (
-            command: TrainPathEditCommandForm,
-            option?: MutationCustomizeOptions,
-          ) => {
-            await mutateSchedule(
-              {
-                kind: "editTrainPath",
-                index,
-                command,
-              },
-              option,
-            );
-          };
-          return (
-            <>
-              <button
-                onClick={() => {
-                  mutateSchedule({ kind: "removeFromTrainPaths", index });
-                }}
-              >
-                <Trash2 />
-              </button>
-              <TrainPathOrTimeSpace
-                view={item}
-                mutateTrainPath={mutateTrainPath}
-                warnings={extractTrainPathsWarnings(index, warnings)}
-                dragHandle={dragHandle}
-                openFoldState={openFoldState}
-              />
-            </>
-          );
-        }}
-      </SortableList>
-      <SortableList
+      <TrainPathOrSpaceTimeList
+        mutateSchedule={mutateSchedule}
+        views={view.trainPaths}
+        warnings={warnings}
+      />
+
+      {/* <SortableList
         items={view.tasks}
         getFoldableId={(i) => `task-${i.id}`}
         sortFn={async ({ from, to }) => {
@@ -213,26 +124,125 @@ export default function ScheduleArticle({
             </>
           );
         }}
-      </SortableList>
+      </SortableList> */}
     </article>
   );
 }
-function extractTrainPathsWarnings(
-  index: number,
-  warnings: DraftScheduleWarning[],
-): DraftTrainPathWarning[] {
-  return warnings
-    .filter((w) => w.kind === "trainPath")
-    .filter((w) => w.index === index)
-    .flatMap((w) => w.details);
-}
-
-function extractTasksWarnings(
-  index: number,
-  warnings: DraftScheduleWarning[],
-): DraftTaskWarning[] {
-  return warnings
-    .filter((w) => w.kind === "task")
-    .filter((w) => w.index === index)
-    .flatMap((w) => w.details);
+function TrainPathOrSpaceTimeList({
+  views,
+  mutateSchedule,
+  warnings,
+}: {
+  views: DraftTrainPathOrSpaceTimeView[];
+  mutateSchedule: Mutator<ScheduleEditCommandForm>;
+  warnings: DraftScheduleWarning[];
+}) {
+  const warningMap = useMemo(() => {
+    const m = new Map<number, DraftTrainPathWarning[]>();
+    for (const w of warnings) {
+      if (w.kind === "trainPath") {
+        const arr = m.get(w.index) ?? [];
+        arr.push(...w.details);
+        m.set(w.index, arr);
+      }
+    }
+    return m;
+  }, [warnings]);
+  const { isOpen, toggleFoldState } = useFoldables(views, (i) => {
+    i.kind === "trainPath" ? i.view.trainPathId : undefined;
+  });
+  return (
+    <>
+      <SortableList
+        items={views}
+        sortFn={async ({ from, to }, options) => {
+          await mutateSchedule(
+            {
+              kind: "reorderTrainPath",
+              from_index: from,
+              to_index: to,
+            },
+            options,
+          );
+        }}
+        draggingOverlayChildren={(item) => {
+          <p>{item.kind}</p>;
+        }}
+      >
+        {({ draggableItems, isAnyoneDragging }) => {
+          return (
+            <div>
+              {draggableItems.map(({ item, sortId }, index) => {
+                const mutateTrainPath: Mutator<
+                  TrainPathEditCommandForm
+                > = async (command: TrainPathEditCommandForm) => {
+                  await mutateSchedule({
+                    kind: "editTrainPath",
+                    index,
+                    command,
+                  });
+                };
+                return (
+                  <React.Fragment key={sortId}>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({ kind: "insertTrainPath", index });
+                      }}
+                    >
+                      {t("edit.schedule.newTrainPath")}
+                    </button>
+                    <button
+                      onClick={() => {
+                        mutateSchedule({
+                          kind: "insertSpaceTime",
+                          duration_sec: minToSec(5),
+                          index,
+                        });
+                      }}
+                    >
+                      {t("edit.schedule.newSpaceTime")}
+                    </button>
+                    <SortableItem id={sortId} key={sortId}>
+                      {(dragHandle) => (
+                        <TrainPathOrTimeSpace
+                          key={sortId}
+                          view={item}
+                          mutateTrainPath={mutateTrainPath}
+                          warnings={warningMap.get(index) || []}
+                          dragHandle={dragHandle}
+                          openFoldState={{
+                            isOpen: isAnyoneDragging ? false : isOpen(item),
+                            toggleFoldState: () => toggleFoldState(item),
+                          }}
+                        />
+                      )}
+                    </SortableItem>
+                  </React.Fragment>
+                );
+              })}
+              <>
+                <button
+                  onClick={() => {
+                    mutateSchedule({ kind: "pushTrainPath" });
+                  }}
+                >
+                  {t("edit.schedule.newTrainPath")}
+                </button>
+                <button
+                  onClick={() => {
+                    mutateSchedule({
+                      kind: "pushSpaceTime",
+                      duration_sec: minToSec(5),
+                    });
+                  }}
+                >
+                  {t("edit.schedule.newSpaceTime")}
+                </button>
+              </>
+            </div>
+          );
+        }}
+      </SortableList>
+    </>
+  );
 }

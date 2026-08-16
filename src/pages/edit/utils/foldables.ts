@@ -1,5 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
-
+export interface OpenFoldState {
+  isOpen: boolean;
+  toggleFoldState: () => void;
+}
 /**
  * @param items
  * @param getIdForFoldableItem

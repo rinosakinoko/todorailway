@@ -13,33 +13,29 @@ export default function TimelineElement({
   mutateTimeElem,
   warnings,
   dragHandle,
-  shouldOpen = false,
-  toggleOpen,
+  isFirst,
 }: {
   view: DraftTimelineElementView;
   mutateTimeElem: Mutator<TimelineElementEditCommandForm>;
   warnings: DraftTimelineElementWarning[];
   dragHandle: React.ReactNode;
-  toggleOpen: () => void;
-  shouldOpen?: boolean;
+  isFirst?: boolean;
 }) {
   return (
-    <section>
-      <TimelineElementHeader
-        dragHandle={dragHandle}
-        toggleOpenBtn={
-          <button onClick={toggleOpen}>{shouldOpen ? "▼" : "▶"}</button>
-        }
-        view={view}
-        mutateTimeElem={mutateTimeElem}
+    <section className="relative">
+      <div className="absolute top-15 left-1 z-30">{dragHandle}</div>
+      <div
+        className={`absolute -bottom-8 left-10 z-10 w-5 bg-cyan-400 ${isFirst ? "-top-10 rounded-t-full" : "top-0"}`}
       />
-      {shouldOpen && (
+      <div className="absolute bottom-4 left-10 z-20 h-5 w-5 rounded-full border-4 border-cyan-400 bg-white" />
+      <div className="relative z-0 w-full rounded-xl bg-white p-5 pl-20 shadow-sm">
+        <TimelineElementHeader view={view} mutateTimeElem={mutateTimeElem} />
         <TimelineElementArticle
           view={view}
           mutateTimeElem={mutateTimeElem}
           warnings={warnings}
         />
-      )}
+      </div>
     </section>
   );
 }
