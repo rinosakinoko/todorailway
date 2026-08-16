@@ -12,11 +12,11 @@ import React, { useMemo } from "react";
 
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { MutationCustomizeOptions } from "../../schedule";
-import useSort from "./sort";
+import useLocalizedSort from "./sort";
 import SortableItem from "./sortableItem";
 
 export interface ItemData<T extends object> {
-  draggableItems: ReturnType<typeof useSort<T>>["localItems"];
+  draggableItems: ReturnType<typeof useLocalizedSort<T>>["localItems"];
   isAnyoneDragging: boolean;
 }
 export { SortableItem };
@@ -44,7 +44,7 @@ export function SortableList<T extends object>({
     rollback,
     setLocalItemsOptimistically,
     isDragging: isAnyoneDragging,
-  } = useSort(items);
+  } = useLocalizedSort(items);
 
   // -------------------------->>
   // ドラッグ操作のハンドラ

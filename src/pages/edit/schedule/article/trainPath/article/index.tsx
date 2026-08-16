@@ -71,20 +71,23 @@ function ElementsList({
     return m;
   }, [warnings]);
 
+  type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
+  const sortFn: SortFn = async ({ from, to }, options) => {
+    await mutateTrainPath(
+      {
+        kind: "reorderTimelineElement",
+        from_index: from,
+        to_index: to,
+      },
+      options,
+    );
+  };
+
   return (
     <>
       <SortableList
         items={views}
-        sortFn={async ({ from, to }, options) => {
-          await mutateTrainPath(
-            {
-              kind: "reorderTimelineElement",
-              from_index: from,
-              to_index: to,
-            },
-            options,
-          );
-        }}
+        sortFn={sortFn}
         draggingOverlayChildren={(item) => {
           return <p>{item.name || "Unnamed Element"}</p>;
         }}

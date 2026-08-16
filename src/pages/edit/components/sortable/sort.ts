@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 
-export default function useSort<T extends object>(items: T[]) {
+export default function useLocalizedSort<T extends object>(items: T[]) {
   // -------------------------->>
   // アイテムのSort用ID管理
   // -------------------------->>
