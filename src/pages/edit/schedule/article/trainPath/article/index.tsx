@@ -89,9 +89,9 @@ function ElementsList({
           return <p>{item.name || "Unnamed Element"}</p>;
         }}
       >
-        {({ draggableItems }) => {
+        {({ draggableItems, isAnyoneDragging }) => {
           return (
-            <div className="flex flex-col gap-8">
+            <div className="flex flex-col gap-2.5">
               {draggableItems.map(({ item, sortId }, index) => {
                 const mutateTimelineElement = async (
                   command: TimelineElementEditCommandForm,
@@ -119,10 +119,10 @@ function ElementsList({
                 );
               })}
               {/* --- 追加ボタンエリア --- */}
-              {/* gap-8 のフローにそのまま乗せて配置。少し高さを確保する */}
-              <div className="relative h-12">
+              {/* gap-2.5 のフローにそのまま乗せて配置。少し高さを確保する */}
+              <div className={`relative h-12`}>
                 <button
-                  className="absolute -top-2 left-7.5 z-20 flex h-10 w-10 items-center justify-center rounded-lg border-4 border-cyan-400 bg-white text-xl font-bold text-cyan-400 transition-colors hover:bg-cyan-100"
+                  className={`absolute top-4 left-7.5 z-20 flex h-10 w-10 items-center justify-center rounded-lg border-4 border-cyan-400 bg-white text-xl font-bold text-cyan-400 transition-colors hover:bg-cyan-100 ${isAnyoneDragging ? "hidden" : ""}`}
                   onClick={() => {
                     mutateTrainPath({ kind: "pushTimelineElement" });
                   }}
