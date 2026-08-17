@@ -1,13 +1,6 @@
 import { t } from "i18next";
-import { Mutator, warningsIncludes } from "..";
-import { ScheduleEditView } from "../..";
-import {
-  DraftScheduleWarning,
-  DraftTrainPathOrSpaceTimeView,
-  DraftTrainPathWarning,
-  ScheduleEditCommandForm,
-  TrainPathEditCommandForm,
-} from "../../../../bindings/contracts";
+import { warningsIncludes } from "..";
+
 import { minToSec } from "../../../../utils/time";
 import {
   InlineDateTimeEditor,
@@ -18,18 +11,16 @@ import {
 
 import TrainPathOrTimeSpace from "./trainPath";
 
-import React, { useMemo } from "react";
+import React from "react";
 import { useFoldables } from "../../utils";
+import { useScheduleEditInfo } from "../infoStore";
 
-export default function ScheduleArticle({
-  view,
-  mutateSchedule,
-  warnings,
-}: {
-  view: ScheduleEditView["view"];
-  mutateSchedule: Mutator<ScheduleEditCommandForm>;
-  warnings: ScheduleEditView["warnings"];
-}) {
+export default function ScheduleArticle() {
+  const [mutateSchedule, view, warnings] = useScheduleEditInfo((i, m) => [
+    m,
+    i.view,
+    i.warnings,
+  ]);
   return (
     <article>
       <div>
@@ -55,11 +46,7 @@ export default function ScheduleArticle({
           placeholder={t("edit.schedule.notePlaceholder")}
         />
       </div>
-      <TrainPathOrSpaceTimeList
-        mutateSchedule={mutateSchedule}
-        views={view.trainPaths}
-        warnings={warnings}
-      />
+      <TrainPathOrSpaceTimeList />
 
       {/* <SortableList
         items={view.tasks}
@@ -128,26 +115,11 @@ export default function ScheduleArticle({
     </article>
   );
 }
-function TrainPathOrSpaceTimeList({
-  views,
-  mutateSchedule,
-  warnings,
-}: {
-  views: DraftTrainPathOrSpaceTimeView[];
-  mutateSchedule: Mutator<ScheduleEditCommandForm>;
-  warnings: DraftScheduleWarning[];
-}) {
-  const warningMap = useMemo(() => {
-    const m = new Map<number, DraftTrainPathWarning[]>();
-    for (const w of warnings) {
-      if (w.kind === "trainPath") {
-        const arr = m.get(w.index) ?? [];
-        arr.push(...w.details);
-        m.set(w.index, arr);
-      }
-    }
-    return m;
-  }, [warnings]);
+function TrainPathOrSpaceTimeList() {
+  const [mutateSchedule, views] = useScheduleEditInfo((i, m) => [
+    m,
+    i.view.trainPaths,
+  ]);
 
   const { isOpen, toggleFoldState } = useFoldables(views, (i) => {
     i.kind === "trainPath" ? i.view.trainPathId : undefined;
@@ -177,15 +149,6 @@ function TrainPathOrSpaceTimeList({
           return (
             <div>
               {draggableItems.map(({ item, sortId }, index) => {
-                const mutateTrainPath: Mutator<
-                  TrainPathEditCommandForm
-                > = async (command: TrainPathEditCommandForm) => {
-                  await mutateSchedule({
-                    kind: "editTrainPath",
-                    index,
-                    command,
-                  });
-                };
                 return (
                   <React.Fragment key={sortId}>
                     <button
@@ -209,10 +172,7 @@ function TrainPathOrSpaceTimeList({
                     <SortableItem id={sortId} key={sortId}>
                       {(dragHandle) => (
                         <TrainPathOrTimeSpace
-                          key={sortId}
-                          view={item}
-                          mutateTrainPath={mutateTrainPath}
-                          warnings={warningMap.get(index) || []}
+                          itemIndex={index}
                           dragHandle={dragHandle}
                           openFoldState={{
                             isOpen: isAnyoneDragging ? false : isOpen(item),

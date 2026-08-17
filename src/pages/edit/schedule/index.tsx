@@ -1,4 +1,4 @@
-import { ScheduleEditView } from "..";
+import { ScheduleEditInfo } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
 
 import {
@@ -13,48 +13,62 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import ScheduleArticle from "./article";
 import ScheduleHeader from "./header";
-import { useScheduleEditSessionInfo } from "../editInfoStore";
+import { setScheduleEditInfoStore } from "./infoStore";
+import { useCallback, useEffect } from "react";
+import { t } from "i18next";
 
-export default function Schedule({ mutation }: { mutation: EditMutation }) {
-  const [view, warnings] = useScheduleEditSessionInfo((info) => [
-    info.view,
-    info.warnings,
-  ]);
-  const mutateSchedule: Mutator<ScheduleEditCommandForm> = async (
-    command: ScheduleEditCommandForm,
-    option?: MutationCustomizeOptions,
-  ) => {
-    // 学習メモ：mutateAsyncを使うことで、mutateの完了を待つことができるようになります。
-    await mutation.mutateAsync({ kind: "schedule", detail: command }, option);
-  };
+export default function Schedule({
+  view,
+  mutation,
+}: {
+  view: ScheduleEditInfo;
+  mutation: EditMutation;
+}) {
+  const mutateSchedule: Mutator<ScheduleEditCommandForm> = useCallback(
+    async (
+      command: ScheduleEditCommandForm,
+      option?: MutationCustomizeOptions,
+    ) => {
+      // 学習メモ：mutateAsyncを使うことで、mutateの完了を待つことができるようになります。
+      await mutation.mutateAsync({ kind: "schedule", detail: command }, option);
+    },
+    [mutation],
+  );
+
+  useEffect(() => {
+    setScheduleEditInfoStore(view, mutateSchedule);
+  }, [view, mutateSchedule]);
 
   return (
     <>
       <section className="glass p-5">
-        <ScheduleHeader
-          mutation={mutation}
-          mutateSchedule={mutateSchedule}
-          view={view}
-          warnings={warnings}
-        />
-        <ScheduleArticle
-          mutateSchedule={mutateSchedule}
-          view={view}
-          warnings={warnings}
-        />
-      </section>
-      <section>
-        {warnings.map((warning, index) => (
-          <p key={index}>{JSON.stringify(warning)}</p>
-        ))}
+        <nav>
+          <button
+            onClick={() => {
+              mutation.mutate({ kind: "close" });
+            }}
+          >
+            {t("edit.schedule.close")}
+          </button>
+          <button
+            disabled={!(view.warnings.length === 0)}
+            onClick={() => {
+              mutation.mutate({ kind: "finalize" });
+            }}
+          >
+            {t("edit.schedule.finalize")}
+          </button>
+        </nav>
+        <ScheduleHeader />
+        <ScheduleArticle />
       </section>
     </>
   );
 }
 
 export type TrainPathOrSpaceTimeEditView =
-  ScheduleEditView["view"]["trainPaths"][number];
-export type TaskEditView = ScheduleEditView["view"]["tasks"][number];
+  ScheduleEditInfo["view"]["trainPaths"][number];
+export type TaskEditView = ScheduleEditInfo["view"]["tasks"][number];
 export type MutationCustomizeOptions = Parameters<
   ReturnType<
     typeof useMutation<OperationInfo, unknown, EditCommandForm>

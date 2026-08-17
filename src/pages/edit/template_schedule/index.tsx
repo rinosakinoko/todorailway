@@ -1,11 +1,11 @@
-import { TemplateScheduleEditView } from "..";
+import { TemplateScheduleEditInfo } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
 
 export default function TemplateSchedule({
   view: { view },
   mutation,
 }: {
-  view: TemplateScheduleEditView;
+  view: TemplateScheduleEditInfo;
   mutation: EditMutation;
 }) {
   return (

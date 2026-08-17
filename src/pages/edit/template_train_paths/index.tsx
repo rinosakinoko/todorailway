@@ -1,4 +1,4 @@
-import { TemplateTrainPathEditView } from "..";
+import { TemplateTrainPathEditInfo } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
 import TrainRouteTimeline, {
   TrainRouteTimeline2,
@@ -8,7 +8,7 @@ import TrainRouteTimeline, {
 export default function TemplateTrainPath({
   mutation,
 }: {
-  view: TemplateTrainPathEditView;
+  view: TemplateTrainPathEditInfo;
   mutation: EditMutation;
 }) {
   return (

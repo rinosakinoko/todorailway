@@ -1,3 +1,5 @@
 import useFoldables from "./foldables";
 import { OpenFoldState } from "./foldables";
-export { useFoldables, type OpenFoldState };
+import createInfoStore from "./infoStore";
+
+export { useFoldables, type OpenFoldState, createInfoStore };
