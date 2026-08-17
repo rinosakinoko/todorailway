@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { useShallow } from "zustand/shallow";
+import { DeepReadonly } from "../../../utils/customUtilityTypes";
 
 export default function createInfoStore<
   Info extends object,
@@ -31,10 +32,11 @@ export default function createInfoStore<
 
   // 学習メモ：selectorが返した値が変化しない限り、useInfoStoreのstateが変化しても再レンダリングされない。
   const useEditInfo = <T>(
-    selector: (info: Info, mutate: Mutate) => Readonly<T>,
-  ): Readonly<T> => {
+    selector: (info: Info, mutate: Mutate) => DeepReadonly<T>,
+  ): DeepReadonly<T> => {
     return useInfoStore(
       // 配列をそのまま返すと、毎回新しい配列が生成されるため、再レンダリングが発生する。useShallowを使うことで、配列の中身が変化しない限り再レンダリングを防ぐことができる。
+      // スタック上にあるアドレスが異なっても、参照先のヒープのデータが同じならば、同じデータであるとみなす関数。
       useShallow((state) => {
         if (state.info && state.mutate) {
           return selector(state.info, state.mutate);

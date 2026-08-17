@@ -19,6 +19,7 @@ import {
 } from "./infoStore";
 import { useCallback, useEffect } from "react";
 import { t } from "i18next";
+import { DeepReadonly } from "../../../utils/customUtilityTypes";
 
 export default function Schedule({
   view,
@@ -87,7 +88,7 @@ export type Mutator<
 > = (command: F, option?: MutationCustomizeOptions) => Promise<void>;
 
 export function warningsIncludes<W extends { kind: string }>(
-  warnings: W[],
+  warnings: DeepReadonly<W[]>,
   kind: W["kind"],
 ): boolean {
   return warnings.some((w) => w.kind === kind);

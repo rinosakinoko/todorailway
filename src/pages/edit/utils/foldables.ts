@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { DeepReadonly } from "../../../utils/customUtilityTypes";
 export interface OpenFoldState {
   isOpen: boolean;
   toggleFoldState: () => void;
@@ -10,8 +11,8 @@ export interface OpenFoldState {
  * @returns
  */
 export default function useFoldables<T extends object>(
-  items: T[],
-  getIdForFoldableItem: (item: T) => string | undefined,
+  items: DeepReadonly<T[]>,
+  getIdForFoldableItem: (item: DeepReadonly<T>) => string | undefined,
 ) {
   const [closeMap, setCloseMap] = useState<Record<string, boolean>>({});
 
@@ -28,7 +29,7 @@ export default function useFoldables<T extends object>(
 
   //  toggleFoldStateをuseCallbackでメモ化
   const toggleFoldState = useCallback(
-    (item: T) => {
+    (item: DeepReadonly<T>) => {
       const id = getIdForFoldableItem(item);
       if (!id) return;
       setCloseMap((prev) => {
@@ -42,7 +43,7 @@ export default function useFoldables<T extends object>(
 
   //  isOpenの判定。存在しないIDやforceCloseAllの場合は即座に制御
   const isOpen = useCallback(
-    (item: T) => {
+    (item: DeepReadonly<T>) => {
       const id = getIdForFoldableItem(item);
       if (!id) return true; // IDがないものは常に開く
       if (!existingIds.has(id)) return true; // 存在しない(IDがない)ものは常に開く

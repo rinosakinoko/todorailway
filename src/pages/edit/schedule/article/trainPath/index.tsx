@@ -10,7 +10,12 @@ import { OpenFoldState } from "../../../utils";
 import TrainPathHeader from "./header";
 import TrainPathArticle from "./article";
 
-import { useTrainPathEditInfo } from "../infoStore";
+import { useCallback, useEffect, useMemo } from "react";
+import { useScheduleEditInfo } from "../../infoStore";
+import {
+  initTrainPathEditInfoStore,
+  updateTrainPathEditInfoStore,
+} from "./infoStore";
 
 export default function TrainPathOrTimeSpace({
   itemIndex,
@@ -21,19 +26,41 @@ export default function TrainPathOrTimeSpace({
   dragHandle: React.ReactNode;
   openFoldState: OpenFoldState;
 }) {
-  const [mutate, view, warnings] = useTrainPathEditInfo((i, m) => [
-    m(itemIndex),
-    i.view[itemIndex],
-    i.warningsMap.get(itemIndex) ?? [],
-  ]);
+  const [mutateSchedule, view, scheduleWarnings] = useScheduleEditInfo(
+    (i, m) => [m, i.view.trainPaths[itemIndex], i.warnings],
+  );
+
+  // useMemo/useCallbackで参照固定することで、useEffectの依存関係に入れても無限ループしないようにする
+  const warnings = useMemo(() => {
+    return scheduleWarnings
+      .filter((w) => w.kind === "trainPath")
+      .filter((w) => w.index === itemIndex)
+      .flatMap((w) => w.details);
+  }, [scheduleWarnings]);
+
+  const mutate = useCallback(
+    async (command: TrainPathEditCommandForm) => {
+      await mutateSchedule({
+        kind: "editTrainPath",
+        index: itemIndex,
+        command,
+      });
+    },
+    [mutateSchedule, itemIndex],
+  );
+
+  initTrainPathEditInfoStore({ view, warnings }, mutate);
+  useEffect(() => {
+    updateTrainPathEditInfoStore({ view, warnings }, mutate);
+  }, [view, warnings, mutate]);
 
   return (
     <section className="glass p-5">
       {view.kind === "trainPath" && (
         <TrainPath
-          view={view.view}
+          view={view.view as any}
           mutateTrainPath={mutate}
-          warnings={warnings}
+          warnings={warnings as any}
           dragHandle={dragHandle}
           openFoldState={openFoldState}
         ></TrainPath>

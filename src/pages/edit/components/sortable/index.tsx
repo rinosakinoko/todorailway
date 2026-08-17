@@ -15,6 +15,7 @@ import { MutationCustomizeOptions } from "../../schedule";
 import useLocalizedSort from "./sort";
 import SortableItem from "./sortableItem";
 import { createPortal } from "react-dom";
+import { DeepReadonly } from "../../../../utils/customUtilityTypes";
 
 export interface ItemData<T extends object> {
   draggableItems: ReturnType<typeof useLocalizedSort<T>>["localItems"];
@@ -29,8 +30,8 @@ export function SortableList<T extends object>({
   sortFn,
 }: {
   children: (data: ItemData<T>) => React.ReactNode;
-  draggingOverlayChildren: (item: T) => React.ReactNode;
-  items: T[];
+  draggingOverlayChildren: (item: DeepReadonly<T>) => React.ReactNode;
+  items: DeepReadonly<T[]>;
   sortFn: (
     { from, to }: { from: number; to: number },
     options: MutationCustomizeOptions,

@@ -1,16 +1,19 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { DeepReadonly } from "../../../../utils/customUtilityTypes";
 
-export default function useLocalizedSort<T extends object>(items: T[]) {
+export default function useLocalizedSort<T extends object>(
+  items: DeepReadonly<T[]>,
+) {
   // -------------------------->>
   // アイテムのSort用ID管理
   // -------------------------->>
-  const sortIdMapRef = useRef(new WeakMap<T, string>());
+  const sortIdMapRef = useRef(new WeakMap<DeepReadonly<T>, string>());
   // IDが重複しないよう、0, 1, 2... とカウントアップ
   // useRefなので、再レンダリングされても値は保持され、衝突の危険性がない
   const sequenceRef = useRef(0);
 
   // 「すでにあるIDを返す」か「新しいIDを発行して記憶する」かを判定する
-  const getSortId = useCallback((item: T) => {
+  const getSortId = useCallback((item: DeepReadonly<T>) => {
     if (!sortIdMapRef.current.has(item)) {
       const id = `item-${sequenceRef.current++}`;
       sortIdMapRef.current.set(item, id);
@@ -18,7 +21,7 @@ export default function useLocalizedSort<T extends object>(items: T[]) {
     return sortIdMapRef.current.get(item)!;
   }, []);
   const toLocal = useCallback(
-    (items: T[]) => {
+    (items: DeepReadonly<T[]>) => {
       return items.map((i) => ({ sortId: getSortId(i), item: i }));
     },
     [getSortId],
