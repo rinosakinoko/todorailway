@@ -10,9 +10,7 @@ import { OpenFoldState } from "../../../utils";
 import TrainPathHeader from "./header";
 import TrainPathArticle from "./article";
 
-import { useEffect, useMemo } from "react";
-import { setTrainPathEditInfoStore } from "./infoStore";
-import { useScheduleEditInfo } from "../../infoStore";
+import { useTrainPathEditInfo } from "../infoStore";
 
 export default function TrainPathOrTimeSpace({
   itemIndex,
@@ -23,22 +21,29 @@ export default function TrainPathOrTimeSpace({
   dragHandle: React.ReactNode;
   openFoldState: OpenFoldState;
 }) {
-  const { view, warnings, mutate } = deriveTrainPathInfoStore(itemIndex);
-
-  useEffect(() => {
-    setTrainPathEditInfoStore({ view, warnings }, mutate);
-  }, [view, warnings, mutate]);
+  const [mutate, view, warnings] = useTrainPathEditInfo((i, m) => [
+    m(itemIndex),
+    i.view[itemIndex],
+    i.warningsMap.get(itemIndex) ?? [],
+  ]);
 
   return (
     <section className="glass p-5">
       {view.kind === "trainPath" && (
         <TrainPath
+          view={view.view}
+          mutateTrainPath={mutate}
+          warnings={warnings}
           dragHandle={dragHandle}
           openFoldState={openFoldState}
         ></TrainPath>
       )}
       {view.kind === "spaceTime" && (
-        <SpaceTime dragHandle={dragHandle}></SpaceTime>
+        <SpaceTime
+          duration_sec={view.duration_sec}
+          dragHandle={dragHandle}
+          mutateTrainPath={mutate}
+        ></SpaceTime>
       )}
     </section>
   );
@@ -101,33 +106,4 @@ function SpaceTime({
       />
     </>
   );
-}
-
-function deriveTrainPathInfoStore(index: number) {
-  const [mutateSchedule, view, scheduleWarnings] = useScheduleEditInfo(
-    (i, m) => [m, i.view.trainPaths[index], i.warnings],
-  );
-  const warnings = useMemo(() => {
-    const m: DraftTrainPathWarning[] = [];
-    for (const w of scheduleWarnings) {
-      if (w.kind === "trainPath" && w.index === index) {
-        m.push(...w.details);
-      }
-    }
-    return m;
-  }, [scheduleWarnings]);
-  const mutate: Mutator<TrainPathEditCommandForm> = useMemo(() => {
-    return async (command, option) => {
-      await mutateSchedule(
-        {
-          kind: "editTrainPath",
-          index: index,
-          command,
-        },
-        option,
-      );
-    };
-  }, [mutateSchedule, index]);
-
-  return { view, warnings, mutate };
 }

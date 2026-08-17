@@ -13,7 +13,10 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import ScheduleArticle from "./article";
 import ScheduleHeader from "./header";
-import { setScheduleEditInfoStore } from "./infoStore";
+import {
+  initScheduleEditInfoStore,
+  updateScheduleEditInfoStore,
+} from "./infoStore";
 import { useCallback, useEffect } from "react";
 import { t } from "i18next";
 
@@ -35,8 +38,9 @@ export default function Schedule({
     [mutation],
   );
 
+  initScheduleEditInfoStore(view, mutateSchedule);
   useEffect(() => {
-    setScheduleEditInfoStore(view, mutateSchedule);
+    updateScheduleEditInfoStore(view, mutateSchedule);
   }, [view, mutateSchedule]);
 
   return (

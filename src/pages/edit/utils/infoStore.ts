@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useShallow } from "zustand/shallow";
 
 export default function createInfoStore<
   Info extends object,
@@ -17,22 +18,32 @@ export default function createInfoStore<
       set({ info: nextInfo, mutate: nextMutate }),
   }));
 
-  const setInfoStore = (nextInfo: Info, nextMutate: Mutate) => {
+  const updateInfoStore = (nextInfo: Info, nextMutate: Mutate) => {
     useInfoStore.getState().setState(nextInfo, nextMutate);
+  };
+  const initInfoStore = (nextInfo: Info, nextMutate: Mutate) => {
+    const state = useInfoStore.getState();
+    // 初期化時に、すでに値がセットされている場合は上書きしない
+    if (!state.info || !state.mutate) {
+      state.setState(nextInfo, nextMutate);
+    }
   };
 
   // 学習メモ：selectorが返した値が変化しない限り、useInfoStoreのstateが変化しても再レンダリングされない。
   const useEditInfo = <T>(
     selector: (info: Info, mutate: Mutate) => Readonly<T>,
   ): Readonly<T> => {
-    return useInfoStore((state) => {
-      if (state.info && state.mutate) {
-        return selector(state.info, state.mutate);
-      }
-      throw new Error(
-        "useEditInfo must be used within a specific component, and it should be setup by setInfoStore before using this hook.",
-      );
-    });
+    return useInfoStore(
+      // 配列をそのまま返すと、毎回新しい配列が生成されるため、再レンダリングが発生する。useShallowを使うことで、配列の中身が変化しない限り再レンダリングを防ぐことができる。
+      useShallow((state) => {
+        if (state.info && state.mutate) {
+          return selector(state.info, state.mutate);
+        }
+        throw new Error(
+          "useEditInfo must be used within a specific component, and it should be setup by initInfoStore before using this hook.",
+        );
+      }),
+    );
   };
-  return { setInfoStore, useEditInfo };
+  return { initInfoStore, updateInfoStore, useEditInfo };
 }

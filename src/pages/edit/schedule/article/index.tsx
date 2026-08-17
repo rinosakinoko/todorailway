@@ -11,9 +11,14 @@ import {
 
 import TrainPathOrTimeSpace from "./trainPath";
 
-import React from "react";
+import React, { useEffect, useMemo } from "react";
 import { useFoldables } from "../../utils";
 import { useScheduleEditInfo } from "../infoStore";
+import { DraftTrainPathWarning } from "../../../../bindings/contracts";
+import {
+  initTrainPathEditInfoStore,
+  updateTrainPathEditInfoStore,
+} from "./infoStore";
 
 export default function ScheduleArticle() {
   const [mutateSchedule, view, warnings] = useScheduleEditInfo((i, m) => [
@@ -120,6 +125,12 @@ function TrainPathOrSpaceTimeList() {
     m,
     i.view.trainPaths,
   ]);
+  const { view, mutate, warningsMap } = deriveTrainPathInfoStore();
+
+  initTrainPathEditInfoStore({ view, warningsMap }, mutate);
+  useEffect(() => {
+    updateTrainPathEditInfoStore({ view, warningsMap }, mutate);
+  }, [view, warningsMap, mutate]);
 
   const { isOpen, toggleFoldState } = useFoldables(views, (i) => {
     i.kind === "trainPath" ? i.view.trainPathId : undefined;
@@ -209,4 +220,38 @@ function TrainPathOrSpaceTimeList() {
       </SortableList>
     </>
   );
+}
+
+function deriveTrainPathInfoStore() {
+  const [mutateSchedule, view, scheduleWarnings] = useScheduleEditInfo(
+    (i, m) => [m, i.view.trainPaths, i.warnings],
+  );
+
+  const warningsMap = useMemo(() => {
+    const m = new Map<number, DraftTrainPathWarning[]>();
+    for (const w of scheduleWarnings) {
+      if (w.kind === "trainPath") {
+        const arr = m.get(w.index) ?? [];
+        arr.push(...w.details);
+        m.set(w.index, arr);
+      }
+    }
+    return m;
+  }, [scheduleWarnings]);
+
+  const mutate: Parameters<typeof updateTrainPathEditInfoStore>[1] =
+    useMemo(() => {
+      return (index: number) => async (command, option) => {
+        await mutateSchedule(
+          {
+            kind: "editTrainPath",
+            index: index,
+            command,
+          },
+          option,
+        );
+      };
+    }, [mutateSchedule]);
+
+  return { view, warningsMap, mutate };
 }

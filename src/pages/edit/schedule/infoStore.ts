@@ -5,5 +5,6 @@ import { createInfoStore } from "../utils";
 
 export const {
   useEditInfo: useScheduleEditInfo,
-  setInfoStore: setScheduleEditInfoStore,
+  updateInfoStore: updateScheduleEditInfoStore,
+  initInfoStore: initScheduleEditInfoStore,
 } = createInfoStore<ScheduleEditInfo, Mutator<ScheduleEditCommandForm>>();
