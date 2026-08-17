@@ -13,14 +13,13 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import ScheduleArticle from "./article";
 import ScheduleHeader from "./header";
+import { useScheduleEditSessionInfo } from "../editInfoStore";
 
-export default function Schedule({
-  view: { view, warnings },
-  mutation,
-}: {
-  view: ScheduleEditView;
-  mutation: EditMutation;
-}) {
+export default function Schedule({ mutation }: { mutation: EditMutation }) {
+  const [view, warnings] = useScheduleEditSessionInfo((info) => [
+    info.view,
+    info.warnings,
+  ]);
   const mutateSchedule: Mutator<ScheduleEditCommandForm> = async (
     command: ScheduleEditCommandForm,
     option?: MutationCustomizeOptions,

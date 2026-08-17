@@ -7,7 +7,6 @@ import MainMenu from "./mainMenu";
 export default function Pages() {
   const {
     opInfo,
-
     operationMutation,
     dispatchMutation,
     editMutation,

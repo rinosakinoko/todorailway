@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { EditMutation } from "../../backend/useToDoRailway";
 import { EditSessionInfo } from "../../bindings/contracts";
 import Schedule from "./schedule";
 import TemplateSchedule from "./template_schedule";
 import TemplateTrainPath from "./template_train_paths";
+import { setEditSessionInfo } from "./editInfoStore";
 
 export default function Edit({
   sessionInfo,
@@ -11,10 +13,14 @@ export default function Edit({
   sessionInfo: EditSessionInfo;
   mutation: EditMutation;
 }) {
+  useEffect(() => {
+    setEditSessionInfo(sessionInfo);
+  }, [sessionInfo]);
+
   return (
     <>
       {sessionInfo.editTarget === "schedule" && (
-        <Schedule view={sessionInfo} mutation={mutation} />
+        <Schedule mutation={mutation} />
       )}
       {sessionInfo.editTarget === "templateSchedule" && (
         <TemplateSchedule view={sessionInfo} mutation={mutation} />
