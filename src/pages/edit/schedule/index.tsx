@@ -31,7 +31,7 @@ export default function Schedule({
 
   return (
     <>
-      <section>
+      <section className="glass p-5">
         <ScheduleHeader
           mutation={mutation}
           mutateSchedule={mutateSchedule}

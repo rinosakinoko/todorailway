@@ -1,24 +1,21 @@
 import { t } from "i18next";
-import { Mutator, warningsIncludes } from "../../../..";
-import {
-  DraftTimelineElementView,
-  DraftTimelineElementWarning,
-  TimelineElementEditCommandForm,
-} from "../../../../../../../bindings/contracts";
+import { warningsIncludes } from "../../../..";
+
 import {
   InlineTextEditor,
   InlineTimeDeltaEditor,
 } from "../../../../../components";
+import { useTimelineElement, useTimelineElementActions } from "./context";
+import { Trash2 } from "lucide-react";
 
-export default function TimelineElementArticle({
-  view,
-  mutateTimeElem,
-  warnings,
-}: {
-  warnings: DraftTimelineElementWarning[];
-  view: DraftTimelineElementView;
-  mutateTimeElem: Mutator<TimelineElementEditCommandForm>;
-}) {
+export default function TimelineElementArticle() {
+  const { view, warnings } = useTimelineElement();
+  const {
+    setNote,
+    setBufferDuration,
+    setSegmentDuration,
+    delete: deleteElem,
+  } = useTimelineElementActions();
   return (
     <article>
       {warningsIncludes(warnings, "notNamed") && (
@@ -29,21 +26,25 @@ export default function TimelineElementArticle({
         defaultValue={view.note || undefined}
         placeholder={""}
         onConfirm={(note) => {
-          mutateTimeElem({ kind: "setNote", note });
+          setNote(note);
         }}
       />
       <InlineTimeDeltaEditor
         onConfirm={(sec) => {
-          mutateTimeElem({ kind: "segmentDuration", duration_sec: sec });
+          setSegmentDuration(sec);
         }}
         defaultValueSec={view.segmentSec}
       />
       <InlineTimeDeltaEditor
         onConfirm={(sec) => {
-          mutateTimeElem({ kind: "bufferDuration", duration_sec: sec });
+          setBufferDuration(sec);
         }}
         defaultValueSec={view.bufferSec}
       />
+
+      <button onClick={deleteElem}>
+        <Trash2 />
+      </button>
     </article>
   );
 }

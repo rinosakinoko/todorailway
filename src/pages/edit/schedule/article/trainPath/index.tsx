@@ -24,7 +24,7 @@ export default function TrainPathOrTimeSpace({
   openFoldState: OpenFoldState;
 }) {
   return (
-    <>
+    <section className="glass p-5">
       {view.kind === "trainPath" && (
         <TrainPath
           view={view.view}
@@ -41,7 +41,7 @@ export default function TrainPathOrTimeSpace({
           dragHandle={dragHandle}
         ></SpaceTime>
       )}
-    </>
+    </section>
   );
 }
 type TrainPathEditView = Extract<
@@ -63,7 +63,7 @@ function TrainPath({
   openFoldState: OpenFoldState;
 }) {
   return (
-    <section>
+    <>
       <TrainPathHeader
         dragHandle={dragHandle}
         toggleOpenBtn={<button onClick={toggleFoldState}>Toggle</button>}
@@ -78,7 +78,7 @@ function TrainPath({
           view={view}
         />
       )}
-    </section>
+    </>
   );
 }
 

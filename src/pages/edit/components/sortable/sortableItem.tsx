@@ -19,7 +19,7 @@ export default function SortableItem({
     isDragging,
   } = useSortable({
     id,
-    transition: { easing: "cubic-bezier(0.25, 1, 0.5, 1)", duration: 150 },
+    transition: { easing: "cubic-bezier(0.25, 1, 0.5, 1)", duration: 200 },
   });
 
   const handleStyle = {
@@ -36,7 +36,7 @@ export default function SortableItem({
     <div ref={setNodeRef} style={sortableItemStyle}>
       {children(
         <button {...attributes} {...listeners} style={handleStyle}>
-          ⣿
+          ☰
         </button>,
       )}
     </div>

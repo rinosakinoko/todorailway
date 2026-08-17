@@ -1,18 +1,11 @@
 import { t } from "i18next";
-import {
-  DraftTemplateTimelineElementView,
-  TimelineElementEditCommandForm,
-} from "../../../../../../../bindings/contracts";
 import { InlineTextEditor } from "../../../../../components";
-import { Mutator } from "../../../..";
 
-export default function TimelineElementHeader({
-  view,
-  mutateTimeElem,
-}: {
-  view: DraftTemplateTimelineElementView;
-  mutateTimeElem: Mutator<TimelineElementEditCommandForm>;
-}) {
+import { useTimelineElement, useTimelineElementActions } from "./context";
+
+export default function TimelineElementHeader() {
+  const { view } = useTimelineElement();
+  const { setName } = useTimelineElementActions();
   return (
     <header>
       <h3>
@@ -23,7 +16,7 @@ export default function TimelineElementHeader({
             "edit.schedule.trainPath.timelineElement.namePlaceholder",
           )}
           onConfirm={(name) => {
-            mutateTimeElem({ kind: "setName", name });
+            setName(name);
           }}
         />
       </h3>

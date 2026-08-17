@@ -14,6 +14,7 @@ import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { MutationCustomizeOptions } from "../../schedule";
 import useLocalizedSort from "./sort";
 import SortableItem from "./sortableItem";
+import { createPortal } from "react-dom";
 
 export interface ItemData<T extends object> {
   draggableItems: ReturnType<typeof useLocalizedSort<T>>["localItems"];
@@ -106,17 +107,24 @@ export function SortableList<T extends object>({
         >
           {children({ draggableItems: localItems, isAnyoneDragging })}
         </SortableContext>
-        <DragOverlay
-          dropAnimation={{
-            duration: 200,
-            easing: "cubic-bezier(0.25, 1, 0.5, 1)",
-          }}
-        >
-          {dragItemSortId &&
-            draggingOverlayChildren(
-              localItems.find((i) => i.sortId === dragItemSortId)!.item,
-            )}
-        </DragOverlay>
+        {/*
+        親要素に transform（translate や scale）、will-change、position: fixed / absolute、あるいは Shadcn UI や MUI などのモーダル・ダイアログコンポーネントが使われていると、dnd-kit は親要素の歪んだ座標系をベースに計算してしまい、位置が著しくズレる。
+        そのため、React の createPortal を使って、<DragOverlay> の DOM レンダリング位置を強制的に document.body 直下に移動させることで、親のCSSの悪影響を完全に断ち切る
+        */}
+        {createPortal(
+          <DragOverlay
+            dropAnimation={{
+              duration: 200,
+              easing: "cubic-bezier(0.25, 1, 0.5, 1)",
+            }}
+          >
+            {dragItemSortId &&
+              draggingOverlayChildren(
+                localItems.find((i) => i.sortId === dragItemSortId)!.item,
+              )}
+          </DragOverlay>,
+          document.body,
+        )}
       </DndContext>
     </>
   );

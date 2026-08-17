@@ -13,7 +13,7 @@ import {
   TimelineElementEditCommandForm,
   TrainPathEditCommandForm,
 } from "../../../../../../bindings/contracts";
-import TimelineElement from "./timelineElement";
+import TimelineElement, { TimelineElementOverlay } from "./timelineElement";
 
 import { useMemo } from "react";
 
@@ -89,7 +89,7 @@ function ElementsList({
         items={views}
         sortFn={sortFn}
         draggingOverlayChildren={(item) => {
-          return <p>{item.name || "Unnamed Element"}</p>;
+          return <TimelineElementOverlay view={item} />;
         }}
       >
         {({ draggableItems, isAnyoneDragging }) => {
@@ -112,6 +112,12 @@ function ElementsList({
                         <TimelineElement
                           dragHandle={dragHandle}
                           mutateTimeElem={mutateTimelineElement}
+                          deleteTimeElem={() => {
+                            mutateTrainPath({
+                              kind: "removeTimelineElement",
+                              index,
+                            });
+                          }}
                           view={item}
                           warnings={warningMap.get(index) ?? []}
                           isFirst={index === 0}
