@@ -78,7 +78,3 @@ body {
 .glass-non-shadow {
   box-shadow: none;
 }
-
-input[type="text"] {
-  @apply rounded border border-gray-300 px-2 py-1;
-}

@@ -8,7 +8,6 @@ import {
 import {
   DraftTimelineElementView,
   DraftTimelineElementWarning,
-  DraftTrainPathView,
   DraftTrainPathWarning,
   TimelineElementEditCommandForm,
   TrainPathEditCommandForm,
@@ -16,16 +15,11 @@ import {
 import TimelineElement, { TimelineElementOverlay } from "./timelineElement";
 
 import { useMemo } from "react";
+import { useTrainPath } from "../context";
+import { DeepReadonly } from "../../../../../../utils/customUtilityTypes";
 
-export default function TrainPathArticle({
-  view,
-  warnings,
-  mutateTrainPath,
-}: {
-  view: DraftTrainPathView;
-  warnings: DraftTrainPathWarning[];
-  mutateTrainPath: Mutator<TrainPathEditCommandForm>;
-}) {
+export default function TrainPathArticle() {
+  const { view, warnings, mutateTrainPath } = useTrainPath();
   return (
     <article>
       {warningsIncludes(warnings, "notNamed") && (
@@ -54,11 +48,11 @@ function ElementsList({
   views,
   mutateTrainPath,
   warnings,
-}: {
+}: DeepReadonly<{
   views: DraftTimelineElementView[];
   mutateTrainPath: Mutator<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
-}) {
+}>) {
   const warningMap = useMemo(() => {
     const m = new Map<number, DraftTimelineElementWarning[]>();
     for (const w of warnings) {

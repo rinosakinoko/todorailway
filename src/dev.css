@@ -16,3 +16,6 @@ button:disabled {
 button:not(:disabled):hover {
   @apply border-gray-950;
 } */
+input[type="text"] {
+  @apply rounded border border-gray-300 px-2 py-1;
+}

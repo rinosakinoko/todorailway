@@ -14,6 +14,8 @@ import TrainPathOrTimeSpace from "./trainPath";
 import React from "react";
 import { useFoldables } from "../../utils";
 import { useScheduleEditInfo } from "../infoStore";
+import Task from "./task";
+import { TextInputWithAction } from "../../components/inlineEditor";
 
 export default function ScheduleArticle() {
   const [mutateSchedule, view, warnings] = useScheduleEditInfo((i, m) => [
@@ -47,71 +49,7 @@ export default function ScheduleArticle() {
         />
       </div>
       <TrainPathOrSpaceTimeList />
-
-      {/* <SortableList
-        items={view.tasks}
-        getFoldableId={(i) => `task-${i.id}`}
-        sortFn={async ({ from, to }) => {
-          await mutateSchedule({
-            kind: "reorderTask",
-            from_index: from,
-            to_index: to,
-          });
-        }}
-        buttons={{
-          pushNewItemButton() {
-            return (
-              <button
-                onClick={() => {
-                  mutateSchedule({ kind: "pushTask" });
-                }}
-              >
-                {t("edit.schedule.newTask")}
-              </button>
-            );
-          },
-          insertButton(index) {
-            return (
-              <>
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "insertTask", index });
-                  }}
-                >
-                  {t("edit.schedule.newTask")}
-                </button>
-              </>
-            );
-          },
-        }}
-      >
-        {({ item, index, dragHandle: dragHandle, openFoldState }) => {
-          const mutateTask: Mutator<TaskEditCommandForm> = async (
-            command: TaskEditCommandForm,
-          ) => {
-            await mutateSchedule({ kind: "editTask", index, command });
-          };
-          return (
-            <>
-              <Task
-                key={item.id}
-                view={item}
-                mutateTask={mutateTask}
-                warnings={extractTasksWarnings(index, warnings)}
-                dragHandle={dragHandle}
-                openFoldState={openFoldState}
-              />
-              <button
-                onClick={() => {
-                  mutateSchedule({ kind: "removeTask", index });
-                }}
-              >
-                <Trash2 />
-              </button>
-            </>
-          );
-        }}
-      </SortableList> */}
+      <TasksList />
     </article>
   );
 }
@@ -201,6 +139,61 @@ function TrainPathOrSpaceTimeList() {
                   {t("edit.schedule.newSpaceTime")}
                 </button>
               </>
+            </div>
+          );
+        }}
+      </SortableList>
+    </>
+  );
+}
+function TasksList() {
+  const views = useScheduleEditInfo((i) => i.view.tasks);
+  const mutateSchedule = useScheduleEditInfo((_, m) => m);
+
+  type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
+  const sortFn: SortFn = async ({ from, to }, options) => {
+    await mutateSchedule(
+      {
+        kind: "reorderTask",
+        from_index: from,
+        to_index: to,
+      },
+      options,
+    );
+  };
+  return (
+    <>
+      <SortableList
+        items={views}
+        sortFn={sortFn}
+        draggingOverlayChildren={(item) => {
+          <p>{item.title}</p>;
+        }}
+      >
+        {({ draggableItems }) => {
+          return (
+            <div>
+              <TextInputWithAction
+                onConfirm={(title) => {
+                  mutateSchedule({ kind: "insertTask", index: 0 });
+                  mutateSchedule({
+                    kind: "editTask",
+                    index: 0,
+                    command: { kind: "setTitle", title },
+                  });
+                }}
+              />
+              {draggableItems.map(({ sortId }, index) => {
+                return (
+                  <React.Fragment key={sortId}>
+                    <SortableItem id={sortId} key={sortId}>
+                      {(dragHandle) => (
+                        <Task itemIndex={index} dragHandle={dragHandle} />
+                      )}
+                    </SortableItem>
+                  </React.Fragment>
+                );
+              })}
             </div>
           );
         }}
