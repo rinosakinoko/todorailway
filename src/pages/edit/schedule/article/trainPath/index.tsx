@@ -1,8 +1,5 @@
 import { Mutator, TrainPathOrSpaceTimeEditView } from "../..";
-import {
-  DraftTrainPathWarning,
-  TrainPathEditCommandForm,
-} from "../../../../../bindings/contracts";
+import { TrainPathEditCommandForm } from "../../../../../bindings/contracts";
 
 import { InlineTimeDeltaEditor } from "../../../components/inlineEditor";
 import { OpenFoldState } from "../../../utils";
@@ -16,6 +13,7 @@ import {
   initTrainPathEditInfoStore,
   updateTrainPathEditInfoStore,
 } from "./infoStore";
+import { DeepReadonly } from "../../../../../utils/customUtilityTypes";
 
 export default function TrainPathOrTimeSpace({
   itemIndex,
@@ -58,19 +56,13 @@ export default function TrainPathOrTimeSpace({
     <section className="glass p-5">
       {view.kind === "trainPath" && (
         <TrainPath
-          view={view.view as any}
-          mutateTrainPath={mutate}
-          warnings={warnings as any}
+          view={view.view}
           dragHandle={dragHandle}
           openFoldState={openFoldState}
         ></TrainPath>
       )}
       {view.kind === "spaceTime" && (
-        <SpaceTime
-          duration_sec={view.duration_sec}
-          dragHandle={dragHandle}
-          mutateTrainPath={mutate}
-        ></SpaceTime>
+        <SpaceTime dragHandle={dragHandle}></SpaceTime>
       )}
     </section>
   );
@@ -82,14 +74,10 @@ type TrainPathEditView = Extract<
 
 function TrainPath({
   view,
-  mutateTrainPath,
-  warnings,
   dragHandle,
   openFoldState: { isOpen, toggleFoldState },
 }: {
-  view: TrainPathEditView;
-  mutateTrainPath: Mutator<TrainPathEditCommandForm>;
-  warnings: DraftTrainPathWarning[];
+  view: DeepReadonly<TrainPathEditView>;
   dragHandle: React.ReactNode;
   openFoldState: OpenFoldState;
 }) {
