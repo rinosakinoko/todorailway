@@ -7,6 +7,8 @@ import {
 import { toApiError } from "../../utils/error";
 import { useBackend } from "..";
 
+import { toastError } from "../../utils/toast";
+
 export const useToDoRailway = () => {
   const backend = useBackend();
   const queryClient = useQueryClient();
@@ -29,8 +31,10 @@ export const useToDoRailway = () => {
       // よってonSettleでのinvalidateQueriesは使用しない
       queryClient.setQueryData(["operationInfo"], result);
     },
-    onError() {
+    onError(e) {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+      const apiError = toApiError(e);
+      toastError("Error : " + apiError.details);
     },
   });
 
@@ -43,8 +47,10 @@ export const useToDoRailway = () => {
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
     },
-    onError() {
+    onError(e) {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+      const apiError = toApiError(e);
+      toastError("Error : " + apiError.details);
     },
   });
 
@@ -56,8 +62,10 @@ export const useToDoRailway = () => {
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
     },
-    onError() {
+    onError(e) {
       queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+      const apiError = toApiError(e);
+      toastError("Error : " + apiError.details);
     },
   });
 
@@ -68,8 +76,8 @@ export const useToDoRailway = () => {
     editMutation,
 
     isLoading: opInfoQuery.isPending,
-    isError: opInfoQuery.isError,
-    error: opInfoQuery.error ? toApiError(opInfoQuery.error) : null,
+    fetchOpInfoFailed: opInfoQuery.isError,
+    opInfoFetchError: opInfoQuery.error ? toApiError(opInfoQuery.error) : null,
   };
 };
 export type OperationMutation = ReturnType<

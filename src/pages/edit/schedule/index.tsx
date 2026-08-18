@@ -20,6 +20,7 @@ import {
 import { useCallback, useEffect } from "react";
 import { t } from "i18next";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
+import { toastSuccess } from "../../../utils/toast";
 
 export default function Schedule({
   view,
@@ -57,8 +58,13 @@ export default function Schedule({
           </button>
           <button
             disabled={!(view.warnings.length === 0)}
-            onClick={() => {
-              mutation.mutate({ kind: "finalize" });
+            onClick={async () => {
+              try {
+                await mutation.mutateAsync({ kind: "finalize" });
+                toastSuccess("");
+              } catch (error) {
+                toastSuccess("Error : " + String(error));
+              }
             }}
           >
             {t("edit.schedule.finalize")}
