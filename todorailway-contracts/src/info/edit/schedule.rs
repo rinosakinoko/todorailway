@@ -1,4 +1,5 @@
-use chrono::{DateTime, TimeDelta, Utc};
+use crate::SecDelta;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use todorailway_types::TrainType;
@@ -47,7 +48,7 @@ pub enum DraftScheduleWarning {
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTrainPathOrSpaceTimeView {
     TrainPath { view: DraftTrainPathView },
-    SpaceTime { duration: TimeDelta },
+    SpaceTime { duration_sec: SecDelta },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -81,8 +82,8 @@ pub struct DraftTimelineElementView {
     pub id: Uuid,
     pub name: Option<String>,
     pub note: Option<String>,
-    pub segment: TimeDelta,
-    pub buffer: TimeDelta,
+    pub segment_sec: SecDelta,
+    pub buffer_sec: SecDelta,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]

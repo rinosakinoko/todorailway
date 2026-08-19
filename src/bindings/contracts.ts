@@ -28,7 +28,7 @@ export type DraftTemplateScheduleView = { scheduleId: string, draftId: string, n
 
 export type DraftTemplateScheduleWarning = { "kind": "notNamed" } | { "kind": "emptySchedule" } | { "kind": "deletedTrainPath", index: number, } | { "kind": "invalidScheduleDuration" } | { "kind": "spaceTimeNotPositive", index: number, } | { "kind": "withoutStartTime" };
 
-export type DraftTemplateTimelineElementView = { name: string | null, note: string | null, segment: [number, number], buffer: [number, number], };
+export type DraftTemplateTimelineElementView = { name: string | null, note: string | null, segmentSec: SecDelta, bufferSec: SecDelta, };
 
 export type DraftTemplateTimelineElementWarning = { "kind": "notNamed" } | { "kind": "invalidSegmentDuration" } | { "kind": "invalidBufferDuration" };
 
@@ -36,11 +36,11 @@ export type DraftTemplateTrainPathView = { trainPathId: string, draftId: string,
 
 export type DraftTemplateTrainPathWarning = { "kind": "notNamed" } | { "kind": "withoutTrainType" } | { "kind": "emptyTrainPath" } | { "kind": "invalidTotalDuration" } | { "kind": "timelineElement", index: number, details: Array<DraftTemplateTimelineElementWarning>, };
 
-export type DraftTimelineElementView = { id: string, name: string | null, note: string | null, segment: [number, number], buffer: [number, number], };
+export type DraftTimelineElementView = { id: string, name: string | null, note: string | null, segmentSec: SecDelta, bufferSec: SecDelta, };
 
 export type DraftTimelineElementWarning = { "kind": "notNamed" } | { "kind": "invalidSegmentDuration" } | { "kind": "invalidBufferDuration" };
 
-export type DraftTrainPathOrSpaceTimeView = { "kind": "trainPath", view: DraftTrainPathView, } | { "kind": "spaceTime", duration: [number, number], };
+export type DraftTrainPathOrSpaceTimeView = { "kind": "trainPath", view: DraftTrainPathView, } | { "kind": "spaceTime", duration_sec: SecDelta, };
 
 export type DraftTrainPathView = { trainPathId: string, name: string | null, trainType: TrainType | null, timelineElements: Array<DraftTimelineElementView>, };
 
@@ -50,7 +50,7 @@ export type EditCommandCandidate = { "kind": "schedule" } | { "kind": "templateS
 
 export type EditCommandForm = { "kind": "schedule", detail: ScheduleEditCommandForm, } | { "kind": "templateSchedule", detail: TemplateScheduleEditCommandForm, } | { "kind": "templateTrainPath", detail: TemplateTrainPathEditCommandForm, } | { "kind": "finalize" } | { "kind": "close" };
 
-export type EditSessionInfo = { "edit_target": "schedule", view: DraftScheduleView, warnings: Array<DraftScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "edit_target": "templateSchedule", view: DraftTemplateScheduleView, warnings: Array<DraftTemplateScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "edit_target": "templateTrainPath", view: DraftTemplateTrainPathView, warnings: Array<DraftTemplateTrainPathWarning>, available_commands: Array<EditCommandCandidate>, };
+export type EditSessionInfo = { "editTarget": "schedule", view: DraftScheduleView, warnings: Array<DraftScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "editTarget": "templateSchedule", view: DraftTemplateScheduleView, warnings: Array<DraftTemplateScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "editTarget": "templateTrainPath", view: DraftTemplateTrainPathView, warnings: Array<DraftTemplateTrainPathWarning>, available_commands: Array<EditCommandCandidate>, };
 
 export type OperationCommandCandidate = { "kind": "initDispatchSessionNextAvailable" };
 
@@ -58,9 +58,11 @@ export type OperationCommandForm = { "kind": "initDispatchSessionNextAvailable" 
 
 export type OperationInfo = { sessionInfo: SessionInfo, availableCommands: Array<OperationCommandCandidate>, };
 
-export type ScheduleEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "setStartTime", start_time: string, } | { "kind": "pushTrainPath" } | { "kind": "insertTrainPath", index: number, } | { "kind": "pushTrainPathFromTemplate", template_path_id: string, } | { "kind": "insertTrainPathFromTemplate", template_path_id: string, index: number, } | { "kind": "pushSpaceTime", duration: [number, number], } | { "kind": "insertSpaceTime", duration: [number, number], index: number, } | { "kind": "reorderTrainPath", from_index: number, to_index: number, } | { "kind": "removeFromTrainPaths", index: number, } | { "kind": "editTrainPath", index: number, command: TrainPathEditCommandForm, } | { "kind": "pushTask" } | { "kind": "insertTask", index: number, } | { "kind": "reorderTask", from_index: number, to_index: number, } | { "kind": "removeTask", index: number, } | { "kind": "editTask", index: number, command: TaskEditCommandForm, };
+export type ScheduleEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "setStartTime", start_time: string, } | { "kind": "pushTrainPath" } | { "kind": "insertTrainPath", index: number, } | { "kind": "pushTrainPathFromTemplate", template_path_id: string, } | { "kind": "insertTrainPathFromTemplate", template_path_id: string, index: number, } | { "kind": "pushSpaceTime", duration_sec: SecDelta, } | { "kind": "insertSpaceTime", duration_sec: SecDelta, index: number, } | { "kind": "reorderTrainPath", from_index: number, to_index: number, } | { "kind": "removeFromTrainPaths", index: number, } | { "kind": "editTrainPath", index: number, command: TrainPathEditCommandForm, } | { "kind": "pushTask" } | { "kind": "insertTask", index: number, } | { "kind": "reorderTask", from_index: number, to_index: number, } | { "kind": "removeTask", index: number, } | { "kind": "editTask", index: number, command: TaskEditCommandForm, };
 
 export type ScheduleView = { key: ScheduleKey, name: string, };
+
+export type SecDelta = number;
 
 export type SessionInfo = { "status": "notInitialized" } | { "status": "dispatch", details: DispatchSessionInfo, } | { "status": "edit", details: EditSessionInfo, };
 
@@ -68,22 +70,22 @@ export type TaskEditCommandForm = { "kind": "setTitle", title: string, } | { "ki
 
 export type TaskView = { id: TaskId, title: string, note: string | null, elementId: TimelineElementId | null, status: TaskStatus, };
 
-export type TemplateScheduleEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "setStartTime", start_time: string, } | { "kind": "pushTrainPath", template_path_id: string, } | { "kind": "insertTrainPath", template_path_id: string, index: number, } | { "kind": "pushSpaceTime", duration: [number, number], } | { "kind": "insertSpaceTime", duration: [number, number], index: number, } | { "kind": "reorderTrainPath", from_index: number, to_index: number, } | { "kind": "removeFromTrainPaths", index: number, };
+export type TemplateScheduleEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "setStartTime", start_time: string, } | { "kind": "pushTrainPath", template_path_id: string, } | { "kind": "insertTrainPath", template_path_id: string, index: number, } | { "kind": "pushSpaceTime", duration_sec: SecDelta, } | { "kind": "insertSpaceTime", duration_sec: SecDelta, index: number, } | { "kind": "reorderTrainPath", from_index: number, to_index: number, } | { "kind": "removeFromTrainPaths", index: number, };
 
-export type TemplateTimelineElementEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "segmentDuration", duration: [number, number], } | { "kind": "bufferDuration", duration: [number, number], };
+export type TemplateTimelineElementEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "segmentDuration", duration_sec: SecDelta, } | { "kind": "bufferDuration", duration_sec: SecDelta, };
 
-export type TemplateTimelineElementViewForDraft = { name: string, note: string | null, segment: [number, number], buffer: [number, number], };
+export type TemplateTimelineElementViewForDraft = { name: string, note: string | null, segment: SecDelta, buffer: SecDelta, };
 
 export type TemplateTrainPathEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setTrainType", train_type: TrainType, } | { "kind": "pushTimelineElement" } | { "kind": "insertTimelineElement", index: number, } | { "kind": "removeTimelineElement", index: number, } | { "kind": "reorderTimelineElement", from_index: number, to_index: number, } | { "kind": "editTimelineElement", index: number, command: TemplateTimelineElementEditCommandForm, };
 
-export type TemplateTrainPathOrSpaceTimeForDraftView = { "kind": "trainPath", view: TemplateTrainPathViewForDraft, } | { "kind": "deletedTrainPath", id: string, } | { "kind": "spaceTime", duration: [number, number], };
+export type TemplateTrainPathOrSpaceTimeForDraftView = { "kind": "trainPath", view: TemplateTrainPathViewForDraft, } | { "kind": "deletedTrainPath", id: string, } | { "kind": "spaceTime", duration_sec: SecDelta, };
 
-export type TemplateTrainPathViewForDraft = { id: string, name: string, trainType: TrainType, timelineElements: Array<TemplateTimelineElementViewForDraft>, cachedDuration: [number, number], };
+export type TemplateTrainPathViewForDraft = { id: string, name: string, trainType: TrainType, timelineElements: Array<TemplateTimelineElementViewForDraft>, cachedDurationSec: SecDelta, };
 
-export type TimelineElementEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "segmentDuration", duration: [number, number], } | { "kind": "bufferDuration", duration: [number, number], };
+export type TimelineElementEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "segmentDuration", duration_sec: SecDelta, } | { "kind": "bufferDuration", duration_sec: SecDelta, };
 
 export type TimelineElementView = { "type": "TimelineElementView", id: TimelineElementId, name: string, note: string | null, segmentStart: string, bufferStart: string, end: string, };
 
-export type TrainPathEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setTrainType", train_type: TrainType, } | { "kind": "pushTimelineElement" } | { "kind": "insertTimelineElement", index: number, } | { "kind": "removeTimelineElement", index: number, } | { "kind": "reorderTimelineElement", from_index: number, to_index: number, } | { "kind": "editTimelineElement", index: number, command: TimelineElementEditCommandForm, };
+export type TrainPathEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setTrainType", train_type: TrainType, } | { "kind": "pushTimelineElement" } | { "kind": "insertTimelineElement", index: number, } | { "kind": "removeTimelineElement", index: number, } | { "kind": "reorderTimelineElement", from_index: number, to_index: number, } | { "kind": "editTimelineElement", index: number, command: TimelineElementEditCommandForm, } | { "kind": "setSpaceTime", duration_sec: SecDelta, };
 
 export type TrainPathView = { id: TrainPathId, name: string, trainType: TrainType, start: string, end: string, };

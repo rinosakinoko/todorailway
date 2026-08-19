@@ -13,29 +13,28 @@ export default function Edit({
 }) {
   return (
     <>
-      {(() => {
-        switch (sessionInfo.edit_target) {
-          case "schedule":
-            return <Schedule view={sessionInfo} mutation={mutation} />;
-          case "templateSchedule":
-            return <TemplateSchedule view={sessionInfo} mutation={mutation} />;
-          case "templateTrainPath":
-            return <TemplateTrainPath view={sessionInfo} mutation={mutation} />;
-        }
-      })()}
+      {sessionInfo.editTarget === "schedule" && (
+        <Schedule view={sessionInfo} mutation={mutation} />
+      )}
+      {sessionInfo.editTarget === "templateSchedule" && (
+        <TemplateSchedule view={sessionInfo} mutation={mutation} />
+      )}
+      {sessionInfo.editTarget === "templateTrainPath" && (
+        <TemplateTrainPath view={sessionInfo} mutation={mutation} />
+      )}
     </>
   );
 }
 
-export type ScheduleEditView = Extract<
+export type ScheduleEditInfo = Extract<
   EditSessionInfo,
-  { edit_target: "schedule" }
+  { editTarget: "schedule" }
 >;
-export type TemplateScheduleEditView = Extract<
+export type TemplateScheduleEditInfo = Extract<
   EditSessionInfo,
-  { edit_target: "templateSchedule" }
+  { editTarget: "templateSchedule" }
 >;
-export type TemplateTrainPathEditView = Extract<
+export type TemplateTrainPathEditInfo = Extract<
   EditSessionInfo,
-  { edit_target: "templateTrainPath" }
+  { editTarget: "templateTrainPath" }
 >;

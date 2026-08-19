@@ -1,6 +1,6 @@
-use chrono::{NaiveTime, TimeDelta};
+use crate::SecDelta;
+use chrono::NaiveTime;
 use serde::{Deserialize, Serialize};
-
 use todorailway_types::TrainType;
 use ts_rs::TS;
 use uuid::Uuid;
@@ -23,7 +23,7 @@ pub struct DraftTemplateScheduleView {
 pub enum TemplateTrainPathOrSpaceTimeForDraftView {
     TrainPath { view: TemplateTrainPathViewForDraft },
     DeletedTrainPath { id: Uuid },
-    SpaceTime { duration: TimeDelta },
+    SpaceTime { duration_sec: SecDelta },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -34,7 +34,7 @@ pub struct TemplateTrainPathViewForDraft {
     pub name: String,
     pub train_type: TrainType,
     pub timeline_elements: Vec<TemplateTimelineElementViewForDraft>,
-    pub cached_duration: TimeDelta,
+    pub cached_duration_sec: SecDelta,
 }
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
@@ -42,8 +42,8 @@ pub struct TemplateTrainPathViewForDraft {
 pub struct TemplateTimelineElementViewForDraft {
     pub name: String,
     pub note: Option<String>,
-    pub segment: TimeDelta,
-    pub buffer: TimeDelta,
+    pub segment: SecDelta,
+    pub buffer: SecDelta,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]

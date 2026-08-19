@@ -41,7 +41,7 @@ mod core_to_contracts {
             }
             core::DraftTrainPathOrSpaceTimeView::SpaceTime(space_time) => {
                 cont::DraftTrainPathOrSpaceTimeView::SpaceTime {
-                    duration: space_time,
+                    duration_sec: space_time.into(),
                 }
             }
         }
@@ -69,8 +69,8 @@ mod core_to_contracts {
             id: *core.id.as_uuid(),
             name: core.name,
             note: core.note,
-            segment: core.segment,
-            buffer: core.buffer,
+            segment_sec: core.segment.into(),
+            buffer_sec: core.buffer.into(),
         }
     }
 
@@ -131,9 +131,9 @@ mod contracts_to_core {
                     draft_train_path_view_contract_to_core(train_path),
                 )
             }
-            cont::DraftTrainPathOrSpaceTimeView::SpaceTime { duration } => {
-                core::DraftTrainPathOrSpaceTimeView::SpaceTime(duration)
-            }
+            cont::DraftTrainPathOrSpaceTimeView::SpaceTime {
+                duration_sec: duration,
+            } => core::DraftTrainPathOrSpaceTimeView::SpaceTime(*duration),
         }
     }
 
@@ -159,8 +159,8 @@ mod contracts_to_core {
             id: TimelineElementId::from_uuid(contract.id),
             name: contract.name,
             note: contract.note,
-            segment: contract.segment,
-            buffer: contract.buffer,
+            segment: *contract.segment_sec,
+            buffer: *contract.buffer_sec,
         }
     }
 

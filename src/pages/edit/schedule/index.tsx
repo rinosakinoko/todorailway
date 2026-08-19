@@ -1,211 +1,104 @@
-import { t } from "i18next";
-import { ScheduleEditView } from "..";
+import { ScheduleEditInfo } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
+
 import {
-  DraftScheduleWarning,
-  DraftTaskWarning,
-  DraftTrainPathWarning,
+  EditCommandForm,
+  OperationInfo,
   ScheduleEditCommandForm,
   TaskEditCommandForm,
+  TimelineElementEditCommandForm,
   TrainPathEditCommandForm,
 } from "../../../bindings/contracts";
+
+import { useMutation } from "@tanstack/react-query";
+import ScheduleArticle from "./article";
+import ScheduleHeader from "./header";
 import {
-  ISOLocalDateTime,
-  toLocalDateTime,
-  withTimeZone,
-} from "../../../utils/time";
-import TrainPathOrTimeSpace from "./train_path";
-import Task from "./task";
+  initScheduleEditInfoStore,
+  resetScheduleEditInfoStore,
+  updateScheduleEditInfoStore,
+} from "./infoStore";
+import { useCallback, useEffect } from "react";
+import { t } from "i18next";
+import { DeepReadonly } from "../../../utils/customUtilityTypes";
+import { toastSuccess } from "../../../utils/toast";
 
 export default function Schedule({
-  view: { view, available_commands, warnings },
+  view,
   mutation,
 }: {
-  view: ScheduleEditView;
+  view: ScheduleEditInfo;
   mutation: EditMutation;
 }) {
-  const mutateSchedule: ScheduleMutation = (
-    command: ScheduleEditCommandForm,
-  ) => {
-    mutation.mutate({ kind: "schedule", detail: command });
-  };
+  const mutateSchedule: Mutator<ScheduleEditCommandForm> = useCallback(
+    async (
+      command: ScheduleEditCommandForm,
+      option?: MutationCustomizeOptions,
+    ) => {
+      // 学習メモ：mutateAsyncを使うことで、mutateの完了を待つことができるようになります。
+      await mutation.mutateAsync({ kind: "schedule", detail: command }, option);
+    },
+    [mutation],
+  );
+
+  initScheduleEditInfoStore(view, mutateSchedule);
+  useEffect(() => {
+    updateScheduleEditInfoStore(view, mutateSchedule);
+    return () => {
+      resetScheduleEditInfoStore();
+    };
+  }, [view, mutateSchedule]);
 
   return (
     <>
-      <div>
-        <div>
-          <h1>編集中：{view.name}</h1>
-          {warningsIncludes(warnings, "notNamed") && (
-            <p>{t("edit.schedule.warning.notNamed")}</p>
-          )}
-          <input
-            type="text"
-            onBlur={(e) => {
-              mutateSchedule({ kind: "setName", name: e.currentTarget.value });
+      <section className="glass p-5">
+        <nav>
+          <button
+            onClick={() => {
+              mutation.mutate({ kind: "close" });
             }}
-          />
-        </div>
-        <div>
-          <p>{toLocalDateTime(view.startTime)}</p>
-          {warningsIncludes(warnings, "withoutStartTime") && (
-            <p>{t("edit.schedule.warning.withoutStartTime")}</p>
-          )}
-          <input
-            type="datetime-local"
-            value={toLocalDateTime(view.startTime)}
-            onChange={(e) => {
-              if (e.currentTarget.value) {
-                mutateSchedule({
-                  kind: "setStartTime",
-                  start_time: withTimeZone(
-                    e.currentTarget.value as ISOLocalDateTime,
-                  ),
-                });
+          >
+            {t("edit.schedule.close")}
+          </button>
+          <button
+            disabled={!(view.warnings.length === 0)}
+            onClick={async () => {
+              try {
+                await mutation.mutateAsync({ kind: "finalize" });
+                toastSuccess("");
+              } catch (error) {
+                toastSuccess("Error : " + String(error));
               }
             }}
-          />
-        </div>
-        <div>
-          {view.trainPaths.map((trainPath, index) => {
-            const mutateTrainPath: TrainPathOrSpaceTimeMutation = (
-              command: TrainPathEditCommandForm,
-            ) => {
-              mutateSchedule({ kind: "editTrainPath", index, command });
-            };
-            return (
-              <div
-                key={
-                  trainPath.kind === "trainPath"
-                    ? trainPath.view.trainPathId
-                    : index
-                }
-              >
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "insertTrainPath", index });
-                  }}
-                >
-                  {t("edit.schedule.newTrainPath")}
-                </button>
-                <hr />
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "removeFromTrainPaths", index });
-                  }}
-                >
-                  {t("edit.schedule.delete")}
-                </button>
-                <TrainPathOrTimeSpace
-                  view={trainPath}
-                  mutate={mutateTrainPath}
-                  warnings={extractTrainPathsWarnings(index, warnings)}
-                />
-
-                <hr />
-              </div>
-            );
-          })}
-          <button
-            onClick={() => {
-              mutateSchedule({ kind: "pushTrainPath" });
-            }}
           >
-            {t("edit.schedule.newTrainPath")}
+            {t("edit.schedule.finalize")}
           </button>
-        </div>
-        <div>
-          {view.tasks.map((task, index) => {
-            const mutateTask: TaskMutation = (command: TaskEditCommandForm) => {
-              mutateSchedule({ kind: "editTask", index, command });
-            };
-            return (
-              <>
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "insertTask", index });
-                  }}
-                >
-                  {t("edit.schedule.newTask")}
-                </button>
-                <Task
-                  key={task.id}
-                  view={task}
-                  mutate={mutateTask}
-                  warnings={extractTasksWarnings(index, warnings)}
-                />
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "removeTask", index });
-                  }}
-                >
-                  {t("edit.schedule.task.delete")}
-                </button>
-              </>
-            );
-          })}
-          <button
-            onClick={() => {
-              mutateSchedule({ kind: "pushTask" });
-            }}
-          >
-            {t("edit.schedule.newTask")}
-          </button>
-        </div>
-        <button
-          onClick={() => {
-            mutation.mutate({ kind: "close" });
-          }}
-        >
-          {t("edit.schedule.close")}
-        </button>
-        <button
-          disabled={!(warnings.length === 0)}
-          onClick={() => {
-            mutation.mutate({ kind: "finalize" });
-          }}
-        >
-          {t("edit.schedule.finalize")}
-        </button>
-      </div>
-      <div>
-        {warnings.map((warning, index) => (
-          <p key={index}>{JSON.stringify(warning)}</p>
-        ))}
-      </div>
+        </nav>
+        <ScheduleHeader />
+        <ScheduleArticle />
+      </section>
     </>
   );
 }
 
 export type TrainPathOrSpaceTimeEditView =
-  ScheduleEditView["view"]["trainPaths"][number];
-export type TaskEditView = ScheduleEditView["view"]["tasks"][number];
-export type ScheduleMutation = (command: ScheduleEditCommandForm) => void;
-export type TrainPathOrSpaceTimeMutation = (
-  command: TrainPathEditCommandForm,
-) => void;
-export type TaskMutation = (command: TaskEditCommandForm) => void;
-function extractTrainPathsWarnings(
-  index: number,
-  warnings: DraftScheduleWarning[],
-): DraftTrainPathWarning[] {
-  return warnings
-    .filter((w) => w.kind === "trainPath")
-    .filter((w) => w.index === index)
-    .flatMap((w) => w.details);
-}
-
-function extractTasksWarnings(
-  index: number,
-  warnings: DraftScheduleWarning[],
-): DraftTaskWarning[] {
-  return warnings
-    .filter((w) => w.kind === "task")
-    .filter((w) => w.index === index)
-    .flatMap((w) => w.details);
-}
+  ScheduleEditInfo["view"]["trainPaths"][number];
+export type TaskEditView = ScheduleEditInfo["view"]["tasks"][number];
+export type MutationCustomizeOptions = Parameters<
+  ReturnType<
+    typeof useMutation<OperationInfo, unknown, EditCommandForm>
+  >["mutate"]
+>[1];
+export type Mutator<
+  F extends
+    | ScheduleEditCommandForm
+    | TrainPathEditCommandForm
+    | TaskEditCommandForm
+    | TimelineElementEditCommandForm,
+> = (command: F, option?: MutationCustomizeOptions) => Promise<void>;
 
 export function warningsIncludes<W extends { kind: string }>(
-  warnings: W[],
+  warnings: DeepReadonly<W[]>,
   kind: W["kind"],
 ): boolean {
   return warnings.some((w) => w.kind === kind);

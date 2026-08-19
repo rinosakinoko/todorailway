@@ -36,7 +36,7 @@ mod core_to_contracts {
                 }
             }
             V::SpaceTime(space_time) => cont::TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime {
-                duration: space_time,
+                duration_sec: space_time.into(),
             },
         }
     }
@@ -53,7 +53,7 @@ mod core_to_contracts {
                 .into_iter()
                 .map(template_timeline_element_for_draft_view_core_to_contract)
                 .collect(),
-            cached_duration: core.cached_duration,
+            cached_duration_sec: core.cached_duration.into(),
         }
     }
     pub(crate) fn template_timeline_element_for_draft_view_core_to_contract(
@@ -62,8 +62,8 @@ mod core_to_contracts {
         cont::TemplateTimelineElementViewForDraft {
             name: core.name,
             note: core.note,
-            segment: core.segment,
-            buffer: core.buffer,
+            segment: core.segment.into(),
+            buffer: core.buffer.into(),
         }
     }
 }

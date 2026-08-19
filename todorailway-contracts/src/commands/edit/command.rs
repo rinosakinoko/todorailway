@@ -1,4 +1,5 @@
-use chrono::{DateTime, TimeDelta, Utc};
+use crate::SecDelta;
+use chrono::{DateTime, Utc};
 pub use schedule::{
     ScheduleEditCommand, TaskEditCommand, TimelineElementEditCommand, TrainPathEditCommand,
 };
@@ -33,6 +34,8 @@ impl EditCommand {
 
 mod schedule {
 
+    use crate::SecDelta;
+
     use super::*;
 
     #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -60,10 +63,10 @@ mod schedule {
             index: usize,
         },
         PushSpaceTime {
-            duration: TimeDelta,
+            duration_sec: SecDelta,
         },
         InsertSpaceTime {
-            duration: TimeDelta,
+            duration_sec: SecDelta,
             index: usize,
         },
         ReorderTrainPath {
@@ -143,6 +146,9 @@ mod schedule {
             index: usize,
             command: TimelineElementEditCommand,
         },
+        SetSpaceTime {
+            duration_sec: SecDelta,
+        },
     }
     impl TrainPathEditCommand {
         pub fn kind_str(&self) -> &'static str {
@@ -155,6 +161,7 @@ mod schedule {
                 C::RemoveTimelineElement { .. } => "removeTimelineElement",
                 C::ReorderTimelineElement { .. } => "reorderTimelineElement",
                 C::EditTimelineElement { .. } => "editTimelineElement",
+                C::SetSpaceTime { .. } => "setSpaceTime",
             }
         }
     }
@@ -165,8 +172,8 @@ mod schedule {
         SetName { name: String },
         SetNote { note: String },
         DeleteNote,
-        SegmentDuration { duration: TimeDelta },
-        BufferDuration { duration: TimeDelta },
+        SegmentDuration { duration_sec: SecDelta },
+        BufferDuration { duration_sec: SecDelta },
     }
     impl TimelineElementEditCommand {
         pub fn kind_str(&self) -> &'static str {
@@ -228,10 +235,10 @@ mod template_schedule {
             index: usize,
         },
         PushSpaceTime {
-            duration: TimeDelta,
+            duration_sec: SecDelta,
         },
         InsertSpaceTime {
-            duration: TimeDelta,
+            duration_sec: SecDelta,
             index: usize,
         },
         ReorderTrainPath {
@@ -310,8 +317,8 @@ mod template_train_path {
         SetName { name: String },
         SetNote { note: String },
         DeleteNote,
-        SegmentDuration { duration: TimeDelta },
-        BufferDuration { duration: TimeDelta },
+        SegmentDuration { duration_sec: SecDelta },
+        BufferDuration { duration_sec: SecDelta },
     }
     impl TemplateTimelineElementEditCommand {
         pub fn kind_str(&self) -> &'static str {

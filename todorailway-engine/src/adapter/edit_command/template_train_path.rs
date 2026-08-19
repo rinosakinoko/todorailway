@@ -35,7 +35,11 @@ fn timeline_element_edit_command_contracts_into_core(
         C::SetName { name } => Core::SetName(name),
         C::SetNote { note } => Core::SetNote(note),
         C::DeleteNote => Core::DeleteNote,
-        C::SegmentDuration { duration } => Core::SegmentDuration(duration),
-        C::BufferDuration { duration } => Core::BufferDuration(duration),
+        C::SegmentDuration {
+            duration_sec: duration,
+        } => Core::SegmentDuration(*duration),
+        C::BufferDuration {
+            duration_sec: duration,
+        } => Core::BufferDuration(*duration),
     }
 }

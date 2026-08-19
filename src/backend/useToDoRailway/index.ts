@@ -7,6 +7,8 @@ import {
 import { toApiError } from "../../utils/error";
 import { useBackend } from "..";
 
+import { toastError } from "../../utils/toast";
+
 export const useToDoRailway = () => {
   const backend = useBackend();
   const queryClient = useQueryClient();
@@ -19,23 +21,51 @@ export const useToDoRailway = () => {
   const operationMutation = useMutation({
     mutationFn: (command: OperationCommandForm) =>
       backend.applyOperationCommand(command),
+    onMutate: async () => {
+      // 進行中の通信があればキャンセル（競合防止）
+      // 楽観的更新を行う前に、古いデータの取得通信を止めて競合を防いでいる
+      await queryClient.cancelQueries({ queryKey: ["operationInfo"] });
+    },
     onSuccess: (result) => {
+      // invalidateQueriesではなく、mutateの結果を直接setQueryDataで反映させる
+      // よってonSettleでのinvalidateQueriesは使用しない
       queryClient.setQueryData(["operationInfo"], result);
+    },
+    onError(e) {
+      queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+      const apiError = toApiError(e);
+      toastError("Error : " + apiError.details);
     },
   });
 
   const dispatchMutation = useMutation({
     mutationFn: (command: DispatchCommandForm) =>
       backend.applyDispatchCommand(command),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["operationInfo"] });
+    },
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
+    },
+    onError(e) {
+      queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+      const apiError = toApiError(e);
+      toastError("Error : " + apiError.details);
     },
   });
 
   const editMutation = useMutation({
     mutationFn: (command: EditCommandForm) => backend.applyEditCommand(command),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["operationInfo"] });
+    },
     onSuccess: (result) => {
       queryClient.setQueryData(["operationInfo"], result);
+    },
+    onError(e) {
+      queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+      const apiError = toApiError(e);
+      toastError("Error : " + apiError.details);
     },
   });
 
@@ -46,8 +76,8 @@ export const useToDoRailway = () => {
     editMutation,
 
     isLoading: opInfoQuery.isPending,
-    isError: opInfoQuery.isError,
-    error: opInfoQuery.error ? toApiError(opInfoQuery.error) : null,
+    fetchOpInfoFailed: opInfoQuery.isError,
+    opInfoFetchError: opInfoQuery.error ? toApiError(opInfoQuery.error) : null,
   };
 };
 export type OperationMutation = ReturnType<

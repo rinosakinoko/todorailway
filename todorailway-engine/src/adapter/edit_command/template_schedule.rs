@@ -18,8 +18,16 @@ pub(crate) async fn try_template_schedule_edit_command_contracts_into_core(
         C::SetNote { note } => Core::SetNote(note),
         C::DeleteNote => Core::DeleteNote,
         C::SetStartTime { start_time } => Core::SetStartTime(start_time),
-        C::PushSpaceTime { duration } => Core::PushSpaceTime(duration),
-        C::InsertSpaceTime { index, duration } => Core::InsertSpaceTime { index, duration },
+        C::PushSpaceTime {
+            duration_sec: duration,
+        } => Core::PushSpaceTime(*duration),
+        C::InsertSpaceTime {
+            index,
+            duration_sec: duration,
+        } => Core::InsertSpaceTime {
+            index,
+            duration: *duration,
+        },
         C::ReorderTrainPath {
             from_index,
             to_index,

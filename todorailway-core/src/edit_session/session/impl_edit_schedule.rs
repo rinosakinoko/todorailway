@@ -92,20 +92,41 @@ fn apply_command_to_draft_train_path(
     index: usize,
     command: EditCommandForTrainPath,
 ) -> Result<(), CoreEditError> {
+    type C = EditCommandForTrainPath;
+    type P = DraftTrainPathOrSpaceTime;
+
+    if let C::SetSpaceTime {
+        duration: new_duration,
+    } = command
+    {
+        let len = draft.train_paths_len();
+        let path = draft
+            .train_paths_mut()
+            .nth(index)
+            .ok_or(InvalidOperationError::InvalidIndexForTrainPaths { length: len, index })?;
+        let P::SpaceTime(ref mut duration) = path else {
+            return Err(
+                InvalidOperationError::AttemptToEditTrainPathWithCommandForTimeSpace.into(),
+            );
+        };
+        *duration = new_duration;
+        return Ok(());
+    }
+
     let path = {
         let length = draft.train_paths_len();
         let path = draft
             .train_paths_mut()
             .nth(index)
             .ok_or(InvalidOperationError::InvalidIndexForTrainPaths { length, index })?;
-        let DraftTrainPathOrSpaceTime::TrainPath(path) = path else {
+        let P::TrainPath(path) = path else {
             return Err(
                 InvalidOperationError::AttemptToEditTimeSpaceWithCommandForTrainPath.into(),
             );
         };
         path
     };
-    type C = EditCommandForTrainPath;
+
     match command {
         C::SetName(n) => path.set_name(n),
         C::SetTrainType(t) => path.set_train_type(t),
@@ -118,6 +139,11 @@ fn apply_command_to_draft_train_path(
         } => path.reorder_timeline_element(from_index, to_index)?,
         C::EditTimelineElement { index, command } => {
             apply_command_to_draft_timeline_element(path, index, command)?
+        }
+        C::SetSpaceTime { .. } => {
+            return Err(
+                InvalidOperationError::AttemptToEditTimeSpaceWithCommandForTrainPath.into(),
+            );
         }
     };
     Ok(())
