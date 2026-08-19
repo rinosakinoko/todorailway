@@ -7,7 +7,12 @@ import {
   OperationCommandForm,
   OperationInfo,
 } from "../bindings/contracts";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  MutationCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { toApiError } from "../utils/error";
 
 // backendをReact Contextで提供するためのコード
 const BackendContext = createContext<DeepReadonly<TodorailwayBackend> | null>(
@@ -36,7 +41,20 @@ QueryClient はアプリ起動時に1回だけ生成
 その 同じインスタンスを QueryClientProvider に渡す
 子孫コンポーネントは useQueryClient() で取得
 */
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({
+    mutationCache: new MutationCache({
+      onMutate: async () => {
+        // 進行中の通信があればキャンセル（競合防止）
+        // 楽観的更新を行う前に、古いデータの取得通信を止めて競合を防いでいる
+        await queryClient.cancelQueries({ queryKey: ["operationInfo"] });
+      },
+      onError(e) {
+        queryClient.invalidateQueries({ queryKey: ["operationInfo"] });
+        const apiError = toApiError(e);
+        throw new Error("Error catched by mutation: " + String(apiError));
+      },
+    }),
+  });
   return (
     <BackendContext.Provider value={backend}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

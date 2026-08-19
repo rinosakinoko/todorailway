@@ -1,98 +1,125 @@
-import { Mutator, TrainPathOrSpaceTimeEditView } from "../..";
 import {
+  DraftTrainPathOrSpaceTimeView,
   DraftTrainPathWarning,
   TrainPathEditCommandForm,
 } from "../../../../../bindings/contracts";
 
 import { InlineTimeDeltaEditor } from "../../../components/inlineEditor";
-import { OpenFoldState } from "../../../components/sortable";
+import { OpenFoldState } from "../../../utils";
 
-import FoldableItems from "../../../components/foldable";
 import TrainPathHeader from "./header";
 import TrainPathArticle from "./article";
 
+import { useCallback, useMemo } from "react";
+import { useScheduleEditInfo } from "../../infoStore";
+
+import { TrainPathProvider } from "./context";
+import { Mutator } from "../..";
+import { DeepReadonly } from "../../../../../utils/customUtilityTypes";
+
 export default function TrainPathOrTimeSpace({
-  view,
-  mutateTrainPath,
-  warnings,
+  itemIndex,
   dragHandle,
   openFoldState,
 }: {
-  view: TrainPathOrSpaceTimeEditView;
-  mutateTrainPath: Mutator<TrainPathEditCommandForm>;
-  warnings: DraftTrainPathWarning[];
+  itemIndex: number;
   dragHandle: React.ReactNode;
   openFoldState: OpenFoldState;
 }) {
+  const [mutateSchedule, view, scheduleWarnings] = useScheduleEditInfo(
+    (i, m) => [m, i.view.trainPaths[itemIndex], i.warnings],
+  );
+
+  // useMemo/useCallbackで参照固定することで、useEffectの依存関係に入れても無限ループしないようにする
+  const warnings = useMemo(() => {
+    return scheduleWarnings
+      .filter((w) => w.kind === "trainPath")
+      .filter((w) => w.index === itemIndex)
+      .flatMap((w) => w.details);
+  }, [scheduleWarnings]);
+
+  const mutate = useCallback(
+    async (command: TrainPathEditCommandForm) => {
+      await mutateSchedule({
+        kind: "editTrainPath",
+        index: itemIndex,
+        command,
+      });
+    },
+    [mutateSchedule, itemIndex],
+  );
+
+  const deleteTrainPath = useCallback(() => {
+    mutateSchedule({ kind: "removeFromTrainPaths", index: itemIndex });
+  }, [mutateSchedule, itemIndex]);
+
+  console.log("TrainPathOrTimeSpace", { view, warnings, itemIndex });
   return (
-    <>
+    <section className="glass p-5">
       {view.kind === "trainPath" && (
         <TrainPath
           view={view.view}
-          mutateTrainPath={mutateTrainPath}
           warnings={warnings}
+          mutateTrainPath={mutate}
+          deleteTrainPath={deleteTrainPath}
           dragHandle={dragHandle}
           openFoldState={openFoldState}
         ></TrainPath>
       )}
       {view.kind === "spaceTime" && (
         <SpaceTime
-          duration_sec={view.duration_sec}
-          mutateTrainPath={mutateTrainPath}
+          view={view}
+          warnings={warnings}
+          mutateTrainPath={mutate}
+          deleteTrainPath={deleteTrainPath}
           dragHandle={dragHandle}
         ></SpaceTime>
       )}
-    </>
-  );
-}
-type TrainPathEditView = Extract<
-  TrainPathOrSpaceTimeEditView,
-  { kind: "trainPath" }
->["view"];
-
-function TrainPath({
-  view,
-  mutateTrainPath,
-  warnings,
-  dragHandle,
-  openFoldState,
-}: {
-  view: TrainPathEditView;
-  mutateTrainPath: Mutator<TrainPathEditCommandForm>;
-  warnings: DraftTrainPathWarning[];
-  dragHandle: React.ReactNode;
-  openFoldState: OpenFoldState;
-}) {
-  return (
-    <section>
-      <FoldableItems openFoldState={openFoldState}>
-        {(btn) => [
-          <TrainPathHeader
-            dragHandle={dragHandle}
-            toggleOpenBtn={btn}
-            view={view}
-            mutateTrainPath={mutateTrainPath}
-          />,
-          <TrainPathArticle
-            mutateTrainPath={mutateTrainPath}
-            warnings={warnings}
-            view={view}
-          />,
-        ]}
-      </FoldableItems>
     </section>
   );
 }
 
-function SpaceTime({
-  duration_sec,
+type TrainPathProviderProps = Parameters<typeof TrainPathProvider>[0];
+function TrainPath({
+  view,
+  warnings,
   mutateTrainPath,
+  deleteTrainPath,
   dragHandle,
-}: {
-  duration_sec: number;
-  mutateTrainPath: Mutator<TrainPathEditCommandForm>;
+  openFoldState: { isOpen, toggleFoldState },
+}: TrainPathProviderProps & {
   dragHandle: React.ReactNode;
+  openFoldState: OpenFoldState;
 }) {
+  return (
+    <TrainPathProvider
+      view={view}
+      warnings={warnings}
+      mutateTrainPath={mutateTrainPath}
+      deleteTrainPath={deleteTrainPath}
+    >
+      <TrainPathHeader
+        dragHandle={dragHandle}
+        toggleOpenBtn={<button onClick={toggleFoldState}>Toggle</button>}
+      />
+
+      {isOpen && <TrainPathArticle />}
+    </TrainPathProvider>
+  );
+}
+
+function SpaceTime({
+  view,
+  warnings,
+  mutateTrainPath,
+  deleteTrainPath,
+  dragHandle,
+}: DeepReadonly<{
+  view: Extract<DraftTrainPathOrSpaceTimeView, { kind: "spaceTime" }>;
+  warnings: DraftTrainPathWarning[];
+  mutateTrainPath: Mutator<TrainPathEditCommandForm>;
+  deleteTrainPath: () => void;
+}> & { dragHandle: React.ReactNode }) {
   return (
     <>
       {dragHandle}
@@ -100,7 +127,7 @@ function SpaceTime({
         onConfirm={(sec) => {
           mutateTrainPath({ kind: "setSpaceTime", duration_sec: sec });
         }}
-        defaultValueSec={duration_sec}
+        defaultValueSec={view.duration_sec}
       />
     </>
   );

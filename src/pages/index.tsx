@@ -3,17 +3,17 @@ import { useToDoRailway } from "../backend/useToDoRailway";
 import Dispatch from "./dispatch";
 import Edit from "./edit";
 import MainMenu from "./mainMenu";
+import { useEffect } from "react";
 
 export default function Pages() {
   const {
     opInfo,
-
     operationMutation,
     dispatchMutation,
     editMutation,
     isLoading,
-    isError,
-    error,
+    fetchOpInfoFailed,
+    opInfoFetchError,
   } = useToDoRailway();
   const { t, i18n } = useTranslation();
 
@@ -22,12 +22,22 @@ export default function Pages() {
     i18n.changeLanguage(newLang);
   };
 
-  if (isLoading || !opInfo) return <p>{t("loading")}</p>;
-  if (isError)
-    // todo: errorの処理は各ページコンポーネントにまかせるよう変更すべし。
+  useEffect(() => {
+    if (isLoading) {
+      document.body.style.cursor = "wait";
+    } else {
+      document.body.style.cursor = "default";
+    }
+  }, [isLoading]);
+
+  if (fetchOpInfoFailed)
     return (
-      <p style={{ color: "red" }}>Error: {error ? error.message : "Unknown"}</p>
+      <p style={{ color: "red" }}>
+        Error: {opInfoFetchError ? opInfoFetchError.message : "Unknown"}
+      </p>
     );
+
+  if (isLoading || !opInfo) return <p>{t("loading")}</p>;
 
   return (
     <>

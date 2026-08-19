@@ -36,7 +36,7 @@ export default function SortableItem({
     <div ref={setNodeRef} style={sortableItemStyle}>
       {children(
         <button {...attributes} {...listeners} style={handleStyle}>
-          ⣿
+          ☰
         </button>,
       )}
     </div>

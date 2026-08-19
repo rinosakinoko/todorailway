@@ -12,33 +12,26 @@ import React, { useMemo } from "react";
 
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { MutationCustomizeOptions } from "../../schedule";
-import useSort from "./sort";
+import useLocalizedSort from "./sort";
 import SortableItem from "./sortableItem";
+import { createPortal } from "react-dom";
+import { DeepReadonly } from "../../../../utils/customUtilityTypes";
 
-export interface OpenFoldState {
-  isOpen: boolean;
-  toggleFoldState: () => void;
-}
 export interface ItemData<T extends object> {
-  item: T;
-  index: number;
-  sortItemId: string;
+  draggableItems: ReturnType<typeof useLocalizedSort<T>>["localItems"];
   isAnyoneDragging: boolean;
 }
 export { SortableItem };
 
 export function SortableList<T extends object>({
   children,
-  tailChildren,
   draggingOverlayChildren,
   items,
   sortFn,
 }: {
   children: (data: ItemData<T>) => React.ReactNode;
-  tailChildren?: React.ReactNode;
-  draggingOverlayChildren?: (data: ItemData<T>) => React.ReactNode;
-  items: T[];
-
+  draggingOverlayChildren: (item: DeepReadonly<T>) => React.ReactNode;
+  items: DeepReadonly<T[]>;
   sortFn: (
     { from, to }: { from: number; to: number },
     options: MutationCustomizeOptions,
@@ -53,7 +46,7 @@ export function SortableList<T extends object>({
     rollback,
     setLocalItemsOptimistically,
     isDragging: isAnyoneDragging,
-  } = useSort(items);
+  } = useLocalizedSort(items);
 
   // -------------------------->>
   // ドラッグ操作のハンドラ
@@ -76,8 +69,8 @@ export function SortableList<T extends object>({
         return;
       }
 
-      const from = localItems.findIndex((item) => item.id === active.id);
-      const to = localItems.findIndex((item) => item.id === over.id);
+      const from = localItems.findIndex((item) => item.sortId === active.id);
+      const to = localItems.findIndex((item) => item.sortId === over.id);
       if (from < 0 || to < 0) {
         deactivateDrag();
         return;
@@ -111,46 +104,28 @@ export function SortableList<T extends object>({
         modifiers={[restrictToWindowEdges]} // 際限なくスクロールしてしまうのを防ぐ
       >
         <SortableContext
-          items={useMemo(() => localItems.map(({ id }) => id), [localItems])}
+          items={useMemo(() => localItems.map((i) => i.sortId), [localItems])}
         >
-          {localItems.map((i, index) => {
-            return (
-              <React.Fragment key={i.id}>
-                {children({
-                  item: i.item,
-                  index,
-                  sortItemId: i.id,
-                  isAnyoneDragging,
-                })}
-              </React.Fragment>
-            );
-          })}
-          {tailChildren}
+          {children({ draggableItems: localItems, isAnyoneDragging })}
         </SortableContext>
-        <DragOverlay
-          dropAnimation={{
-            duration: 200,
-            easing: "cubic-bezier(0.25, 1, 0.5, 1)",
-          }}
-        >
-          {dragItemSortId
-            ? (() => {
-                const item = localItems.find(
-                  (i) => i.id === dragItemSortId,
-                )?.item;
-                if (!item) return null;
-                const index = localItems.findIndex(
-                  (i) => i.id === dragItemSortId,
-                );
-                return draggingOverlayChildren?.({
-                  item,
-                  index,
-                  sortItemId: dragItemSortId,
-                  isAnyoneDragging,
-                });
-              })()
-            : null}
-        </DragOverlay>
+        {/*
+        親要素に transform（translate や scale）、will-change、position: fixed / absolute、あるいは Shadcn UI や MUI などのモーダル・ダイアログコンポーネントが使われていると、dnd-kit は親要素の歪んだ座標系をベースに計算してしまい、位置が著しくズレる。
+        そのため、React の createPortal を使って、<DragOverlay> の DOM レンダリング位置を強制的に document.body 直下に移動させることで、親のCSSの悪影響を完全に断ち切る
+        */}
+        {createPortal(
+          <DragOverlay
+            dropAnimation={{
+              duration: 200,
+              easing: "cubic-bezier(0.25, 1, 0.5, 1)",
+            }}
+          >
+            {dragItemSortId &&
+              draggingOverlayChildren(
+                localItems.find((i) => i.sortId === dragItemSortId)!.item,
+              )}
+          </DragOverlay>,
+          document.body,
+        )}
       </DndContext>
     </>
   );

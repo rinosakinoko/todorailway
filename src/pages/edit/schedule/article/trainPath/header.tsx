@@ -1,22 +1,16 @@
 import { t } from "i18next";
-import { Mutator } from "../..";
-import {
-  DraftTrainPathView,
-  TrainPathEditCommandForm,
-} from "../../../../../bindings/contracts";
-import { InlineTextEditor } from "../../../utils";
+
+import { InlineTextEditor } from "../../../components";
+import { useTrainPath } from "./context";
 
 export default function TrainPathHeader({
-  view,
-  mutateTrainPath,
   dragHandle,
   toggleOpenBtn,
 }: {
-  view: DraftTrainPathView;
-  mutateTrainPath: Mutator<TrainPathEditCommandForm>;
   dragHandle: React.ReactNode;
   toggleOpenBtn: React.ReactNode;
 }) {
+  const { view, mutateTrainPath } = useTrainPath();
   return (
     <header>
       {dragHandle}

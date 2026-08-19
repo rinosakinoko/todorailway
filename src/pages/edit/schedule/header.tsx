@@ -1,22 +1,16 @@
 import { t } from "i18next";
-import { Mutator, warningsIncludes } from ".";
-import { ScheduleEditView } from "..";
-import { EditMutation } from "../../../backend/useToDoRailway";
-import { ScheduleEditCommandForm } from "../../../bindings/contracts";
-import { InlineTextEditor } from "../utils";
-import { TriangleAlert } from "lucide-react";
+import { warningsIncludes } from ".";
 
-export default function ScheduleHeader({
-  mutation,
-  mutateSchedule,
-  view,
-  warnings,
-}: {
-  mutation: EditMutation;
-  mutateSchedule: Mutator<ScheduleEditCommandForm>;
-  view: ScheduleEditView["view"];
-  warnings: ScheduleEditView["warnings"];
-}) {
+import { InlineTextEditor } from "../components";
+import { TriangleAlert } from "lucide-react";
+import { useScheduleEditInfo } from "./infoStore";
+
+export default function ScheduleHeader() {
+  const [mutateSchedule, view, warnings] = useScheduleEditInfo((i, m) => [
+    m,
+    i.view,
+    i.warnings,
+  ]);
   return (
     <header>
       <div>
@@ -37,23 +31,6 @@ export default function ScheduleHeader({
           </p>
         )}
       </div>
-      <nav>
-        <button
-          onClick={() => {
-            mutation.mutate({ kind: "close" });
-          }}
-        >
-          {t("edit.schedule.close")}
-        </button>
-        <button
-          disabled={!(warnings.length === 0)}
-          onClick={() => {
-            mutation.mutate({ kind: "finalize" });
-          }}
-        >
-          {t("edit.schedule.finalize")}
-        </button>
-      </nav>
     </header>
   );
 }

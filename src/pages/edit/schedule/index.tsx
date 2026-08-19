@@ -1,4 +1,4 @@
-import { ScheduleEditView } from "..";
+import { ScheduleEditInfo } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
 
 import {
@@ -13,49 +13,77 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import ScheduleArticle from "./article";
 import ScheduleHeader from "./header";
+import {
+  initScheduleEditInfoStore,
+  resetScheduleEditInfoStore,
+  updateScheduleEditInfoStore,
+} from "./infoStore";
+import { useCallback, useEffect } from "react";
+import { t } from "i18next";
+import { DeepReadonly } from "../../../utils/customUtilityTypes";
+import { toastSuccess } from "../../../utils/toast";
 
 export default function Schedule({
-  view: { view, warnings },
+  view,
   mutation,
 }: {
-  view: ScheduleEditView;
+  view: ScheduleEditInfo;
   mutation: EditMutation;
 }) {
-  const mutateSchedule: Mutator<ScheduleEditCommandForm> = async (
-    command: ScheduleEditCommandForm,
-    option?: MutationCustomizeOptions,
-  ) => {
-    // 学習メモ：mutateAsyncを使うことで、mutateの完了を待つことができるようになります。
-    await mutation.mutateAsync({ kind: "schedule", detail: command }, option);
-  };
+  const mutateSchedule: Mutator<ScheduleEditCommandForm> = useCallback(
+    async (
+      command: ScheduleEditCommandForm,
+      option?: MutationCustomizeOptions,
+    ) => {
+      // 学習メモ：mutateAsyncを使うことで、mutateの完了を待つことができるようになります。
+      await mutation.mutateAsync({ kind: "schedule", detail: command }, option);
+    },
+    [mutation],
+  );
+
+  initScheduleEditInfoStore(view, mutateSchedule);
+  useEffect(() => {
+    updateScheduleEditInfoStore(view, mutateSchedule);
+    return () => {
+      resetScheduleEditInfoStore();
+    };
+  }, [view, mutateSchedule]);
 
   return (
     <>
-      <section>
-        <ScheduleHeader
-          mutation={mutation}
-          mutateSchedule={mutateSchedule}
-          view={view}
-          warnings={warnings}
-        />
-        <ScheduleArticle
-          mutateSchedule={mutateSchedule}
-          view={view}
-          warnings={warnings}
-        />
-      </section>
-      <section>
-        {warnings.map((warning, index) => (
-          <p key={index}>{JSON.stringify(warning)}</p>
-        ))}
+      <section className="glass p-5">
+        <nav>
+          <button
+            onClick={() => {
+              mutation.mutate({ kind: "close" });
+            }}
+          >
+            {t("edit.schedule.close")}
+          </button>
+          <button
+            disabled={!(view.warnings.length === 0)}
+            onClick={async () => {
+              try {
+                await mutation.mutateAsync({ kind: "finalize" });
+                toastSuccess("");
+              } catch (error) {
+                toastSuccess("Error : " + String(error));
+              }
+            }}
+          >
+            {t("edit.schedule.finalize")}
+          </button>
+        </nav>
+        <ScheduleHeader />
+        <ScheduleArticle />
       </section>
     </>
   );
 }
 
 export type TrainPathOrSpaceTimeEditView =
-  ScheduleEditView["view"]["trainPaths"][number];
-export type TaskEditView = ScheduleEditView["view"]["tasks"][number];
+  ScheduleEditInfo["view"]["trainPaths"][number];
+export type TaskEditView = ScheduleEditInfo["view"]["tasks"][number];
 export type MutationCustomizeOptions = Parameters<
   ReturnType<
     typeof useMutation<OperationInfo, unknown, EditCommandForm>
@@ -70,7 +98,7 @@ export type Mutator<
 > = (command: F, option?: MutationCustomizeOptions) => Promise<void>;
 
 export function warningsIncludes<W extends { kind: string }>(
-  warnings: W[],
+  warnings: DeepReadonly<W[]>,
   kind: W["kind"],
 ): boolean {
   return warnings.some((w) => w.kind === kind);

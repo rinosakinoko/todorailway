@@ -26,15 +26,15 @@ export default function Edit({
   );
 }
 
-export type ScheduleEditView = Extract<
+export type ScheduleEditInfo = Extract<
   EditSessionInfo,
   { editTarget: "schedule" }
 >;
-export type TemplateScheduleEditView = Extract<
+export type TemplateScheduleEditInfo = Extract<
   EditSessionInfo,
   { editTarget: "templateSchedule" }
 >;
-export type TemplateTrainPathEditView = Extract<
+export type TemplateTrainPathEditInfo = Extract<
   EditSessionInfo,
   { editTarget: "templateTrainPath" }
 >;

@@ -1,25 +1,14 @@
 import { t } from "i18next";
-import {
-  DraftTemplateTimelineElementView,
-  TimelineElementEditCommandForm,
-} from "../../../../../../../bindings/contracts";
 import { InlineTextEditor } from "../../../../../components";
-import { Mutator } from "../../../..";
 
-export default function TimelineElementHeader({
-  dragHandle,
-  toggleOpenBtn,
-  view,
-  mutateTimeElem,
-}: {
-  dragHandle: React.ReactNode;
-  toggleOpenBtn: React.ReactNode;
-  view: DraftTemplateTimelineElementView;
-  mutateTimeElem: Mutator<TimelineElementEditCommandForm>;
-}) {
+import { useTimelineElement, useTimelineElementActions } from "./context";
+
+export default function TimelineElementHeader() {
+  const { view } = useTimelineElement();
+  const { setName } = useTimelineElementActions();
+  console.log("TimelineElementHeader", { view });
   return (
     <header>
-      {dragHandle}
       <h3>
         {view.name}
         <InlineTextEditor
@@ -28,11 +17,10 @@ export default function TimelineElementHeader({
             "edit.schedule.trainPath.timelineElement.namePlaceholder",
           )}
           onConfirm={(name) => {
-            mutateTimeElem({ kind: "setName", name });
+            setName(name);
           }}
         />
       </h3>
-      {toggleOpenBtn}
     </header>
   );
 }

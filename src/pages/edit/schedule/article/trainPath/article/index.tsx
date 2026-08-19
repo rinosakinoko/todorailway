@@ -8,24 +8,18 @@ import {
 import {
   DraftTimelineElementView,
   DraftTimelineElementWarning,
-  DraftTrainPathView,
   DraftTrainPathWarning,
   TimelineElementEditCommandForm,
   TrainPathEditCommandForm,
 } from "../../../../../../bindings/contracts";
-import TimelineElement from "./timelineElement";
-import { useFoldables } from "../../../../utils";
-import { useMemo } from "react";
+import TimelineElement, { TimelineElementOverlay } from "./timelineElement";
 
-export default function TrainPathArticle({
-  view,
-  warnings,
-  mutateTrainPath,
-}: {
-  view: DraftTrainPathView;
-  warnings: DraftTrainPathWarning[];
-  mutateTrainPath: Mutator<TrainPathEditCommandForm>;
-}) {
+import { useMemo } from "react";
+import { useTrainPath } from "../context";
+import { DeepReadonly } from "../../../../../../utils/customUtilityTypes";
+
+export default function TrainPathArticle() {
+  const { view, warnings, mutateTrainPath } = useTrainPath();
   return (
     <article>
       {warningsIncludes(warnings, "notNamed") && (
@@ -54,11 +48,11 @@ function ElementsList({
   views,
   mutateTrainPath,
   warnings,
-}: {
+}: DeepReadonly<{
   views: DraftTimelineElementView[];
   mutateTrainPath: Mutator<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
-}) {
+}>) {
   const warningMap = useMemo(() => {
     const m = new Map<number, DraftTimelineElementWarning[]>();
     for (const w of warnings) {
@@ -71,55 +65,78 @@ function ElementsList({
     return m;
   }, [warnings]);
 
-  const { isOpen, toggleFoldState } = useFoldables(views, (i) => i.id);
+  type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
+  const sortFn: SortFn = async ({ from, to }, options) => {
+    await mutateTrainPath(
+      {
+        kind: "reorderTimelineElement",
+        from_index: from,
+        to_index: to,
+      },
+      options,
+    );
+  };
 
   return (
-    <SortableList
-      items={views}
-      sortFn={async ({ from, to }) => {
-        await mutateTrainPath({
-          kind: "reorderTimelineElement",
-          from_index: from,
-          to_index: to,
-        });
-      }}
-      tailChildren={
-        <button
-          onClick={() => {
-            mutateTrainPath({ kind: "pushTimelineElement" });
-          }}
-        >
-          {t("edit.schedule.trainPath.newTimelineElement")}
-        </button>
-      }
-    >
-      {({ item, index, sortItemId, isAnyoneDragging }) => {
-        const mutateTimelineElement: Mutator<
-          TimelineElementEditCommandForm
-        > = async (command: TimelineElementEditCommandForm) => {
-          await mutateTrainPath({
-            kind: "editTimelineElement",
-            index,
-            command,
-          });
-        };
-        return (
-          <SortableItem id={sortItemId}>
-            {(dragHandle) => (
-              <TimelineElement
-                view={item}
-                warnings={warningMap.get(index) ?? []}
-                dragHandle={dragHandle}
-                mutateTimeElem={mutateTimelineElement}
-                shouldOpen={!isAnyoneDragging && isOpen(item)}
-                toggleOpen={() => {
-                  toggleFoldState(item);
-                }}
-              />
-            )}
-          </SortableItem>
-        );
-      }}
-    </SortableList>
+    <>
+      <SortableList
+        items={views}
+        sortFn={sortFn}
+        draggingOverlayChildren={(item) => {
+          return <TimelineElementOverlay view={item} />;
+        }}
+      >
+        {({ draggableItems, isAnyoneDragging }) => {
+          return (
+            <div className="flex flex-col gap-2.5">
+              {draggableItems.map(({ item, sortId }, index) => {
+                const mutateTimelineElement = async (
+                  command: TimelineElementEditCommandForm,
+                ) => {
+                  await mutateTrainPath({
+                    kind: "editTimelineElement",
+                    index,
+                    command,
+                  });
+                };
+                return (
+                  <SortableItem id={sortId} key={item.id}>
+                    {(dragHandle) => {
+                      return (
+                        <TimelineElement
+                          dragHandle={dragHandle}
+                          mutateTimeElem={mutateTimelineElement}
+                          deleteTimeElem={() => {
+                            mutateTrainPath({
+                              kind: "removeTimelineElement",
+                              index,
+                            });
+                          }}
+                          view={item}
+                          warnings={warningMap.get(index) ?? []}
+                          isFirst={index === 0}
+                        />
+                      );
+                    }}
+                  </SortableItem>
+                );
+              })}
+              {/* --- 追加ボタンエリア --- */}
+              {/* gap-2.5 のフローにそのまま乗せて配置。少し高さを確保する */}
+              <div className={`relative h-12`}>
+                <button
+                  className={`absolute top-4 left-7.5 z-20 flex h-10 w-10 items-center justify-center rounded-lg border-4 border-cyan-400 bg-white text-xl font-bold text-cyan-400 transition-colors hover:bg-cyan-100 ${isAnyoneDragging ? "hidden" : ""}`}
+                  onClick={() => {
+                    mutateTrainPath({ kind: "pushTimelineElement" });
+                  }}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          );
+        }}
+      </SortableList>
+    </>
   );
 }
