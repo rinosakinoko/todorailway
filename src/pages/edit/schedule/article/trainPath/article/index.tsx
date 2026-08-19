@@ -99,6 +99,7 @@ function ElementsList({
                     command,
                   });
                 };
+                console.log(`        element ${index} render`);
                 return (
                   <SortableItem id={sortId} key={item.id}>
                     {(dragHandle) => {

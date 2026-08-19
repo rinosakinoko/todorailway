@@ -38,16 +38,19 @@ export default function Schedule({
       // 学習メモ：mutateAsyncを使うことで、mutateの完了を待つことができるようになります。
       await mutation.mutateAsync({ kind: "schedule", detail: command }, option);
     },
-    [mutation],
+    [mutation.mutateAsync],
   );
 
   initScheduleEditInfoStore(view, mutateSchedule);
   useEffect(() => {
     updateScheduleEditInfoStore(view, mutateSchedule);
+  }, [view, mutateSchedule]);
+  useEffect(() => {
+    // アンマウント時にinfoStoreをリセットする
     return () => {
       resetScheduleEditInfoStore();
     };
-  }, [view, mutateSchedule]);
+  }, []);
 
   return (
     <>

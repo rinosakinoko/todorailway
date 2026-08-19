@@ -45,15 +45,23 @@ export function useTrainPath() {
 
 export function useTrainPathActions() {
   const { mutateTrainPath, deleteTrainPath } = useTrainPath();
-  return {
-    setName: (name: string) => mutateTrainPath({ kind: "setName", name }),
-    setTrainType: (train_type: TrainType) =>
-      mutateTrainPath({ kind: "setTrainType", train_type }),
-    reorderTimelineElements: (from_index: number, to_index: number) =>
-      mutateTrainPath({ kind: "reorderTimelineElement", from_index, to_index }),
-    pushTimelineElement: () => mutateTrainPath({ kind: "pushTimelineElement" }),
-    delete: deleteTrainPath,
-  };
+  return useMemo(
+    () => ({
+      setName: (name: string) => mutateTrainPath({ kind: "setName", name }),
+      setTrainType: (train_type: TrainType) =>
+        mutateTrainPath({ kind: "setTrainType", train_type }),
+      reorderTimelineElements: (from_index: number, to_index: number) =>
+        mutateTrainPath({
+          kind: "reorderTimelineElement",
+          from_index,
+          to_index,
+        }),
+      pushTimelineElement: () =>
+        mutateTrainPath({ kind: "pushTimelineElement" }),
+      delete: deleteTrainPath,
+    }),
+    [mutateTrainPath, deleteTrainPath],
+  );
 }
 
 // 現状、SpaceTimeはネストが浅いので、TrainPathContextを使わずにpropsで渡しています。

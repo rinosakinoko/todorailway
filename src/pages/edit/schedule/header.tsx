@@ -6,11 +6,10 @@ import { TriangleAlert } from "lucide-react";
 import { useScheduleEditInfo } from "./infoStore";
 
 export default function ScheduleHeader() {
-  const [mutateSchedule, view, warnings] = useScheduleEditInfo((i, m) => [
-    m,
-    i.view,
-    i.warnings,
-  ]);
+  const mutateSchedule = useScheduleEditInfo((_, m) => m);
+  const view = useScheduleEditInfo((i) => i.view);
+  const warnings = useScheduleEditInfo((i) => i.warnings);
+
   return (
     <header>
       <div>

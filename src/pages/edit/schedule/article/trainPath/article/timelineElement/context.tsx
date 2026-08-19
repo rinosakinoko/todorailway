@@ -46,13 +46,16 @@ export function useTimelineElement() {
 
 export function useTimelineElementActions() {
   const { mutateTimeElem, deleteTimeElem } = useTimelineElement();
-  return {
-    setName: (name: string) => mutateTimeElem({ kind: "setName", name }),
-    setNote: (note: string) => mutateTimeElem({ kind: "setNote", note }),
-    setSegmentDuration: (sec: number) =>
-      mutateTimeElem({ kind: "segmentDuration", duration_sec: sec }),
-    setBufferDuration: (sec: number) =>
-      mutateTimeElem({ kind: "bufferDuration", duration_sec: sec }),
-    delete: deleteTimeElem,
-  };
+  return useMemo(
+    () => ({
+      setName: (name: string) => mutateTimeElem({ kind: "setName", name }),
+      setNote: (note: string) => mutateTimeElem({ kind: "setNote", note }),
+      setSegmentDuration: (sec: number) =>
+        mutateTimeElem({ kind: "segmentDuration", duration_sec: sec }),
+      setBufferDuration: (sec: number) =>
+        mutateTimeElem({ kind: "bufferDuration", duration_sec: sec }),
+      delete: deleteTimeElem,
+    }),
+    [mutateTimeElem, deleteTimeElem],
+  );
 }

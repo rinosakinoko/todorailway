@@ -26,9 +26,9 @@ export default function TrainPathOrTimeSpace({
   dragHandle: React.ReactNode;
   openFoldState: OpenFoldState;
 }) {
-  const [mutateSchedule, view, scheduleWarnings] = useScheduleEditInfo(
-    (i, m) => [m, i.view.trainPaths[itemIndex], i.warnings],
-  );
+  const mutateSchedule = useScheduleEditInfo((_, m) => m);
+  const view = useScheduleEditInfo((i) => i.view.trainPaths[itemIndex]);
+  const scheduleWarnings = useScheduleEditInfo((i) => i.warnings);
 
   // useMemo/useCallbackで参照固定することで、useEffectの依存関係に入れても無限ループしないようにする
   const warnings = useMemo(() => {
@@ -53,18 +53,18 @@ export default function TrainPathOrTimeSpace({
     mutateSchedule({ kind: "removeFromTrainPaths", index: itemIndex });
   }, [mutateSchedule, itemIndex]);
 
-  console.log("TrainPathOrTimeSpace", { view, warnings, itemIndex });
+  console.log(`${view.kind}-${itemIndex} render`);
   return (
     <section className="glass p-5">
       {view.kind === "trainPath" && (
-        <TrainPath
+        <TrainPathProvider
           view={view.view}
           warnings={warnings}
           mutateTrainPath={mutate}
           deleteTrainPath={deleteTrainPath}
-          dragHandle={dragHandle}
-          openFoldState={openFoldState}
-        ></TrainPath>
+        >
+          <TrainPath dragHandle={dragHandle} openFoldState={openFoldState} />
+        </TrainPathProvider>
       )}
       {view.kind === "spaceTime" && (
         <SpaceTime
@@ -79,32 +79,22 @@ export default function TrainPathOrTimeSpace({
   );
 }
 
-type TrainPathProviderProps = Parameters<typeof TrainPathProvider>[0];
 function TrainPath({
-  view,
-  warnings,
-  mutateTrainPath,
-  deleteTrainPath,
   dragHandle,
   openFoldState: { isOpen, toggleFoldState },
-}: TrainPathProviderProps & {
+}: {
   dragHandle: React.ReactNode;
   openFoldState: OpenFoldState;
 }) {
   return (
-    <TrainPathProvider
-      view={view}
-      warnings={warnings}
-      mutateTrainPath={mutateTrainPath}
-      deleteTrainPath={deleteTrainPath}
-    >
+    <>
       <TrainPathHeader
         dragHandle={dragHandle}
         toggleOpenBtn={<button onClick={toggleFoldState}>Toggle</button>}
       />
 
       {isOpen && <TrainPathArticle />}
-    </TrainPathProvider>
+    </>
   );
 }
 
