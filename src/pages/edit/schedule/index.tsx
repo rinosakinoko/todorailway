@@ -15,6 +15,7 @@ import ScheduleArticle from "./article";
 import ScheduleHeader from "./header";
 import {
   initScheduleEditInfoStore,
+  resetScheduleEditInfoStore,
   updateScheduleEditInfoStore,
 } from "./infoStore";
 import { useCallback, useEffect } from "react";
@@ -43,6 +44,9 @@ export default function Schedule({
   initScheduleEditInfoStore(view, mutateSchedule);
   useEffect(() => {
     updateScheduleEditInfoStore(view, mutateSchedule);
+    return () => {
+      resetScheduleEditInfoStore();
+    };
   }, [view, mutateSchedule]);
 
   return (

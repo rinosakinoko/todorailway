@@ -6,6 +6,7 @@ import { useTimelineElement, useTimelineElementActions } from "./context";
 export default function TimelineElementHeader() {
   const { view } = useTimelineElement();
   const { setName } = useTimelineElementActions();
+  console.log("TimelineElementHeader", { view });
   return (
     <header>
       <h3>

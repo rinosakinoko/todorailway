@@ -53,6 +53,7 @@ export default function TrainPathOrTimeSpace({
     mutateSchedule({ kind: "removeFromTrainPaths", index: itemIndex });
   }, [mutateSchedule, itemIndex]);
 
+  console.log("TrainPathOrTimeSpace", { view, warnings, itemIndex });
   return (
     <section className="glass p-5">
       {view.kind === "trainPath" && (

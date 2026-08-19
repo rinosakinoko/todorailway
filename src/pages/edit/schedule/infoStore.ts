@@ -7,4 +7,5 @@ export const {
   useEditInfo: useScheduleEditInfo,
   updateInfoStore: updateScheduleEditInfoStore,
   initInfoStore: initScheduleEditInfoStore,
+  resetInfoStore: resetScheduleEditInfoStore,
 } = createInfoStore<ScheduleEditInfo, Mutator<ScheduleEditCommandForm>>();

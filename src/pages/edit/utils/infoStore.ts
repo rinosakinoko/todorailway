@@ -10,6 +10,7 @@ export default function createInfoStore<
     info: Info | null;
     mutate: Mutate | null;
     setState: (nextInfo: Info, nextMutate: Mutate) => void;
+    resetState: () => void;
   };
 
   const useInfoStore = create<InfoState>()((set) => ({
@@ -17,6 +18,7 @@ export default function createInfoStore<
     mutate: null,
     setState: (nextInfo, nextMutate) =>
       set({ info: nextInfo, mutate: nextMutate }),
+    resetState: () => set({ info: null, mutate: null }),
   }));
 
   const updateInfoStore = (nextInfo: Info, nextMutate: Mutate) => {
@@ -28,6 +30,9 @@ export default function createInfoStore<
     if (!state.info || !state.mutate) {
       state.setState(nextInfo, nextMutate);
     }
+  };
+  const resetInfoStore = () => {
+    useInfoStore.getState().resetState();
   };
 
   // 学習メモ：selectorが返した値が変化しない限り、useInfoStoreのstateが変化しても再レンダリングされない。
@@ -47,5 +52,5 @@ export default function createInfoStore<
       }),
     );
   };
-  return { initInfoStore, updateInfoStore, useEditInfo };
+  return { initInfoStore, updateInfoStore, useEditInfo, resetInfoStore };
 }

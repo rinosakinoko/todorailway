@@ -277,8 +277,8 @@ export function InlineTrainTypeEditor({
           value={trainType}
           autoFocus
         >
-          {types.map((t) => (
-            <option className={OptionStyles} value={t}>
+          {types.map((t, i) => (
+            <option key={`${t}-${i}`} className={OptionStyles} value={t}>
               {convertTrainTypeForDisplay(t)}
             </option>
           ))}
