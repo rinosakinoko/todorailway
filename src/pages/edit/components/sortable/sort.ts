@@ -20,7 +20,7 @@ export default function useLocalizedSort<T extends object>(
     }
     return sortIdMapRef.current.get(item)!;
   }, []);
-  const toLocal = useCallback(
+  const makeItemsWithSortId = useCallback(
     (items: DeepReadonly<T[]>) => {
       return items.map((i) => ({ sortId: getSortId(i), item: i }));
     },
@@ -33,16 +33,20 @@ export default function useLocalizedSort<T extends object>(
   // -------------------------->>
   // Sort情報
   // -------------------------->>
-  const [localItems, setLocalItems] = useState(() => toLocal(items));
-  const [dragItemSortId, setDragItemSortId] = useState<string | null>(null);
+  const [itemsWithSortId, setItemsWithSortId] = useState(() =>
+    makeItemsWithSortId(items),
+  );
+  const [draggingItemSortId, setDraggingItemSortId] = useState<string | null>(
+    null,
+  );
   const isDragging = useRef(false);
   const activateDrag = (id: string) => {
     isDragging.current = true;
-    setDragItemSortId(id);
+    setDraggingItemSortId(id);
   };
   const deactivateDrag = () => {
     isDragging.current = false;
-    setDragItemSortId(null);
+    setDraggingItemSortId(null);
   };
   // <<--------------------------
   // Sort情報
@@ -51,34 +55,38 @@ export default function useLocalizedSort<T extends object>(
   // 元のデータ配列が更新されたとき、新しい localItems 配列を作る
   useEffect(() => {
     if (isDragging.current) return; // ドラッグ中は更新しない
-    setLocalItems(toLocal(items));
-  }, [items, toLocal]);
+    setItemsWithSortId(makeItemsWithSortId(items));
+  }, [items, makeItemsWithSortId]);
   // ロールバック用
-  const prevItems = useRef<typeof localItems | null>(null);
-  const setLocalItemsOptimistically = (next: typeof localItems) => {
-    prevItems.current = localItems;
-    setLocalItems(next);
+  const prevItems = useRef<typeof itemsWithSortId | null>(null);
+  const setLocalItemsOptimistically = (next: typeof itemsWithSortId) => {
+    prevItems.current = itemsWithSortId;
+    setItemsWithSortId(next);
   };
   const rollback = () => {
     if (prevItems.current) {
-      setLocalItems(prevItems.current);
+      setItemsWithSortId(prevItems.current);
     }
   };
   const resetLocalItems = () => {
-    setLocalItems(toLocal(items));
+    setItemsWithSortId(makeItemsWithSortId(items));
   };
   return {
-    localItems,
-    dragItemSortId,
+    sortController: {
+      activateDrag,
+      deactivateDrag,
 
-    activateDrag,
-    deactivateDrag,
-
-    setLocalItemsOptimistically,
-    rollback,
-    resetLocalItems,
+      setLocalItemsOptimistically,
+      rollback,
+      resetLocalItems,
+    },
+    itemsWithSortId,
+    draggingItemSortId,
 
     // 再描画のために useRef ではなく useState を使う
-    isDragging: !!dragItemSortId,
+    isAnyoneDragging: !!draggingItemSortId,
   };
 }
+export type SortController<T extends object> = DeepReadonly<
+  ReturnType<typeof useLocalizedSort<T>>["sortController"]
+>;

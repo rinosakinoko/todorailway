@@ -17,6 +17,7 @@ import TimelineElement, { TimelineElementOverlay } from "./timelineElement";
 import { useMemo } from "react";
 import { useTrainPath } from "../context";
 import { DeepReadonly } from "../../../../../../utils/customUtilityTypes";
+import { useLocalizedSort } from "../../../../components/sortable";
 
 export default function TrainPathArticle() {
   const { view, warnings, mutateTrainPath } = useTrainPath();
@@ -77,66 +78,67 @@ function ElementsList({
     );
   };
 
+  const {
+    sortController,
+    draggingItemSortId,
+    isAnyoneDragging,
+    itemsWithSortId,
+  } = useLocalizedSort(views);
   return (
     <>
       <SortableList
-        items={views}
+        itemsWithSortId={itemsWithSortId}
         sortFn={sortFn}
-        draggingOverlayChildren={(item) => {
-          return <TimelineElementOverlay view={item} />;
-        }}
+        sortController={sortController}
+        draggingOverlayChildren={<p>item</p>}
       >
-        {({ draggableItems, isAnyoneDragging }) => {
-          return (
-            <div className="flex flex-col gap-2.5">
-              {draggableItems.map(({ item, sortId }, index) => {
-                const mutateTimelineElement = async (
-                  command: TimelineElementEditCommandForm,
-                ) => {
-                  await mutateTrainPath({
-                    kind: "editTimelineElement",
-                    index,
-                    command,
-                  });
-                };
-                console.log(`        element ${index} render`);
-                return (
-                  <SortableItem id={sortId} key={item.id}>
-                    {(dragHandle) => {
-                      return (
-                        <TimelineElement
-                          dragHandle={dragHandle}
-                          mutateTimeElem={mutateTimelineElement}
-                          deleteTimeElem={() => {
-                            mutateTrainPath({
-                              kind: "removeTimelineElement",
-                              index,
-                            });
-                          }}
-                          view={item}
-                          warnings={warningMap.get(index) ?? []}
-                          isFirst={index === 0}
-                        />
-                      );
-                    }}
-                  </SortableItem>
-                );
-              })}
-              {/* --- 追加ボタンエリア --- */}
-              {/* gap-2.5 のフローにそのまま乗せて配置。少し高さを確保する */}
-              <div className={`relative h-12`}>
-                <button
-                  className={`absolute top-4 left-7.5 z-20 flex h-10 w-10 items-center justify-center rounded-lg border-4 border-cyan-400 bg-white text-xl font-bold text-cyan-400 transition-colors hover:bg-cyan-100 ${isAnyoneDragging ? "hidden" : ""}`}
-                  onClick={() => {
-                    mutateTrainPath({ kind: "pushTimelineElement" });
-                  }}
-                >
-                  +
-                </button>
-              </div>
-            </div>
-          );
-        }}
+        <div className="flex flex-col gap-2.5">
+          {itemsWithSortId.map(({ item, sortId }, index) => {
+            const mutateTimelineElement = async (
+              command: TimelineElementEditCommandForm,
+            ) => {
+              await mutateTrainPath({
+                kind: "editTimelineElement",
+                index,
+                command,
+              });
+            };
+            console.log(`        element ${index} render`);
+            return (
+              <SortableItem id={sortId} key={item.id}>
+                {(dragHandle) => {
+                  return (
+                    <TimelineElement
+                      dragHandle={dragHandle}
+                      mutateTimeElem={mutateTimelineElement}
+                      deleteTimeElem={() => {
+                        mutateTrainPath({
+                          kind: "removeTimelineElement",
+                          index,
+                        });
+                      }}
+                      view={item}
+                      warnings={warningMap.get(index) ?? []}
+                      isFirst={index === 0}
+                    />
+                  );
+                }}
+              </SortableItem>
+            );
+          })}
+          {/* --- 追加ボタンエリア --- */}
+          {/* gap-2.5 のフローにそのまま乗せて配置。少し高さを確保する */}
+          <div className={`relative h-12`}>
+            <button
+              className={`absolute top-4 left-7.5 z-20 flex h-10 w-10 items-center justify-center rounded-lg border-4 border-cyan-400 bg-white text-xl font-bold text-cyan-400 transition-colors hover:bg-cyan-100 ${isAnyoneDragging ? "hidden" : ""}`}
+              onClick={() => {
+                mutateTrainPath({ kind: "pushTimelineElement" });
+              }}
+            >
+              +
+            </button>
+          </div>
+        </div>
       </SortableList>
     </>
   );
