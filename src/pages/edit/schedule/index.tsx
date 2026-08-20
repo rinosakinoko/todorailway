@@ -54,7 +54,7 @@ export default function Schedule({
 
   return (
     <>
-      <section className="glass p-5">
+      <section>
         <nav>
           <button
             onClick={() => {

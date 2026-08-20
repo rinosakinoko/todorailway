@@ -7,17 +7,17 @@ import {
 } from "../../../../components";
 import {
   DraftTimelineElementView,
-  DraftTimelineElementWarning,
   DraftTrainPathWarning,
-  TimelineElementEditCommandForm,
   TrainPathEditCommandForm,
 } from "../../../../../../bindings/contracts";
-import TimelineElement, { TimelineElementOverlay } from "./timelineElement";
+import TimelineElement from "./timelineElement";
 
-import { useMemo } from "react";
 import { useTrainPath } from "../context";
 import { DeepReadonly } from "../../../../../../utils/customUtilityTypes";
-import { useLocalizedSort } from "../../../../components/sortable";
+import {
+  DummyDragHandle,
+  useLocalizedSort,
+} from "../../../../components/sortable";
 
 export default function TrainPathArticle() {
   const { view, warnings, mutateTrainPath } = useTrainPath();
@@ -48,24 +48,11 @@ export default function TrainPathArticle() {
 function ElementsList({
   views,
   mutateTrainPath,
-  warnings,
 }: DeepReadonly<{
   views: DraftTimelineElementView[];
   mutateTrainPath: Mutator<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
 }>) {
-  const warningMap = useMemo(() => {
-    const m = new Map<number, DraftTimelineElementWarning[]>();
-    for (const w of warnings) {
-      if (w.kind === "timelineElement") {
-        const arr = m.get(w.index) ?? [];
-        arr.push(...w.details);
-        m.set(w.index, arr);
-      }
-    }
-    return m;
-  }, [warnings]);
-
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
   const sortFn: SortFn = async ({ from, to }, options) => {
     await mutateTrainPath(
@@ -90,35 +77,25 @@ function ElementsList({
         itemsWithSortId={itemsWithSortId}
         sortFn={sortFn}
         sortController={sortController}
-        draggingOverlayChildren={<p>item</p>}
+        draggingOverlayChildren={
+          <TimelineElement
+            index={itemsWithSortId.findIndex(
+              (i) => i.sortId === draggingItemSortId,
+            )}
+            dragHandle={<DummyDragHandle />}
+          />
+        }
       >
         <div className="flex flex-col gap-2.5">
           {itemsWithSortId.map(({ item, sortId }, index) => {
-            const mutateTimelineElement = async (
-              command: TimelineElementEditCommandForm,
-            ) => {
-              await mutateTrainPath({
-                kind: "editTimelineElement",
-                index,
-                command,
-              });
-            };
             console.log(`        element ${index} render`);
             return (
               <SortableItem id={sortId} key={item.id}>
                 {(dragHandle) => {
                   return (
                     <TimelineElement
+                      index={index}
                       dragHandle={dragHandle}
-                      mutateTimeElem={mutateTimelineElement}
-                      deleteTimeElem={() => {
-                        mutateTrainPath({
-                          kind: "removeTimelineElement",
-                          index,
-                        });
-                      }}
-                      view={item}
-                      warnings={warningMap.get(index) ?? []}
                       isFirst={index === 0}
                     />
                   );

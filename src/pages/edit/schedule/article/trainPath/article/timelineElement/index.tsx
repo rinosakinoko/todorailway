@@ -1,4 +1,3 @@
-import { Mutator } from "../../../..";
 import {
   DraftTimelineElementView,
   DraftTimelineElementWarning,
@@ -8,22 +7,53 @@ import {
 import TimelineElementHeader from "./header";
 import TimelineElementArticle from "./article";
 import { TimelineElementProvider } from "./context";
+import { useTrainPath } from "../../context";
+import { useMemo } from "react";
 
 export default function TimelineElement({
-  view,
-  warnings,
-  mutateTimeElem,
-  deleteTimeElem,
+  index,
   dragHandle,
   isFirst,
 }: {
-  view: DraftTimelineElementView;
-  warnings: DraftTimelineElementWarning[];
-  mutateTimeElem: Mutator<TimelineElementEditCommandForm>;
-  deleteTimeElem: () => void;
+  index: number;
   dragHandle: React.ReactNode;
   isFirst?: boolean;
 }) {
+  const {
+    warnings: pathWarnings,
+    view: pathView,
+    mutateTrainPath,
+  } = useTrainPath();
+  const warnings = useMemo(() => {
+    const m: DraftTimelineElementWarning[] = [];
+    for (const w of pathWarnings) {
+      if (w.kind !== "timelineElement") continue;
+      if (w.index !== index) continue;
+      m.push(...w.details);
+    }
+    return m;
+  }, [pathWarnings]);
+  const view = useMemo(() => {
+    return pathView.timelineElements[index];
+  }, [pathView, index]);
+  const mutateTimeElem = useMemo(() => {
+    return async (command: TimelineElementEditCommandForm) => {
+      await mutateTrainPath({
+        kind: "editTimelineElement",
+        index,
+        command,
+      });
+    };
+  }, [pathView, index]);
+  const deleteTimeElem = useMemo(() => {
+    return async () => {
+      await mutateTrainPath({
+        kind: "removeTimelineElement",
+        index,
+      });
+    };
+  }, [pathView, index]);
+
   return (
     <TimelineElementProvider
       view={view}

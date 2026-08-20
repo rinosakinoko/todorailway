@@ -16,7 +16,7 @@ import { useFoldables } from "../../utils";
 import { useScheduleEditInfo } from "../infoStore";
 import Task from "./task";
 import { TextInputWithAction } from "../../components/inlineEditor";
-import { useLocalizedSort } from "../../components/sortable";
+import { DummyDragHandle, useLocalizedSort } from "../../components/sortable";
 import { useShallow } from "zustand/shallow";
 
 export default function ScheduleArticle() {
@@ -102,7 +102,7 @@ function TrainPathOrSpaceTimeList() {
         sortFn={sortFn}
         draggingOverlayChildren={
           <TrainPathOrTimeSpace
-            dragHandle={<></>}
+            dragHandle={<DummyDragHandle />}
             itemIndex={itemsWithSortId.findIndex(
               (i) => i.sortId === draggingItemSortId,
             )}
@@ -111,7 +111,7 @@ function TrainPathOrSpaceTimeList() {
         }
         sortController={sortController}
       >
-        <div>
+        <div className="glass p-5">
           {itemsWithSortId.map(({ item, sortId }, index) => {
             return (
               <React.Fragment key={sortId}>
@@ -213,11 +213,11 @@ function TasksList() {
             itemIndex={itemsWithSortId.findIndex(
               (i) => i.sortId === draggingItemSortId,
             )}
-            dragHandle={<></>}
+            dragHandle={<DummyDragHandle />}
           />
         }
       >
-        <div>
+        <div className="glass flex flex-col gap-2.5 p-5">
           <TextInputWithAction
             onConfirm={(title) => {
               mutateSchedule({ kind: "insertTask", index: 0 });

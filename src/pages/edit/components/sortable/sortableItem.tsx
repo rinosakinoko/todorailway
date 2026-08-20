@@ -42,3 +42,17 @@ export default function SortableItem({
     </div>
   );
 }
+
+export function DummyDragHandle() {
+  return (
+    <button
+      style={{
+        cursor: "grabbing",
+        marginRight: "12px",
+        padding: "4px",
+      }}
+    >
+      ☰
+    </button>
+  );
+}

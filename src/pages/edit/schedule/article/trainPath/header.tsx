@@ -12,9 +12,9 @@ export default function TrainPathHeader({
 }) {
   const { view, mutateTrainPath } = useTrainPath();
   return (
-    <header>
+    <header className="flex flex-row">
       {dragHandle}
-      <h2>
+      <h2 className="flex flex-row">
         <InlineTextEditor
           defaultValue={view.name || undefined}
           onConfirm={(text) => {

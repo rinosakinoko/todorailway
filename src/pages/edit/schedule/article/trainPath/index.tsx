@@ -92,8 +92,14 @@ function TrainPath({
         dragHandle={dragHandle}
         toggleOpenBtn={<button onClick={toggleFoldState}>Toggle</button>}
       />
-
-      {isOpen && <TrainPathArticle />}
+      <div
+        style={{
+          transition: "max-height 0.5s ease-out, opacity 0.5s  ease-out",
+          ...(isOpen ? {} : { maxHeight: 0, opacity: 0 }),
+        }}
+      >
+        <TrainPathArticle />
+      </div>
     </>
   );
 }
