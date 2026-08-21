@@ -11,11 +11,16 @@ import {
 
 import TrainPathOrTimeSpace from "./trainPath";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { useFoldables } from "../../utils";
 import { useScheduleEditInfo } from "../infoStore";
 import Task from "./task";
 import { TextInputWithAction } from "../../components/inlineEditor";
+import { DummyDragHandle, useLocalizedSort } from "../../components/sortable";
+import { useShallow } from "zustand/shallow";
+import GlassCard from "../../../../components/GlassCard";
+import { BetweenHorizonalStart, ClockPlus } from "lucide-react";
+import WithTip from "../../../../components/WithTip";
 
 export default function ScheduleArticle() {
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
@@ -53,11 +58,27 @@ export default function ScheduleArticle() {
   );
 }
 function TrainPathOrSpaceTimeList() {
-  const views = useScheduleEditInfo((i) => i.view.trainPaths);
+  const trainPathIds = useScheduleEditInfo(
+    useShallow((i) =>
+      i.view.trainPaths.map((v) =>
+        v.kind === "trainPath" ? v.view.trainPathId : v.duration_sec,
+      ),
+    ),
+  );
+  const trainPathList = useMemo(
+    () =>
+      trainPathIds.map((idOrDuration) => {
+        if (typeof idOrDuration === "number") {
+          return { kind: "spaceTime", duration_sec: idOrDuration };
+        }
+        return { kind: "trainPath", id: idOrDuration };
+      }),
+    [trainPathIds],
+  );
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
-  const { isOpen, toggleFoldState } = useFoldables(views, (i) => {
-    return i.kind === "trainPath" ? i.view.trainPathId : undefined;
+  const { isOpen, toggleFoldState } = useFoldables(trainPathList, (i) => {
+    return i.kind === "trainPath" ? i.id : undefined;
   });
 
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
@@ -71,82 +92,123 @@ function TrainPathOrSpaceTimeList() {
       options,
     );
   };
+  const {
+    sortController,
+    draggingItemSortId,
+    isAnyoneDragging,
+    sortableLocalItems: itemsWithSortId,
+  } = useLocalizedSort(trainPathList);
   return (
     <>
       <SortableList
-        items={views}
+        itemsWithSortId={itemsWithSortId}
         sortFn={sortFn}
-        draggingOverlayChildren={(item) => {
-          <p>{item.kind}</p>;
-        }}
+        draggingOverlayChildren={
+          <TrainPathOrTimeSpace
+            dragHandle={<DummyDragHandle />}
+            itemIndex={itemsWithSortId.findIndex(
+              (i) => i.sortId === draggingItemSortId,
+            )}
+            openFoldState={{ isOpen: false, toggleFoldState: () => {} }}
+          />
+        }
+        sortController={sortController}
       >
-        {({ draggableItems, isAnyoneDragging }) => {
-          return (
-            <div>
-              {draggableItems.map(({ item, sortId }, index) => {
-                return (
-                  <React.Fragment key={sortId}>
-                    <button
-                      onClick={() => {
-                        mutateSchedule({ kind: "insertTrainPath", index });
+        <GlassCard className="flex flex-col gap-2 p-5" radius={20}>
+          {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
+            return (
+              <div className="flex flex-col gap-2" key={sortId}>
+                <NewTrainPathButton
+                  index={originalIndex}
+                  className={isAnyoneDragging ? "opacity-20" : ""}
+                />
+                <SortableItem id={sortId} key={sortId}>
+                  {(dragHandle) => (
+                    <TrainPathOrTimeSpace
+                      itemIndex={originalIndex}
+                      dragHandle={dragHandle}
+                      openFoldState={{
+                        isOpen: isAnyoneDragging ? false : isOpen(item),
+                        toggleFoldState: () => toggleFoldState(item),
                       }}
-                    >
-                      {t("edit.schedule.newTrainPath")}
-                    </button>
-                    <button
-                      onClick={() => {
-                        mutateSchedule({
-                          kind: "insertSpaceTime",
-                          duration_sec: minToSec(5),
-                          index,
-                        });
-                      }}
-                    >
-                      {t("edit.schedule.newSpaceTime")}
-                    </button>
-                    <SortableItem id={sortId} key={sortId}>
-                      {(dragHandle) => (
-                        <TrainPathOrTimeSpace
-                          itemIndex={index}
-                          dragHandle={dragHandle}
-                          openFoldState={{
-                            isOpen: isAnyoneDragging ? false : isOpen(item),
-                            toggleFoldState: () => toggleFoldState(item),
-                          }}
-                        />
-                      )}
-                    </SortableItem>
-                  </React.Fragment>
-                );
-              })}
-              <>
-                <button
-                  onClick={() => {
-                    mutateSchedule({ kind: "pushTrainPath" });
-                  }}
-                >
-                  {t("edit.schedule.newTrainPath")}
-                </button>
-                <button
-                  onClick={() => {
-                    mutateSchedule({
-                      kind: "pushSpaceTime",
-                      duration_sec: minToSec(5),
-                    });
-                  }}
-                >
-                  {t("edit.schedule.newSpaceTime")}
-                </button>
-              </>
-            </div>
-          );
-        }}
+                    />
+                  )}
+                </SortableItem>
+              </div>
+            );
+          })}
+          <NewTrainPathButton
+            className={isAnyoneDragging ? "opacity-20" : ""}
+          />
+        </GlassCard>
       </SortableList>
     </>
   );
 }
+function NewTrainPathButton({
+  index,
+  className,
+}: {
+  index?: number;
+  className?: string;
+}) {
+  const mutateSchedule = useScheduleEditInfo((_, m) => m);
+
+  const newTrainPath = index
+    ? () => {
+        mutateSchedule({
+          kind: "insertTrainPath",
+          index,
+        });
+      }
+    : () => {
+        mutateSchedule({
+          kind: "pushTrainPath",
+        });
+      };
+  const newSpaceTime = index
+    ? () => {
+        mutateSchedule({
+          kind: "insertSpaceTime",
+          duration_sec: minToSec(5),
+          index,
+        });
+      }
+    : () => {
+        mutateSchedule({
+          kind: "pushSpaceTime",
+          duration_sec: minToSec(5),
+        });
+      };
+  return (
+    <div
+      className={`flex flex-row justify-between gap-2 px-30 ${className || ""}`}
+    >
+      <WithTip description={t("edit.schedule.newTrainPath")}>
+        <button onClick={newTrainPath} className="flex flex-row gap-2">
+          <BetweenHorizonalStart size={20} />
+        </button>
+      </WithTip>
+      <WithTip description={t("edit.schedule.newSpaceTime")}>
+        <button onClick={newSpaceTime} className="flex flex-row gap-2">
+          <ClockPlus size={20} />
+        </button>
+      </WithTip>
+    </div>
+  );
+}
+
 function TasksList() {
-  const views = useScheduleEditInfo((i) => i.view.tasks);
+  const taskIds = useScheduleEditInfo(
+    useShallow((i) => i.view.tasks.map((v) => v.id)),
+  );
+  const taskList = useMemo(
+    () =>
+      taskIds.map((id) => ({
+        id,
+      })),
+    [taskIds],
+  );
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
@@ -160,42 +222,50 @@ function TasksList() {
       options,
     );
   };
+  const {
+    sortController,
+    draggingItemSortId,
+
+    sortableLocalItems: itemsWithSortId,
+  } = useLocalizedSort(taskList);
   return (
     <>
       <SortableList
-        items={views}
+        itemsWithSortId={itemsWithSortId}
         sortFn={sortFn}
-        draggingOverlayChildren={(item) => {
-          <p>{item.title}</p>;
-        }}
+        sortController={sortController}
+        draggingOverlayChildren={
+          <Task
+            itemIndex={itemsWithSortId.findIndex(
+              (i) => i.sortId === draggingItemSortId,
+            )}
+            dragHandle={<DummyDragHandle />}
+          />
+        }
       >
-        {({ draggableItems }) => {
-          return (
-            <div>
-              <TextInputWithAction
-                onConfirm={(title) => {
-                  mutateSchedule({ kind: "insertTask", index: 0 });
-                  mutateSchedule({
-                    kind: "editTask",
-                    index: 0,
-                    command: { kind: "setTitle", title },
-                  });
-                }}
-              />
-              {draggableItems.map(({ sortId }, index) => {
-                return (
-                  <React.Fragment key={sortId}>
-                    <SortableItem id={sortId} key={sortId}>
-                      {(dragHandle) => (
-                        <Task itemIndex={index} dragHandle={dragHandle} />
-                      )}
-                    </SortableItem>
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          );
-        }}
+        <GlassCard className="flex flex-col gap-2.5 p-5" radius={20}>
+          <TextInputWithAction
+            onConfirm={(title) => {
+              mutateSchedule({ kind: "insertTask", index: 0 });
+              mutateSchedule({
+                kind: "editTask",
+                index: 0,
+                command: { kind: "setTitle", title },
+              });
+            }}
+          />
+          {itemsWithSortId.map(({ sortId, originalIndex }) => {
+            return (
+              <React.Fragment key={sortId}>
+                <SortableItem id={sortId} key={sortId}>
+                  {(dragHandle) => (
+                    <Task itemIndex={originalIndex} dragHandle={dragHandle} />
+                  )}
+                </SortableItem>
+              </React.Fragment>
+            );
+          })}
+        </GlassCard>
       </SortableList>
     </>
   );

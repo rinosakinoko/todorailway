@@ -16,6 +16,10 @@ import { useScheduleEditInfo } from "../../infoStore";
 import { TrainPathProvider } from "./context";
 import { Mutator } from "../..";
 import { DeepReadonly } from "../../../../../utils/customUtilityTypes";
+import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
+import GlassCard from "../../../../../components/GlassCard";
+import WithTip from "../../../../../components/WithTip";
+import { t } from "i18next";
 
 export default function TrainPathOrTimeSpace({
   itemIndex,
@@ -28,6 +32,7 @@ export default function TrainPathOrTimeSpace({
 }) {
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
   const view = useScheduleEditInfo((i) => i.view.trainPaths[itemIndex]);
+
   const scheduleWarnings = useScheduleEditInfo((i) => i.warnings);
 
   // useMemo/useCallbackで参照固定することで、useEffectの依存関係に入れても無限ループしないようにする
@@ -53,28 +58,33 @@ export default function TrainPathOrTimeSpace({
     mutateSchedule({ kind: "removeFromTrainPaths", index: itemIndex });
   }, [mutateSchedule, itemIndex]);
 
+  if (!view) {
+    return <></>;
+  }
   console.log(`${view.kind}-${itemIndex} render`);
   return (
-    <section className="glass p-5">
-      {view.kind === "trainPath" && (
-        <TrainPathProvider
-          view={view.view}
-          warnings={warnings}
-          mutateTrainPath={mutate}
-          deleteTrainPath={deleteTrainPath}
-        >
-          <TrainPath dragHandle={dragHandle} openFoldState={openFoldState} />
-        </TrainPathProvider>
-      )}
-      {view.kind === "spaceTime" && (
-        <SpaceTime
-          view={view}
-          warnings={warnings}
-          mutateTrainPath={mutate}
-          deleteTrainPath={deleteTrainPath}
-          dragHandle={dragHandle}
-        ></SpaceTime>
-      )}
+    <section>
+      <GlassCard className="p-3" radius={15}>
+        {view.kind === "trainPath" && (
+          <TrainPathProvider
+            view={view.view}
+            warnings={warnings}
+            mutateTrainPath={mutate}
+            deleteTrainPath={deleteTrainPath}
+          >
+            <TrainPath dragHandle={dragHandle} openFoldState={openFoldState} />
+          </TrainPathProvider>
+        )}
+        {view.kind === "spaceTime" && (
+          <SpaceTime
+            view={view}
+            warnings={warnings}
+            mutateTrainPath={mutate}
+            deleteTrainPath={deleteTrainPath}
+            dragHandle={dragHandle}
+          ></SpaceTime>
+        )}
+      </GlassCard>
     </section>
   );
 }
@@ -86,14 +96,27 @@ function TrainPath({
   dragHandle: React.ReactNode;
   openFoldState: OpenFoldState;
 }) {
+  const toggleOpenBtn = useMemo(
+    () => (
+      <button onClick={toggleFoldState}>
+        <ChevronRight
+          className={`transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`}
+        />
+      </button>
+    ),
+    [isOpen, toggleFoldState],
+  );
   return (
     <>
-      <TrainPathHeader
-        dragHandle={dragHandle}
-        toggleOpenBtn={<button onClick={toggleFoldState}>Toggle</button>}
-      />
-
-      {isOpen && <TrainPathArticle />}
+      <TrainPathHeader dragHandle={dragHandle} toggleOpenBtn={toggleOpenBtn} />
+      <div
+        style={{
+          transition: "max-height 0.2s ease-out, opacity 0.2s  ease-out",
+          ...(isOpen ? {} : { maxHeight: 0, opacity: 0 }),
+        }}
+      >
+        <TrainPathArticle />
+      </div>
     </>
   );
 }
@@ -111,14 +134,24 @@ function SpaceTime({
   deleteTrainPath: () => void;
 }> & { dragHandle: React.ReactNode }) {
   return (
-    <>
+    <div className="flex flex-row items-center justify-between gap-2">
       {dragHandle}
-      <InlineTimeDeltaEditor
-        onConfirm={(sec) => {
-          mutateTrainPath({ kind: "setSpaceTime", duration_sec: sec });
-        }}
-        defaultValueSec={view.duration_sec}
-      />
-    </>
+      <div>
+        <InlineTimeDeltaEditor
+          onConfirm={(sec) => {
+            mutateTrainPath({ kind: "setSpaceTime", duration_sec: sec });
+          }}
+          defaultValueSec={view.duration_sec}
+        />
+      </div>
+      <WithTip description={t("edit.schedule.trainPath.delete")}>
+        <button
+          onClick={deleteTrainPath}
+          className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 text-red-600 transition-transform hover:scale-105 active:scale-95"
+        >
+          <Trash2 size={20} />
+        </button>
+      </WithTip>
+    </div>
   );
 }

@@ -1,50 +1,39 @@
-import { t } from "i18next";
-import { warningsIncludes } from "../../../..";
-
-import {
-  InlineTextEditor,
-  InlineTimeDeltaEditor,
-} from "../../../../../components";
+import { InlineTimeDeltaEditor } from "../../../../../components";
 import { useTimelineElement, useTimelineElementActions } from "./context";
-import { Trash2 } from "lucide-react";
+import { ClockArrowLeft, ListTodo, TrainFront } from "lucide-react";
+import { useScheduleEditInfo } from "../../../../infoStore";
 
 export default function TimelineElementArticle() {
-  const { view, warnings } = useTimelineElement();
-  const {
-    setNote,
-    setBufferDuration,
-    setSegmentDuration,
-    delete: deleteElem,
-  } = useTimelineElementActions();
+  const tasks = useScheduleEditInfo((i) => i.view.tasks);
+  const { view } = useTimelineElement();
+  const { setBufferDuration, setSegmentDuration } = useTimelineElementActions();
   return (
-    <article>
-      {warningsIncludes(warnings, "notNamed") && (
-        <p>{t("edit.schedule.trainPath.timelineElement.warning.notNamed")}</p>
-      )}
+    <article className="flex flex-row content-between gap-2">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-row items-center gap-2">
+          <ListTodo />
+          <p>{tasks.filter((t) => t.elementId === view.id).length} tasks</p>
+        </div>
 
-      <InlineTextEditor
-        defaultValue={view.note || undefined}
-        placeholder={""}
-        onConfirm={(note) => {
-          setNote(note);
-        }}
-      />
-      <InlineTimeDeltaEditor
-        onConfirm={(sec) => {
-          setSegmentDuration(sec);
-        }}
-        defaultValueSec={view.segmentSec}
-      />
-      <InlineTimeDeltaEditor
-        onConfirm={(sec) => {
-          setBufferDuration(sec);
-        }}
-        defaultValueSec={view.bufferSec}
-      />
-
-      <button onClick={deleteElem}>
-        <Trash2 />
-      </button>
+        <div className="flex flex-row items-center gap-2">
+          <TrainFront />
+          <InlineTimeDeltaEditor
+            onConfirm={(sec) => {
+              setSegmentDuration(sec);
+            }}
+            defaultValueSec={view.segmentSec}
+          />
+        </div>
+        <div className="flex flex-row items-center gap-2">
+          <ClockArrowLeft />
+          <InlineTimeDeltaEditor
+            onConfirm={(sec) => {
+              setBufferDuration(sec);
+            }}
+            defaultValueSec={view.bufferSec}
+          />
+        </div>
+      </div>
     </article>
   );
 }

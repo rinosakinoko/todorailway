@@ -1,6 +1,6 @@
 import { t } from "i18next";
 
-import { InlineTextEditor } from "../../../components";
+import { InlineTextEditor, InlineTrainTypeEditor } from "../../../components";
 import { useTrainPath } from "./context";
 
 export default function TrainPathHeader({
@@ -12,18 +12,27 @@ export default function TrainPathHeader({
 }) {
   const { view, mutateTrainPath } = useTrainPath();
   return (
-    <header>
+    <header className="flex max-w-full flex-row items-center justify-between gap-2">
       {dragHandle}
-      <h2>
+      <h2 className="flex w-full flex-row items-center justify-start gap-2">
+        <InlineTrainTypeEditor
+          exclude={["extra"]}
+          defaultTrainType={view.trainType ? view.trainType : undefined}
+          onConfirm={(t) => {
+            mutateTrainPath({ kind: "setTrainType", train_type: t });
+          }}
+        />
+
         <InlineTextEditor
           defaultValue={view.name || undefined}
           onConfirm={(text) => {
             mutateTrainPath({ kind: "setName", name: text });
           }}
+          className="w-40 overflow-hidden text-ellipsis"
           placeholder={t("edit.schedule.trainPath.namePlaceholder")}
         />
-        {toggleOpenBtn}
       </h2>
+      {toggleOpenBtn}
     </header>
   );
 }
