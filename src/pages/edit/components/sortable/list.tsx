@@ -11,7 +11,7 @@ import useLocalizedSort, { SortController } from "./sort";
 import React, { useMemo } from "react";
 import { arrayMove, SortableContext } from "@dnd-kit/sortable";
 import { createPortal } from "react-dom";
-import { restrictToWindowEdges, snapCenterToCursor } from "@dnd-kit/modifiers";
+import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 
 export function SortableList<T extends object>({
   children,

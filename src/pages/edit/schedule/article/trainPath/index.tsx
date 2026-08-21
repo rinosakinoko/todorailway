@@ -16,7 +16,7 @@ import { useScheduleEditInfo } from "../../infoStore";
 import { TrainPathProvider } from "./context";
 import { Mutator } from "../..";
 import { DeepReadonly } from "../../../../../utils/customUtilityTypes";
-import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import GlassCard from "../../../../../components/GlassCard";
 import WithTip from "../../../../../components/WithTip";
 import { t } from "i18next";
