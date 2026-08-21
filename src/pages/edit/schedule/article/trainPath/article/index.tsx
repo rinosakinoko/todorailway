@@ -69,7 +69,7 @@ function ElementsList({
     sortController,
     draggingItemSortId,
     isAnyoneDragging,
-    itemsWithSortId,
+    sortableLocalItems: itemsWithSortId,
   } = useLocalizedSort(views);
   return (
     <>
@@ -87,16 +87,16 @@ function ElementsList({
         }
       >
         <div className="flex flex-col gap-2.5">
-          {itemsWithSortId.map(({ item, sortId }, index) => {
-            console.log(`        element ${index} render`);
+          {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
+            console.log(`        element ${originalIndex} render`);
             return (
               <SortableItem id={sortId} key={item.id}>
                 {(dragHandle) => {
                   return (
                     <TimelineElement
-                      index={index}
+                      index={originalIndex}
                       dragHandle={dragHandle}
-                      isFirst={index === 0}
+                      isFirst={originalIndex === 0}
                     />
                   );
                 }}

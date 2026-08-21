@@ -22,7 +22,11 @@ export default function useLocalizedSort<T extends object>(
   }, []);
   const makeItemsWithSortId = useCallback(
     (items: DeepReadonly<T[]>) => {
-      return items.map((i) => ({ sortId: getSortId(i), item: i }));
+      return items.map((i, index) => ({
+        sortId: getSortId(i),
+        item: i,
+        originalIndex: index,
+      }));
     },
     [getSortId],
   );
@@ -33,7 +37,7 @@ export default function useLocalizedSort<T extends object>(
   // -------------------------->>
   // Sort情報
   // -------------------------->>
-  const [itemsWithSortId, setItemsWithSortId] = useState(() =>
+  const [sortableLocalItems, setSortableLocaltems] = useState(() =>
     makeItemsWithSortId(items),
   );
   const [draggingItemSortId, setDraggingItemSortId] = useState<string | null>(
@@ -55,21 +59,21 @@ export default function useLocalizedSort<T extends object>(
   // 元のデータ配列が更新されたとき、新しい localItems 配列を作る
   useEffect(() => {
     if (isDragging.current) return; // ドラッグ中は更新しない
-    setItemsWithSortId(makeItemsWithSortId(items));
+    setSortableLocaltems(makeItemsWithSortId(items));
   }, [items, makeItemsWithSortId]);
   // ロールバック用
-  const prevItems = useRef<typeof itemsWithSortId | null>(null);
-  const setLocalItemsOptimistically = (next: typeof itemsWithSortId) => {
-    prevItems.current = itemsWithSortId;
-    setItemsWithSortId(next);
+  const prevItems = useRef<typeof sortableLocalItems | null>(null);
+  const setLocalItemsOptimistically = (next: typeof sortableLocalItems) => {
+    prevItems.current = sortableLocalItems;
+    setSortableLocaltems(next);
   };
   const rollback = () => {
     if (prevItems.current) {
-      setItemsWithSortId(prevItems.current);
+      setSortableLocaltems(prevItems.current);
     }
   };
   const resetLocalItems = () => {
-    setItemsWithSortId(makeItemsWithSortId(items));
+    setSortableLocaltems(makeItemsWithSortId(items));
   };
   return {
     sortController: {
@@ -80,7 +84,7 @@ export default function useLocalizedSort<T extends object>(
       rollback,
       resetLocalItems,
     },
-    itemsWithSortId,
+    sortableLocalItems,
     draggingItemSortId,
 
     // 再描画のために useRef ではなく useState を使う

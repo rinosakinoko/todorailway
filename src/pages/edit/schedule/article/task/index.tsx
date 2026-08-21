@@ -15,6 +15,7 @@ export default function Task({
   const [mutateSchedule, view, scheduleWarnings] = useScheduleEditInfo(
     (i, m) => [m, i.view.tasks[itemIndex], i.warnings],
   );
+
   const warnings = useMemo(() => {
     return scheduleWarnings
       .filter((w) => w.kind === "task")
@@ -37,6 +38,9 @@ export default function Task({
     mutateSchedule({ kind: "removeTask", index: itemIndex });
   }, [mutateSchedule, itemIndex]);
 
+  if (!view) {
+    return <></>;
+  }
   return (
     <section className="glass p-5">
       <header>

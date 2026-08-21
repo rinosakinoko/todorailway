@@ -93,7 +93,7 @@ function TrainPathOrSpaceTimeList() {
     sortController,
     draggingItemSortId,
     isAnyoneDragging,
-    itemsWithSortId,
+    sortableLocalItems: itemsWithSortId,
   } = useLocalizedSort(trainPathList);
   return (
     <>
@@ -112,12 +112,15 @@ function TrainPathOrSpaceTimeList() {
         sortController={sortController}
       >
         <div className="glass p-5">
-          {itemsWithSortId.map(({ item, sortId }, index) => {
+          {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
             return (
               <React.Fragment key={sortId}>
                 <button
                   onClick={() => {
-                    mutateSchedule({ kind: "insertTrainPath", index });
+                    mutateSchedule({
+                      kind: "insertTrainPath",
+                      index: originalIndex,
+                    });
                   }}
                 >
                   {t("edit.schedule.newTrainPath")}
@@ -127,7 +130,7 @@ function TrainPathOrSpaceTimeList() {
                     mutateSchedule({
                       kind: "insertSpaceTime",
                       duration_sec: minToSec(5),
-                      index,
+                      index: originalIndex,
                     });
                   }}
                 >
@@ -136,7 +139,7 @@ function TrainPathOrSpaceTimeList() {
                 <SortableItem id={sortId} key={sortId}>
                   {(dragHandle) => (
                     <TrainPathOrTimeSpace
-                      itemIndex={index}
+                      itemIndex={originalIndex}
                       dragHandle={dragHandle}
                       openFoldState={{
                         isOpen: isAnyoneDragging ? false : isOpen(item),
@@ -200,7 +203,7 @@ function TasksList() {
     sortController,
     draggingItemSortId,
 
-    itemsWithSortId,
+    sortableLocalItems: itemsWithSortId,
   } = useLocalizedSort(taskList);
   return (
     <>
@@ -228,12 +231,12 @@ function TasksList() {
               });
             }}
           />
-          {itemsWithSortId.map(({ sortId }, index) => {
+          {itemsWithSortId.map(({ sortId, originalIndex }) => {
             return (
               <React.Fragment key={sortId}>
                 <SortableItem id={sortId} key={sortId}>
                   {(dragHandle) => (
-                    <Task itemIndex={index} dragHandle={dragHandle} />
+                    <Task itemIndex={originalIndex} dragHandle={dragHandle} />
                   )}
                 </SortableItem>
               </React.Fragment>

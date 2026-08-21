@@ -28,7 +28,7 @@ export function SortableList<T extends object>({
 }: {
   children: React.ReactNode;
   draggingOverlayChildren: React.ReactNode;
-  itemsWithSortId: ReturnType<typeof useLocalizedSort<T>>["itemsWithSortId"];
+  itemsWithSortId: ReturnType<typeof useLocalizedSort<T>>["sortableLocalItems"];
   sortController: SortController<T>;
   sortFn: (
     { from, to }: { from: number; to: number },

@@ -28,6 +28,7 @@ export default function TrainPathOrTimeSpace({
 }) {
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
   const view = useScheduleEditInfo((i) => i.view.trainPaths[itemIndex]);
+
   const scheduleWarnings = useScheduleEditInfo((i) => i.warnings);
 
   // useMemo/useCallbackで参照固定することで、useEffectの依存関係に入れても無限ループしないようにする
@@ -53,6 +54,9 @@ export default function TrainPathOrTimeSpace({
     mutateSchedule({ kind: "removeFromTrainPaths", index: itemIndex });
   }, [mutateSchedule, itemIndex]);
 
+  if (!view) {
+    return <></>;
+  }
   console.log(`${view.kind}-${itemIndex} render`);
   return (
     <section className="glass p-5">

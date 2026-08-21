@@ -3,7 +3,7 @@ import useLocalizedSort from "./sort";
 import SortableItem, { DummyDragHandle } from "./sortableItem";
 
 export interface ItemData<T extends object> {
-  draggableItems: ReturnType<typeof useLocalizedSort<T>>["itemsWithSortId"];
+  draggableItems: ReturnType<typeof useLocalizedSort<T>>["sortableLocalItems"];
   isAnyoneDragging: boolean;
 }
 

@@ -72,10 +72,11 @@ export function InlineTextEditor({
         // ─── 通常モード（通常のテキスト要素を表示） ───
         <span
           onClick={startEditing}
-          className={`${displaySpanStyles} flex flex-row`}
+          className={`${displaySpanStyles} flex flex-row items-center gap-1.5`}
         >
           {text || <span className="text-gray-600">{placeholder}</span>}
-          <PencilLine />
+
+          <PencilLine className="text-gray-500" size={15} />
         </span>
       )}
     </>
