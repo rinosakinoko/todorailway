@@ -74,7 +74,7 @@ export default function TimelineElement({
         </div>
         {/* --- 路線図風のライン --- */}
         <div
-          className={`absolute -bottom-8 left-10 z-10 w-5 rounded-b-full bg-cyan-400 ${isFirst ? "-top-8 rounded-t-full" : "-top-2 rounded-t-full"}`}
+          className={`absolute -bottom-8 left-10 z-10 w-5 rounded-b-full bg-cyan-400 ${isFirst ? "top-4 rounded-t-full" : "-top-2 rounded-t-full"}`}
         />
         <div className="absolute bottom-5.5 left-10 z-20 h-5 w-5 rounded-full border-4 border-cyan-400 bg-white" />
         {/* --- ここから下は、TimelineElementの中身 --- */}

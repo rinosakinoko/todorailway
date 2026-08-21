@@ -67,7 +67,7 @@ function ElementsList({
     sortableLocalItems: itemsWithSortId,
   } = useLocalizedSort(views);
   return (
-    <>
+    <div className="pt-5">
       <SortableList
         itemsWithSortId={itemsWithSortId}
         sortFn={sortFn}
@@ -82,8 +82,6 @@ function ElementsList({
         }
       >
         <div className="flex flex-col gap-2.5 pb-3">
-          {/* 先頭要素はラインが上部突き出すので空白を取って被り対策 */}
-          {itemsWithSortId.length > 0 && <div className="h-8" />}
           {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
             return (
               <SortableItem id={sortId} key={item.id}>
@@ -113,6 +111,6 @@ function ElementsList({
           </div>
         </div>
       </SortableList>
-    </>
+    </div>
   );
 }
