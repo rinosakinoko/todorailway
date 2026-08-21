@@ -8,21 +8,22 @@ import {
   toLocalDateTime,
   withTimeZone,
 } from "../../../utils/time";
-import { convertTrainTypeForDisplay } from "../../../utils/trainTypes";
+import {
+  convertTrainTypeForDisplay,
+  deriveTrainTypeColor,
+} from "../../../utils/trainTypes";
 import { TrainType } from "../../../bindings/type";
 import { PencilLine } from "lucide-react";
 
 export function InlineTextEditor({
   onConfirm,
   placeholder,
-  inputBoxStyles,
-  displaySpanStyles,
+  className,
   defaultValue,
 }: {
   onConfirm: (text: string) => void;
   placeholder?: string;
-  inputBoxStyles?: string;
-  displaySpanStyles?: string;
+  className?: string;
   defaultValue?: string;
 }) {
   //  テキストの内容を管理するState
@@ -65,14 +66,14 @@ export function InlineTextEditor({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
-          className={inputBoxStyles}
+          className={`${className} border-none outline-none focus:bg-white/50`}
           autoFocus // クリックされた瞬間、自動でテキストボックスにフォーカスを当てる
         />
       ) : (
         // ─── 通常モード（通常のテキスト要素を表示） ───
         <span
           onClick={startEditing}
-          className={`${displaySpanStyles} flex flex-row items-center gap-1.5`}
+          className={`${className} flex flex-row items-center gap-1.5`}
         >
           {text || <span className="text-gray-600">{placeholder}</span>}
 
@@ -269,12 +270,17 @@ export function InlineTrainTypeEditor({
     setIsEditing(false); // 通常モードに戻す
   };
 
+  const trainTypeStyles = `${deriveTrainTypeColor(trainType)} inline-block w-20 flex-none rounded-sm px-2 pt-0.5 pb-1 align-middle  font-bold text-white [text-justify:inter-character] [text-align-last:justify]
+`;
   return (
     <>
       {isEditing ? (
         <select
-          className={selectStyles}
+          className={` ${trainTypeStyles} ${selectStyles}`}
           onChange={(e) => {
+            handleChange(e.currentTarget.value as TrainType);
+          }}
+          onBlur={(e) => {
             handleChange(e.currentTarget.value as TrainType);
           }}
           onFocus={(e) => e.currentTarget.showPicker()}
@@ -282,19 +288,27 @@ export function InlineTrainTypeEditor({
           autoFocus
         >
           {types.map((t, i) => (
-            <option key={`${t}-${i}`} className={OptionStyles} value={t}>
+            <option
+              key={`${t}-${i}`}
+              className={`text-black ${OptionStyles}`}
+              value={t}
+            >
               {convertTrainTypeForDisplay(t)}
             </option>
           ))}
         </select>
       ) : (
-        <span onClick={() => setIsEditing(true)}>
+        <span
+          onClick={() => setIsEditing(true)}
+          className={`${trainTypeStyles}`}
+        >
           {convertTrainTypeForDisplay(trainType)}
         </span>
       )}
     </>
   );
 }
+
 export function InlineDateTimeEditor({
   defaultISODateTime,
   onConfirm,

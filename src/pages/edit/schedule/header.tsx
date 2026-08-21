@@ -4,6 +4,7 @@ import { warningsIncludes } from ".";
 import { InlineTextEditor } from "../components";
 import { TriangleAlert } from "lucide-react";
 import { useScheduleEditInfo } from "./infoStore";
+import GlassCard from "../../../components/GlassCard";
 
 export default function ScheduleHeader() {
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
@@ -12,7 +13,7 @@ export default function ScheduleHeader() {
 
   return (
     <header>
-      <div>
+      <GlassCard className="p-5" radius={20}>
         <h1>
           編集中：
           <InlineTextEditor
@@ -29,7 +30,7 @@ export default function ScheduleHeader() {
             {t("edit.schedule.warning.notNamed")}
           </p>
         )}
-      </div>
+      </GlassCard>
     </header>
   );
 }

@@ -18,6 +18,9 @@ import Task from "./task";
 import { TextInputWithAction } from "../../components/inlineEditor";
 import { DummyDragHandle, useLocalizedSort } from "../../components/sortable";
 import { useShallow } from "zustand/shallow";
+import GlassCard from "../../../../components/GlassCard";
+import { BetweenHorizonalStart, ClockPlus } from "lucide-react";
+import WithTip from "../../../../components/WithTip";
 
 export default function ScheduleArticle() {
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
@@ -111,31 +114,14 @@ function TrainPathOrSpaceTimeList() {
         }
         sortController={sortController}
       >
-        <div className="glass p-5">
+        <GlassCard className="flex flex-col gap-2 p-5" radius={20}>
           {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
             return (
-              <React.Fragment key={sortId}>
-                <button
-                  onClick={() => {
-                    mutateSchedule({
-                      kind: "insertTrainPath",
-                      index: originalIndex,
-                    });
-                  }}
-                >
-                  {t("edit.schedule.newTrainPath")}
-                </button>
-                <button
-                  onClick={() => {
-                    mutateSchedule({
-                      kind: "insertSpaceTime",
-                      duration_sec: minToSec(5),
-                      index: originalIndex,
-                    });
-                  }}
-                >
-                  {t("edit.schedule.newSpaceTime")}
-                </button>
+              <div className="flex flex-col gap-2" key={sortId}>
+                <NewTrainPathButton
+                  index={originalIndex}
+                  className={isAnyoneDragging ? "opacity-20" : ""}
+                />
                 <SortableItem id={sortId} key={sortId}>
                   {(dragHandle) => (
                     <TrainPathOrTimeSpace
@@ -148,33 +134,70 @@ function TrainPathOrSpaceTimeList() {
                     />
                   )}
                 </SortableItem>
-              </React.Fragment>
+              </div>
             );
           })}
-          <>
-            <button
-              onClick={() => {
-                mutateSchedule({ kind: "pushTrainPath" });
-              }}
-            >
-              {t("edit.schedule.newTrainPath")}
-            </button>
-            <button
-              onClick={() => {
-                mutateSchedule({
-                  kind: "pushSpaceTime",
-                  duration_sec: minToSec(5),
-                });
-              }}
-            >
-              {t("edit.schedule.newSpaceTime")}
-            </button>
-          </>
-        </div>
+          <NewTrainPathButton
+            className={isAnyoneDragging ? "opacity-20" : ""}
+          />
+        </GlassCard>
       </SortableList>
     </>
   );
 }
+function NewTrainPathButton({
+  index,
+  className,
+}: {
+  index?: number;
+  className?: string;
+}) {
+  const mutateSchedule = useScheduleEditInfo((_, m) => m);
+
+  const newTrainPath = index
+    ? () => {
+        mutateSchedule({
+          kind: "insertTrainPath",
+          index,
+        });
+      }
+    : () => {
+        mutateSchedule({
+          kind: "pushTrainPath",
+        });
+      };
+  const newSpaceTime = index
+    ? () => {
+        mutateSchedule({
+          kind: "insertSpaceTime",
+          duration_sec: minToSec(5),
+          index,
+        });
+      }
+    : () => {
+        mutateSchedule({
+          kind: "pushSpaceTime",
+          duration_sec: minToSec(5),
+        });
+      };
+  return (
+    <div
+      className={`flex flex-row justify-between gap-2 px-30 ${className || ""}`}
+    >
+      <WithTip description={t("edit.schedule.newTrainPath")}>
+        <button onClick={newTrainPath} className="flex flex-row gap-2">
+          <BetweenHorizonalStart size={20} />
+        </button>
+      </WithTip>
+      <WithTip description={t("edit.schedule.newSpaceTime")}>
+        <button onClick={newSpaceTime} className="flex flex-row gap-2">
+          <ClockPlus size={20} />
+        </button>
+      </WithTip>
+    </div>
+  );
+}
+
 function TasksList() {
   const taskIds = useScheduleEditInfo(
     useShallow((i) => i.view.tasks.map((v) => v.id)),
@@ -220,7 +243,7 @@ function TasksList() {
           />
         }
       >
-        <div className="glass flex flex-col gap-2.5 p-5">
+        <GlassCard className="flex flex-col gap-2.5 p-5" radius={20}>
           <TextInputWithAction
             onConfirm={(title) => {
               mutateSchedule({ kind: "insertTask", index: 0 });
@@ -242,7 +265,7 @@ function TasksList() {
               </React.Fragment>
             );
           })}
-        </div>
+        </GlassCard>
       </SortableList>
     </>
   );

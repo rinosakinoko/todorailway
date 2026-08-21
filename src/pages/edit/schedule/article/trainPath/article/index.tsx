@@ -1,10 +1,6 @@
 import { t } from "i18next";
 import { Mutator, warningsIncludes } from "../../..";
-import {
-  InlineTrainTypeEditor,
-  SortableItem,
-  SortableList,
-} from "../../../../components";
+import { SortableItem, SortableList } from "../../../../components";
 import {
   DraftTimelineElementView,
   DraftTrainPathWarning,
@@ -18,29 +14,28 @@ import {
   DummyDragHandle,
   useLocalizedSort,
 } from "../../../../components/sortable";
+import { Plus, Trash2 } from "lucide-react";
+import WithTip from "../../../../../../components/WithTip";
 
 export default function TrainPathArticle() {
-  const { view, warnings, mutateTrainPath } = useTrainPath();
+  const { view, warnings, mutateTrainPath, deleteTrainPath } = useTrainPath();
   return (
-    <article>
-      {warningsIncludes(warnings, "notNamed") && (
-        <p>{t("edit.schedule.trainPath.warning.notNamed")}</p>
-      )}
-      {warningsIncludes(warnings, "withoutTrainType") && (
-        <p>{t("edit.schedule.trainPath.warning.withoutTrainType")}</p>
-      )}
-      <InlineTrainTypeEditor
-        exclude={["extra"]}
-        defaultTrainType={view.trainType ? view.trainType : undefined}
-        onConfirm={(t) => {
-          mutateTrainPath({ kind: "setTrainType", train_type: t });
-        }}
-      />
+    <article className="gap2 flex flex-col">
       <ElementsList
         views={view.timelineElements}
         mutateTrainPath={mutateTrainPath}
         warnings={warnings}
       />
+      <div className="flex flex-row justify-end gap-2">
+        <WithTip description={t("edit.schedule.trainPath.delete")}>
+          <button
+            onClick={deleteTrainPath}
+            className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 text-red-600 transition-transform hover:scale-105 active:scale-95"
+          >
+            <Trash2 size={20} />
+          </button>
+        </WithTip>
+      </div>
     </article>
   );
 }
@@ -86,9 +81,10 @@ function ElementsList({
           />
         }
       >
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5 pb-3">
+          {/* 先頭要素はラインが上部突き出すので空白を取って被り対策 */}
+          {itemsWithSortId.length > 0 && <div className="h-8" />}
           {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
-            console.log(`        element ${originalIndex} render`);
             return (
               <SortableItem id={sortId} key={item.id}>
                 {(dragHandle) => {
@@ -107,12 +103,12 @@ function ElementsList({
           {/* gap-2.5 のフローにそのまま乗せて配置。少し高さを確保する */}
           <div className={`relative h-12`}>
             <button
-              className={`absolute top-4 left-7.5 z-20 flex h-10 w-10 items-center justify-center rounded-lg border-4 border-cyan-400 bg-white text-xl font-bold text-cyan-400 transition-colors hover:bg-cyan-100 ${isAnyoneDragging ? "hidden" : ""}`}
+              className={`absolute top-3 left-7.5 z-20 flex h-10 w-10 items-center justify-center rounded-full border-4 border-cyan-400 bg-white text-center text-2xl font-bold text-cyan-400 transition-transform hover:scale-110 active:scale-95 ${isAnyoneDragging ? "hidden" : ""}`}
               onClick={() => {
                 mutateTrainPath({ kind: "pushTimelineElement" });
               }}
             >
-              +
+              <Plus strokeWidth={3} size={20} />
             </button>
           </div>
         </div>

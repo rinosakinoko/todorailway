@@ -30,7 +30,8 @@
           "warning": {
             "notNamed": "TL名を入力してください"
           },
-          "namePlaceholder": "無題"
+          "namePlaceholder": "無題",
+          "delete": "削除"
         }
       },
       "task": {

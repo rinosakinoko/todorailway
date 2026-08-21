@@ -26,7 +26,7 @@ body {
 
 .glass {
   position: relative;
-  border-radius: 20px; /* ★本体の角丸！ */
+  border-radius: var(--glass-radius, 20px); /* ★本体の角丸！ */
   /* Glassmorphismの基本スタイル */
   backdrop-filter: blur(8px);
   background: linear-gradient(
@@ -42,7 +42,7 @@ body {
   content: "";
   position: absolute;
   inset: 0; /* 親要素いっぱいに広げる */
-  border-radius: 20px; /* ★ここで角丸を指定！ */
+  border-radius: var(--glass-radius, 20px); /* ★ここで角丸を指定！ */
   padding: 1.5px; /* 枠線の太さ (stroke-width="2") */
 
   /* 枠線のグラデーション (linearGradient id="paint1_linear_37_90" を再現) */
@@ -67,12 +67,12 @@ body {
 }
 
 .glass-top-edge {
-  border-radius: 0 0 20px 20px; /* ★ここで下部のみ角丸を指定！ */
+  border-radius: 0 0 var(--glass-radius, 20px) var(--glass-radius, 20px); /* ★ここで下部のみ角丸を指定！ */
 }
 
 /* ★グラデーションの境界線を作る擬似要素 */
 .glass-top-edge::before {
-  border-radius: 0 0 20px 20px; /* ★ここで下部のみ角丸を指定！ */
+  border-radius: 0 0 var(--glass-radius, 20px) var(--glass-radius, 20px); /* ★ここで下部のみ角丸を指定！ */
 }
 
 .glass-non-shadow {
