@@ -16,6 +16,7 @@ import {
 } from "../../../../components/sortable";
 import { Plus, Trash2 } from "lucide-react";
 import WithTip from "../../../../../../components/WithTip";
+import GuardedButton from "../../../../../../components/GuardedButton";
 
 export default function TrainPathArticle() {
   const { view, warnings, mutateTrainPath, deleteTrainPath } = useTrainPath();
@@ -28,12 +29,20 @@ export default function TrainPathArticle() {
       />
       <div className="flex flex-row justify-end gap-2">
         <WithTip description={t("edit.schedule.trainPath.delete")}>
-          <button
-            onClick={deleteTrainPath}
+          <GuardedButton
             className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 text-red-600 transition-transform hover:scale-105 active:scale-95"
+            onClick={deleteTrainPath}
+            confirmMessage={t("edit.schedule.trainPath.deleteConfirm", {
+              pathName:
+                view.name || t("edit.schedule.trainPath.namePlaceholder"),
+            })}
+            confirmButtonLabel={t(
+              "edit.schedule.trainPath.deleteConfirmButton",
+            )}
+            cancelButtonLabel={t("edit.schedule.trainPath.deleteCancelButton")}
           >
             <Trash2 size={20} />
-          </button>
+          </GuardedButton>
         </WithTip>
       </div>
     </article>

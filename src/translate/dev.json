@@ -26,13 +26,24 @@
         "trainType": "種別",
         "newTimelineElement": "新規TL",
         "delete": "削除",
+        "deleteConfirm": "このトレパス（{{pathName}}）を削除しますか？",
+        "deleteConfirmButton": "削除する",
+        "deleteCancelButton": "キャンセル",
         "timelineElement": {
           "warning": {
             "notNamed": "TL名を入力してください"
           },
-          "namePlaceholder": "無題",
-          "delete": "削除"
+          "namePlaceholder": "無題の区間",
+          "delete": "削除",
+          "deleteConfirm": "{{elementName}} \n を削除しますか？",
+          "deleteConfirmButton": "削除する",
+          "deleteCancelButton": "キャンセル"
         }
+      },
+      "spaceTime": {
+        "deleteConfirm": "乗り継ぎ時間を削除しますか？",
+        "deleteConfirmButton": "削除する",
+        "deleteCancelButton": "キャンセル"
       },
       "task": {
         "warning": {
@@ -54,5 +65,6 @@
   },
   "loading": "読み込み中...",
   "minutes": "分",
-  "hours": "時間"
+  "hours": "時間",
+  "cannotBeUndone": "この操作は元に戻せません。"
 }

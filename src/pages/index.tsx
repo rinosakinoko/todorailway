@@ -42,10 +42,6 @@ export default function Pages() {
   return (
     <>
       <header>
-        Free SVG Background by{" "}
-        <a target="_blank" href="https://bgjar.com">
-          BGJar
-        </a>
         <button onClick={toggleLanguage}>
           {i18n.language === "ja" ? "Switch to dev" : "Switch to ja"}
         </button>

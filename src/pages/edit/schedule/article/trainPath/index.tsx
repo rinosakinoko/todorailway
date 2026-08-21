@@ -20,6 +20,7 @@ import { ChevronRight, Trash2 } from "lucide-react";
 import GlassCard from "../../../../../components/GlassCard";
 import WithTip from "../../../../../components/WithTip";
 import { t } from "i18next";
+import GuardedButton from "../../../../../components/GuardedButton";
 
 export default function TrainPathOrTimeSpace({
   itemIndex,
@@ -144,14 +145,15 @@ function SpaceTime({
           defaultValueSec={view.duration_sec}
         />
       </div>
-      <WithTip description={t("edit.schedule.trainPath.delete")}>
-        <button
-          onClick={deleteTrainPath}
-          className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 text-red-600 transition-transform hover:scale-105 active:scale-95"
-        >
-          <Trash2 size={20} />
-        </button>
-      </WithTip>
+      <GuardedButton
+        className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 text-red-600 transition-transform hover:scale-105 active:scale-95"
+        onClick={deleteTrainPath}
+        confirmMessage={t("edit.schedule.spaceTime.deleteConfirm")}
+        confirmButtonLabel={t("edit.schedule.spaceTime.deleteConfirmButton")}
+        cancelButtonLabel={t("edit.schedule.spaceTime.deleteCancelButton")}
+      >
+        <Trash2 size={20} />
+      </GuardedButton>
     </div>
   );
 }
