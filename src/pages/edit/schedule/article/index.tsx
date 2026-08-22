@@ -19,7 +19,7 @@ import { TextInputWithAction } from "../../components/inlineEditor";
 import { DummyDragHandle, useLocalizedSort } from "../../components/sortable";
 import { useShallow } from "zustand/shallow";
 import GlassCard from "../../../../components/GlassCard";
-import { BetweenHorizonalStart, ClockPlus } from "lucide-react";
+import { BetweenHorizonalStart, ClockPlus, Plus } from "lucide-react";
 import WithTip from "../../../../components/WithTip";
 
 export default function ScheduleArticle() {
@@ -28,7 +28,7 @@ export default function ScheduleArticle() {
   const warnings = useScheduleEditInfo((i) => i.warnings);
 
   return (
-    <article>
+    <article className="flex flex-col gap-4">
       <div>
         {warningsIncludes(warnings, "withoutStartTime") && (
           <p>{t("edit.schedule.warning.withoutStartTime")}</p>
@@ -244,16 +244,20 @@ function TasksList() {
         }
       >
         <GlassCard className="flex flex-col gap-2.5 p-5" radius={20}>
-          <TextInputWithAction
-            onConfirm={(title) => {
-              mutateSchedule({ kind: "insertTask", index: 0 });
-              mutateSchedule({
-                kind: "editTask",
-                index: 0,
-                command: { kind: "setTitle", title },
-              });
-            }}
-          />
+          <div className="flex flex-row items-center justify-start gap-2.5 rounded-xl bg-white/50 p-3">
+            <Plus size={20} />
+            <TextInputWithAction
+              onConfirm={(title) => {
+                mutateSchedule({ kind: "insertTask", index: 0 });
+                mutateSchedule({
+                  kind: "editTask",
+                  index: 0,
+                  command: { kind: "setTitle", title },
+                });
+              }}
+              placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
+            />
+          </div>
           {itemsWithSortId.map(({ sortId, originalIndex }) => {
             return (
               <React.Fragment key={sortId}>

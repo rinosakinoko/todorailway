@@ -86,13 +86,13 @@ export function InlineTextEditor({
 
 export function TextInputWithAction({
   onConfirm,
-  inputBoxStyles,
+  placeholder,
+  className,
   defaultValue,
 }: {
   onConfirm: (text: string) => void;
   placeholder?: string;
-  inputBoxStyles?: string;
-  displaySpanStyles?: string;
+  className?: string;
   defaultValue?: string;
 }) {
   //  テキストの内容を管理するState
@@ -123,8 +123,9 @@ export function TextInputWithAction({
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
-        className={inputBoxStyles}
+        className={`${className} w-full border-none outline-none`}
         autoFocus // クリックされた瞬間、自動でテキストボックスにフォーカスを当てる
+        placeholder={placeholder || ""}
       />
     </>
   );

@@ -19,30 +19,27 @@ export default function TimelineElementHeader() {
           }}
         />
       </h3>
-      <WithTip
-        description={t("edit.schedule.trainPath.timelineElement.delete")}
+
+      <GuardedButton
+        onClick={deleteElem}
+        className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md bg-gray-200 p-1 text-red-600 transition-transform hover:scale-105 active:scale-95"
+        confirmMessage={t(
+          "edit.schedule.trainPath.timelineElement.deleteConfirm",
+          {
+            elementName:
+              view.name ||
+              t("edit.schedule.trainPath.timelineElement.namePlaceholder"),
+          },
+        )}
+        confirmButtonLabel={t(
+          "edit.schedule.trainPath.timelineElement.deleteConfirmButton",
+        )}
+        cancelButtonLabel={t(
+          "edit.schedule.trainPath.timelineElement.deleteCancelButton",
+        )}
       >
-        <GuardedButton
-          onClick={deleteElem}
-          className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md bg-gray-200 p-1 text-red-600 transition-transform hover:scale-105 active:scale-95"
-          confirmMessage={t(
-            "edit.schedule.trainPath.timelineElement.deleteConfirm",
-            {
-              elementName:
-                view.name ||
-                t("edit.schedule.trainPath.timelineElement.namePlaceholder"),
-            },
-          )}
-          confirmButtonLabel={t(
-            "edit.schedule.trainPath.timelineElement.deleteConfirmButton",
-          )}
-          cancelButtonLabel={t(
-            "edit.schedule.trainPath.timelineElement.deleteCancelButton",
-          )}
-        >
-          <Trash2 size={20} />
-        </GuardedButton>
-      </WithTip>
+        <Trash2 size={20} />
+      </GuardedButton>
     </header>
   );
 }

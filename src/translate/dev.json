@@ -50,7 +50,11 @@
           "notTitled": "タスク名を入力してください"
         },
         "titlePlaceholder": "無題のタスク",
-        "delete": "削除"
+        "typeNewTaskTitleHere": "タスク名を入力して新規作成",
+        "delete": "削除",
+        "deleteConfirm": "{{taskTitle}} \n を削除しますか？",
+        "deleteConfirmButton": "削除する",
+        "deleteCancelButton": "キャンセル"
       }
     }
   },

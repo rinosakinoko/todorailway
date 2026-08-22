@@ -24,7 +24,6 @@ export default function SortableItem({
 
   const handleStyle = {
     cursor: isDragging ? "grabbing" : "grab",
-    marginRight: "12px",
     padding: "4px",
   };
   const sortableItemStyle = {
