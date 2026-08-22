@@ -1,8 +1,6 @@
 import { useState } from "react";
 import Modal from "react-modal";
 
-Modal.setAppElement("#root");
-
 interface ButtonConfig {
   label: string;
   className?: string;

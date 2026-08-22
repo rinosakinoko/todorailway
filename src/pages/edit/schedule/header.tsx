@@ -1,8 +1,5 @@
 import { t } from "i18next";
-import { warningsIncludes } from ".";
-
-import { InlineTextEditor } from "../components";
-import { TriangleAlert } from "lucide-react";
+import { InlineDateTimeEditor, InlineTextEditor } from "../components";
 import { useScheduleEditInfo } from "./infoStore";
 import GlassCard from "../../../components/GlassCard";
 
@@ -24,12 +21,26 @@ export default function ScheduleHeader() {
             placeholder={t("edit.schedule.namePlaceholder")}
           />
         </h1>
-        {warningsIncludes(warnings, "notNamed") && (
-          <p>
-            <TriangleAlert className="mr-2 inline-block" />
-            {t("edit.schedule.warning.notNamed")}
-          </p>
-        )}
+        <div>
+          <InlineDateTimeEditor
+            defaultISODateTime={view.startTime}
+            onConfirm={(newISODateTime) => {
+              mutateSchedule({
+                kind: "setStartTime",
+                start_time: newISODateTime,
+              });
+            }}
+          />
+        </div>
+        <div>
+          <InlineTextEditor
+            onConfirm={(text) => {
+              mutateSchedule({ kind: "setNote", note: text });
+            }}
+            defaultValue={view.note || undefined}
+            placeholder={t("edit.schedule.notePlaceholder")}
+          />
+        </div>
       </GlassCard>
     </header>
   );

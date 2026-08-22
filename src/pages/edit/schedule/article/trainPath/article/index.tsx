@@ -15,7 +15,6 @@ import {
   useLocalizedSort,
 } from "../../../../components/sortable";
 import { Plus, Trash2 } from "lucide-react";
-import WithTip from "../../../../../../components/WithTip";
 import GuardedButton from "../../../../../../components/GuardedButton";
 
 export default function TrainPathArticle() {

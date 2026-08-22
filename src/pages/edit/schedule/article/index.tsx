@@ -29,29 +29,6 @@ export default function ScheduleArticle() {
 
   return (
     <article className="flex flex-col gap-4">
-      <div>
-        {warningsIncludes(warnings, "withoutStartTime") && (
-          <p>{t("edit.schedule.warning.withoutStartTime")}</p>
-        )}
-        <InlineDateTimeEditor
-          defaultISODateTime={view.startTime}
-          onConfirm={(newISODateTime) => {
-            mutateSchedule({
-              kind: "setStartTime",
-              start_time: newISODateTime,
-            });
-          }}
-        />
-      </div>
-      <div>
-        <InlineTextEditor
-          onConfirm={(text) => {
-            mutateSchedule({ kind: "setNote", note: text });
-          }}
-          defaultValue={view.note || undefined}
-          placeholder={t("edit.schedule.notePlaceholder")}
-        />
-      </div>
       <TrainPathOrSpaceTimeList />
       <TasksList />
     </article>

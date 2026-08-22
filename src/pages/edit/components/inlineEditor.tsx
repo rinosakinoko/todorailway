@@ -1,5 +1,5 @@
 import { t } from "i18next";
-import { useState } from "react";
+import { useEffect, useOptimistic, useState } from "react";
 import {
   hourToMin,
   ISOLocalDateTime,
@@ -27,7 +27,13 @@ export function InlineTextEditor({
   defaultValue?: string;
 }) {
   //  テキストの内容を管理するState
-  const [text, setText] = useState(defaultValue || "");
+  const [text, setText] = useState(defaultValue ?? "");
+  // defaultValueが変化したら、textもその値に更新する
+  // useStateだけだと、defaultValueが変化してもtextは更新されないので、useEffectを使って更新する
+  useEffect(() => {
+    setText(defaultValue ?? "");
+  }, [defaultValue]);
+
   const [prevText, setPrevText] = useState("");
   //  編集モード（true）と通常モード（false）を切り替えるState
   const [isEditing, setIsEditing] = useState(false);
@@ -35,6 +41,10 @@ export function InlineTextEditor({
   const startEditing = () => {
     setPrevText(text);
     setIsEditing(true);
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setText(e.currentTarget.value);
   };
 
   // Enterキーが押された時の処理
@@ -46,8 +56,8 @@ export function InlineTextEditor({
   };
 
   // フォーカスが外れた（確定した）時の処理
-  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    if (e.target.value.trim() === "") {
+  const handleBlur = (_e: React.FocusEvent<HTMLInputElement>) => {
+    if (text === "") {
       setText(prevText); // 空文字の場合は元の値に戻す
     } else {
       onConfirm?.(text);
@@ -63,7 +73,7 @@ export function InlineTextEditor({
           type="text"
           value={text}
           onFocus={(e) => e.currentTarget.select()}
-          onChange={(e) => setText(e.target.value)}
+          onChange={handleChange}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
           className={`${className} border-none outline-none focus:bg-white/50`}
@@ -124,7 +134,6 @@ export function TextInputWithAction({
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
         className={`${className} w-full border-none outline-none`}
-        autoFocus // クリックされた瞬間、自動でテキストボックスにフォーカスを当てる
         placeholder={placeholder || ""}
       />
     </>

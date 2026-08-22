@@ -43,6 +43,7 @@ export default function Task({
   if (!view) {
     return <></>;
   }
+
   return (
     <section>
       <GlassCard className="p-3" radius={15}>

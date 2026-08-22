@@ -54,7 +54,7 @@ export default function Schedule({
 
   return (
     <>
-      <section>
+      <section className="flex flex-col gap-3">
         <nav>
           <button
             onClick={() => {
