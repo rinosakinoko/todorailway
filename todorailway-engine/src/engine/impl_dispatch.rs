@@ -61,16 +61,16 @@ impl TodorailwayEngine {
         let op = EngineOp::DispatchCommand;
         match command {
             DispatchCommand::Start { now } => {
-                self.apply_dispatch_mutation(|core| core.progress(now))
+                self.apply_dispatch_mutation(|core| core.progress(*now))
                     .await
             }
             DispatchCommand::Next { now } => {
-                self.apply_dispatch_mutation(|core| core.progress(now))
+                self.apply_dispatch_mutation(|core| core.progress(*now))
                     .await
             }
             DispatchCommand::CompleteTask { task_id, now } => {
                 self.apply_dispatch_mutation(|core| {
-                    core.complete_task(TaskId::from_uuid(task_id), now)
+                    core.complete_task(TaskId::from_uuid(task_id), *now)
                 })
                 .await
             }

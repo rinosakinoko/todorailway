@@ -28,7 +28,7 @@ pub(crate) async fn try_schedule_edit_command_contracts_into_core(
         C::SetName { name } => Core::SetName(name),
         C::SetNote { note } => Core::SetNote(note),
         C::DeleteNote => Core::DeleteNote,
-        C::SetStartTime { start_time } => Core::SetStartTime(start_time),
+        C::SetStartTime { start_time } => Core::SetStartTime(*start_time),
         C::PushTrainPath => Core::PushTrainPath,
         C::InsertTrainPath { index } => Core::InsertTrainPath { index },
 

@@ -2,14 +2,16 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { t } from "i18next";
+import { UtcString } from "../bindings/contracts";
 
 export function nowISOString() {
   return new Date().toISOString();
 }
 
-export type ISOLocalDateTime =
-  `${string}-${string}-${string}T${string}:${string}`; // "2023-01-01T12:00"
-export function withTimeZone(localDateTime: ISOLocalDateTime) {
+export type LocalDateTimeStr =
+  `${string}-${string}-${string}T${string}:${string}`; // "2026-06-10T04:20"
+
+export function withTimeZone(localDateTime: LocalDateTimeStr): UtcString {
   // todo: 今後、設定ファイルなどからタイムゾーンを取得するように変更する
   console.warn(
     "暫定的にタイムゾーンを日本に設定しています。今後設定ファイルなどから取得するように変更予定です。",
@@ -18,18 +20,28 @@ export function withTimeZone(localDateTime: ISOLocalDateTime) {
   dayjs.extend(timezone);
 
   const ISOString = dayjs.tz(localDateTime, "Asia/Tokyo").toISOString();
-  return ISOString;
+  return ISOString as UtcString;
 }
-export function toLocalDateTime(isoString: string): ISOLocalDateTime {
+export function toLocalDateTimeString(utcStr: UtcString): LocalDateTimeStr {
   dayjs.extend(utc);
   dayjs.extend(timezone);
 
   const localDateTime = dayjs
-    .utc(isoString)
+    .utc(utcStr)
     .tz("Asia/Tokyo")
-    .format("YYYY-MM-DDTHH:mm") as ISOLocalDateTime;
+    .format("YYYY-MM-DDTHH:mm") as LocalDateTimeStr;
 
   return localDateTime;
+}
+export function localStringIntoObj(isoString: LocalDateTimeStr) {
+  const obj = dayjs(isoString);
+  return {
+    year: obj.year(),
+    month: obj.month() + 1, // monthは0始まりなので+1する
+    day: obj.date(),
+    hour: obj.hour(),
+    minute: obj.minute(),
+  };
 }
 
 export const SECOND_1_HOUR = 60 * 60;

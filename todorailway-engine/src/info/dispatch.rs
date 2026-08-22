@@ -76,8 +76,8 @@ pub(crate) fn core_train_path_view_into_contracts(core_view: CoreTrainPathView) 
         id: core_view.id,
         name: core_view.name,
         train_type: core_view.train_type,
-        start: core_view.start,
-        end: core_view.end,
+        start: core_view.start.into(),
+        end: core_view.end.into(),
     }
 }
 
@@ -88,11 +88,11 @@ pub(crate) fn core_activated_timeline_element_view_into_contracts(
         id: core_view.id,
         name: core_view.name,
         note: core_view.note,
-        segment_start: core_view.segment_start,
-        buffer_start: core_view.buffer_start,
-        segment_started: core_view.segment_started,
-        buffer_started: core_view.buffer_started,
-        end: core_view.end,
+        segment_start: core_view.segment_start.into(),
+        buffer_start: core_view.buffer_start.into(),
+        segment_started: core_view.segment_started.into(),
+        buffer_started: core_view.buffer_started.map(Into::into),
+        end: core_view.end.into(),
     }
 }
 
@@ -103,9 +103,9 @@ pub(crate) fn core_timeline_element_view_into_contracts(
         id: core_view.id,
         name: core_view.name,
         note: core_view.note,
-        segment_start: core_view.segment_start,
-        buffer_start: core_view.buffer_start,
-        end: core_view.end,
+        segment_start: core_view.segment_start.into(),
+        buffer_start: core_view.buffer_start.into(),
+        end: core_view.end.into(),
     }
 }
 pub(crate) fn core_task_view_into_contracts(core_view: CoreTaskView) -> TaskView {

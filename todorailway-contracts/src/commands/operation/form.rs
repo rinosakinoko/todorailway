@@ -1,9 +1,9 @@
-use chrono::{DateTime, NaiveDate, Utc};
+use crate::OperationCommand;
+use crate::SerializableUtc;
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
-
-use crate::OperationCommand;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
@@ -17,7 +17,7 @@ pub enum OperationCommandForm {
     EditNewTemplateTrainPath,
     EditRestoreTemplateTrainPath { template_id: Uuid },
     // ReEditTemplateTrainPath{ template_id: Uuid },
-    EditNewSchedule { start_time: DateTime<Utc> },
+    EditNewSchedule { start_time: SerializableUtc },
     EditNewScheduleFromTemplate { template_id: Uuid, date: NaiveDate },
     EditRestoreSchedule { schedule_id: Uuid },
     ReEditSchedule { schedule_id: Uuid },

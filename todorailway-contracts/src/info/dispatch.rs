@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use crate::SerializableUtc;
 use serde::{Deserialize, Serialize};
 use todorailway_types::{
     ScheduleKey, TaskId, TaskStatus, TimelineElementId, TrainPathId, TrainType,
@@ -62,8 +62,8 @@ pub struct TrainPathView {
     pub id: TrainPathId,
     pub name: String,
     pub train_type: TrainType,
-    pub start: DateTime<Utc>,
-    pub end: DateTime<Utc>,
+    pub start: SerializableUtc,
+    pub end: SerializableUtc,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -73,11 +73,11 @@ pub struct ActivatedTimelineElementView {
     pub id: TimelineElementId,
     pub name: String,
     pub note: Option<String>,
-    pub segment_start: DateTime<Utc>,
-    pub segment_started: DateTime<Utc>,
-    pub buffer_start: DateTime<Utc>,
-    pub buffer_started: Option<DateTime<Utc>>,
-    pub end: DateTime<Utc>,
+    pub segment_start: SerializableUtc,
+    pub segment_started: SerializableUtc,
+    pub buffer_start: SerializableUtc,
+    pub buffer_started: Option<SerializableUtc>,
+    pub end: SerializableUtc,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -87,9 +87,9 @@ pub struct TimelineElementView {
     pub id: TimelineElementId,
     pub name: String,
     pub note: Option<String>,
-    pub segment_start: DateTime<Utc>,
-    pub buffer_start: DateTime<Utc>,
-    pub end: DateTime<Utc>,
+    pub segment_start: SerializableUtc,
+    pub buffer_start: SerializableUtc,
+    pub end: SerializableUtc,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]

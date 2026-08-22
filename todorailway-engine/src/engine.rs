@@ -75,7 +75,7 @@ impl TodorailwayEngine {
             C::InitDispatchSessionNextAvailable => {
                 self.init_dispatch_session_next_available().await
             }
-            C::EditNewSchedule(start) => self.init_edit_session(EditInit::NewSchedule(start)),
+            C::EditNewSchedule(start) => self.init_edit_session(EditInit::NewSchedule(*start)),
             C::EditNewTemplateSchedule => self.init_edit_session(EditInit::NewTemplateSchedule),
             C::EditNewTemplateTrainPath => self.init_edit_session(EditInit::NewTemplateTrainPath),
             C::EditRestoreSchedule(schedule_id) => {

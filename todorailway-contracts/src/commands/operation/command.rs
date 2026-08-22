@@ -1,6 +1,6 @@
-use chrono::{DateTime, NaiveDate, Utc};
+use crate::SerializableUtc;
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
-
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -14,7 +14,7 @@ pub enum OperationCommand {
     EditNewTemplateTrainPath,
     EditRestoreTemplateTrainPath(Uuid),
     // ReEditTemplateTrainPath(Uuid),
-    EditNewSchedule(DateTime<Utc>),
+    EditNewSchedule(SerializableUtc),
     EditNewScheduleFromTemplate(Uuid, NaiveDate),
     EditRestoreSchedule(Uuid),
     ReEditSchedule(Uuid),

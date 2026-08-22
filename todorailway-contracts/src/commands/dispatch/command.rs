@@ -1,13 +1,14 @@
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
+
+use crate::SerializableUtc;
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum DispatchCommand {
-    Start { now: DateTime<Utc> },
-    Next { now: DateTime<Utc> },
-    CompleteTask { task_id: Uuid, now: DateTime<Utc> },
+    Start { now: SerializableUtc },
+    Next { now: SerializableUtc },
+    CompleteTask { task_id: Uuid, now: SerializableUtc },
     Terminate,
     TemporarilyClose,
 }

@@ -2,6 +2,7 @@ import { t } from "i18next";
 import { InlineDateTimeEditor, InlineTextEditor } from "../components";
 import { useScheduleEditInfo } from "./infoStore";
 import GlassCard from "../../../components/GlassCard";
+import { toLocalDateTimeString, withTimeZone } from "../../../utils/time";
 
 export default function ScheduleHeader() {
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
@@ -10,9 +11,8 @@ export default function ScheduleHeader() {
 
   return (
     <header>
-      <GlassCard className="p-5" radius={20}>
+      <GlassCard className="flex flex-col items-start gap-2 p-5" radius={20}>
         <h1>
-          編集中：
           <InlineTextEditor
             onConfirm={(text) => {
               mutateSchedule({ kind: "setName", name: text });
@@ -21,17 +21,23 @@ export default function ScheduleHeader() {
             placeholder={t("edit.schedule.namePlaceholder")}
           />
         </h1>
-        <div>
+        <p className="flex flex-row items-center justify-start gap-2">
+          <span>{t("edit.schedule.startTime")}</span>
           <InlineDateTimeEditor
-            defaultISODateTime={view.startTime}
+            defaultLocalISO={toLocalDateTimeString(view.startTime)}
             onConfirm={(newISODateTime) => {
+              console.log(
+                "newISODateTime",
+                newISODateTime,
+                withTimeZone(newISODateTime),
+              );
               mutateSchedule({
                 kind: "setStartTime",
-                start_time: newISODateTime,
+                start_time: withTimeZone(newISODateTime),
               });
             }}
           />
-        </div>
+        </p>
         <div>
           <InlineTextEditor
             onConfirm={(text) => {

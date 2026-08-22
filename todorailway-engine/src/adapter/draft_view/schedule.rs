@@ -16,7 +16,7 @@ mod core_to_contracts {
             name: core.name,
             note: core.note,
             is_archived: core.is_archived,
-            start_time: core.start_time,
+            start_time: core.start_time.into(),
             train_paths: core
                 .train_paths
                 .into_iter()
@@ -108,7 +108,7 @@ mod contracts_to_core {
             name: contract.name,
             note: contract.note,
             is_archived: contract.is_archived,
-            start_time: contract.start_time,
+            start_time: *contract.start_time,
             train_paths: contract
                 .train_paths
                 .into_iter()

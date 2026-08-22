@@ -9,7 +9,8 @@
         "notNamed": "スケジュール名を入力してください",
         "withoutStartTime": "開始時刻を設定してください"
       },
-      "namePlaceholder": "無題",
+      "namePlaceholder": "スケジュール名を入力してください",
+      "startTime": "出発時刻",
       "notePlaceholder": "メモ(任意)",
       "newTrainPath": "新規トレパス",
       "newSpaceTime": "乗り継ぎ時間を追加",
@@ -22,7 +23,7 @@
           "notNamed": "トレインパス名を入力してください",
           "withoutTrainType": "種別を選択してください"
         },
-        "namePlaceholder": "無題のトレパス",
+        "namePlaceholder": "トレパス名を入力",
         "trainType": "種別",
         "newTimelineElement": "新規TL",
         "delete": "削除",
@@ -33,7 +34,7 @@
           "warning": {
             "notNamed": "TL名を入力してください"
           },
-          "namePlaceholder": "無題の区間",
+          "namePlaceholder": "区間名を入力",
           "delete": "削除",
           "deleteConfirm": "{{elementName}} \n を削除しますか？",
           "deleteConfirmButton": "削除する",
@@ -70,5 +71,6 @@
   "loading": "読み込み中...",
   "minutes": "分",
   "hours": "時間",
+  "dateTime": "{{year}}年{{month}}月{{day}}日 {{hour}}:{{minute}}",
   "cannotBeUndone": "この操作は元に戻せません。"
 }

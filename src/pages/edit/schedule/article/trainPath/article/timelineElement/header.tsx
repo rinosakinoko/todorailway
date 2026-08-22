@@ -2,7 +2,7 @@ import { Trash2 } from "lucide-react";
 import { InlineTextEditor } from "../../../../../components";
 
 import { useTimelineElement, useTimelineElementActions } from "./context";
-import WithTip from "../../../../../../../components/WithTip";
+
 import { t } from "i18next";
 import GuardedButton from "../../../../../../../components/GuardedButton";
 
@@ -17,6 +17,9 @@ export default function TimelineElementHeader() {
           onConfirm={(name) => {
             setName(name);
           }}
+          placeholder={t(
+            "edit.schedule.trainPath.timelineElement.namePlaceholder",
+          )}
         />
       </h3>
 

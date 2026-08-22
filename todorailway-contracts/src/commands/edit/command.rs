@@ -1,5 +1,4 @@
-use crate::SecDelta;
-use chrono::{DateTime, Utc};
+use crate::{SecDelta, SerializableUtc};
 pub use schedule::{
     ScheduleEditCommand, TaskEditCommand, TimelineElementEditCommand, TrainPathEditCommand,
 };
@@ -34,8 +33,6 @@ impl EditCommand {
 
 mod schedule {
 
-    use crate::SecDelta;
-
     use super::*;
 
     #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -49,7 +46,7 @@ mod schedule {
         },
         DeleteNote,
         SetStartTime {
-            start_time: DateTime<Utc>,
+            start_time: SerializableUtc,
         },
         PushTrainPath,
         InsertTrainPath {

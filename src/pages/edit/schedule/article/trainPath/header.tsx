@@ -13,8 +13,8 @@ export default function TrainPathHeader({
   const { view, mutateTrainPath } = useTrainPath();
   return (
     <header className="flex max-w-full flex-row items-center justify-between gap-2">
-      {dragHandle}
-      <h2 className="flex w-full flex-row items-center justify-start gap-2">
+      <div className="w-[10%]">{dragHandle}</div>
+      <h2 className="flex w-[80%] flex-row items-center justify-start gap-2">
         <InlineTrainTypeEditor
           exclude={["extra"]}
           defaultTrainType={view.trainType ? view.trainType : undefined}
@@ -28,11 +28,11 @@ export default function TrainPathHeader({
           onConfirm={(text) => {
             mutateTrainPath({ kind: "setName", name: text });
           }}
-          className="w-40 overflow-hidden text-ellipsis"
+          className="overflow-hidden text-ellipsis"
           placeholder={t("edit.schedule.trainPath.namePlaceholder")}
         />
       </h2>
-      {toggleOpenBtn}
+      <div className="w-[10%]">{toggleOpenBtn}</div>
     </header>
   );
 }

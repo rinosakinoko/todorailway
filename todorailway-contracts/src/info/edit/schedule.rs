@@ -1,5 +1,5 @@
-use crate::SecDelta;
-use chrono::{DateTime, Utc};
+use crate::{SecDelta, SerializableUtc};
+
 use serde::{Deserialize, Serialize};
 
 use todorailway_types::TrainType;
@@ -15,7 +15,7 @@ pub struct DraftScheduleView {
     pub name: Option<String>,
     pub note: Option<String>,
     pub is_archived: Option<bool>,
-    pub start_time: DateTime<Utc>,
+    pub start_time: SerializableUtc,
     pub train_paths: Vec<DraftTrainPathOrSpaceTimeView>,
     pub tasks: Vec<DraftTaskView>,
 }
