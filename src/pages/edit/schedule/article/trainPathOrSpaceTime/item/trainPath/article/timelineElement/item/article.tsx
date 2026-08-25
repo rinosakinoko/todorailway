@@ -1,9 +1,10 @@
-import { InlineTimeDeltaEditor } from "../../../../../components";
-import { useTimelineElement, useTimelineElementActions } from "./context";
+import { InlineTimeDeltaEditor } from "../../../../../../../../components";
+import { useTimelineElement, useTimelineElementActions } from "../context";
 import { ClockArrowLeft, ListTodo, TrainFront } from "lucide-react";
-import { useScheduleEditInfo } from "../../../../infoStore";
+import { useScheduleEditInfo } from "../../../../../../../infoStore";
 import { useState } from "react";
 import Modal from "react-modal";
+import { TasksList } from "../../../../../../task";
 
 export default function TimelineElementArticle() {
   const { view } = useTimelineElement();
@@ -39,6 +40,7 @@ function TimelineElementTasksList() {
   const tasks = useScheduleEditInfo((i) => i.view.tasks);
   const { view } = useTimelineElement();
   const [isOpen, setIsOpen] = useState(false);
+  const [isFiltered, setIsFiltered] = useState(true);
 
   return (
     <>
@@ -56,7 +58,18 @@ function TimelineElementTasksList() {
         overlayClassName={
           "bg-gray-200/10 backdrop-blur-xs fixed inset-0 flex items-center justify-center"
         }
-      ></Modal>
+      >
+        <div className="">
+          <input
+            type="checkbox"
+            checked={isFiltered}
+            onChange={(e) => setIsFiltered(e.target.checked)}
+          />
+
+          {isFiltered && <TasksList filter={(t) => t.elementId === view.id} />}
+          {isFiltered || <TasksList />}
+        </div>
+      </Modal>
     </>
   );
 }

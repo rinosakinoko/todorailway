@@ -1,12 +1,12 @@
 import {
   DraftTimelineElementWarning,
   TimelineElementEditCommandForm,
-} from "../../../../../../../bindings/contracts";
+} from "../../../../../../../../../../bindings/contracts";
 
 import TimelineElementHeader from "./header";
 import TimelineElementArticle from "./article";
-import { TimelineElementProvider } from "./context";
-import { useTrainPath } from "../../context";
+import { TimelineElementProvider } from "../context";
+import { useTrainPath } from "../../../../../context";
 import { useMemo } from "react";
 
 export default function TimelineElement({

@@ -1,10 +1,10 @@
 import { Trash2 } from "lucide-react";
-import { InlineTextEditor } from "../../../../../components";
+import { InlineTextEditor } from "../../../../../../../../components";
 
-import { useTimelineElement, useTimelineElementActions } from "./context";
+import { useTimelineElement, useTimelineElementActions } from "../context";
 
 import { t } from "i18next";
-import GuardedButton from "../../../../../../../components/GuardedButton";
+import GuardedButton from "../../../../../../../../../../components/GuardedButton";
 
 export default function TimelineElementHeader() {
   const { view } = useTimelineElement();

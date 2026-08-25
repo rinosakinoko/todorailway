@@ -3,8 +3,8 @@ import {
   DraftTimelineElementView,
   DraftTimelineElementWarning,
   TimelineElementEditCommandForm,
-} from "../../../../../../../bindings/contracts";
-import { Mutator } from "../../../..";
+} from "../../../../../../../../../bindings/contracts";
+import { Mutator } from "../../../../../..";
 
 type TimelineElementContextValue = {
   view: DraftTimelineElementView;
