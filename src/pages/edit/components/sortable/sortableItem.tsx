@@ -5,10 +5,12 @@ export default function SortableItem({
   children,
   id,
   opacity,
+  hidden,
 }: {
   children: (dragHandle: React.ReactNode) => React.ReactNode;
   id: string;
   opacity?: number;
+  hidden?: boolean;
 }) {
   const {
     attributes,
@@ -32,7 +34,7 @@ export default function SortableItem({
     transition,
   };
   return (
-    <div ref={setNodeRef} style={sortableItemStyle}>
+    <div ref={setNodeRef} style={sortableItemStyle} hidden={hidden}>
       {children(
         <button {...attributes} {...listeners} style={handleStyle}>
           ☰

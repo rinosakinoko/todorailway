@@ -5,14 +5,16 @@ import { InlineTextEditor } from "../../../components";
 import { t } from "i18next";
 import GlassCard from "../../../../../components/GlassCard";
 import GuardedButton from "../../../../../components/GuardedButton";
-import { Link, Trash2, Unlink } from "lucide-react";
+import { Link, Pin, Trash2, Unlink } from "lucide-react";
 
 export default function Task({
   itemIndex,
   dragHandle,
+  belongsToElementId,
 }: {
   itemIndex: number;
   dragHandle: React.ReactNode;
+  belongsToElementId?: string;
 }) {
   const [mutateSchedule, view, scheduleWarnings] = useScheduleEditInfo(
     (i, m) => [m, i.view.tasks[itemIndex], i.warnings],
@@ -40,6 +42,23 @@ export default function Task({
     mutateSchedule({ kind: "removeTask", index: itemIndex });
   }, [mutateSchedule, itemIndex]);
 
+  const deleteElementId = useCallback(() => {
+    mutate({ kind: "deleteElement" });
+  }, [mutate]);
+
+  const setElementId = useCallback(() => {
+    if (!belongsToElementId) return;
+    mutate({ kind: "setElement", element_id: belongsToElementId });
+  }, [mutate, belongsToElementId]);
+
+  const toggleElementId = useCallback(() => {
+    if (view?.elementId) {
+      deleteElementId();
+    } else {
+      setElementId();
+    }
+  }, [view, deleteElementId, setElementId, belongsToElementId]);
+
   if (!view) {
     return <></>;
   }
@@ -50,13 +69,20 @@ export default function Task({
         <header className="flex flex-row items-center justify-between gap-2">
           <div className="flex flex-row items-center justify-start gap-3">
             {dragHandle}
-            <span className="flex h-8 w-8 flex-row items-center justify-center rounded-md bg-white/40">
+            <button
+              className="flex h-8 w-8 flex-row items-center justify-center rounded-md bg-white/40"
+              onClick={toggleElementId}
+            >
               {view.elementId ? (
-                <Link size={15} className="text-cyan-500" />
+                belongsToElementId === view.elementId ? (
+                  <Pin size={15} className="text-green-400" />
+                ) : (
+                  <Link size={15} className="text-cyan-500" />
+                )
               ) : (
                 <Unlink size={15} className="text-gray-500" />
               )}
-            </span>
+            </button>
             <InlineTextEditor
               defaultValue={view.title || undefined}
               onConfirm={(title) => {
