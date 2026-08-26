@@ -1,10 +1,7 @@
 import { t } from "i18next";
 
-import {
-  InlineTextEditor,
-  InlineTrainTypeEditor,
-} from "../../../../../components";
-import { useTrainPath } from "../../context";
+import { InlineTextEditor, InlineTrainTypeEditor } from "../../../components";
+import { useTrainPath } from "./TrainPathOrSpaceTimeContext";
 
 export default function TrainPathHeader({
   dragHandle,

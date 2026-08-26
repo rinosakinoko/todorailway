@@ -1,8 +1,8 @@
 import { useMemo } from "react";
-import { OpenFoldState } from "../../../../../utils";
+import { OpenFoldState } from "../../../utils";
 import { ChevronRight } from "lucide-react";
-import TrainPathHeader from "./header";
-import TrainPathArticle from "./article";
+import TrainPathHeader from "./TrainPathHeader";
+import TrainPathArticle from "./TrainPathArticle";
 
 export default function TrainPath({
   dragHandle,

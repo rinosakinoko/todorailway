@@ -3,8 +3,6 @@ import { t } from "i18next";
 import { minToSec } from "../../../../../utils/time";
 import { SortableItem, SortableList } from "../../../components";
 
-import TrainPathOrTimeSpace from "./item";
-
 import { useMemo } from "react";
 import { useFoldables } from "../../../utils";
 import { useScheduleEditInfo } from "../../infoStore";
@@ -17,6 +15,7 @@ import { useShallow } from "zustand/shallow";
 import GlassCard from "../../../../../components/GlassCard";
 import { BetweenHorizonalStart, ClockPlus } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
+import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
 
 export default function TrainPathOrSpaceTimeList() {
   const {

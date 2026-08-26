@@ -1,11 +1,11 @@
-import { TrainPathEditCommandForm } from "../../../../../../bindings/contracts";
-import { OpenFoldState } from "../../../../utils";
+import { TrainPathEditCommandForm } from "../../../../../bindings/contracts";
+import { OpenFoldState } from "../../../utils";
 import { useCallback, useMemo } from "react";
-import { useScheduleEditInfo } from "../../../infoStore";
-import { TrainPathProvider } from "../context";
-import GlassCard from "../../../../../../components/GlassCard";
-import TrainPath from "./trainPath";
-import SpaceTime from "./spaceTime";
+import { useScheduleEditInfo } from "../../infoStore";
+import { TrainPathProvider } from "./TrainPathOrSpaceTimeContext";
+import GlassCard from "../../../../../components/GlassCard";
+import TrainPath from "./TrainPath";
+import SpaceTime from "./SpaceTime";
 
 export default function TrainPathOrTimeSpace({
   itemIndex,

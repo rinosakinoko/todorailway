@@ -1,10 +1,13 @@
-import { InlineTimeDeltaEditor } from "../../../../../../../../components";
-import { useTimelineElement, useTimelineElementActions } from "../context";
+import { InlineTimeDeltaEditor } from "../../../components";
+import {
+  useTimelineElement,
+  useTimelineElementActions,
+} from "./TimelineElementContext";
 import { ClockArrowLeft, ListTodo, TrainFront } from "lucide-react";
-import { useScheduleEditInfo } from "../../../../../../../infoStore";
+import { useScheduleEditInfo } from "../../infoStore";
 import { useState } from "react";
 import Modal from "react-modal";
-import { TasksList } from "../../../../../../task";
+import { TasksList } from "../task";
 
 export default function TimelineElementArticle() {
   const { view } = useTimelineElement();

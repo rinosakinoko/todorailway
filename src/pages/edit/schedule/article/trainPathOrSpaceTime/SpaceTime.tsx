@@ -2,15 +2,15 @@ import {
   DraftTrainPathOrSpaceTimeView,
   DraftTrainPathWarning,
   TrainPathEditCommandForm,
-} from "../../../../../../bindings/contracts";
+} from "../../../../../bindings/contracts";
 
-import { InlineTimeDeltaEditor } from "../../../../components/inlineEditor";
-import { Mutator } from "../../..";
-import { DeepReadonly } from "../../../../../../utils/customUtilityTypes";
+import { InlineTimeDeltaEditor } from "../../../components/inlineEditor";
+import { Mutator } from "../..";
+import { DeepReadonly } from "../../../../../utils/customUtilityTypes";
 import { Trash2 } from "lucide-react";
 
 import { t } from "i18next";
-import GuardedButton from "../../../../../../components/GuardedButton";
+import GuardedButton from "../../../../../components/GuardedButton";
 
 export default function SpaceTime({
   view,

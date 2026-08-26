@@ -1,8 +1,9 @@
 import { Trash2 } from "lucide-react";
-import GuardedButton from "../../../../../../../../components/GuardedButton";
-import { ElementsList } from "./timelineElement";
-import { useTrainPath } from "../../../context";
+import GuardedButton from "../../../../../components/GuardedButton";
+
+import { useTrainPath } from "./TrainPathOrSpaceTimeContext";
 import { t } from "i18next";
+import ElementsList from "./TimelineElementList";
 
 export default function TrainPathArticle() {
   const { view, warnings, mutateTrainPath, deleteTrainPath } = useTrainPath();

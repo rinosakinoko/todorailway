@@ -1,18 +1,18 @@
 import { Plus } from "lucide-react";
-import TimelineElement from "./item";
-import { Mutator } from "../../../../../..";
+import TimelineElement from "./TimelineElement";
+import { Mutator } from "../..";
 import {
   DraftTimelineElementView,
   DraftTrainPathWarning,
   TrainPathEditCommandForm,
-} from "../../../../../../../../../bindings/contracts";
-import { DeepReadonly } from "../../../../../../../../../utils/customUtilityTypes";
-import { SortableList } from "../../../../../../../components";
+} from "../../../../../bindings/contracts";
+import { DeepReadonly } from "../../../../../utils/customUtilityTypes";
+import { SortableList } from "../../../components";
 import {
   DummyDragHandle,
   SortableItem,
   useLocalizedSort,
-} from "../../../../../../../components/sortable";
+} from "../../../components/sortable";
 
 export default function ElementsList({
   views,

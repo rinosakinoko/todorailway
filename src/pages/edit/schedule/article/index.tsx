@@ -1,5 +1,5 @@
 import { TasksList } from "./task";
-import TrainPathOrSpaceTimeList from "./trainPathOrSpaceTime/list";
+import { TrainPathOrSpaceTimeList } from "./trainPathOrSpaceTime";
 
 export default function ScheduleArticle() {
   return (
