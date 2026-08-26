@@ -15,6 +15,21 @@ export default function TrainPathHeader({
   toggleOpenBtn: React.ReactNode;
 }) {
   const { view, mutateTrainPath, warnings } = useTrainPath();
+
+  const w = {
+    hasNotNamedWarning: warnings.some((w) => w.kind === "notNamed"),
+    hasWithoutTrainTypeWarning: warnings.some(
+      (w) => w.kind === "withoutTrainType",
+    ),
+    hasInvalidTotalDurationWarning: warnings.some(
+      (w) => w.kind === "invalidTotalDuration",
+    ),
+    hasEmptyTrainPathWarning: warnings.some((w) => w.kind === "emptyTrainPath"),
+    hasTimelineElementWarning: warnings.some(
+      (w) => w.kind === "timelineElement",
+    ),
+  };
+
   return (
     <>
       <header className="flex max-w-full flex-row items-center justify-between gap-2">
@@ -26,6 +41,7 @@ export default function TrainPathHeader({
             onConfirm={(t) => {
               mutateTrainPath({ kind: "setTrainType", train_type: t });
             }}
+            isError={w.hasWithoutTrainTypeWarning}
           />
 
           <InlineTextEditor
@@ -35,17 +51,30 @@ export default function TrainPathHeader({
             }}
             className="overflow-hidden text-ellipsis"
             placeholder={t("edit.schedule.trainPath.namePlaceholder")}
+            isError={w.hasNotNamedWarning}
           />
         </h2>
         <div className="w-[10%]">{toggleOpenBtn}</div>
       </header>
       <WarningMessage
-        messages={[t("edit.schedule.trainPath.warning.notNamed")]}
-        isVisible={warnings.some((w) => w.kind === "notNamed")}
+        message={t("edit.schedule.trainPath.warning.notNamed")}
+        isVisible={w.hasNotNamedWarning}
       />
       <WarningMessage
-        messages={[t("edit.schedule.trainPath.warning.withoutTrainType")]}
-        isVisible={warnings.some((w) => w.kind === "withoutTrainType")}
+        message={t("edit.schedule.trainPath.warning.withoutTrainType")}
+        isVisible={w.hasWithoutTrainTypeWarning}
+      />
+      <WarningMessage
+        message={t("edit.schedule.trainPath.warning.invalidTotalDuration")}
+        isVisible={w.hasInvalidTotalDurationWarning}
+      />
+      <WarningMessage
+        message={t("edit.schedule.trainPath.warning.emptyTrainPath")}
+        isVisible={w.hasEmptyTrainPathWarning}
+      />
+      <WarningMessage
+        message={t("edit.schedule.trainPath.warning.timelineElement")}
+        isVisible={w.hasTimelineElementWarning}
       />
     </>
   );

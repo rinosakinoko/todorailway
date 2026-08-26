@@ -1,5 +1,4 @@
 import {
-  DraftScheduleWarning,
   DraftTrainPathOrSpaceTimeView,
   TrainPathEditCommandForm,
 } from "../../../../../bindings/contracts";
@@ -53,7 +52,7 @@ export default function SpaceTime({
         </GuardedButton>
       </div>
       <WarningMessage
-        messages={[t("edit.schedule.trainPath.warning.invalidTotalDuration")]}
+        message={t("edit.schedule.trainPath.warning.invalidTotalDuration")}
         isVisible={warnings.some((w) => w.kind === "spaceTimeNotPositive")}
       />
     </div>

@@ -41,7 +41,7 @@ export default function ElementsList({
     sortableLocalItems: itemsWithSortId,
   } = useLocalizedSort(views);
   return (
-    <div className="pt-5">
+    <div className="pt-3">
       <SortableList
         itemsWithSortId={itemsWithSortId}
         sortFn={sortFn}

@@ -7,11 +7,13 @@ export function InlineDateTimeEditor({
   onConfirm,
   displaySpanStyles,
   inputBoxStyles,
+  isError,
 }: {
   defaultLocalISO: LocalDateTimeStr;
   onConfirm: (ISOwithoutTimeZone: LocalDateTimeStr) => void;
   inputBoxStyles?: string;
   displaySpanStyles?: string;
+  isError?: boolean;
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [localISO, setLocalISO] = useState(defaultLocalISO);
@@ -38,7 +40,7 @@ export function InlineDateTimeEditor({
           onChange={onChange}
           onBlur={onBlur}
           onFocus={(e) => e.currentTarget.showPicker()}
-          className={`${inputBoxStyles}`}
+          className={`${inputBoxStyles} ${isError ? "rounded-2xs rounded-md border-2 border-red-600/50 p-1 shadow-md shadow-red-600/30" : ""}`}
           autoFocus
         />
       ) : (

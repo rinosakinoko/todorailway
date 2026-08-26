@@ -26,7 +26,7 @@ export default function ScheduleHeader() {
         </h1>
         <WarningMessage
           isVisible={warnings.some((w) => w.kind === "notNamed")}
-          messages={[t("edit.schedule.warning.notNamed")]}
+          message={t("edit.schedule.warning.notNamed")}
         />
 
         <p className="flex flex-row items-center justify-start gap-2">
@@ -48,7 +48,7 @@ export default function ScheduleHeader() {
         </p>
         <WarningMessage
           isVisible={warnings.some((w) => w.kind === "withoutStartTime")}
-          messages={[t("edit.schedule.warning.withoutStartTime")]}
+          message={t("edit.schedule.warning.withoutStartTime")}
         />
         <div>
           <InlineTextEditor

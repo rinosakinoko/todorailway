@@ -12,12 +12,14 @@ export function InlineTrainTypeEditor({
   defaultTrainType,
   selectStyles,
   OptionStyles,
+  isError,
 }: {
   onConfirm: (trainType: TrainType) => void;
   exclude?: TrainType[];
   defaultTrainType?: TrainType;
   selectStyles?: string;
   OptionStyles?: string;
+  isError?: boolean;
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [trainType, setTrainType] = useState<TrainType>(
@@ -72,7 +74,7 @@ export function InlineTrainTypeEditor({
       ) : (
         <span
           onClick={() => setIsEditing(true)}
-          className={`${trainTypeStyles}`}
+          className={`${trainTypeStyles} ${isError ? "rounded-2xs rounded-md border-2 border-red-600/50 p-1 shadow-md shadow-red-600/30" : ""}`}
         >
           {convertTrainTypeForDisplay(trainType)}
         </span>

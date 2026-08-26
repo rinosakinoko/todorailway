@@ -56,7 +56,7 @@ export default function TrainPathOrSpaceTimeList() {
             isVisible={warnings.some(
               (w) => w.kind === "invalidScheduleDuration",
             )}
-            messages={[t("edit.schedule.warning.invalidScheduleDuration")]}
+            message={t("edit.schedule.warning.invalidScheduleDuration")}
           />
           {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
             return (
@@ -81,7 +81,7 @@ export default function TrainPathOrSpaceTimeList() {
           />
           <WarningMessage
             isVisible={warnings.some((w) => w.kind === "emptySchedule")}
-            messages={[t("edit.schedule.warning.emptySchedule")]}
+            message={t("edit.schedule.warning.emptySchedule")}
           />
         </GlassCard>
       </SortableList>

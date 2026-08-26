@@ -7,11 +7,13 @@ export function InlineTimeDeltaEditor({
   onConfirm,
   inputBoxStyles,
   displaySpanStyles,
+  isError,
 }: {
   defaultValueSec: number;
   onConfirm: (timeDeltaSec: number) => void;
   inputBoxStyles?: string;
   displaySpanStyles?: string;
+  isError?: boolean;
 }) {
   // 1. テキストの内容を管理するState
   const { hour: defaultHour, min: defaultMin } = secToHourMin(defaultValueSec);
@@ -39,7 +41,9 @@ export function InlineTimeDeltaEditor({
     onConfirm?.(minToSec(hourToMin(hour) + newMin));
   };
   return (
-    <>
+    <div
+      className={`flex flex-row items-center gap-1 ${isError ? "rounded-2xs rounded-md border-2 border-red-600/50 p-1 shadow-md shadow-red-600/30" : ""}`}
+    >
       {isHourEditing ? (
         <>
           <input
@@ -102,6 +106,6 @@ export function InlineTimeDeltaEditor({
           </span>
         </>
       )}
-    </>
+    </div>
   );
 }

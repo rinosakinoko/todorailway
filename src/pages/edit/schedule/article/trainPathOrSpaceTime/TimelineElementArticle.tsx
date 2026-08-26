@@ -1,4 +1,4 @@
-import { InlineTimeDeltaEditor } from "../../../components";
+import { InlineTimeDeltaEditor, WarningMessage } from "../../../components";
 import {
   useTimelineElement,
   useTimelineElementActions,
@@ -8,10 +8,19 @@ import { useScheduleEditInfo } from "../../infoStore";
 import { useState } from "react";
 import Modal from "react-modal";
 import { TasksList } from "../task";
+import { t } from "i18next";
 
 export default function TimelineElementArticle() {
-  const { view } = useTimelineElement();
+  const { view, warnings } = useTimelineElement();
   const { setBufferDuration, setSegmentDuration } = useTimelineElementActions();
+
+  const hasInvalidSegmentDuration = warnings.some(
+    (w) => w.kind === "invalidSegmentDuration",
+  );
+  const hasInvalidBufferDuration = warnings.some(
+    (w) => w.kind === "invalidBufferDuration",
+  );
+
   return (
     <article className="flex flex-row content-between gap-2">
       <div className="flex flex-col gap-2">
@@ -23,8 +32,15 @@ export default function TimelineElementArticle() {
               setSegmentDuration(sec);
             }}
             defaultValueSec={view.segmentSec}
+            isError={hasInvalidSegmentDuration}
           />
         </div>
+        <WarningMessage
+          message={t(
+            "edit.schedule.trainPath.timelineElement.warning.invalidSegmentDuration",
+          )}
+          isVisible={hasInvalidSegmentDuration}
+        />
         <div className="flex flex-row items-center gap-2">
           <ClockArrowLeft />
           <InlineTimeDeltaEditor
@@ -32,8 +48,15 @@ export default function TimelineElementArticle() {
               setBufferDuration(sec);
             }}
             defaultValueSec={view.bufferSec}
+            isError={hasInvalidBufferDuration}
           />
         </div>
+        <WarningMessage
+          message={t(
+            "edit.schedule.trainPath.timelineElement.warning.invalidBufferDuration",
+          )}
+          isVisible={hasInvalidBufferDuration}
+        />
       </div>
     </article>
   );

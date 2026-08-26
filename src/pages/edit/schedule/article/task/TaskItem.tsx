@@ -5,10 +5,9 @@ import { InlineTextEditor, WarningMessage } from "../../../components";
 import { t } from "i18next";
 import GlassCard from "../../../../../components/GlassCard";
 import GuardedButton from "../../../../../components/GuardedButton";
-import { Link, Pin, Trash2, TriangleAlert, Unlink } from "lucide-react";
+import { Link, Pin, Trash2, Unlink } from "lucide-react";
 import { useShallow } from "zustand/shallow";
 import { Mutator } from "../..";
-import { vi } from "vitest";
 
 export default function Task({
   itemIndex,
@@ -81,7 +80,7 @@ export default function Task({
           </GuardedButton>
         </header>
         <WarningMessage
-          messages={[t("edit.schedule.task.warning.notTitled")]}
+          message={t("edit.schedule.task.warning.notTitled")}
           isVisible={warnings.some(
             (w) =>
               w.kind === "task" &&
@@ -89,7 +88,7 @@ export default function Task({
           )}
         />
         <WarningMessage
-          messages={[t("edit.schedule.warning.taskHasInvalidElementId")]}
+          message={t("edit.schedule.warning.taskHasInvalidElementId")}
           isVisible={warnings.some((w) => w.kind === "taskHasInvalidElementId")}
         />
       </GlassCard>

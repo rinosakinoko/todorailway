@@ -2,11 +2,11 @@ import { TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 export default function WarningMessage({
-  messages,
+  message,
   isVisible,
 }: {
   isVisible: boolean;
-  messages: string[];
+  message: string;
 }) {
   return (
     <AnimatePresence>
@@ -19,19 +19,11 @@ export default function WarningMessage({
         >
           <div
             className={
-              "flex flex-row items-center justify-start gap-3 rounded-xl bg-red-200/50 px-5 py-1"
+              "flex flex-row items-center justify-start gap-1 rounded-xl px-5"
             }
           >
-            <TriangleAlert size={20} className="text-red-700" />
-            <ul>
-              {messages.map((message, index) => (
-                <li>
-                  <p key={index} className="text-red-700">
-                    {message}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <TriangleAlert size={18} className="text-red-700" />
+            <span className="text-red-700">{message}</span>
           </div>
         </motion.div>
       )}

@@ -1,8 +1,8 @@
-import { InlineDateTimeEditor } from "./DateTime";
+import { InlineDateTimeEditor } from "./dateTime";
 import { InlineTextEditor } from "./text";
 import { TextInputWithAction } from "./textWithAction";
-import { InlineTimeDeltaEditor } from "./TimeDelta";
-import { InlineTrainTypeEditor } from "./TrainType";
+import { InlineTimeDeltaEditor } from "./timeDelta";
+import { InlineTrainTypeEditor } from "./trainType";
 
 export {
   InlineDateTimeEditor,

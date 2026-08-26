@@ -7,11 +7,13 @@ export function InlineTextEditor({
   placeholder,
   className,
   defaultValue,
+  isError,
 }: {
   onConfirm: (text: string) => void;
   placeholder?: string;
   className?: string;
   defaultValue?: string;
+  isError?: boolean;
 }) {
   //  テキストの内容を管理するState
   const [text, setText] = useState(defaultValue ?? "");
@@ -70,7 +72,7 @@ export function InlineTextEditor({
         // ─── 通常モード（通常のテキスト要素を表示） ───
         <span
           onClick={startEditing}
-          className={`${className} flex flex-row items-center gap-1.5`}
+          className={`${className} flex flex-row items-center gap-1.5 ${isError ? "rounded-2xs rounded-md border-2 border-red-600/50 p-1 shadow-md shadow-red-600/30" : ""}`}
         >
           {text || <span className="text-gray-600/60">{placeholder}</span>}
 
