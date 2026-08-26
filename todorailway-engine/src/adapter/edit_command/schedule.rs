@@ -54,8 +54,19 @@ pub(crate) async fn try_schedule_edit_command_contracts_into_core(
             index,
             command: train_path_edit_command_contracts_into_core(command),
         },
-        C::PushTask => Core::PushTask,
-        C::InsertTask { index } => Core::InsertTask { index },
+        C::PushTask { title, element_id } => Core::PushTask {
+            title,
+            element_id: element_id.map(TimelineElementId::from_uuid),
+        },
+        C::InsertTask {
+            index,
+            title,
+            element_id,
+        } => Core::InsertTask {
+            index,
+            title,
+            element_id: element_id.map(TimelineElementId::from_uuid),
+        },
         C::ReorderTask {
             from_index,
             to_index,

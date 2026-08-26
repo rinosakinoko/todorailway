@@ -13,10 +13,15 @@ import { arrayMove, SortableContext } from "@dnd-kit/sortable";
 import { createPortal } from "react-dom";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 
+type LocalItem<T extends object> = ReturnType<
+  typeof useLocalizedSort<T>
+>["sortableLocalItems"];
+
 export function SortableList<T extends object>({
   children,
   draggingOverlayChildren,
   itemsWithSortId,
+  itemFilter,
   sortController: {
     activateDrag,
     deactivateDrag,
@@ -28,7 +33,8 @@ export function SortableList<T extends object>({
 }: {
   children: React.ReactNode;
   draggingOverlayChildren: React.ReactNode;
-  itemsWithSortId: ReturnType<typeof useLocalizedSort<T>>["sortableLocalItems"];
+  itemsWithSortId: LocalItem<T>;
+  itemFilter?: (item: LocalItem<T>[number]) => boolean;
   sortController: SortController<T>;
   sortFn: (
     { from, to }: { from: number; to: number },
@@ -82,6 +88,12 @@ export function SortableList<T extends object>({
   // ドラッグ操作のハンドラ
   // <<--------------------------
 
+  // DragEndのindexは元の配列から算出しつつ、表示するアイテムは絞り込んだもののみを表示する
+  const visibleItemsWithSortId = useMemo(() => {
+    if (!itemFilter) return itemsWithSortId;
+    return itemsWithSortId.filter((i) => itemFilter(i));
+  }, [itemsWithSortId, itemFilter]);
+
   return (
     <>
       <DndContext
@@ -94,8 +106,8 @@ export function SortableList<T extends object>({
       >
         <SortableContext
           items={useMemo(
-            () => itemsWithSortId.map((i) => i.sortId),
-            [itemsWithSortId],
+            () => visibleItemsWithSortId.map((i) => i.sortId),
+            [visibleItemsWithSortId],
           )}
         >
           {children}

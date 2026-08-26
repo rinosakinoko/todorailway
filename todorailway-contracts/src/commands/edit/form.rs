@@ -106,9 +106,18 @@ mod schedule {
             index: usize,
             command: TrainPathEditCommandForm,
         },
-        PushTask,
+        PushTask {
+            #[ts(optional)]
+            title: Option<String>,
+            #[ts(optional)]
+            element_id: Option<Uuid>,
+        },
         InsertTask {
             index: usize,
+            #[ts(optional)]
+            title: Option<String>,
+            #[ts(optional)]
+            element_id: Option<Uuid>,
         },
         ReorderTask {
             from_index: usize,
@@ -191,8 +200,16 @@ mod schedule {
                     index,
                     command: command.into(),
                 },
-                F::PushTask => Self::PushTask,
-                F::InsertTask { index } => Self::InsertTask { index },
+                F::PushTask { title, element_id } => Self::PushTask { title, element_id },
+                F::InsertTask {
+                    index,
+                    title,
+                    element_id,
+                } => Self::InsertTask {
+                    index,
+                    title,
+                    element_id,
+                },
                 F::ReorderTask {
                     from_index,
                     to_index,

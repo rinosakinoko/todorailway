@@ -1,5 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { GripVertical } from "lucide-react";
 
 export default function SortableItem({
   children,
@@ -22,6 +23,7 @@ export default function SortableItem({
   } = useSortable({
     id,
     transition: { easing: "cubic-bezier(0.25, 1, 0.5, 1)", duration: 200 },
+    disabled: hidden,
   });
 
   const handleStyle = {
@@ -37,7 +39,7 @@ export default function SortableItem({
     <div ref={setNodeRef} style={sortableItemStyle} hidden={hidden}>
       {children(
         <button {...attributes} {...listeners} style={handleStyle}>
-          ☰
+          <GripVertical size={16} />
         </button>,
       )}
     </div>
@@ -53,7 +55,7 @@ export function DummyDragHandle() {
         padding: "4px",
       }}
     >
-      ☰
+      <GripVertical size={16} />
     </button>
   );
 }

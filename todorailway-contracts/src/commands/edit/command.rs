@@ -77,9 +77,14 @@ mod schedule {
             index: usize,
             command: TrainPathEditCommand,
         },
-        PushTask,
+        PushTask {
+            title: Option<String>,
+            element_id: Option<Uuid>,
+        },
         InsertTask {
             index: usize,
+            title: Option<String>,
+            element_id: Option<Uuid>,
         },
         ReorderTask {
             from_index: usize,

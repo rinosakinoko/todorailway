@@ -75,7 +75,7 @@ export default function Task({
             >
               {view.elementId ? (
                 belongsToElementId === view.elementId ? (
-                  <Pin size={15} className="text-green-400" />
+                  <Pin size={15} className="text-green-500" />
                 ) : (
                   <Link size={15} className="text-cyan-500" />
                 )

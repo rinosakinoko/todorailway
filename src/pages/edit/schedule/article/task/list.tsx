@@ -72,6 +72,7 @@ export default function TasksList({
     <>
       <SortableList
         itemsWithSortId={itemsWithSortId}
+        itemFilter={(item) => isVisible(item.originalIndex)}
         sortFn={sortFn}
         sortController={sortController}
         draggingOverlayChildren={
@@ -89,22 +90,12 @@ export default function TasksList({
             <Plus size={20} />
             <TextInputWithAction
               onConfirm={(title) => {
-                mutateSchedule({ kind: "insertTask", index: 0 });
                 mutateSchedule({
-                  kind: "editTask",
+                  kind: "insertTask",
                   index: 0,
-                  command: { kind: "setTitle", title },
+                  title,
+                  element_id: belongsToElementId,
                 });
-                if (belongsToElementId) {
-                  mutateSchedule({
-                    kind: "editTask",
-                    index: 0,
-                    command: {
-                      kind: "setElement",
-                      element_id: belongsToElementId,
-                    },
-                  });
-                }
               }}
               placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
             />

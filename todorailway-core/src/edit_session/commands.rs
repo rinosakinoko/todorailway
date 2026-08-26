@@ -67,9 +67,14 @@ mod domain {
             index: usize,
             command: EditCommandForTrainPath,
         },
-        PushTask,
+        PushTask {
+            title: Option<String>,
+            element_id: Option<TimelineElementId>,
+        },
         InsertTask {
             index: usize,
+            title: Option<String>,
+            element_id: Option<TimelineElementId>,
         },
         ReorderTask {
             from_index: usize,

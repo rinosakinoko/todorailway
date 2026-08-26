@@ -75,8 +75,12 @@ fn apply_command_to_draft_schedule(
             apply_command_to_draft_train_path(draft, index, command)?
         }
 
-        C::PushTask => draft.push_task(),
-        C::InsertTask { index } => draft.insert_task(index)?,
+        C::PushTask { title, element_id } => draft.push_task_with_values(title, element_id),
+        C::InsertTask {
+            index,
+            title,
+            element_id,
+        } => draft.insert_task_with_values(index, title, element_id)?,
         C::ReorderTask {
             from_index,
             to_index,

@@ -209,6 +209,22 @@ impl DraftSchedule {
     pub(crate) fn push_task(&mut self) {
         self.tasks.push(DraftTask::default());
     }
+
+    pub(crate) fn push_task_with_values(
+        &mut self,
+        title: Option<String>,
+        element_id: Option<TimelineElementId>,
+    ) {
+        let task = {
+            let mut task = DraftTask::default();
+            task.set_element_id(element_id);
+            if let Some(title) = title {
+                task.set_title(title);
+            }
+            task
+        };
+        self.tasks.push(task);
+    }
     pub(crate) fn insert_task(&mut self, index: usize) -> Result<(), CoreEditError> {
         insert(
             &mut self.tasks,
@@ -217,6 +233,24 @@ impl DraftSchedule {
             task_invalid_index_error,
         )
     }
+
+    pub(crate) fn insert_task_with_values(
+        &mut self,
+        index: usize,
+        title: Option<String>,
+        element_id: Option<TimelineElementId>,
+    ) -> Result<(), CoreEditError> {
+        let task = {
+            let mut task = DraftTask::default();
+            task.set_element_id(element_id);
+            if let Some(title) = title {
+                task.set_title(title);
+            }
+            task
+        };
+        insert(&mut self.tasks, index, task, task_invalid_index_error)
+    }
+
     pub(crate) fn remove_task(&mut self, index: usize) -> Result<(), CoreEditError> {
         remove(&mut self.tasks, index, task_invalid_index_error)
     }
