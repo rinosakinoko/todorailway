@@ -37,7 +37,7 @@ export default function useLocalizedSort<T extends object>(
   // -------------------------->>
   // Sort情報
   // -------------------------->>
-  const [sortableLocalItems, setSortableLocaltems] = useState(() =>
+  const [sortableLocalItems, setSortableLocalItems] = useState(() =>
     makeItemsWithSortId(items),
   );
   const [draggingItemSortId, setDraggingItemSortId] = useState<string | null>(
@@ -59,21 +59,22 @@ export default function useLocalizedSort<T extends object>(
   // 元のデータ配列が更新されたとき、新しい localItems 配列を作る
   useEffect(() => {
     if (isDragging.current) return; // ドラッグ中は更新しない
-    setSortableLocaltems(makeItemsWithSortId(items));
+    setSortableLocalItems(makeItemsWithSortId(items));
   }, [items, makeItemsWithSortId]);
   // ロールバック用
   const prevItems = useRef<typeof sortableLocalItems | null>(null);
   const setLocalItemsOptimistically = (next: typeof sortableLocalItems) => {
     prevItems.current = sortableLocalItems;
-    setSortableLocaltems(next);
+    setSortableLocalItems(next);
   };
   const rollback = () => {
     if (prevItems.current) {
-      setSortableLocaltems(prevItems.current);
+      // コピーを渡すことで、レンダリングを強制する
+      setSortableLocalItems([...prevItems.current]);
     }
   };
   const resetLocalItems = () => {
-    setSortableLocaltems(makeItemsWithSortId(items));
+    setSortableLocalItems(makeItemsWithSortId(items));
   };
   return {
     sortController: {

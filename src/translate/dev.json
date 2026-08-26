@@ -7,7 +7,10 @@
     "schedule": {
       "warning": {
         "notNamed": "スケジュール名を入力してください",
-        "withoutStartTime": "開始時刻を設定してください"
+        "withoutStartTime": "開始時刻を設定してください",
+        "taskHasInvalidElementId": "タスクの所属先が無効です",
+        "emptySchedule": "トレパスを1つ以上追加してください",
+        "invalidScheduleDuration": "24時間以内で指定してください"
       },
       "namePlaceholder": "スケジュール名を入力してください",
       "startTime": "出発時刻",
@@ -21,7 +24,8 @@
       "trainPath": {
         "warning": {
           "notNamed": "トレインパス名を入力してください",
-          "withoutTrainType": "種別を選択してください"
+          "withoutTrainType": "種別を選択してください",
+          "invalidTotalDuration": "24時間以内で指定してください"
         },
         "namePlaceholder": "トレパス名を入力",
         "trainType": "種別",
@@ -52,6 +56,9 @@
         },
         "titlePlaceholder": "無題のタスク",
         "typeNewTaskTitleHere": "タスク名を入力して新規作成",
+        "linkChangeConfirm": "タスクの所属先を変更しますか？",
+        "linkChangeConfirmButton": "変更する",
+        "linkChangeCancelButton": "キャンセル",
         "delete": "削除",
         "deleteConfirm": "{{taskTitle}} \n を削除しますか？",
         "deleteConfirmButton": "削除する",

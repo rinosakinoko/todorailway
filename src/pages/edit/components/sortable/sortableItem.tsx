@@ -6,12 +6,10 @@ export default function SortableItem({
   children,
   id,
   opacity,
-  hidden,
 }: {
   children: (dragHandle: React.ReactNode) => React.ReactNode;
   id: string;
   opacity?: number;
-  hidden?: boolean;
 }) {
   const {
     attributes,
@@ -22,8 +20,7 @@ export default function SortableItem({
     isDragging,
   } = useSortable({
     id,
-    transition: { easing: "cubic-bezier(0.25, 1, 0.5, 1)", duration: 200 },
-    disabled: hidden,
+    transition: { duration: 200, easing: "cubic-bezier(0.25, 1, 0.5, 1)" },
   });
 
   const handleStyle = {
@@ -36,7 +33,7 @@ export default function SortableItem({
     transition,
   };
   return (
-    <div ref={setNodeRef} style={sortableItemStyle} hidden={hidden}>
+    <div ref={setNodeRef} style={sortableItemStyle}>
       {children(
         <button {...attributes} {...listeners} style={handleStyle}>
           <GripVertical size={16} />

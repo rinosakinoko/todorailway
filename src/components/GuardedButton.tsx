@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import Modal from "react-modal";
 import GlassCard from "./GlassCard";
-import WithTip from "./WithTip";
 
 export default function GuardedButton({
   children,
@@ -9,7 +8,9 @@ export default function GuardedButton({
   onClick,
   confirmMessage,
   confirmButtonLabel,
+  confirmButtonStyle,
   cancelButtonLabel,
+  cancelButtonStyle,
   disabled,
 }: {
   children: React.ReactNode;
@@ -17,7 +18,9 @@ export default function GuardedButton({
   onClick: () => void;
   confirmMessage?: React.ReactNode;
   confirmButtonLabel?: React.ReactNode;
+  confirmButtonStyle?: string;
   cancelButtonLabel?: React.ReactNode;
+  cancelButtonStyle?: string;
   disabled?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -45,7 +48,10 @@ export default function GuardedButton({
           <p className="font-bold">{confirmMessage || "Are you sure?"}</p>
           <div className="flex w-full flex-row gap-5">
             <button
-              className="w-1/2 rounded-xl bg-red-600 p-2 font-bold text-white shadow-md transition-transform hover:translate-y-1 hover:rotate-2 hover:bg-red-500 active:scale-90"
+              className={`w-1/2 rounded-xl p-2 font-bold shadow-md ${
+                confirmButtonStyle ||
+                "bg-red-600 text-white transition-transform hover:translate-y-1 hover:rotate-2 hover:bg-red-500 active:scale-90"
+              }`}
               onClick={() => {
                 setIsOpen(false);
                 onClick();
@@ -54,7 +60,10 @@ export default function GuardedButton({
               {confirmButtonLabel || "Confirm"}
             </button>
             <button
-              className="w-1/2 rounded-xl bg-gray-300 p-2 font-bold text-gray-700 shadow-md transition-transform hover:bg-gray-200 active:scale-90"
+              className={`w-1/2 rounded-xl p-2 font-bold shadow-md ${
+                cancelButtonStyle ||
+                "bg-gray-300 text-gray-700 transition-transform hover:bg-gray-200 active:scale-90"
+              }`}
               onClick={() => setIsOpen(false)}
             >
               {cancelButtonLabel || "Cancel"}

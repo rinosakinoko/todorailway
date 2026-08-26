@@ -1,7 +1,11 @@
 import { t } from "i18next";
 
 import { minToSec } from "../../../../../utils/time";
-import { SortableItem, SortableList } from "../../../components";
+import {
+  SortableItem,
+  SortableList,
+  WarningMessage,
+} from "../../../components";
 
 import { useMemo } from "react";
 import { useFoldables } from "../../../utils";
@@ -29,6 +33,8 @@ export default function TrainPathOrSpaceTimeList() {
     foldData: { isOpen, toggleFoldState },
   } = useTrainPathOrSpaceTimeListData();
 
+  const warnings = useScheduleEditInfo(useShallow((i) => i.warnings));
+
   return (
     <>
       <SortableList
@@ -46,6 +52,12 @@ export default function TrainPathOrSpaceTimeList() {
         sortController={sortController}
       >
         <GlassCard className="flex flex-col gap-2 p-5" radius={20}>
+          <WarningMessage
+            isVisible={warnings.some(
+              (w) => w.kind === "invalidScheduleDuration",
+            )}
+            messages={[t("edit.schedule.warning.invalidScheduleDuration")]}
+          />
           {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
             return (
               <div className="flex flex-col gap-2" key={sortId}>
@@ -66,6 +78,10 @@ export default function TrainPathOrSpaceTimeList() {
           })}
           <NewTrainPathButton
             className={isAnyoneDragging ? "opacity-20" : ""}
+          />
+          <WarningMessage
+            isVisible={warnings.some((w) => w.kind === "emptySchedule")}
+            messages={[t("edit.schedule.warning.emptySchedule")]}
           />
         </GlassCard>
       </SortableList>

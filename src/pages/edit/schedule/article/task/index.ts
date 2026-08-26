@@ -1,3 +1,3 @@
-import TasksList from "./list";
+import TasksList from "./TaskList";
 
 export { TasksList };

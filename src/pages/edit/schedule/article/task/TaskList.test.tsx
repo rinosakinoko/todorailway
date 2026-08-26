@@ -8,7 +8,7 @@ import "@testing-library/jest-dom/vitest";
 import "@testing-library/jest-dom";
 
 import { useScheduleEditInfo } from "../../infoStore";
-import TasksList from "./list";
+import TasksList from "./TaskList";
 
 // 1. 依存コンポーネントのシンプルなモック化
 // 内部のロジック（isVisibleの条件分岐やコールバック）の通過を確認するため、中身を最低限レンダリングさせます
@@ -131,7 +131,7 @@ describe("TasksList Component - 現状挙動の保護テスト", () => {
   });
 
   it("【フィルタリング】belongsOnly=trueの場合、belongsToElementIdに一致するタスク（インデックス0と2）のみが表示され、1は非表示になること", () => {
-    render(<TasksList belongsToElementId="element-a" belongsOnly={true} />);
+    render(<TasksList taskOwnerElemId="element-a" belongsOnly={true} />);
 
     // インデックス0（element-a）: 表示
     expect(
@@ -159,7 +159,7 @@ describe("TasksList Component - 現状挙動の保護テスト", () => {
   });
 
   it("【タスク追加】新規追加時にmutateScheduleが正しい順番・引数で3回呼び出されること（belongsToElementIdあり）", async () => {
-    render(<TasksList belongsToElementId="element-a" />);
+    render(<TasksList taskOwnerElemId="element-a" />);
 
     const addBtn = screen.getByTestId("add-task-btn");
     fireEvent.click(addBtn);

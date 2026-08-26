@@ -16,7 +16,7 @@ export default function TrainPathArticle() {
       />
       <div className="flex flex-row justify-end gap-2">
         <GuardedButton
-          className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 text-red-600 transition-transform hover:scale-105 active:scale-95"
+          className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 transition-transform hover:scale-105 active:scale-95"
           onClick={deleteTrainPath}
           confirmMessage={t("edit.schedule.trainPath.deleteConfirm", {
             pathName: view.name || t("edit.schedule.trainPath.namePlaceholder"),

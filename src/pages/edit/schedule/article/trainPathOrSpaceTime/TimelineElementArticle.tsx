@@ -69,7 +69,7 @@ function TimelineElementTasksList() {
             onChange={(e) => setIsFiltered(e.target.checked)}
           />
 
-          <TasksList belongsToElementId={view.id} belongsOnly={isFiltered} />
+          <TasksList taskOwnerElemId={view.id} belongsOnly={isFiltered} />
         </div>
       </Modal>
     </>

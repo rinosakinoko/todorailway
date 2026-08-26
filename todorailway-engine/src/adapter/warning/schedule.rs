@@ -24,7 +24,7 @@ pub(crate) fn schedule_warning_core_to_contract(
                 .map(task_warning_core_to_contract)
                 .collect(),
         },
-        C::TaskHasInvalidSegmentId { index } => Cont::TaskHasInvalidSegmentId { index },
+        C::TaskHasInvalidElementId { index } => Cont::TaskHasInvalidElementId { index },
         C::InvalidScheduleDuration => Cont::InvalidScheduleDuration,
     }
 }

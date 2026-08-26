@@ -1,6 +1,6 @@
 import { useShallow } from "zustand/shallow";
 import { useScheduleEditInfo } from "../../infoStore";
-import React, { useCallback, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { SortableList } from "../../../components";
 import {
   DummyDragHandle,
@@ -8,16 +8,16 @@ import {
   useLocalizedSort,
 } from "../../../components/sortable";
 import GlassCard from "../../../../../components/GlassCard";
-import Task from "./item";
+import Task from "./TaskItem";
 import { Plus } from "lucide-react";
 import { TextInputWithAction } from "../../../components/inlineEditor";
 import { t } from "i18next";
 
 export default function TasksList({
-  belongsToElementId,
+  taskOwnerElemId: ownerElemId,
   belongsOnly,
 }: {
-  belongsToElementId?: string;
+  taskOwnerElemId?: string;
   belongsOnly?: boolean;
 }) {
   const taskIds = useScheduleEditInfo(
@@ -28,7 +28,13 @@ export default function TasksList({
       (i) =>
         i.view.tasks
           .map((v, index) => {
-            return v.elementId === belongsToElementId ? index : undefined;
+            // ownerElemIdが指定されていれば、指定されたidを持つタスクのみを対象
+            // 指定されていなければ、どこにも属していないタスクのみを対象
+            if (typeof ownerElemId === "string") {
+              return v.elementId === ownerElemId ? index : undefined;
+            } else {
+              return v.elementId === null ? index : undefined;
+            }
           })
           .filter((t): t is number => typeof t === "number"),
       // 学習メモ：ここで`!!t`とすると、0までfalse扱いされてしまうので、`typeof t === "number"`で判定する必要がある
@@ -68,6 +74,10 @@ export default function TasksList({
     },
     [belongsOnly, belongingTaskOriginalIndices],
   );
+  const visibleItems = itemsWithSortId.filter((item) =>
+    isVisible(item.originalIndex),
+  );
+
   return (
     <>
       <SortableList
@@ -81,7 +91,7 @@ export default function TasksList({
               (i) => i.sortId === draggingItemSortId,
             )}
             dragHandle={<DummyDragHandle />}
-            belongsToElementId={belongsToElementId}
+            belongsToElementId={ownerElemId}
           />
         }
       >
@@ -94,30 +104,25 @@ export default function TasksList({
                   kind: "insertTask",
                   index: 0,
                   title,
-                  element_id: belongsToElementId,
+                  element_id: ownerElemId,
                 });
               }}
               placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
             />
           </div>
-          {itemsWithSortId.map(({ sortId, originalIndex }) => {
+          {visibleItems.map(({ sortId, originalIndex }) => {
             return (
-              <React.Fragment key={sortId}>
-                <SortableItem id={sortId} hidden={!isVisible(originalIndex)}>
-                  {(dragHandle) => {
-                    if (!isVisible(originalIndex)) {
-                      return <></>;
-                    }
-                    return (
-                      <Task
-                        itemIndex={originalIndex}
-                        dragHandle={dragHandle}
-                        belongsToElementId={belongsToElementId}
-                      />
-                    );
-                  }}
-                </SortableItem>
-              </React.Fragment>
+              <SortableItem id={sortId} key={sortId}>
+                {(dragHandle) => {
+                  return (
+                    <Task
+                      itemIndex={originalIndex}
+                      dragHandle={dragHandle}
+                      belongsToElementId={ownerElemId}
+                    />
+                  );
+                }}
+              </SortableItem>
             );
           })}
         </GlassCard>

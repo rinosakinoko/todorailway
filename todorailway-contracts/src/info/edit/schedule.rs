@@ -38,7 +38,7 @@ pub enum DraftScheduleWarning {
         index: usize,
         details: Vec<DraftTaskWarning>,
     },
-    TaskHasInvalidSegmentId {
+    TaskHasInvalidElementId {
         index: usize,
     },
     InvalidScheduleDuration,

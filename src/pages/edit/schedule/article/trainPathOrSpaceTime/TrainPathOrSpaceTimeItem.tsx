@@ -22,12 +22,12 @@ export default function TrainPathOrTimeSpace({
   const scheduleWarnings = useScheduleEditInfo((i) => i.warnings);
 
   // useMemo/useCallbackで参照固定することで、useEffectの依存関係に入れても無限ループしないようにする
-  const warnings = useMemo(() => {
+  const trainPathWarnings = useMemo(() => {
     return scheduleWarnings
       .filter((w) => w.kind === "trainPath")
       .filter((w) => w.index === itemIndex)
       .flatMap((w) => w.details);
-  }, [scheduleWarnings]);
+  }, [scheduleWarnings, itemIndex]);
 
   const mutate = useCallback(
     async (command: TrainPathEditCommandForm) => {
@@ -54,7 +54,7 @@ export default function TrainPathOrTimeSpace({
         {view.kind === "trainPath" && (
           <TrainPathProvider
             view={view.view}
-            warnings={warnings}
+            warnings={trainPathWarnings}
             mutateTrainPath={mutate}
             deleteTrainPath={deleteTrainPath}
           >
@@ -64,10 +64,10 @@ export default function TrainPathOrTimeSpace({
         {view.kind === "spaceTime" && (
           <SpaceTime
             view={view}
-            warnings={warnings}
             mutateTrainPath={mutate}
             deleteTrainPath={deleteTrainPath}
             dragHandle={dragHandle}
+            itemIndex={itemIndex}
           ></SpaceTime>
         )}
       </GlassCard>

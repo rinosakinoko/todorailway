@@ -122,7 +122,7 @@ pub enum DraftScheduleWarning {
         index: usize,
         details: NEVec<DraftTaskWarning>,
     },
-    TaskHasInvalidSegmentId {
+    TaskHasInvalidElementId {
         index: usize,
     },
     InvalidScheduleDuration,
@@ -154,7 +154,7 @@ impl From<ScheduleValidationError> for DraftScheduleWarning {
                     .collect(),
             },
             ScheduleValidationError::TaskHasInvalidSegmentId { index } => {
-                Self::TaskHasInvalidSegmentId { index }
+                Self::TaskHasInvalidElementId { index }
             }
             ScheduleValidationError::InvalidScheduleDuration(_) => Self::InvalidScheduleDuration,
         }

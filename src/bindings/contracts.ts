@@ -18,7 +18,7 @@ export type DispatcherView = { "status": "beforeDeparture", schedule: ScheduleVi
 
 export type DraftScheduleView = { scheduleKey: [string, bigint], draftId: string, name: string | null, note: string | null, isArchived: boolean | null, startTime: UtcString, trainPaths: Array<DraftTrainPathOrSpaceTimeView>, tasks: Array<DraftTaskView>, };
 
-export type DraftScheduleWarning = { "kind": "notNamed" } | { "kind": "withoutStartTime" } | { "kind": "emptySchedule" } | { "kind": "spaceTimeNotPositive", index: number, } | { "kind": "trainPath", index: number, details: Array<DraftTrainPathWarning>, } | { "kind": "task", index: number, details: Array<DraftTaskWarning>, } | { "kind": "taskHasInvalidSegmentId", index: number, } | { "kind": "invalidScheduleDuration" };
+export type DraftScheduleWarning = { "kind": "notNamed" } | { "kind": "withoutStartTime" } | { "kind": "emptySchedule" } | { "kind": "spaceTimeNotPositive", index: number, } | { "kind": "trainPath", index: number, details: Array<DraftTrainPathWarning>, } | { "kind": "task", index: number, details: Array<DraftTaskWarning>, } | { "kind": "taskHasInvalidElementId", index: number, } | { "kind": "invalidScheduleDuration" };
 
 export type DraftTaskView = { id: string, title: string | null, note: string | null, elementId: string | null, };
 

@@ -28,7 +28,7 @@ export default function TimelineElementHeader() {
 
       <GuardedButton
         onClick={deleteElem}
-        className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md bg-gray-200 p-1 text-red-600 transition-transform hover:scale-105 active:scale-95"
+        className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 transition-transform hover:scale-105 active:scale-95"
         confirmMessage={t(
           "edit.schedule.trainPath.timelineElement.deleteConfirm",
           {
