@@ -19,46 +19,17 @@ import { BetweenHorizonalStart, ClockPlus } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 
 export default function TrainPathOrSpaceTimeList() {
-  const trainPathIds = useScheduleEditInfo(
-    useShallow((i) =>
-      i.view.trainPaths.map((v) =>
-        v.kind === "trainPath" ? v.view.trainPathId : v.duration_sec,
-      ),
-    ),
-  );
-  const trainPathList = useMemo(
-    () =>
-      trainPathIds.map((idOrDuration) => {
-        if (typeof idOrDuration === "number") {
-          return { kind: "spaceTime", duration_sec: idOrDuration };
-        }
-        return { kind: "trainPath", id: idOrDuration };
-      }),
-    [trainPathIds],
-  );
-  const mutateSchedule = useScheduleEditInfo((_, m) => m);
-
-  const { isOpen, toggleFoldState } = useFoldables(trainPathList, (i) => {
-    return i.kind === "trainPath" ? i.id : undefined;
-  });
-
-  type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
-  const sortFn: SortFn = async ({ from, to }, options) => {
-    await mutateSchedule(
-      {
-        kind: "reorderTrainPath",
-        from_index: from,
-        to_index: to,
-      },
-      options,
-    );
-  };
   const {
-    sortController,
-    draggingItemSortId,
-    isAnyoneDragging,
-    sortableLocalItems: itemsWithSortId,
-  } = useLocalizedSort(trainPathList);
+    sortData: {
+      draggingItemSortId,
+      isAnyoneDragging,
+      sortController,
+      sortableLocalItems: itemsWithSortId,
+    },
+    sortFn,
+    foldData: { isOpen, toggleFoldState },
+  } = useTrainPathOrSpaceTimeListData();
+
   return (
     <>
       <SortableList
@@ -79,10 +50,6 @@ export default function TrainPathOrSpaceTimeList() {
           {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
             return (
               <div className="flex flex-col gap-2" key={sortId}>
-                <NewTrainPathButton
-                  index={originalIndex}
-                  className={isAnyoneDragging ? "opacity-20" : ""}
-                />
                 <SortableItem id={sortId} key={sortId}>
                   {(dragHandle) => (
                     <TrainPathOrTimeSpace
@@ -105,6 +72,50 @@ export default function TrainPathOrSpaceTimeList() {
       </SortableList>
     </>
   );
+}
+
+function useTrainPathOrSpaceTimeListData() {
+  const trainPathIds = useScheduleEditInfo(
+    useShallow((i) =>
+      i.view.trainPaths.map((v) =>
+        v.kind === "trainPath" ? v.view.trainPathId : v.duration_sec,
+      ),
+    ),
+  );
+  const trainPathList = useMemo(
+    () =>
+      trainPathIds.map((idOrDuration) => {
+        if (typeof idOrDuration === "number") {
+          return { kind: "spaceTime", duration_sec: idOrDuration };
+        }
+        return { kind: "trainPath", id: idOrDuration };
+      }),
+    [trainPathIds],
+  );
+  const mutateSchedule = useScheduleEditInfo((_, m) => m);
+
+  const foldData = useFoldables(trainPathList, (i) => {
+    return i.kind === "trainPath" ? i.id : undefined;
+  });
+
+  type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
+  const sortFn: SortFn = async ({ from, to }, options) => {
+    await mutateSchedule(
+      {
+        kind: "reorderTrainPath",
+        from_index: from,
+        to_index: to,
+      },
+      options,
+    );
+  };
+  const sortData = useLocalizedSort(trainPathList);
+
+  return {
+    sortData,
+    sortFn,
+    foldData,
+  };
 }
 function NewTrainPathButton({
   index,
