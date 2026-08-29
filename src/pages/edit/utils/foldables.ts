@@ -10,9 +10,8 @@ export interface OpenFoldState {
  * idを返さないものは、常に開いている状態と扱われる
  * @returns
  */
-export default function useFoldables<T extends object>(
+export default function useFoldables<T extends string>(
   items: DeepReadonly<T[]>,
-  getIdForFoldableItem: (item: DeepReadonly<T>) => string | undefined,
 ) {
   const [closeMap, setCloseMap] = useState<Record<string, boolean>>({});
 
@@ -21,21 +20,18 @@ export default function useFoldables<T extends object>(
   const existingIds = useMemo(() => {
     const ids = new Set<string>();
     for (const item of items) {
-      const id = getIdForFoldableItem(item);
-      if (id) ids.add(id);
+      ids.add(item);
     }
     return ids;
-  }, [items, getIdForFoldableItem]);
+  }, [items]);
 
   //  toggleFoldStateをuseCallbackでメモ化
   const toggleFoldState = useCallback(
     (item: DeepReadonly<T>) => {
-      const id = getIdForFoldableItem(item);
-      if (!id) return;
       setCloseMap((prev) => {
         // 存在しないIDの場合は状態を更新しない
-        if (!existingIds.has(id)) return prev;
-        return { ...prev, [id]: !prev[id] };
+        if (!existingIds.has(item)) return prev;
+        return { ...prev, [item]: !prev[item] };
       });
     },
     [existingIds],
@@ -44,10 +40,9 @@ export default function useFoldables<T extends object>(
   //  isOpenの判定。存在しないIDやforceCloseAllの場合は即座に制御
   const isOpen = useCallback(
     (item: DeepReadonly<T>) => {
-      const id = getIdForFoldableItem(item);
-      if (!id) return true; // IDがないものは常に開く
-      if (!existingIds.has(id)) return true; // 存在しない(IDがない)ものは常に開く
-      return !closeMap[id];
+      if (!item) return true; // IDがないものは常に開く
+      if (!existingIds.has(item)) return true; // 存在しない(IDがない)ものは常に開く
+      return !closeMap[item];
     },
     [closeMap, existingIds],
   );

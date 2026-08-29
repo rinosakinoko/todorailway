@@ -24,7 +24,7 @@ const TrainPathOrTimeSpace = React.memo(
     frontId: string;
     dragHandle: React.ReactNode;
     isOpen: boolean;
-    toggleFoldState: () => void;
+    toggleFoldState: (pathId: string) => void;
   }) => {
     const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
@@ -83,6 +83,12 @@ const TrainPathOrTimeSpace = React.memo(
       mutateSchedule({ kind: "removeFromTrainPaths", index: itemIndex });
     }, [mutateSchedule, itemIndex]);
 
+    const togglePathFoldState = useCallback(() => {
+      if (!view) return;
+      if (view.kind !== "trainPath") return;
+      toggleFoldState(view.view.trainPathId);
+    }, [toggleFoldState, view]);
+
     if (!view || !isValidIndex(itemIndex)) {
       return <></>;
     }
@@ -100,7 +106,7 @@ const TrainPathOrTimeSpace = React.memo(
               <TrainPath
                 dragHandle={dragHandle}
                 isOpen={isOpen}
-                toggleFoldState={toggleFoldState}
+                toggleFoldState={togglePathFoldState}
               />
             </TrainPathProvider>
           )}

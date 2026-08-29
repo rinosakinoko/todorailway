@@ -19,6 +19,7 @@ import GlassCard from "../../../../../components/GlassCard";
 import { BetweenHorizonalStart, ClockPlus } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
+import { useCallback } from "react";
 
 export default function TrainPathOrSpaceTimeList() {
   const {
@@ -29,10 +30,17 @@ export default function TrainPathOrSpaceTimeList() {
       sortableLocalItems: itemsWithSortId,
     },
     sortFn,
-    foldData: { isOpen, toggleFoldState },
+    foldData,
   } = useTrainPathOrSpaceTimeListData();
 
   const warnings = useScheduleEditInfo(useShallow((i) => i.warnings));
+
+  const toggleFoldState = useCallback(
+    (pathId: string) => {
+      foldData.toggleFoldState(pathId);
+    },
+    [foldData],
+  );
 
   return (
     <>
@@ -67,8 +75,16 @@ export default function TrainPathOrSpaceTimeList() {
                     <TrainPathOrTimeSpace
                       frontId={item._frontId}
                       dragHandle={dragHandle}
-                      isOpen={isAnyoneDragging ? false : isOpen(item)}
-                      toggleFoldState={() => toggleFoldState(item)}
+                      isOpen={
+                        isAnyoneDragging
+                          ? false
+                          : foldData.isOpen(
+                              item.kind === "trainPath"
+                                ? item.view.trainPathId
+                                : "",
+                            )
+                      }
+                      toggleFoldState={toggleFoldState}
                     />
                   )}
                 </SortableItem>
@@ -95,9 +111,11 @@ function useTrainPathOrSpaceTimeListData() {
 
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
-  const foldData = useFoldables(trainPathList, (i) => {
-    return i.kind === "trainPath" ? i.view.trainPathId : undefined;
-  });
+  const foldData = useFoldables(
+    trainPathList.map((p) =>
+      p.kind === "trainPath" ? p.view.trainPathId : "",
+    ),
+  );
 
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
   const sortFn: SortFn = async ({ from, to }, options) => {
