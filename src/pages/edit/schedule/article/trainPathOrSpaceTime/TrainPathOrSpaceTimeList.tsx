@@ -7,7 +7,6 @@ import {
   WarningMessage,
 } from "../../../components";
 
-import { useMemo } from "react";
 import { useFoldables } from "../../../utils";
 import { useScheduleEditInfo } from "../../infoStore";
 
@@ -43,10 +42,12 @@ export default function TrainPathOrSpaceTimeList() {
         draggingOverlayChildren={
           <TrainPathOrTimeSpace
             dragHandle={<DummyDragHandle />}
-            itemIndex={itemsWithSortId.findIndex(
-              (i) => i.sortId === draggingItemSortId,
-            )}
-            openFoldState={{ isOpen: false, toggleFoldState: () => {} }}
+            frontId={
+              itemsWithSortId.find((i) => i.sortId === draggingItemSortId)?.item
+                ._frontId || ""
+            }
+            isOpen={false}
+            toggleFoldState={() => {}}
           />
         }
         sortController={sortController}
@@ -58,18 +59,16 @@ export default function TrainPathOrSpaceTimeList() {
             )}
             message={t("edit.schedule.warning.invalidScheduleDuration")}
           />
-          {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
+          {itemsWithSortId.map(({ item, sortId }) => {
             return (
               <div className="flex flex-col gap-2" key={sortId}>
                 <SortableItem id={sortId} key={sortId}>
                   {(dragHandle) => (
                     <TrainPathOrTimeSpace
-                      itemIndex={originalIndex}
+                      frontId={item._frontId}
                       dragHandle={dragHandle}
-                      openFoldState={{
-                        isOpen: isAnyoneDragging ? false : isOpen(item),
-                        toggleFoldState: () => toggleFoldState(item),
-                      }}
+                      isOpen={isAnyoneDragging ? false : isOpen(item)}
+                      toggleFoldState={() => toggleFoldState(item)}
                     />
                   )}
                 </SortableItem>
@@ -90,27 +89,14 @@ export default function TrainPathOrSpaceTimeList() {
 }
 
 function useTrainPathOrSpaceTimeListData() {
-  const trainPathIds = useScheduleEditInfo(
-    useShallow((i) =>
-      i.view.trainPaths.map((v) =>
-        v.kind === "trainPath" ? v.view.trainPathId : v.duration_sec,
-      ),
-    ),
+  const trainPathList = useScheduleEditInfo(
+    useShallow((i) => i.view.trainPaths),
   );
-  const trainPathList = useMemo(
-    () =>
-      trainPathIds.map((idOrDuration) => {
-        if (typeof idOrDuration === "number") {
-          return { kind: "spaceTime", duration_sec: idOrDuration };
-        }
-        return { kind: "trainPath", id: idOrDuration };
-      }),
-    [trainPathIds],
-  );
+
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
   const foldData = useFoldables(trainPathList, (i) => {
-    return i.kind === "trainPath" ? i.id : undefined;
+    return i.kind === "trainPath" ? i.view.trainPathId : undefined;
   });
 
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];

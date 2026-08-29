@@ -7,8 +7,9 @@ import {
 import { useScheduleEditInfo } from "./infoStore";
 import GlassCard from "../../../components/GlassCard";
 import { toLocalDateTimeString, withTimeZone } from "../../../utils/time";
+import React from "react";
 
-export default function ScheduleHeader() {
+const ScheduleHeader = React.memo(() => {
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
   const view = useScheduleEditInfo((i) => i.view);
   const warnings = useScheduleEditInfo((i) => i.warnings);
@@ -62,4 +63,6 @@ export default function ScheduleHeader() {
       </GlassCard>
     </header>
   );
-}
+});
+
+export default ScheduleHeader;

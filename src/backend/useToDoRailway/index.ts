@@ -8,6 +8,7 @@ import { toApiError } from "../../utils/error";
 import { useBackend } from "..";
 
 import { toastError } from "../../utils/toast";
+import { debugPrinter } from "../../devtools/debugPrinter";
 
 export const useToDoRailway = () => {
   const backend = useBackend();
@@ -15,7 +16,10 @@ export const useToDoRailway = () => {
 
   const opInfoQuery = useQuery({
     queryKey: ["operationInfo"],
-    queryFn: () => backend.getOperationInfo(),
+    queryFn: () => {
+      debugPrinter?.log("[🌐useToDoRailway]: fetch operationInfo");
+      return backend.getOperationInfo();
+    },
   });
 
   const operationMutation = useMutation({
@@ -57,6 +61,7 @@ export const useToDoRailway = () => {
   const editMutation = useMutation({
     mutationFn: (command: EditCommandForm) => backend.applyEditCommand(command),
     onMutate: async () => {
+      debugPrinter?.log("[🌐editMutation]: fetch operationInfo");
       await queryClient.cancelQueries({ queryKey: ["operationInfo"] });
     },
     onSuccess: (result) => {

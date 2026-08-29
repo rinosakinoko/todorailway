@@ -1,15 +1,16 @@
 import { useMemo } from "react";
-import { OpenFoldState } from "../../../utils";
 import { ChevronRight } from "lucide-react";
 import TrainPathHeader from "./TrainPathHeader";
 import TrainPathArticle from "./TrainPathArticle";
 
 export default function TrainPath({
   dragHandle,
-  openFoldState: { isOpen, toggleFoldState },
+  isOpen,
+  toggleFoldState,
 }: {
   dragHandle: React.ReactNode;
-  openFoldState: OpenFoldState;
+  isOpen: boolean;
+  toggleFoldState: () => void;
 }) {
   const toggleOpenBtn = useMemo(
     () => (

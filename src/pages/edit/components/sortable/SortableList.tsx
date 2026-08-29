@@ -7,7 +7,7 @@ import {
   closestCenter,
 } from "@dnd-kit/core";
 import { MutationCustomizeOptions } from "../../schedule";
-import useLocalizedSort, { SortController } from "./sort";
+import useLocalizedSort, { SortController } from "./useLocalizedSort";
 import React, { useCallback, useMemo } from "react";
 import { arrayMove, SortableContext } from "@dnd-kit/sortable";
 import { createPortal } from "react-dom";

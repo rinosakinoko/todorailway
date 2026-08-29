@@ -52,5 +52,19 @@ export default function createInfoStore<
       }),
     );
   };
-  return { initInfoStore, updateInfoStore, useEditInfo, resetInfoStore };
+
+  const getInfoStoreState = () => {
+    const state = useInfoStore.getState();
+    if (state.info && state.mutate) {
+      return { info: state.info, mutate: state.mutate };
+    }
+    return null;
+  };
+  return {
+    initInfoStore,
+    updateInfoStore,
+    useEditInfo,
+    resetInfoStore,
+    getInfoStoreState,
+  };
 }
