@@ -15,13 +15,29 @@ fn base_time() -> DateTime<Utc> {
 // Train path related tests
 // ============================
 
-fn push_and_return_path(schedule: &mut DraftSchedule, name: &str) -> DraftTrainPath {
-    schedule.push_train_path_default();
+fn push_and_return_path(schedule: &mut DraftSchedule, name: &str) -> DraftTrainPathOrSpaceTime {
+    schedule.push_train_path(name.to_string(), TrainType::Local);
     let DraftTrainPathOrSpaceTime::TrainPath(p) = schedule.train_paths_mut().last().unwrap() else {
         panic!("last train path is not a train path")
     };
-    p.set_name(name.to_string());
-    p.clone()
+
+    DraftTrainPathOrSpaceTime::TrainPath(p.clone())
+}
+fn push_and_return_space_time(
+    schedule: &mut DraftSchedule,
+    duration: TimeDelta,
+) -> DraftTrainPathOrSpaceTime {
+    schedule.push_space_time(duration);
+
+    let DraftTrainPathOrSpaceTime::SpaceTime { id_key, duration } =
+        schedule.train_paths_mut().last().unwrap()
+    else {
+        panic!("last train path is not a space time")
+    };
+    DraftTrainPathOrSpaceTime::SpaceTime {
+        duration: *duration,
+        id_key: *id_key,
+    }
 }
 
 fn template_train_path(name: &str) -> TemplateTrainPath {
@@ -57,7 +73,7 @@ fn insert_train_path_works() {
         let p = schedule.train_paths().nth(1).unwrap();
         match p {
             DraftTrainPathOrSpaceTime::TrainPath(p) => p,
-            DraftTrainPathOrSpaceTime::SpaceTime(_) => panic!("expected train path"),
+            DraftTrainPathOrSpaceTime::SpaceTime { .. } => panic!("expected train path"),
         }
     };
     assert_eq!(train_paths.name(), "Inserted Train");
@@ -96,7 +112,7 @@ fn insert_template_train_path_works() {
         let p = schedule.train_paths().nth(1).unwrap();
         match p {
             DraftTrainPathOrSpaceTime::TrainPath(p) => p,
-            DraftTrainPathOrSpaceTime::SpaceTime(_) => panic!("expected train path"),
+            DraftTrainPathOrSpaceTime::SpaceTime { .. } => panic!("expected train path"),
         }
     };
     assert_eq!(train_paths.name(), "Template Train");
@@ -135,7 +151,7 @@ fn insert_space_time_works() {
         let p = schedule.train_paths().nth(1).unwrap();
         match p {
             DraftTrainPathOrSpaceTime::TrainPath(_) => panic!("expected space time"),
-            DraftTrainPathOrSpaceTime::SpaceTime(space_delta) => space_delta,
+            DraftTrainPathOrSpaceTime::SpaceTime { duration, .. } => duration,
         }
     };
     assert!(*space_delta == TimeDelta::minutes(10));
@@ -158,14 +174,14 @@ fn cannot_insert_space_time_with_index_out_of_range() {
 #[test]
 fn remove_train_path_or_space_time_works() {
     // given
-    type P = DraftTrainPathOrSpaceTime;
+
     let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     let delta_1 = TimeDelta::minutes(10);
     let delta_2 = TimeDelta::minutes(25);
 
-    schedule.push_space_time(delta_1); // 0
+    let space_1 = push_and_return_space_time(&mut schedule, delta_1); // 0
     let train_1 = push_and_return_path(&mut schedule, "Train 1"); // 1
-    schedule.push_space_time(delta_2); // 2
+    let space_2 = push_and_return_space_time(&mut schedule, delta_2); // 2
     let _train_2 = push_and_return_path(&mut schedule, "Train 2"); // 3
     let train_3 = push_and_return_path(&mut schedule, "Train 3"); // 4
 
@@ -175,10 +191,10 @@ fn remove_train_path_or_space_time_works() {
     // then 1
     assert!(result.is_ok());
     let expected = [
-        P::SpaceTime(delta_1),
-        P::TrainPath(train_1.clone()),
-        P::SpaceTime(delta_2),
-        P::TrainPath(train_3.clone()),
+        space_1.clone(),
+        train_1.clone(),
+        space_2.clone(),
+        train_3.clone(),
     ];
     schedule
         .train_paths()
@@ -189,11 +205,7 @@ fn remove_train_path_or_space_time_works() {
     let result = schedule.remove_train_path_or_space_time(2);
     // then 2
     assert!(result.is_ok());
-    let expected = [
-        P::SpaceTime(delta_1),
-        P::TrainPath(train_1.clone()),
-        P::TrainPath(train_3.clone()),
-    ];
+    let expected = [space_1.clone(), train_1.clone(), train_3.clone()];
     schedule
         .train_paths()
         .zip(expected)
@@ -220,18 +232,18 @@ fn cannot_remove_train_path_or_space_time_with_index_out_of_range() {
 #[test]
 fn reorder_backward_train_path_or_space_time_works() {
     // given
-    type P = DraftTrainPathOrSpaceTime;
+
     let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
 
     let delta_1 = TimeDelta::minutes(10);
     let delta_2 = TimeDelta::minutes(25);
 
     // 0
-    schedule.push_space_time(delta_1);
+    let space_1 = push_and_return_space_time(&mut schedule, delta_1);
     // 1
     let train_1 = push_and_return_path(&mut schedule, "Train 1");
     // 2
-    schedule.push_space_time(delta_2);
+    let space_2 = push_and_return_space_time(&mut schedule, delta_2);
     // 3
     let train_2 = push_and_return_path(&mut schedule, "Train 2");
     // 4
@@ -244,11 +256,11 @@ fn reorder_backward_train_path_or_space_time_works() {
     // then
     assert!(result.is_ok());
     let expected = [
-        P::SpaceTime(delta_1),
-        P::SpaceTime(delta_2),
-        P::TrainPath(train_2.clone()),
-        P::TrainPath(train_1.clone()),
-        P::TrainPath(train_3.clone()),
+        space_1.clone(),
+        space_2.clone(),
+        train_2.clone(),
+        train_1.clone(),
+        train_3.clone(),
     ];
     schedule
         .train_paths()
@@ -259,18 +271,18 @@ fn reorder_backward_train_path_or_space_time_works() {
 #[test]
 fn reorder_forward_train_path_or_space_time_works() {
     // given
-    type P = DraftTrainPathOrSpaceTime;
+
     let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
 
     let delta_1 = TimeDelta::minutes(10);
     let delta_2 = TimeDelta::minutes(25);
 
     // 0
-    schedule.push_space_time(delta_1);
+    let space_1 = push_and_return_space_time(&mut schedule, delta_1);
     // 1
     let train_1 = push_and_return_path(&mut schedule, "Train 1");
     // 2
-    schedule.push_space_time(delta_2);
+    let space_2 = push_and_return_space_time(&mut schedule, delta_2);
     // 3
     let train_2 = push_and_return_path(&mut schedule, "Train 2");
     // 4
@@ -283,11 +295,11 @@ fn reorder_forward_train_path_or_space_time_works() {
     // then
     assert!(result.is_ok());
     let expected = [
-        P::SpaceTime(delta_1),
-        P::TrainPath(train_2.clone()),
-        P::TrainPath(train_1.clone()),
-        P::SpaceTime(delta_2),
-        P::TrainPath(train_3.clone()),
+        space_1.clone(),
+        train_2.clone(),
+        train_1.clone(),
+        space_2.clone(),
+        train_3.clone(),
     ];
     schedule
         .train_paths()
@@ -298,18 +310,18 @@ fn reorder_forward_train_path_or_space_time_works() {
 #[test]
 fn cannot_reorder_train_path_or_space_time_with_indices_out_of_range() {
     // given
-    type P = DraftTrainPathOrSpaceTime;
+
     let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
 
     let delta_1 = TimeDelta::minutes(10);
     let delta_2 = TimeDelta::minutes(25);
 
     // 0
-    schedule.push_space_time(delta_1);
+    let space_1 = push_and_return_space_time(&mut schedule, delta_1);
     // 1
     let train_1 = push_and_return_path(&mut schedule, "Train 1");
     // 2
-    schedule.push_space_time(delta_2);
+    let space_2 = push_and_return_space_time(&mut schedule, delta_2);
     // 3
     let train_2 = push_and_return_path(&mut schedule, "Train 2");
     // 4
@@ -322,11 +334,11 @@ fn cannot_reorder_train_path_or_space_time_with_indices_out_of_range() {
     // then
     assert!(result.is_err());
     let expected = [
-        P::SpaceTime(delta_1),
-        P::TrainPath(train_1.clone()),
-        P::SpaceTime(delta_2),
-        P::TrainPath(train_2.clone()),
-        P::TrainPath(train_3.clone()),
+        space_1.clone(),
+        train_1.clone(),
+        space_2.clone(),
+        train_2.clone(),
+        train_3.clone(),
     ];
     schedule
         .train_paths()

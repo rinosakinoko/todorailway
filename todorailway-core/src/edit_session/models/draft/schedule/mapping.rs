@@ -83,7 +83,7 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeMapping {
             DraftTrainPathOrSpaceTime::TrainPath(train_path) => {
                 DraftTrainPathOrSpaceTimeMapping::TrainPath(DraftTrainPathMapping::from(train_path))
             }
-            DraftTrainPathOrSpaceTime::SpaceTime(duration) => {
+            DraftTrainPathOrSpaceTime::SpaceTime { duration, .. } => {
                 DraftTrainPathOrSpaceTimeMapping::SpaceTime(*duration)
             }
         }

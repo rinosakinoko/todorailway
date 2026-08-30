@@ -38,7 +38,7 @@ pub(crate) fn set_up_schedule(
         .train_paths()
         .filter_map(|p| match p {
             DraftTrainPathOrSpaceTime::TrainPath(path) => Some(path),
-            DraftTrainPathOrSpaceTime::SpaceTime(_) => None,
+            DraftTrainPathOrSpaceTime::SpaceTime { .. } => None,
         })
         .flat_map(|p| p.timeline_elements().map(|e| e.id()))
         .collect::<Vec<_>>();

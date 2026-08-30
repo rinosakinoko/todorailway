@@ -112,7 +112,7 @@ fn apply_command_to_draft_train_path(
             .train_paths_mut()
             .nth(index)
             .ok_or(InvalidOperationError::InvalidIndexForTrainPaths { length: len, index })?;
-        let P::SpaceTime(ref mut duration) = path else {
+        let P::SpaceTime { duration, .. } = path else {
             return Err(
                 InvalidOperationError::AttemptToEditTrainPathWithCommandForTimeSpace.into(),
             );

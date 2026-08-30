@@ -1,6 +1,7 @@
 use chrono::TimeDelta;
 use nonempty_collections::NonEmptyIterator;
 use todorailway_types::{TimelineElementId, TrainPathId, TrainType};
+use uuid::Uuid;
 
 use crate::edit_session::{
     error::InvalidOperationError,
@@ -17,7 +18,7 @@ use crate::edit_session::{
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) enum DraftTrainPathOrSpaceTime {
     TrainPath(DraftTrainPath),
-    SpaceTime(TimeDelta),
+    SpaceTime { duration: TimeDelta, id_key: Uuid },
 }
 
 impl DraftTrainPathOrSpaceTime {
@@ -27,7 +28,10 @@ impl DraftTrainPathOrSpaceTime {
                 DraftTrainPathOrSpaceTime::TrainPath(DraftTrainPath::restore(train_path_mapping))
             }
             DraftTrainPathOrSpaceTimeMapping::SpaceTime(duration) => {
-                DraftTrainPathOrSpaceTime::SpaceTime(duration)
+                DraftTrainPathOrSpaceTime::SpaceTime {
+                    duration,
+                    id_key: Uuid::new_v4(),
+                }
             }
         }
     }
@@ -37,7 +41,10 @@ impl DraftTrainPathOrSpaceTime {
                 DraftTrainPathOrSpaceTime::TrainPath(DraftTrainPath::new_with_template(train_path))
             }
             TemplateTrainPathOrSpaceTime::SpaceTime(duration) => {
-                DraftTrainPathOrSpaceTime::SpaceTime(duration.as_time_delta())
+                DraftTrainPathOrSpaceTime::SpaceTime {
+                    duration: duration.as_time_delta(),
+                    id_key: Uuid::new_v4(),
+                }
             }
         }
     }

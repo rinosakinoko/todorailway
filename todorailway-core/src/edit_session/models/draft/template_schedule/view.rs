@@ -28,7 +28,7 @@ pub struct DraftTemplateScheduleView {
 pub enum TemplateTrainPathOrSpaceTimeForDraftView {
     TrainPath(TemplateTrainPathViewForDraft),
     DeletedTrainPath(TemplateTrainPathId),
-    SpaceTime(TimeDelta),
+    SpaceTime { duration: TimeDelta, id_key: String },
 }
 
 impl From<&TemplateTrainPathOrSpaceTimeForDraft> for TemplateTrainPathOrSpaceTimeForDraftView {
@@ -40,8 +40,11 @@ impl From<&TemplateTrainPathOrSpaceTimeForDraft> for TemplateTrainPathOrSpaceTim
             TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(train_path_id) => {
                 TemplateTrainPathOrSpaceTimeForDraftView::DeletedTrainPath(*train_path_id)
             }
-            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
-                TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime(*duration)
+            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, id_key } => {
+                TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime {
+                    duration: *duration,
+                    id_key: id_key.to_string(),
+                }
             }
         }
     }
@@ -102,7 +105,7 @@ impl DraftTemplateScheduleView {
                 TemplateTrainPathOrSpaceTimeForDraftView::DeletedTrainPath(train_path_id) => {
                     Some(*train_path_id)
                 }
-                TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime(_) => None,
+                TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime { .. } => None,
             })
             .collect()
     }
@@ -122,8 +125,11 @@ impl From<&DraftTemplateSchedule> for DraftTemplateScheduleView {
                     TemplateTrainPathOrSpaceTimeForDraft::TrainPath(train_path) => {
                         TemplateTrainPathOrSpaceTimeForDraftView::TrainPath(train_path.into())
                     }
-                    TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
-                        TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime(*duration)
+                    TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, id_key } => {
+                        TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime {
+                            duration: *duration,
+                            id_key: id_key.to_string(),
+                        }
                     }
                     TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(train_path_id) => {
                         TemplateTrainPathOrSpaceTimeForDraftView::DeletedTrainPath(*train_path_id)

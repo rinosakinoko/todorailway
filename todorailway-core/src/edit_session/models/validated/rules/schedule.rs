@@ -23,8 +23,8 @@ pub(crate) mod domain {
 
         train_paths.enumerate().for_each(|(index, path_or_space)| {
             match path_or_space {
-                DraftTrainPathOrSpaceTime::SpaceTime(td) => {
-                    previous_interval += *td;
+                DraftTrainPathOrSpaceTime::SpaceTime { duration, .. } => {
+                    previous_interval += *duration;
                 }
                 DraftTrainPathOrSpaceTime::TrainPath(draft) => {
                     let validated = match accumulate_space_time(previous_interval, index) {
@@ -96,7 +96,7 @@ pub(crate) mod domain {
         total_duration_is_invalid(
             train_paths.map(|p| match p {
                 DraftTrainPathOrSpaceTime::TrainPath(p) => p.duration(),
-                DraftTrainPathOrSpaceTime::SpaceTime(d) => *d,
+                DraftTrainPathOrSpaceTime::SpaceTime { duration, .. } => *duration,
             }),
             ScheduleValidationError::InvalidScheduleDuration,
         )
@@ -180,7 +180,7 @@ pub(crate) mod template {
             TemplateTrainPathOrSpaceTimeForDraft::TrainPath(p) => {
                 Ok(ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p))
             }
-            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
+            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, .. } => {
                 ValidatedTimeDelta::new(duration)
                     .map(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime)
                     .map_err(|e| TemplateScheduleValidationError::SpaceTimeNotPositive {
@@ -203,7 +203,7 @@ pub(crate) mod template {
         total_duration_is_invalid(
             train_paths.map(|p| match p {
                 TemplateTrainPathOrSpaceTimeForDraft::TrainPath(p) => p.duration().as_time_delta(),
-                TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(d) => *d,
+                TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, .. } => *duration,
                 TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(_) => TimeDelta::zero(),
             }),
             TemplateScheduleValidationError::InvalidScheduleDuration,

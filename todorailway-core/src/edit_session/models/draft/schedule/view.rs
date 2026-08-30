@@ -44,7 +44,7 @@ impl From<&DraftSchedule> for DraftScheduleView {
 #[serde(rename_all = "camelCase")]
 pub enum DraftTrainPathOrSpaceTimeView {
     TrainPath(DraftTrainPathView),
-    SpaceTime(TimeDelta),
+    SpaceTime { duration: TimeDelta, id_key: String },
 }
 impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeView {
     fn from(value: &DraftTrainPathOrSpaceTime) -> Self {
@@ -52,8 +52,11 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeView {
             DraftTrainPathOrSpaceTime::TrainPath(train_path) => {
                 DraftTrainPathOrSpaceTimeView::TrainPath(DraftTrainPathView::from(train_path))
             }
-            DraftTrainPathOrSpaceTime::SpaceTime(duration) => {
-                DraftTrainPathOrSpaceTimeView::SpaceTime(*duration)
+            DraftTrainPathOrSpaceTime::SpaceTime { duration, id_key } => {
+                DraftTrainPathOrSpaceTimeView::SpaceTime {
+                    duration: *duration,
+                    id_key: id_key.to_string(),
+                }
             }
         }
     }

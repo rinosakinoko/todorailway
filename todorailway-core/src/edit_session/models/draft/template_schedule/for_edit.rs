@@ -1,5 +1,6 @@
 use chrono::{NaiveTime, TimeDelta};
 use todorailway_types::{DraftTemplateScheduleId, TemplateScheduleId, TemplateTrainPathId};
+use uuid::Uuid;
 
 use crate::edit_session::{
     error::InvalidOperationError,
@@ -19,7 +20,7 @@ use crate::edit_session::{
 pub(crate) enum TemplateTrainPathOrSpaceTimeForDraft {
     TrainPath(TemplateTrainPath),
     DeletedTrainPath(TemplateTrainPathId),
-    SpaceTime(TimeDelta),
+    SpaceTime { duration: TimeDelta, id_key: Uuid },
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -75,7 +76,10 @@ impl DraftTemplateSchedule {
                     POrTMap::DeletedTrainPath(train_path_id) => {
                         Ok(POrT::DeletedTrainPath(train_path_id))
                     }
-                    POrTMap::SpaceTime(duration) => Ok(POrT::SpaceTime(duration)),
+                    POrTMap::SpaceTime(duration) => Ok(POrT::SpaceTime {
+                        duration,
+                        id_key: Uuid::new_v4(),
+                    }),
                 })
                 .collect::<Result<Vec<_>, _>>()?,
         })
@@ -126,14 +130,20 @@ impl DraftTemplateSchedule {
 
     pub(crate) fn push_space_time(&mut self, duration: TimeDelta) {
         self.train_paths
-            .push(TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration));
+            .push(TemplateTrainPathOrSpaceTimeForDraft::SpaceTime {
+                duration,
+                id_key: Uuid::new_v4(),
+            });
     }
     pub(crate) fn insert_space_time(
         &mut self,
         index: usize,
         duration: TimeDelta,
     ) -> Result<(), CoreEditError> {
-        let path = TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration);
+        let path = TemplateTrainPathOrSpaceTimeForDraft::SpaceTime {
+            duration,
+            id_key: Uuid::new_v4(),
+        };
         insert(&mut self.train_paths, index, path, train_path_index_error)
     }
 

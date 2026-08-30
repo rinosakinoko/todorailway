@@ -58,7 +58,7 @@ impl From<&DraftTemplateSchedule> for DraftTemplateSchedulePersistMap {
                             validated_train_path.id(),
                         )
                     }
-                    TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
+                    TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, .. } => {
                         TemplateTrainPathOrSpaceTimeForDraftPersistMap::SpaceTime(*duration)
                     }
                     TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(train_path_id) => {

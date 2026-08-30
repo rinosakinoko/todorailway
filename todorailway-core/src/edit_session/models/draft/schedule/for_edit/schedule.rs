@@ -3,6 +3,7 @@ use nonempty_collections::NonEmptyIterator;
 use todorailway_types::{
     DraftScheduleId, ScheduleId, ScheduleVersionId, TimelineElementId, TrainType,
 };
+use uuid::Uuid;
 
 use crate::edit_session::{
     error::InvalidOperationError,
@@ -115,7 +116,7 @@ impl DraftSchedule {
             .iter()
             .filter_map(|p| match p {
                 DraftTrainPathOrSpaceTime::TrainPath(p) => Some(p),
-                DraftTrainPathOrSpaceTime::SpaceTime(_) => None,
+                DraftTrainPathOrSpaceTime::SpaceTime { .. } => None,
             })
             .flat_map(|p| p.element_ids())
     }
@@ -188,8 +189,10 @@ impl DraftSchedule {
         )
     }
     pub(crate) fn push_space_time(&mut self, duration: TimeDelta) {
-        self.train_paths
-            .push(DraftTrainPathOrSpaceTime::SpaceTime(duration));
+        self.train_paths.push(DraftTrainPathOrSpaceTime::SpaceTime {
+            duration,
+            id_key: Uuid::new_v4(),
+        });
     }
     pub(crate) fn insert_space_time(
         &mut self,
@@ -199,7 +202,10 @@ impl DraftSchedule {
         insert(
             &mut self.train_paths,
             index,
-            DraftTrainPathOrSpaceTime::SpaceTime(duration),
+            DraftTrainPathOrSpaceTime::SpaceTime {
+                duration,
+                id_key: Uuid::new_v4(),
+            },
             train_path_invalid_index_error,
         )
     }
