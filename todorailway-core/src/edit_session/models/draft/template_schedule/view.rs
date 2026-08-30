@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use todorailway_types::{
     DraftTemplateScheduleId, TemplateScheduleId, TemplateTrainPathId, TrainType,
 };
+use uuid::Uuid;
 
 use crate::edit_session::{
     models::draft::template_schedule::for_edit::{
@@ -28,7 +29,7 @@ pub struct DraftTemplateScheduleView {
 pub enum TemplateTrainPathOrSpaceTimeForDraftView {
     TrainPath(TemplateTrainPathViewForDraft),
     DeletedTrainPath(TemplateTrainPathId),
-    SpaceTime { duration: TimeDelta, id_key: String },
+    SpaceTime { duration: TimeDelta, id_key: Uuid },
 }
 
 impl From<&TemplateTrainPathOrSpaceTimeForDraft> for TemplateTrainPathOrSpaceTimeForDraftView {
@@ -43,7 +44,7 @@ impl From<&TemplateTrainPathOrSpaceTimeForDraft> for TemplateTrainPathOrSpaceTim
             TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, id_key } => {
                 TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime {
                     duration: *duration,
-                    id_key: id_key.to_string(),
+                    id_key: *id_key,
                 }
             }
         }
@@ -128,7 +129,7 @@ impl From<&DraftTemplateSchedule> for DraftTemplateScheduleView {
                     TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, id_key } => {
                         TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime {
                             duration: *duration,
-                            id_key: id_key.to_string(),
+                            id_key: *id_key,
                         }
                     }
                     TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(train_path_id) => {

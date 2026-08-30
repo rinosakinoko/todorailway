@@ -24,7 +24,7 @@ pub async fn upsert_existing_draft_schedule(
     let version = 1;
     let schedule_old = {
         let mut s = TestDataFactory::new().create_draft_schedule(id, version);
-        s.name = "old schedule".to_string().into();
+        s.name = "old schedule".to_string();
         s
     };
     store
@@ -33,7 +33,7 @@ pub async fn upsert_existing_draft_schedule(
 
     let schedule_new = {
         let mut s = schedule_old.clone();
-        s.name = "updated schedule".to_string().into();
+        s.name = "updated schedule".to_string();
         s
     };
 

@@ -29,7 +29,7 @@ pub struct IoDraftSchedule {
     pub id_source: String,
     pub version: u64,
     pub draft_id: String,
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
     pub is_archived: Option<bool>,
     pub start_time: i64,

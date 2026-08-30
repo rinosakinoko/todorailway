@@ -11,9 +11,9 @@ use uuid::Uuid;
 pub struct DraftTemplateScheduleView {
     pub schedule_id: Uuid,
     pub draft_id: Uuid,
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
-    pub start_time: Option<NaiveTime>,
+    pub start_time: NaiveTime,
     pub train_paths: Vec<TemplateTrainPathOrSpaceTimeForDraftView>,
 }
 
@@ -21,9 +21,16 @@ pub struct DraftTemplateScheduleView {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum TemplateTrainPathOrSpaceTimeForDraftView {
-    TrainPath { view: TemplateTrainPathViewForDraft },
-    DeletedTrainPath { id: Uuid },
-    SpaceTime { duration_sec: SecDelta },
+    TrainPath {
+        view: TemplateTrainPathViewForDraft,
+    },
+    DeletedTrainPath {
+        id: Uuid,
+    },
+    SpaceTime {
+        duration_sec: SecDelta,
+        id_key: Uuid,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -50,10 +57,8 @@ pub struct TemplateTimelineElementViewForDraft {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTemplateScheduleWarning {
-    NotNamed,
     EmptySchedule,
     DeletedTrainPath { index: usize },
     InvalidScheduleDuration,
     SpaceTimeNotPositive { index: usize },
-    WithoutStartTime,
 }

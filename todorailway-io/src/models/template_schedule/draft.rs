@@ -6,9 +6,9 @@ use crate::IoTemplateTrainPath;
 pub struct IoDraftTemplateSchedule {
     pub id_source: String,
     pub draft_id: String,
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
-    pub start_time: Option<String>, // ISO 8601 形式の文字列
+    pub start_time: String, // ISO 8601 形式の文字列
 }
 
 impl IoDraftTemplateSchedule {
@@ -32,9 +32,9 @@ impl IoDraftTemplateSchedule {
 pub struct IoDraftTemplateScheduleForRestore {
     pub id_source: String,
     pub draft_id: String,
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
-    pub start_time: Option<String>, // ISO 8601 形式の文字列
+    pub start_time: String, // ISO 8601 形式の文字列
     pub train_paths: Vec<IoTemplateTrainPathOrSpaceTimeForDraftRestore>,
 }
 
@@ -51,9 +51,9 @@ pub enum IoTemplateTrainPathOrSpaceTimeForDraftRestore {
 pub struct IoDraftTemplateScheduleForPersistence {
     pub id_source: String,
     pub draft_id: String,
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
-    pub start_time: Option<String>, // ISO 8601 形式の文字列
+    pub start_time: String, // ISO 8601 形式の文字列
     pub train_paths: Vec<IoTemplateTrainPathOrSpaceTimeForDraftPersistence>,
 }
 

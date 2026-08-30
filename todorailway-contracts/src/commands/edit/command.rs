@@ -49,13 +49,13 @@ mod schedule {
             start_time: SerializableUtc,
         },
         PushTrainPath {
-            name: Option<String>,
-            train_type: Option<TrainType>,
+            name: String,
+            train_type: TrainType,
         },
         InsertTrainPath {
             index: usize,
-            name: Option<String>,
-            train_type: Option<TrainType>,
+            name: String,
+            train_type: TrainType,
         },
         PushTrainPathFromTemplate {
             template_path_id: Uuid,
@@ -75,20 +75,27 @@ mod schedule {
             from_index: usize,
             to_index: usize,
         },
-        RemoveFromTrainPaths {
-            index: usize,
+        RemoveTrainPath {
+            id: Uuid,
+        },
+        RemoveSpaceTime {
+            id_key: Uuid,
         },
         EditTrainPath {
-            index: usize,
+            id: Uuid,
             command: TrainPathEditCommand,
         },
+        SetSpaceTimeDuration {
+            id_key: Uuid,
+            duration: SecDelta,
+        },
         PushTask {
-            title: Option<String>,
+            title: String,
             element_id: Option<Uuid>,
         },
         InsertTask {
             index: usize,
-            title: Option<String>,
+            title: String,
             element_id: Option<Uuid>,
         },
         ReorderTask {
@@ -96,10 +103,10 @@ mod schedule {
             to_index: usize,
         },
         RemoveTask {
-            index: usize,
+            id: Uuid,
         },
         EditTask {
-            index: usize,
+            id: Uuid,
             command: TaskEditCommand,
         },
     }
@@ -118,8 +125,10 @@ mod schedule {
                 C::PushSpaceTime { .. } => "pushSpaceTime",
                 C::InsertSpaceTime { .. } => "insertSpaceTime",
                 C::ReorderTrainPath { .. } => "reorderTrainPath",
-                C::RemoveFromTrainPaths { .. } => "removeFromTrainPaths",
+                C::RemoveTrainPath { .. } => "removeTrainPath",
+                C::RemoveSpaceTime { .. } => "removeSpaceTime",
                 C::EditTrainPath { .. } => "editTrainPath",
+                C::SetSpaceTimeDuration { .. } => "setSpaceTimeDuration",
                 C::PushTask { .. } => "pushTask",
                 C::InsertTask { .. } => "insertTask",
                 C::ReorderTask { .. } => "reorderTask",
@@ -138,23 +147,27 @@ mod schedule {
         SetTrainType {
             train_type: TrainType,
         },
-        PushTimelineElement,
+        PushTimelineElement {
+            name: String,
+            segment_duration_sec: SecDelta,
+            buffer_duration_sec: SecDelta,
+        },
         InsertTimelineElement {
             index: usize,
+            name: String,
+            segment_duration_sec: SecDelta,
+            buffer_duration_sec: SecDelta,
         },
         RemoveTimelineElement {
-            index: usize,
+            id: Uuid,
         },
         ReorderTimelineElement {
             from_index: usize,
             to_index: usize,
         },
         EditTimelineElement {
-            index: usize,
+            id: Uuid,
             command: TimelineElementEditCommand,
-        },
-        SetSpaceTime {
-            duration_sec: SecDelta,
         },
     }
     impl TrainPathEditCommand {
@@ -168,7 +181,6 @@ mod schedule {
                 C::RemoveTimelineElement { .. } => "removeTimelineElement",
                 C::ReorderTimelineElement { .. } => "reorderTimelineElement",
                 C::EditTimelineElement { .. } => "editTimelineElement",
-                C::SetSpaceTime { .. } => "setSpaceTime",
             }
         }
     }
@@ -252,8 +264,15 @@ mod template_schedule {
             from_index: usize,
             to_index: usize,
         },
-        RemoveFromTrainPaths {
-            index: usize,
+        RemoveTrainPath {
+            id: Uuid,
+        },
+        RemoveSpaceTime {
+            id_key: Uuid,
+        },
+        SetSpaceTimeDuration {
+            id_key: Uuid,
+            duration: SecDelta,
         },
     }
     impl TemplateScheduleEditCommand {
@@ -269,7 +288,9 @@ mod template_schedule {
                 C::PushSpaceTime { .. } => "pushSpaceTime",
                 C::InsertSpaceTime { .. } => "insertSpaceTime",
                 C::ReorderTrainPath { .. } => "reorderTrainPath",
-                C::RemoveFromTrainPaths { .. } => "removeFromTrainPaths",
+                C::RemoveTrainPath { .. } => "removeTrainPath",
+                C::RemoveSpaceTime { .. } => "removeSpaceTime",
+                C::SetSpaceTimeDuration { .. } => "setSpaceTimeDuration",
             }
         }
     }
@@ -287,19 +308,26 @@ mod template_train_path {
         SetTrainType {
             train_type: TrainType,
         },
-        PushTimelineElement,
+        PushTimelineElement {
+            name: String,
+            segment_duration_sec: SecDelta,
+            buffer_duration_sec: SecDelta,
+        },
         InsertTimelineElement {
             index: usize,
+            name: String,
+            segment_duration_sec: SecDelta,
+            buffer_duration_sec: SecDelta,
         },
         RemoveTimelineElement {
-            index: usize,
+            id_key: Uuid,
         },
         ReorderTimelineElement {
             from_index: usize,
             to_index: usize,
         },
         EditTimelineElement {
-            index: usize,
+            id_key: Uuid,
             command: TemplateTimelineElementEditCommand,
         },
     }

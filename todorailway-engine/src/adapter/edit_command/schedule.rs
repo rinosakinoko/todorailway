@@ -1,5 +1,5 @@
 use todorailway_io::TodorailwayStore;
-use todorailway_types::TimelineElementId;
+use todorailway_types::{TaskId, TimelineElementId, TrainPathId};
 
 use crate::{EngineError, EngineOp, adapter::prepare_template_train_path_from_id};
 
@@ -29,8 +29,16 @@ pub(crate) async fn try_schedule_edit_command_contracts_into_core(
         C::SetNote { note } => Core::SetNote(note),
         C::DeleteNote => Core::DeleteNote,
         C::SetStartTime { start_time } => Core::SetStartTime(*start_time),
-        C::PushTrainPath => Core::PushTrainPath,
-        C::InsertTrainPath { index } => Core::InsertTrainPath { index },
+        C::PushTrainPath { name, train_type } => Core::PushTrainPath { name, train_type },
+        C::InsertTrainPath {
+            index,
+            name,
+            train_type,
+        } => Core::InsertTrainPath {
+            index,
+            name,
+            train_type,
+        },
 
         C::PushSpaceTime {
             duration_sec: duration,
@@ -49,9 +57,13 @@ pub(crate) async fn try_schedule_edit_command_contracts_into_core(
             from_index,
             to_index,
         },
-        C::RemoveFromTrainPaths { index } => Core::RemoveFromTrainPaths { index },
-        C::EditTrainPath { index, command } => Core::EditTrainPath {
-            index,
+
+        C::RemoveTrainPath { id } => Core::RemoveTrainPath {
+            id: TrainPathId::from_uuid(id),
+        },
+        C::RemoveSpaceTime { id_key } => Core::RemoveSpaceTime { id_key },
+        C::EditTrainPath { id, command } => Core::EditTrainPath {
+            id: TrainPathId::from_uuid(id),
             command: train_path_edit_command_contracts_into_core(command),
         },
         C::PushTask { title, element_id } => Core::PushTask {
@@ -74,10 +86,16 @@ pub(crate) async fn try_schedule_edit_command_contracts_into_core(
             from_index,
             to_index,
         },
-        C::RemoveTask { index } => Core::RemoveTask { index },
-        C::EditTask { index, command } => Core::EditTask {
-            index,
+        C::RemoveTask { id } => Core::RemoveTask {
+            id: TaskId::from_uuid(id),
+        },
+        C::EditTask { id, command } => Core::EditTask {
+            id: TaskId::from_uuid(id),
             command: task_edit_command_contracts_into_core(command),
+        },
+        C::SetSpaceTimeDuration { id_key, duration } => Core::SetSpaceTimeDuration {
+            id_key,
+            duration: *duration,
         },
     })
 }
@@ -90,8 +108,26 @@ pub(crate) fn train_path_edit_command_contracts_into_core(
     match command {
         C::SetName { name } => Core::SetName(name),
         C::SetTrainType { train_type } => Core::SetTrainType(train_type),
-        C::PushTimelineElement => Core::PushTimelineElement,
-        C::InsertTimelineElement { index } => Core::InsertTimelineElement { index },
+        C::PushTimelineElement {
+            name,
+            segment_duration_sec,
+            buffer_duration_sec,
+        } => Core::PushTimelineElement {
+            name,
+            segment: *segment_duration_sec,
+            buffer: *buffer_duration_sec,
+        },
+        C::InsertTimelineElement {
+            index,
+            name,
+            segment_duration_sec,
+            buffer_duration_sec,
+        } => Core::InsertTimelineElement {
+            index,
+            name,
+            segment: *segment_duration_sec,
+            buffer: *buffer_duration_sec,
+        },
         C::ReorderTimelineElement {
             from_index,
             to_index,
@@ -99,13 +135,12 @@ pub(crate) fn train_path_edit_command_contracts_into_core(
             from_index,
             to_index,
         },
-        C::RemoveTimelineElement { index } => Core::RemoveTimelineElement { index },
-        C::EditTimelineElement { index, command } => Core::EditTimelineElement {
-            index,
-            command: timeline_element_edit_command_contracts_into_core(command),
+        C::RemoveTimelineElement { id } => Core::RemoveTimelineElement {
+            id: TimelineElementId::from_uuid(id),
         },
-        C::SetSpaceTime { duration_sec } => Core::SetSpaceTime {
-            duration: *duration_sec,
+        C::EditTimelineElement { id, command } => Core::EditTimelineElement {
+            id: TimelineElementId::from_uuid(id),
+            command: timeline_element_edit_command_contracts_into_core(command),
         },
     }
 }

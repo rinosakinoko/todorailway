@@ -89,7 +89,7 @@ impl TestDataFactory {
             draft_id: draft_id.to_string(),
             id_source: format!("template_id_{}", draft_id),
             version,
-            name: "Test Draft Schedule".to_string().into(),
+            name: "Test Draft Schedule".to_string(),
             note: "Test draft schedule for unit tests".to_string().into(),
             is_archived: None,
             train_paths_json: serde_json::Value::Null.to_string(),
@@ -106,12 +106,12 @@ impl TestDataFactory {
         IoDraftTemplateScheduleForRestore {
             draft_id: draft_id.to_string(),
             id_source: format!("template_id_{}", draft_id),
-            name: "Test Draft Template Schedule".to_string().into(),
+            name: "Test Draft Template Schedule".to_string(),
             note: "Test draft template schedule for unit tests"
                 .to_string()
                 .into(),
             train_paths: Vec::new(),
-            start_time: start_time.to_string().into(),
+            start_time: start_time.to_string(),
         }
     }
 
@@ -123,12 +123,12 @@ impl TestDataFactory {
         IoDraftTemplateScheduleForPersistence {
             id_source: format!("template_id_{}", draft_id),
             draft_id: draft_id.to_string(),
-            name: "Test Draft Template Schedule".to_string().into(),
+            name: "Test Draft Template Schedule".to_string(),
             note: "Test draft template schedule for unit tests"
                 .to_string()
                 .into(),
             train_paths: Vec::new(),
-            start_time: start_time.to_string().into(),
+            start_time: start_time.to_string(),
         }
     }
 
@@ -139,8 +139,8 @@ impl TestDataFactory {
         IoDraftTemplateTrainPath {
             draft_id: draft_id.to_string(),
             id_source: format!("template_id_{}", draft_id),
-            name: "Test Draft Template Train Path".to_string().into(),
-            train_type: "Test Type".to_string().into(),
+            name: "Test Draft Template Train Path".to_string(),
+            train_type: "Test Type".to_string(),
             timeline_elements_json: serde_json::Value::Null.to_string(),
         }
     }

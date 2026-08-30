@@ -6,8 +6,6 @@ pub(crate) fn schedule_warning_core_to_contract(
     type C = core::DraftScheduleWarning;
     type Cont = cont::DraftScheduleWarning;
     match core {
-        C::NotNamed => Cont::NotNamed,
-        C::WithoutStartTime => Cont::WithoutStartTime,
         C::EmptySchedule => Cont::EmptySchedule,
         C::SpaceTimeNotPositive { index } => Cont::SpaceTimeNotPositive { index },
         C::TrainPath { index, details } => Cont::TrainPath {
@@ -24,7 +22,6 @@ pub(crate) fn schedule_warning_core_to_contract(
                 .map(task_warning_core_to_contract)
                 .collect(),
         },
-        C::TaskHasInvalidElementId { index } => Cont::TaskHasInvalidElementId { index },
         C::InvalidScheduleDuration => Cont::InvalidScheduleDuration,
     }
 }
@@ -35,9 +32,7 @@ pub(crate) fn train_path_warning_core_to_contract(
     type C = core::DraftTrainPathWarning;
     type Cont = cont::DraftTrainPathWarning;
     match core {
-        C::NotNamed => Cont::NotNamed,
         C::InvalidTotalDuration => Cont::InvalidTotalDuration,
-        C::WithoutTrainType => Cont::WithoutTrainType,
         C::EmptyTrainPath => Cont::EmptyTrainPath,
         C::TimelineElement { index, detail } => Cont::TimelineElement {
             index,
@@ -55,7 +50,6 @@ pub(crate) fn timeline_element_warning_core_to_contract(
     type C = core::DraftTimelineElementWarning;
     type Cont = cont::DraftTimelineElementWarning;
     match core {
-        C::NotNamed => Cont::NotNamed,
         C::InvalidSegmentDuration => Cont::InvalidSegmentDuration,
         C::InvalidBufferDuration => Cont::InvalidBufferDuration,
     }
@@ -67,6 +61,6 @@ pub(crate) fn task_warning_core_to_contract(
     type C = core::DraftTaskWarning;
     type Cont = cont::DraftTaskWarning;
     match core {
-        C::NotTitled => Cont::NotTitled,
+        C::HasInvalidElementId => Cont::HasInvalidElementId,
     }
 }

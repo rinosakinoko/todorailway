@@ -6,10 +6,8 @@ pub(crate) fn template_train_path_warning_core_to_contract(
     type C = core::DraftTemplateTrainPathWarning;
     type Cont = cont::DraftTemplateTrainPathWarning;
     match core {
-        C::NotNamed => Cont::NotNamed,
         C::EmptyTrainPath => Cont::EmptyTrainPath,
         C::InvalidTotalDuration => Cont::InvalidTotalDuration,
-        C::WithoutTrainType => Cont::WithoutTrainType,
         C::TimelineElement { index, details } => Cont::TimelineElement {
             index,
             details: details
@@ -26,7 +24,6 @@ pub(crate) fn template_timeline_element_warning_core_to_contract(
     type C = core::DraftTemplateTimelineElementWarning;
     type Cont = cont::DraftTemplateTimelineElementWarning;
     match core {
-        C::NotNamed => Cont::NotNamed,
         C::InvalidSegmentDuration => Cont::InvalidSegmentDuration,
         C::InvalidBufferDuration => Cont::InvalidBufferDuration,
     }

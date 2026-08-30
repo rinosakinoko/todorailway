@@ -25,7 +25,7 @@ pub async fn upsert_existing_draft_template_train_path(
     let id = "test_1";
     let train_path_old = {
         let mut s = TestDataFactory::new().create_draft_template_train_path(id);
-        s.name = "old train_path".to_string().into();
+        s.name = "old train_path".to_string();
         s
     };
     store
@@ -34,7 +34,7 @@ pub async fn upsert_existing_draft_template_train_path(
 
     let train_path_new = {
         let mut s = train_path_old.clone();
-        s.name = "updated train_path".to_string().into();
+        s.name = "updated train_path".to_string();
         s
     };
 

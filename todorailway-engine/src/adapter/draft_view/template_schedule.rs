@@ -35,9 +35,12 @@ mod core_to_contracts {
                     id: *train_path_id.as_uuid(),
                 }
             }
-            V::SpaceTime(space_time) => cont::TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime {
-                duration_sec: space_time.into(),
-            },
+            V::SpaceTime { duration, id_key } => {
+                cont::TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime {
+                    duration_sec: duration.into(),
+                    id_key,
+                }
+            }
         }
     }
 

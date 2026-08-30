@@ -78,13 +78,13 @@ mod schedule {
             start_time: SerializableUtc,
         },
         PushTrainPath {
-            name: Option<String>,
-            train_type: Option<TrainType>,
+            name: String,
+            train_type: TrainType,
         },
         InsertTrainPath {
             index: usize,
-            name: Option<String>,
-            train_type: Option<TrainType>,
+            name: String,
+            train_type: TrainType,
         },
         PushTrainPathFromTemplate {
             template_path_id: Uuid,
@@ -104,23 +104,26 @@ mod schedule {
             from_index: usize,
             to_index: usize,
         },
-        RemoveFromTrainPaths {
-            index: usize,
+        RemoveTrainPath {
+            id: Uuid,
+        },
+        RemoveSpaceTime {
+            id_key: Uuid,
         },
         EditTrainPath {
-            index: usize,
+            id: Uuid,
             command: TrainPathEditCommandForm,
         },
         PushTask {
-            #[ts(optional)]
-            title: Option<String>,
+            title: String,
+
             #[ts(optional)]
             element_id: Option<Uuid>,
         },
         InsertTask {
             index: usize,
-            #[ts(optional)]
-            title: Option<String>,
+            title: String,
+
             #[ts(optional)]
             element_id: Option<Uuid>,
         },
@@ -129,10 +132,10 @@ mod schedule {
             to_index: usize,
         },
         RemoveTask {
-            index: usize,
+            id: Uuid,
         },
         EditTask {
-            index: usize,
+            id: Uuid,
             command: TaskEditCommandForm,
         },
     }
@@ -151,7 +154,8 @@ mod schedule {
                 F::PushSpaceTime { .. } => "pushSpaceTime",
                 F::InsertSpaceTime { .. } => "insertSpaceTime",
                 F::ReorderTrainPath { .. } => "reorderTrainPath",
-                F::RemoveFromTrainPaths { .. } => "removeFromTrainPaths",
+                F::RemoveTrainPath { .. } => "removeTrainPath",
+                F::RemoveSpaceTime { .. } => "removeSpaceTime",
                 F::EditTrainPath { .. } => "editTrainPath",
                 F::PushTask { .. } => "pushTask",
                 F::InsertTask { .. } => "insertTask",
@@ -208,9 +212,10 @@ mod schedule {
                     from_index,
                     to_index,
                 },
-                F::RemoveFromTrainPaths { index } => Self::RemoveFromTrainPaths { index },
-                F::EditTrainPath { index, command } => Self::EditTrainPath {
-                    index,
+                F::RemoveTrainPath { id } => Self::RemoveTrainPath { id },
+                F::RemoveSpaceTime { id_key } => Self::RemoveSpaceTime { id_key },
+                F::EditTrainPath { id, command } => Self::EditTrainPath {
+                    id,
                     command: command.into(),
                 },
                 F::PushTask { title, element_id } => Self::PushTask { title, element_id },
@@ -230,9 +235,9 @@ mod schedule {
                     from_index,
                     to_index,
                 },
-                F::RemoveTask { index } => Self::RemoveTask { index },
-                F::EditTask { index, command } => Self::EditTask {
-                    index,
+                F::RemoveTask { id } => Self::RemoveTask { id },
+                F::EditTask { id, command } => Self::EditTask {
+                    id,
                     command: command.into(),
                 },
             }
@@ -249,23 +254,27 @@ mod schedule {
         SetTrainType {
             train_type: TrainType,
         },
-        PushTimelineElement,
+        PushTimelineElement {
+            name: String,
+            segment_duration_sec: SecDelta,
+            buffer_duration_sec: SecDelta,
+        },
         InsertTimelineElement {
             index: usize,
+            name: String,
+            segment_duration_sec: SecDelta,
+            buffer_duration_sec: SecDelta,
         },
         RemoveTimelineElement {
-            index: usize,
+            id: Uuid,
         },
         ReorderTimelineElement {
             from_index: usize,
             to_index: usize,
         },
         EditTimelineElement {
-            index: usize,
+            id: Uuid,
             command: TimelineElementEditCommandForm,
-        },
-        SetSpaceTime {
-            duration_sec: SecDelta,
         },
     }
     impl TrainPathEditCommandForm {
@@ -279,8 +288,6 @@ mod schedule {
                 F::RemoveTimelineElement { .. } => "removeTimelineElement",
                 F::ReorderTimelineElement { .. } => "reorderTimelineElement",
                 F::EditTimelineElement { .. } => "editTimelineElement",
-
-                F::SetSpaceTime { .. } => "setSpaceTime",
             }
         }
     }
@@ -290,9 +297,27 @@ mod schedule {
             match form {
                 F::SetName { name } => Self::SetName { name },
                 F::SetTrainType { train_type } => Self::SetTrainType { train_type },
-                F::PushTimelineElement => Self::PushTimelineElement,
-                F::InsertTimelineElement { index } => Self::InsertTimelineElement { index },
-                F::RemoveTimelineElement { index } => Self::RemoveTimelineElement { index },
+                F::PushTimelineElement {
+                    name,
+                    segment_duration_sec,
+                    buffer_duration_sec,
+                } => Self::PushTimelineElement {
+                    name,
+                    segment_duration_sec,
+                    buffer_duration_sec,
+                },
+                F::InsertTimelineElement {
+                    index,
+                    name,
+                    segment_duration_sec,
+                    buffer_duration_sec,
+                } => Self::InsertTimelineElement {
+                    index,
+                    name,
+                    segment_duration_sec,
+                    buffer_duration_sec,
+                },
+                F::RemoveTimelineElement { id } => Self::RemoveTimelineElement { id },
                 F::ReorderTimelineElement {
                     from_index,
                     to_index,
@@ -300,11 +325,10 @@ mod schedule {
                     from_index,
                     to_index,
                 },
-                F::EditTimelineElement { index, command } => Self::EditTimelineElement {
-                    index,
+                F::EditTimelineElement { id, command } => Self::EditTimelineElement {
+                    id,
                     command: command.into(),
                 },
-                F::SetSpaceTime { duration_sec } => Self::SetSpaceTime { duration_sec },
             }
         }
     }
@@ -426,8 +450,15 @@ mod template_schedule {
             from_index: usize,
             to_index: usize,
         },
-        RemoveFromTrainPaths {
-            index: usize,
+        RemoveTrainPath {
+            template_path_id: Uuid,
+        },
+        RemoveSpaceTime {
+            id_key: Uuid,
+        },
+        SetSpaceTimeDuration {
+            id_key: Uuid,
+            duration_sec: SecDelta,
         },
     }
 
@@ -444,7 +475,9 @@ mod template_schedule {
                 F::PushSpaceTime { .. } => "pushSpaceTime",
                 F::InsertSpaceTime { .. } => "insertSpaceTime",
                 F::ReorderTrainPath { .. } => "reorderTrainPath",
-                F::RemoveFromTrainPaths { .. } => "removeFromTrainPaths",
+                F::RemoveTrainPath { .. } => "removeTrainPath",
+                F::RemoveSpaceTime { .. } => "removeSpaceTime",
+                F::SetSpaceTimeDuration { .. } => "setSpaceTimeDuration",
             }
         }
     }
@@ -484,7 +517,17 @@ mod template_schedule {
                     from_index,
                     to_index,
                 },
-                F::RemoveFromTrainPaths { index } => Self::RemoveFromTrainPaths { index },
+                F::RemoveTrainPath { template_path_id } => Self::RemoveTrainPath {
+                    id: template_path_id,
+                },
+                F::RemoveSpaceTime { id_key } => Self::RemoveSpaceTime { id_key },
+                F::SetSpaceTimeDuration {
+                    id_key,
+                    duration_sec,
+                } => Self::SetSpaceTimeDuration {
+                    id_key,
+                    duration: duration_sec,
+                },
             }
         }
     }
@@ -507,19 +550,26 @@ mod template_train_path {
         SetTrainType {
             train_type: TrainType,
         },
-        PushTimelineElement,
+        PushTimelineElement {
+            name: String,
+            segment_duration_sec: SecDelta,
+            buffer_duration_sec: SecDelta,
+        },
         InsertTimelineElement {
             index: usize,
+            name: String,
+            segment_duration_sec: SecDelta,
+            buffer_duration_sec: SecDelta,
         },
         RemoveTimelineElement {
-            index: usize,
+            id_key: Uuid,
         },
         ReorderTimelineElement {
             from_index: usize,
             to_index: usize,
         },
         EditTimelineElement {
-            index: usize,
+            id_key: Uuid,
             command: TemplateTimelineElementEditCommandForm,
         },
     }
@@ -543,9 +593,27 @@ mod template_train_path {
             match form {
                 F::SetName { name } => Self::SetName { name },
                 F::SetTrainType { train_type } => Self::SetTrainType { train_type },
-                F::PushTimelineElement => Self::PushTimelineElement,
-                F::InsertTimelineElement { index } => Self::InsertTimelineElement { index },
-                F::RemoveTimelineElement { index } => Self::RemoveTimelineElement { index },
+                F::PushTimelineElement {
+                    name,
+                    segment_duration_sec,
+                    buffer_duration_sec,
+                } => Self::PushTimelineElement {
+                    name,
+                    segment_duration_sec,
+                    buffer_duration_sec,
+                },
+                F::InsertTimelineElement {
+                    index,
+                    name,
+                    segment_duration_sec,
+                    buffer_duration_sec,
+                } => Self::InsertTimelineElement {
+                    index,
+                    name,
+                    segment_duration_sec,
+                    buffer_duration_sec,
+                },
+                F::RemoveTimelineElement { id_key } => Self::RemoveTimelineElement { id_key },
                 F::ReorderTimelineElement {
                     from_index,
                     to_index,
@@ -553,8 +621,8 @@ mod template_train_path {
                     from_index,
                     to_index,
                 },
-                F::EditTimelineElement { index, command } => Self::EditTimelineElement {
-                    index,
+                F::EditTimelineElement { id_key, command } => Self::EditTimelineElement {
+                    id_key,
                     command: command.into(),
                 },
             }

@@ -4,6 +4,7 @@ use todorailway_types::{
     DraftScheduleId, ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId,
     TrainType,
 };
+use uuid::Uuid;
 
 use crate::edit_session::models::draft::schedule::{
     for_edit::{DraftTask, DraftTimelineElement, DraftTrainPath, DraftTrainPathOrSpaceTime},
@@ -44,7 +45,7 @@ impl From<&DraftSchedule> for DraftScheduleView {
 #[serde(rename_all = "camelCase")]
 pub enum DraftTrainPathOrSpaceTimeView {
     TrainPath(DraftTrainPathView),
-    SpaceTime { duration: TimeDelta, id_key: String },
+    SpaceTime { duration: TimeDelta, id_key: Uuid },
 }
 impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeView {
     fn from(value: &DraftTrainPathOrSpaceTime) -> Self {
@@ -55,7 +56,7 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeView {
             DraftTrainPathOrSpaceTime::SpaceTime { duration, id_key } => {
                 DraftTrainPathOrSpaceTimeView::SpaceTime {
                     duration: *duration,
-                    id_key: id_key.to_string(),
+                    id_key: *id_key,
                 }
             }
         }

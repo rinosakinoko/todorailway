@@ -24,10 +24,7 @@ pub(crate) fn try_draft_template_train_path_io_into_mapping(
         id_source: train_path_id,
         draft_id,
         name: io.name,
-        train_type: io
-            .train_type
-            .map(|s| try_train_type_from_str(&s))
-            .transpose()?,
+        train_type: try_train_type_from_str(&io.train_type)?,
         timeline_elements: try_from_json_string(&io.timeline_elements_json)?,
     })
 }
@@ -39,7 +36,7 @@ pub(crate) fn try_draft_template_train_path_mapping_into_io(
         id_source: mapping.id_source.as_uuid().to_string(),
         draft_id: mapping.draft_id.as_uuid().to_string(),
         name: mapping.name.clone(),
-        train_type: mapping.train_type.clone().map(|t| t.to_str().to_string()),
+        train_type: mapping.train_type.clone().to_str().to_string(),
         timeline_elements_json: try_into_json_string(&mapping.timeline_elements)?,
     })
 }

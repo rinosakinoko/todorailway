@@ -39,9 +39,10 @@ mod core_to_contracts {
                     view: draft_train_path_view_core_to_contract(train_path),
                 }
             }
-            core::DraftTrainPathOrSpaceTimeView::SpaceTime(space_time) => {
+            core::DraftTrainPathOrSpaceTimeView::SpaceTime { duration, id_key } => {
                 cont::DraftTrainPathOrSpaceTimeView::SpaceTime {
-                    duration_sec: space_time.into(),
+                    duration_sec: duration.into(),
+                    id_key,
                 }
             }
         }
@@ -132,8 +133,12 @@ mod contracts_to_core {
                 )
             }
             cont::DraftTrainPathOrSpaceTimeView::SpaceTime {
-                duration_sec: duration,
-            } => core::DraftTrainPathOrSpaceTimeView::SpaceTime(*duration),
+                duration_sec,
+                id_key,
+            } => core::DraftTrainPathOrSpaceTimeView::SpaceTime {
+                duration: *duration_sec,
+                id_key,
+            },
         }
     }
 
