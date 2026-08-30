@@ -1,5 +1,6 @@
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
-use todorailway_types::TrainType;
+use todorailway_types::{TaskId, TrainPathId, TrainType};
+use uuid::Uuid;
 
 use crate::edit_session::{
     CoreEditError, DraftTemplateTrainPath, TemplateTrainPath, ValidatedTemplateTrainPath,
@@ -172,7 +173,7 @@ fn cannot_insert_space_time_with_index_out_of_range() {
 }
 
 #[test]
-fn remove_train_path_or_space_time_works() {
+fn remove_train_path_works() {
     // given
 
     let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
@@ -182,11 +183,15 @@ fn remove_train_path_or_space_time_works() {
     let space_1 = push_and_return_space_time(&mut schedule, delta_1); // 0
     let train_1 = push_and_return_path(&mut schedule, "Train 1"); // 1
     let space_2 = push_and_return_space_time(&mut schedule, delta_2); // 2
-    let _train_2 = push_and_return_path(&mut schedule, "Train 2"); // 3
+    let train_2 = push_and_return_path(&mut schedule, "Train 2"); // 3
     let train_3 = push_and_return_path(&mut schedule, "Train 3"); // 4
 
+    let train_2_id = match &train_2 {
+        DraftTrainPathOrSpaceTime::TrainPath(p) => p.train_path_id(),
+        _ => panic!("expected train path"),
+    };
     // when 1
-    let result = schedule.remove_train_path_or_space_time(3);
+    let result = schedule.remove_train_path(train_2_id);
 
     // then 1
     assert!(result.is_ok());
@@ -200,20 +205,43 @@ fn remove_train_path_or_space_time_works() {
         .train_paths()
         .zip(expected)
         .for_each(|(found, expected)| assert_eq!(*found, expected));
+}
 
-    // when 2
-    let result = schedule.remove_train_path_or_space_time(2);
-    // then 2
+#[test]
+fn remove_space_time_works() {
+    // given
+
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
+    let delta_1 = TimeDelta::minutes(10);
+    let delta_2 = TimeDelta::minutes(25);
+
+    let space_1 = push_and_return_space_time(&mut schedule, delta_1); // 0
+    let train_1 = push_and_return_path(&mut schedule, "Train 1"); // 1
+    let space_2 = push_and_return_space_time(&mut schedule, delta_2); // 2
+    let train_2 = push_and_return_path(&mut schedule, "Train 2"); // 3
+    let train_3 = push_and_return_path(&mut schedule, "Train 3"); // 4
+
+    let space_2_id_key = match &space_2 {
+        DraftTrainPathOrSpaceTime::SpaceTime { id_key, .. } => *id_key,
+        _ => panic!("expected space time"),
+    };
+    // when
+    let result = schedule.remove_space_time(space_2_id_key);
+    // then
     assert!(result.is_ok());
-    let expected = [space_1.clone(), train_1.clone(), train_3.clone()];
+    let expected = [
+        space_1.clone(),
+        train_1.clone(),
+        train_2.clone(),
+        train_3.clone(),
+    ];
     schedule
         .train_paths()
         .zip(expected)
         .for_each(|(found, expected)| assert_eq!(*found, expected));
 }
-
 #[test]
-fn cannot_remove_train_path_or_space_time_with_index_out_of_range() {
+fn cannot_remove_train_path_with_invalid_id() {
     // given
     let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
 
@@ -223,12 +251,28 @@ fn cannot_remove_train_path_or_space_time_with_index_out_of_range() {
     push_and_return_path(&mut schedule, "Train 2");
     push_and_return_path(&mut schedule, "Train 3");
     // when
-    let result = schedule.remove_train_path_or_space_time(5);
+    let result = schedule.remove_train_path(TrainPathId::new_v4()); // invalid id
 
     // then
     assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
 }
 
+#[test]
+fn cannot_remove_space_time_with_invalid_id() {
+    // given
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
+
+    schedule.push_space_time(TimeDelta::minutes(10));
+    push_and_return_path(&mut schedule, "Train 1");
+    schedule.push_space_time(TimeDelta::minutes(25));
+    push_and_return_path(&mut schedule, "Train 2");
+    push_and_return_path(&mut schedule, "Train 3");
+    // when
+    let result = schedule.remove_space_time(Uuid::new_v4()); // invalid id
+
+    // then
+    assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
+}
 #[test]
 fn reorder_backward_train_path_or_space_time_works() {
     // given
@@ -393,11 +437,11 @@ fn remove_task_works() {
     // given
     let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     let task_1 = push_and_return_task(&mut schedule, "task_1");
-    let _task_2 = push_and_return_task(&mut schedule, "task_2");
+    let task_2 = push_and_return_task(&mut schedule, "task_2");
     let task_3 = push_and_return_task(&mut schedule, "task_3");
 
     // when
-    let result = schedule.remove_task(1);
+    let result = schedule.remove_task(task_2.id());
 
     // then
     assert!(result.is_ok());
@@ -409,7 +453,7 @@ fn remove_task_works() {
 }
 
 #[test]
-fn cannot_remove_task_with_index_out_of_range() {
+fn cannot_remove_task_with_invalid_id() {
     // given
     let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     let task_1 = push_and_return_task(&mut schedule, "task_1");
@@ -417,7 +461,7 @@ fn cannot_remove_task_with_index_out_of_range() {
     let task_3 = push_and_return_task(&mut schedule, "task_3");
 
     // when
-    let result = schedule.remove_task(3);
+    let result = schedule.remove_task(TaskId::new_v4()); // invalid id
 
     // then
     assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));

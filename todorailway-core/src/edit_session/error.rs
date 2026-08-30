@@ -1,4 +1,6 @@
 use thiserror::Error;
+use todorailway_types::{TaskId, TemplateTrainPathId, TimelineElementId, TrainPathId};
+use uuid::Uuid;
 
 use crate::edit_session::ValidationError;
 
@@ -20,8 +22,26 @@ pub enum InvalidOperationError {
     )]
     InvalidIndexForTimelineElements { length: usize, index: usize },
 
+    #[error("Timeline element not found: id {id}")]
+    TimelineElementIdNotFound { id: TimelineElementId },
+
+    #[error("Template timeline element not found: id {id_key}")]
+    TemplateTimelineElementIdNotFound { id_key: Uuid },
+
     #[error("Invalid index for train paths: index {index} is out of bounds for length {length}")]
     InvalidIndexForTrainPaths { length: usize, index: usize },
+
+    #[error("Train path not found: id {id}")]
+    TrainPathIdNotFound { id: TrainPathId },
+
+    #[error("Template train path not found: id {id}")]
+    TemplateTrainPathIdNotFound { id: TemplateTrainPathId },
+
+    #[error("Space time not found: id {id_key}")]
+    SpaceTimeIdNotFound { id_key: Uuid },
+
+    #[error("Task not found: id {id}")]
+    TaskIdNotFound { id: TaskId },
 
     #[error("Invalid index for tasks: index {index} is out of bounds for length {length}")]
     InvalidIndexForTasks { length: usize, index: usize },

@@ -219,7 +219,8 @@ fn refuse_invalid_train_path() {
     // 空のtrain_path(=不正)を追加する
     push_train_path(&mut draft, |p| {
         minimal_train_path(p);
-        p.remove_timeline_element(0).unwrap();
+        let elem_id = p.timeline_elements_mut().last().unwrap().id();
+        p.remove_timeline_element(elem_id).unwrap();
     });
 
     // when

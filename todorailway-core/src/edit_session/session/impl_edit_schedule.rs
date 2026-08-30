@@ -1,3 +1,5 @@
+use todorailway_types::{TaskId, TimelineElementId, TrainPathId};
+
 use crate::edit_session::{
     commands::{
         EditCommandForSchedule, EditCommandForTask, EditCommandForTimelineElement,
@@ -74,9 +76,11 @@ fn apply_command_to_draft_schedule(
             from_index,
             to_index,
         } => draft.reorder_train_path_or_space_time(from_index, to_index)?,
-        C::RemoveFromTrainPaths { index } => draft.remove_train_path_or_space_time(index)?,
-        C::EditTrainPath { index, command } => {
-            apply_command_to_draft_train_path(draft, index, command)?
+        C::RemoveTrainPath { id } => draft.remove_train_path(id)?,
+        C::RemoveSpaceTime { id_key } => draft.remove_space_time(id_key)?,
+        C::EditTrainPath { id, command } => apply_command_to_draft_train_path(draft, id, command)?,
+        C::SetSpaceTimeDuration { id_key, duration } => {
+            draft.set_space_time_duration(id_key, duration)?
         }
 
         C::PushTask { title, element_id } => draft.push_task(title, element_id),
@@ -89,51 +93,28 @@ fn apply_command_to_draft_schedule(
             from_index,
             to_index,
         } => draft.reorder_task(from_index, to_index)?,
-        C::RemoveTask { index } => draft.remove_task(index)?,
-        C::EditTask { index, command } => apply_command_to_draft_task(draft, index, command)?,
+        C::RemoveTask { id } => draft.remove_task(id)?,
+        C::EditTask { id, command } => apply_command_to_draft_task(draft, id, command)?,
     };
     Ok(())
 }
 
 fn apply_command_to_draft_train_path(
     draft: &mut DraftSchedule,
-    index: usize,
+    id: TrainPathId,
     command: EditCommandForTrainPath,
 ) -> Result<(), CoreEditError> {
     type C = EditCommandForTrainPath;
     type P = DraftTrainPathOrSpaceTime;
 
-    if let C::SetSpaceTime {
-        duration: new_duration,
-    } = command
-    {
-        let len = draft.train_paths_len();
-        let path = draft
-            .train_paths_mut()
-            .nth(index)
-            .ok_or(InvalidOperationError::InvalidIndexForTrainPaths { length: len, index })?;
-        let P::SpaceTime { duration, .. } = path else {
-            return Err(
-                InvalidOperationError::AttemptToEditTrainPathWithCommandForTimeSpace.into(),
-            );
-        };
-        *duration = new_duration;
-        return Ok(());
-    }
-
-    let path = {
-        let length = draft.train_paths_len();
-        let path = draft
-            .train_paths_mut()
-            .nth(index)
-            .ok_or(InvalidOperationError::InvalidIndexForTrainPaths { length, index })?;
-        let P::TrainPath(path) = path else {
-            return Err(
-                InvalidOperationError::AttemptToEditTimeSpaceWithCommandForTrainPath.into(),
-            );
-        };
-        path
-    };
+    let path = draft
+        .train_paths_mut()
+        .filter_map(|p| match p {
+            P::TrainPath(train_path) => Some(train_path),
+            _ => None,
+        })
+        .find(|p| p.train_path_id() == id)
+        .ok_or(InvalidOperationError::TrainPathIdNotFound { id })?;
 
     match command {
         C::SetName(n) => path.set_name(n),
@@ -149,18 +130,13 @@ fn apply_command_to_draft_train_path(
             segment,
             buffer,
         } => path.insert_timeline_element(index, name, segment, buffer)?,
-        C::RemoveTimelineElement { index } => path.remove_timeline_element(index)?,
+        C::RemoveTimelineElement { id } => path.remove_timeline_element(id)?,
         C::ReorderTimelineElement {
             from_index,
             to_index,
         } => path.reorder_timeline_element(from_index, to_index)?,
-        C::EditTimelineElement { index, command } => {
-            apply_command_to_draft_timeline_element(path, index, command)?
-        }
-        C::SetSpaceTime { .. } => {
-            return Err(
-                InvalidOperationError::AttemptToEditTimeSpaceWithCommandForTrainPath.into(),
-            );
+        C::EditTimelineElement { id, command } => {
+            apply_command_to_draft_timeline_element(path, id, command)?
         }
     };
     Ok(())
@@ -168,14 +144,13 @@ fn apply_command_to_draft_train_path(
 
 fn apply_command_to_draft_timeline_element(
     draft: &mut DraftTrainPath,
-    index: usize,
+    id: TimelineElementId,
     command: EditCommandForTimelineElement,
 ) -> Result<(), CoreEditError> {
-    let len = draft.timeline_elements_len();
     let elem = draft
         .timeline_elements_mut()
-        .nth(index)
-        .ok_or(InvalidOperationError::InvalidIndexForTimelineElements { length: len, index })?;
+        .find(|e| e.id() == id)
+        .ok_or(InvalidOperationError::TimelineElementIdNotFound { id })?;
 
     type C = EditCommandForTimelineElement;
     match command {
@@ -190,14 +165,13 @@ fn apply_command_to_draft_timeline_element(
 
 fn apply_command_to_draft_task(
     draft: &mut DraftSchedule,
-    index: usize,
+    id: TaskId,
     command: EditCommandForTask,
 ) -> Result<(), CoreEditError> {
-    let length = draft.tasks_len();
     let task = draft
         .tasks_mut()
-        .nth(index)
-        .ok_or(InvalidOperationError::InvalidIndexForTasks { length, index })?;
+        .find(|t| t.id() == id)
+        .ok_or(InvalidOperationError::TaskIdNotFound { id })?;
     type C = EditCommandForTask;
     match command {
         C::SetTitle(n) => task.set_title(n),

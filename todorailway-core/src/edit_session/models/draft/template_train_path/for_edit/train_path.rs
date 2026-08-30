@@ -1,10 +1,11 @@
 use chrono::TimeDelta;
 use todorailway_types::{DraftTemplateTrainPathId, TemplateTrainPathId, TrainType};
+use uuid::Uuid;
 
 use crate::edit_session::{
     error::InvalidOperationError,
     models::draft::{
-        helper::{insert, remove, reorder},
+        helper::{insert, reorder},
         template_train_path::mapping::DraftTemplateTrainPathMapping,
     },
     CoreEditError, DraftTemplateTimelineElement, DraftTemplateTrainPathView,
@@ -69,9 +70,6 @@ impl DraftTemplateTrainPath {
     pub(crate) fn timeline_elements(&self) -> impl Iterator<Item = &DraftTemplateTimelineElement> {
         self.timeline_elements.iter()
     }
-    pub(crate) fn timeline_elements_len(&self) -> usize {
-        self.timeline_elements.len()
-    }
 
     pub(crate) fn set_name(&mut self, name: String) {
         self.name = name;
@@ -103,8 +101,15 @@ impl DraftTemplateTrainPath {
         let elem = DraftTemplateTimelineElement::new(name, segment, buffer);
         insert(&mut self.timeline_elements, index, elem, elem_index_error)
     }
-    pub(crate) fn remove_timeline_element(&mut self, index: usize) -> Result<(), CoreEditError> {
-        remove(&mut self.timeline_elements, index, elem_index_error)
+    pub(crate) fn remove_timeline_element(&mut self, id_key: Uuid) -> Result<(), CoreEditError> {
+        let old_len = self.timeline_elements.len();
+        self.timeline_elements.retain(|e| e.id_key() != id_key);
+        let new_len = self.timeline_elements.len();
+        if new_len == old_len {
+            Err(InvalidOperationError::TemplateTimelineElementIdNotFound { id_key }.into())
+        } else {
+            Ok(())
+        }
     }
     pub(crate) fn reorder_timeline_element(
         &mut self,

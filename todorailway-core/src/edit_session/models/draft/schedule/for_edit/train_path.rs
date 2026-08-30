@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::edit_session::{
     error::InvalidOperationError,
     models::draft::{
-        helper::{insert, remove, reorder},
+        helper::{insert, reorder},
         schedule::{
             for_edit::DraftTimelineElement,
             mapping::{DraftTrainPathMapping, DraftTrainPathOrSpaceTimeMapping},
@@ -116,9 +116,7 @@ impl DraftTrainPath {
     pub(crate) fn timeline_elements(&self) -> impl Iterator<Item = &DraftTimelineElement> {
         self.timeline_elements.iter()
     }
-    pub(crate) fn timeline_elements_len(&self) -> usize {
-        self.timeline_elements.len()
-    }
+
     pub(crate) fn element_ids<'a>(
         &'a self,
     ) -> impl Iterator<Item = TimelineElementId> + 'a + Clone {
@@ -172,8 +170,18 @@ impl DraftTrainPath {
         self.timeline_elements.push(DraftTimelineElement::default());
     }
 
-    pub(crate) fn remove_timeline_element(&mut self, index: usize) -> Result<(), CoreEditError> {
-        remove(&mut self.timeline_elements, index, elem_index_error)
+    pub(crate) fn remove_timeline_element(
+        &mut self,
+        id: TimelineElementId,
+    ) -> Result<(), CoreEditError> {
+        let old_len = self.timeline_elements.len();
+        self.timeline_elements.retain(|e| e.id() != id);
+        let new_len = self.timeline_elements.len();
+        if new_len == old_len {
+            Err(InvalidOperationError::TimelineElementIdNotFound { id }.into())
+        } else {
+            Ok(())
+        }
     }
     pub(crate) fn reorder_timeline_element(
         &mut self,

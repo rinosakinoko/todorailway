@@ -6,7 +6,7 @@ use crate::edit_session::{
     error::InvalidOperationError,
     models::{
         draft::{
-            helper::{insert, remove, reorder},
+            helper::{insert, reorder},
             template_schedule::restore_map::{
                 DraftTemplateScheduleRestoreMap, TemplateTrainPathOrSpaceTimeForDraftRestoreMap,
             },
@@ -105,6 +105,7 @@ impl DraftTemplateSchedule {
     ) -> impl Iterator<Item = &TemplateTrainPathOrSpaceTimeForDraft> {
         self.train_paths.iter()
     }
+
     pub(crate) fn set_name(&mut self, name: String) {
         self.name = name;
     }
@@ -115,6 +116,28 @@ impl DraftTemplateSchedule {
         self.start_time = start_time;
     }
 
+    pub(crate) fn set_space_time_duration(
+        &mut self,
+        id_key: Uuid,
+        duration: TimeDelta,
+    ) -> Result<(), CoreEditError> {
+        type P = TemplateTrainPathOrSpaceTimeForDraft;
+        let space_time = self
+            .train_paths
+            .iter_mut()
+            .filter_map(|p| match p {
+                P::SpaceTime {
+                    duration: d,
+                    id_key: k,
+                } => Some((d, k)),
+                _ => None,
+            })
+            .find(|(_, k)| **k == id_key)
+            .ok_or(InvalidOperationError::SpaceTimeIdNotFound { id_key })?;
+
+        *space_time.0 = duration;
+        Ok(())
+    }
     pub(crate) fn push_train_path(&mut self, train_path: TemplateTrainPath) {
         self.train_paths
             .push(TemplateTrainPathOrSpaceTimeForDraft::TrainPath(train_path));
@@ -155,8 +178,35 @@ impl DraftTemplateSchedule {
         reorder(&mut self.train_paths, from, to, train_path_index_error)
     }
 
-    pub(crate) fn remove_from_train_paths(&mut self, index: usize) -> Result<(), CoreEditError> {
-        remove(&mut self.train_paths, index, train_path_index_error)
+    pub(crate) fn remove_train_path(
+        &mut self,
+        id: TemplateTrainPathId,
+    ) -> Result<(), CoreEditError> {
+        let old_len = self.train_paths.len();
+        self.train_paths.retain(|p| match p {
+            TemplateTrainPathOrSpaceTimeForDraft::TrainPath(path) => path.id() != id,
+            _ => true,
+        });
+        let new_len = self.train_paths.len();
+        if new_len == old_len {
+            Err(InvalidOperationError::TemplateTrainPathIdNotFound { id }.into())
+        } else {
+            Ok(())
+        }
+    }
+
+    pub(crate) fn remove_space_time(&mut self, id_key: Uuid) -> Result<(), CoreEditError> {
+        let old_len = self.train_paths.len();
+        self.train_paths.retain(|p| match p {
+            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { id_key: k, .. } => *k != id_key,
+            _ => true,
+        });
+        let new_len = self.train_paths.len();
+        if new_len == old_len {
+            Err(InvalidOperationError::SpaceTimeIdNotFound { id_key }.into())
+        } else {
+            Ok(())
+        }
     }
 }
 

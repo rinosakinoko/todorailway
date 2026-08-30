@@ -1,6 +1,3 @@
-use chrono::{DateTime, Duration, NaiveDate, NaiveTime, Utc};
-use todorailway_types::TrainType;
-
 use crate::{
     edit_session::{
         models::DraftTemplateTrainPathMapping, DraftScheduleMapping,
@@ -8,6 +5,11 @@ use crate::{
     },
     models::ScheduleMapping,
 };
+use chrono::{DateTime, Duration, NaiveDate, NaiveTime, Utc};
+
+use todorailway_types::TrainType;
+use todorailway_types::{TimelineElementId, TrainPathId};
+use uuid::Uuid;
 
 pub use domain::{
     EditCommandForSchedule, EditCommandForTask, EditCommandForTimelineElement,
@@ -41,8 +43,8 @@ pub enum EditSessionInitOption {
 }
 
 mod domain {
-    use chrono::{DateTime, Utc};
-    use todorailway_types::TimelineElementId;
+
+    use todorailway_types::TaskId;
 
     use super::*;
 
@@ -74,12 +76,20 @@ mod domain {
             from_index: usize,
             to_index: usize,
         },
-        RemoveFromTrainPaths {
-            index: usize,
+
+        RemoveTrainPath {
+            id: TrainPathId,
+        },
+        RemoveSpaceTime {
+            id_key: Uuid,
         },
         EditTrainPath {
-            index: usize,
+            id: TrainPathId,
             command: EditCommandForTrainPath,
+        },
+        SetSpaceTimeDuration {
+            id_key: Uuid,
+            duration: Duration,
         },
         PushTask {
             title: String,
@@ -95,10 +105,10 @@ mod domain {
             to_index: usize,
         },
         RemoveTask {
-            index: usize,
+            id: TaskId,
         },
         EditTask {
-            index: usize,
+            id: TaskId,
             command: EditCommandForTask,
         },
     }
@@ -117,20 +127,18 @@ mod domain {
             buffer: Duration,
         },
         RemoveTimelineElement {
-            index: usize,
+            id: TimelineElementId,
         },
         ReorderTimelineElement {
             from_index: usize,
             to_index: usize,
         },
         EditTimelineElement {
-            index: usize,
+            id: TimelineElementId,
             command: EditCommandForTimelineElement,
         },
-        SetSpaceTime {
-            duration: Duration,
-        },
     }
+
     pub enum EditCommandForTimelineElement {
         SetName(String),
         SetNote(String),
@@ -147,6 +155,8 @@ mod domain {
     }
 }
 mod template {
+    use todorailway_types::TemplateTrainPathId;
+
     use super::*;
     pub enum EditCommandForTemplateSchedule {
         SetName(String),
@@ -167,8 +177,15 @@ mod template {
             from_index: usize,
             to_index: usize,
         },
-        RemoveFromTrainPaths {
-            index: usize,
+        RemoveTrainPath {
+            id: TemplateTrainPathId,
+        },
+        RemoveSpaceTime {
+            id_key: Uuid,
+        },
+        SetSpaceTimeDuration {
+            id_key: Uuid,
+            duration: Duration,
         },
     }
 
@@ -187,14 +204,14 @@ mod template {
             buffer: Duration,
         },
         RemoveTimelineElement {
-            index: usize,
+            id_key: Uuid,
         },
         ReorderTimelineElement {
             from_index: usize,
             to_index: usize,
         },
         EditTimelineElement {
-            index: usize,
+            id_key: Uuid,
             command: EditCommandForTemplateTimelineElement,
         },
     }

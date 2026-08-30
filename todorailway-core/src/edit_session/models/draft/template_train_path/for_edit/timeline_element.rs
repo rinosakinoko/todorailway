@@ -1,9 +1,11 @@
 use chrono::TimeDelta;
+use uuid::Uuid;
 
 use crate::edit_session::{DraftTemplateTimelineElementMapping, DraftTemplateTimelineElementView};
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTemplateTimelineElement {
+    id_key: Uuid,
     name: String,
     note: Option<String>,
     segment: TimeDelta,
@@ -14,6 +16,7 @@ pub(crate) struct DraftTemplateTimelineElement {
 impl Default for DraftTemplateTimelineElement {
     fn default() -> Self {
         Self {
+            id_key: Uuid::new_v4(),
             name: String::new(),
             note: None,
             segment: TimeDelta::minutes(25),
@@ -24,11 +27,15 @@ impl Default for DraftTemplateTimelineElement {
 impl DraftTemplateTimelineElement {
     pub(crate) fn new(name: String, segment: TimeDelta, buffer: TimeDelta) -> Self {
         Self {
+            id_key: Uuid::new_v4(),
             name,
             note: None,
             segment,
             buffer,
         }
+    }
+    pub(crate) fn id_key(&self) -> Uuid {
+        self.id_key
     }
     pub(crate) fn name(&self) -> &str {
         &self.name
@@ -70,6 +77,7 @@ impl From<&DraftTemplateTimelineElement> for DraftTemplateTimelineElementMapping
 impl From<&DraftTemplateTimelineElement> for DraftTemplateTimelineElementView {
     fn from(element: &DraftTemplateTimelineElement) -> Self {
         Self {
+            id_key: element.id_key,
             name: element.name().to_string(),
             note: element.note().map(|n| n.to_string()),
             segment: element.segment(),
@@ -80,6 +88,7 @@ impl From<&DraftTemplateTimelineElement> for DraftTemplateTimelineElementView {
 impl From<DraftTemplateTimelineElementMapping> for DraftTemplateTimelineElement {
     fn from(value: DraftTemplateTimelineElementMapping) -> Self {
         Self {
+            id_key: Uuid::new_v4(),
             name: value.name,
             note: value.note,
             segment: value.segment,

@@ -1,6 +1,7 @@
 use chrono::TimeDelta;
 use serde::{Deserialize, Serialize};
 use todorailway_types::{DraftTemplateTrainPathId, TemplateTrainPathId, TrainType};
+use uuid::Uuid;
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -15,6 +16,7 @@ pub struct DraftTemplateTrainPathView {
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateTimelineElementView {
+    pub id_key: Uuid,
     pub name: String,
     pub note: Option<String>,
     pub segment: TimeDelta,

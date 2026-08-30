@@ -1,14 +1,15 @@
 use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Utc};
 use nonempty_collections::NonEmptyIterator;
 use todorailway_types::{
-    DraftScheduleId, ScheduleId, ScheduleVersionId, TimelineElementId, TrainType,
+    DraftScheduleId, ScheduleId, ScheduleVersionId, TaskId, TimelineElementId, TrainPathId,
+    TrainType,
 };
 use uuid::Uuid;
 
 use crate::edit_session::{
     error::InvalidOperationError,
     models::draft::{
-        helper::{insert, remove, reorder},
+        helper::{insert, reorder},
         schedule::{
             for_edit::{
                 task::DraftTask,
@@ -100,15 +101,11 @@ impl DraftSchedule {
     pub(crate) fn train_paths(&self) -> impl Iterator<Item = &DraftTrainPathOrSpaceTime> {
         self.train_paths.iter()
     }
-    pub(crate) fn train_paths_len(&self) -> usize {
-        self.train_paths.len()
-    }
+
     pub(crate) fn tasks(&self) -> impl Iterator<Item = &DraftTask> {
         self.tasks.iter()
     }
-    pub(crate) fn tasks_len(&self) -> usize {
-        self.tasks.len()
-    }
+
     pub(crate) fn element_ids<'a>(
         &'a self,
     ) -> impl Iterator<Item = TimelineElementId> + 'a + Clone {
@@ -129,6 +126,29 @@ impl DraftSchedule {
     }
     pub(crate) fn set_start_time(&mut self, start_time: DateTime<Utc>) {
         self.start_time = start_time;
+    }
+
+    pub(crate) fn set_space_time_duration(
+        &mut self,
+        id_key: Uuid,
+        duration: TimeDelta,
+    ) -> Result<(), CoreEditError> {
+        type P = DraftTrainPathOrSpaceTime;
+        let space_time = self
+            .train_paths
+            .iter_mut()
+            .filter_map(|p| match p {
+                P::SpaceTime {
+                    duration: d,
+                    id_key: k,
+                } => Some((d, k)),
+                _ => None,
+            })
+            .find(|(_, k)| **k == id_key)
+            .ok_or(InvalidOperationError::SpaceTimeIdNotFound { id_key })?;
+
+        *space_time.0 = duration;
+        Ok(())
     }
     pub(crate) fn train_paths_mut(
         &mut self,
@@ -209,11 +229,35 @@ impl DraftSchedule {
             train_path_invalid_index_error,
         )
     }
-    pub(crate) fn remove_train_path_or_space_time(
-        &mut self,
-        index: usize,
-    ) -> Result<(), CoreEditError> {
-        remove(&mut self.train_paths, index, train_path_invalid_index_error)
+
+    pub(crate) fn remove_train_path(&mut self, id: TrainPathId) -> Result<(), CoreEditError> {
+        let old_len = self.train_paths.len();
+        self.train_paths.retain(|p| match p {
+            DraftTrainPathOrSpaceTime::TrainPath(path) => path.train_path_id() != id,
+            DraftTrainPathOrSpaceTime::SpaceTime { .. } => true,
+        });
+        let new_len = self.train_paths.len();
+        if new_len == old_len {
+            Err(InvalidOperationError::TrainPathIdNotFound { id }.into())
+        } else {
+            Ok(())
+        }
+    }
+    pub(crate) fn remove_space_time(&mut self, id_key: Uuid) -> Result<(), CoreEditError> {
+        let old_len = self.train_paths.len();
+        self.train_paths.retain(|p| match p {
+            DraftTrainPathOrSpaceTime::TrainPath(_) => true,
+            DraftTrainPathOrSpaceTime::SpaceTime {
+                id_key: space_time_id,
+                ..
+            } => *space_time_id != id_key,
+        });
+        let new_len = self.train_paths.len();
+        if new_len == old_len {
+            Err(InvalidOperationError::SpaceTimeIdNotFound { id_key }.into())
+        } else {
+            Ok(())
+        }
     }
     pub(crate) fn reorder_train_path_or_space_time(
         &mut self,
@@ -261,8 +305,15 @@ impl DraftSchedule {
         )
     }
 
-    pub(crate) fn remove_task(&mut self, index: usize) -> Result<(), CoreEditError> {
-        remove(&mut self.tasks, index, task_invalid_index_error)
+    pub(crate) fn remove_task(&mut self, id: TaskId) -> Result<(), CoreEditError> {
+        let old_len = self.tasks.len();
+        self.tasks.retain(|t| t.id() != id);
+        let new_len = self.tasks.len();
+        if new_len == old_len {
+            Err(InvalidOperationError::TaskIdNotFound { id }.into())
+        } else {
+            Ok(())
+        }
     }
     pub(crate) fn reorder_task(&mut self, from: usize, to: usize) -> Result<(), CoreEditError> {
         reorder(&mut self.tasks, from, to, task_invalid_index_error)

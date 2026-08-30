@@ -64,7 +64,11 @@ fn apply_command_to_draft_template_schedule(
             to_index,
         } => draft.reorder_train_path(from_index, to_index)?,
 
-        C::RemoveFromTrainPaths { index } => draft.remove_from_train_paths(index)?,
+        C::RemoveTrainPath { id } => draft.remove_train_path(id)?,
+        C::RemoveSpaceTime { id_key } => draft.remove_space_time(id_key)?,
+        C::SetSpaceTimeDuration { id_key, duration } => {
+            draft.set_space_time_duration(id_key, duration)?
+        }
     };
     Ok(())
 }
