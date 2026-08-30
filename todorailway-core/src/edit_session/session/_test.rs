@@ -1,4 +1,5 @@
-use chrono::{DateTime, TimeZone, Utc};
+use chrono::{DateTime, NaiveTime, TimeZone, Utc};
+use todorailway_types::TrainType;
 
 use super::*;
 
@@ -9,7 +10,10 @@ fn base_time() -> DateTime<Utc> {
 #[test]
 fn session_with_schedule_inspection() {
     // given
-    let option = EditSessionInitOption::NewSchedule(base_time());
+    let option = EditSessionInitOption::NewSchedule {
+        name: "test_schedule".to_string(),
+        start_time: base_time(),
+    };
     let session = CoreEditSession::new(option).unwrap();
 
     // when
@@ -21,7 +25,10 @@ fn session_with_schedule_inspection() {
 #[test]
 fn session_with_template_schedule_inspection() {
     // given
-    let option = EditSessionInitOption::NewTemplateSchedule;
+    let option = EditSessionInitOption::NewTemplateSchedule {
+        start_time: NaiveTime::from_hms_opt(0, 0, 0).unwrap(),
+        name: "test_template_schedule".to_string(),
+    };
     let session = CoreEditSession::new(option).unwrap();
 
     // when
@@ -36,7 +43,10 @@ fn session_with_template_schedule_inspection() {
 #[test]
 fn session_with_template_train_path_inspection() {
     // given
-    let option = EditSessionInitOption::NewTemplateTrainPath;
+    let option = EditSessionInitOption::NewTemplateTrainPath {
+        name: "test_template_train_path".to_string(),
+        train_type: TrainType::LimitedExpress,
+    };
     let session = CoreEditSession::new(option).unwrap();
 
     // when

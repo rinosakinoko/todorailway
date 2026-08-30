@@ -221,10 +221,9 @@ mod status_tests {
         base_time() + Duration::minutes(minutes)
     }
     fn set_up_schedule(path_num: usize, elem_num_for_each_path: usize) -> Schedule {
-        let mut draft = DraftSchedule::new(base_time());
-        draft.set_name("test".to_string());
+        let mut draft = DraftSchedule::new(base_time(), "test_schedule".to_string());
         for i in 0..path_num {
-            draft.push_train_path();
+            draft.push_train_path_default();
             {
                 let DraftTrainPathOrSpaceTime::TrainPath(path) =
                     draft.train_paths_mut().last().unwrap()
@@ -235,7 +234,7 @@ mod status_tests {
                 path.set_train_type(TrainType::LimitedExpress);
 
                 for j in 0..elem_num_for_each_path {
-                    path.push_timeline_element();
+                    path.push_elem_default();
                     {
                         let elem = path.timeline_elements_mut().last().unwrap();
                         elem.set_name(format!("elem_{i}_{j}"));

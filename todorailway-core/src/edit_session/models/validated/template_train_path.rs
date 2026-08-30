@@ -24,23 +24,19 @@ impl ValidatedTemplateTrainPath {
     pub(crate) fn from_draft(
         draft: &DraftTemplateTrainPath,
     ) -> Validated<Self, TemplateTrainPathValidationError> {
-        let name = Validated::from(rules::name_exists(draft.name().map(Into::into)));
-        let train_type = Validated::from(rules::train_type_exists(draft.train_type().cloned()));
         let timeline_elements =
             Validated::from_meresult(rules::parse_timeline_elements(draft.timeline_elements()));
         let duration = Validated::from(rules::train_path_duration_is_invalid(
             draft.timeline_elements(),
         ));
 
-        Validated::map4(
-            name,
-            train_type,
+        Validated::map2(
             timeline_elements,
             duration,
-            |name, train_type, timeline_elements, cached_duration| Self {
+            |timeline_elements, cached_duration| Self {
                 id: draft.id_source(),
-                name,
-                train_type,
+                name: draft.name().to_string(),
+                train_type: draft.train_type().clone(),
                 timeline_elements,
                 cached_duration,
             },
@@ -71,8 +67,6 @@ impl From<ValidatedTemplateTrainPath> for TemplateTrainPath {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTemplateTrainPathWarning {
-    NotNamed,
-    WithoutTrainType,
     EmptyTrainPath,
     InvalidTotalDuration,
     TimelineElement {
@@ -84,8 +78,6 @@ pub enum DraftTemplateTrainPathWarning {
 impl From<TemplateTrainPathValidationError> for DraftTemplateTrainPathWarning {
     fn from(err: TemplateTrainPathValidationError) -> Self {
         match err {
-            TemplateTrainPathValidationError::NotNamed => Self::NotNamed,
-            TemplateTrainPathValidationError::WithoutTrainType => Self::WithoutTrainType,
             TemplateTrainPathValidationError::EmptyTrainPath => Self::EmptyTrainPath,
             TemplateTrainPathValidationError::InvalidTotalDuration(_) => Self::InvalidTotalDuration,
             TemplateTrainPathValidationError::TimelineElement { index, source } => {

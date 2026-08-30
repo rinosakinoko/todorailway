@@ -32,10 +32,7 @@ pub(crate) fn try_draft_template_schedule_io_into_mapping(
         draft_id,
         name: io.name,
         note: io.note,
-        start_time: io
-            .start_time
-            .map(|ts| try_naivetime_from_string(&ts))
-            .transpose()?,
+        start_time: try_naivetime_from_string(&io.start_time)?,
         train_paths,
     })
 }
@@ -71,7 +68,7 @@ pub(crate) fn try_draft_template_schedule_mapping_into_io(
         draft_id: mapping.draft_id.as_uuid().to_string(),
         name: mapping.name.clone(),
         note: mapping.note.clone(),
-        start_time: mapping.start_time.map(|t| t.to_string()),
+        start_time: mapping.start_time.to_string(),
         train_paths,
     })
 }

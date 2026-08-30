@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use todorailway_types::{
     DraftTemplateScheduleId, TemplateScheduleId, TemplateTrainPathId, TrainType,
 };
+use uuid::Uuid;
 
 use crate::edit_session::{
     models::draft::template_schedule::for_edit::{
@@ -17,9 +18,9 @@ use crate::edit_session::{
 pub struct DraftTemplateScheduleView {
     pub id_source: TemplateScheduleId,
     pub draft_id: DraftTemplateScheduleId,
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
-    pub start_time: Option<NaiveTime>,
+    pub start_time: NaiveTime,
     pub train_paths: Vec<TemplateTrainPathOrSpaceTimeForDraftView>,
 }
 
@@ -28,7 +29,7 @@ pub struct DraftTemplateScheduleView {
 pub enum TemplateTrainPathOrSpaceTimeForDraftView {
     TrainPath(TemplateTrainPathViewForDraft),
     DeletedTrainPath(TemplateTrainPathId),
-    SpaceTime(TimeDelta),
+    SpaceTime { duration: TimeDelta, id_key: Uuid },
 }
 
 impl From<&TemplateTrainPathOrSpaceTimeForDraft> for TemplateTrainPathOrSpaceTimeForDraftView {
@@ -40,8 +41,11 @@ impl From<&TemplateTrainPathOrSpaceTimeForDraft> for TemplateTrainPathOrSpaceTim
             TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(train_path_id) => {
                 TemplateTrainPathOrSpaceTimeForDraftView::DeletedTrainPath(*train_path_id)
             }
-            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
-                TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime(*duration)
+            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, id_key } => {
+                TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime {
+                    duration: *duration,
+                    id_key: *id_key,
+                }
             }
         }
     }
@@ -102,7 +106,7 @@ impl DraftTemplateScheduleView {
                 TemplateTrainPathOrSpaceTimeForDraftView::DeletedTrainPath(train_path_id) => {
                     Some(*train_path_id)
                 }
-                TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime(_) => None,
+                TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime { .. } => None,
             })
             .collect()
     }
@@ -113,7 +117,7 @@ impl From<&DraftTemplateSchedule> for DraftTemplateScheduleView {
         Self {
             id_source: value.id_source(),
             draft_id: value.draft_id(),
-            name: value.name().map(|n| n.to_string()),
+            name: value.name().to_string(),
             note: value.note().map(|n| n.to_string()),
             start_time: value.start_time(),
             train_paths: value
@@ -122,8 +126,11 @@ impl From<&DraftTemplateSchedule> for DraftTemplateScheduleView {
                     TemplateTrainPathOrSpaceTimeForDraft::TrainPath(train_path) => {
                         TemplateTrainPathOrSpaceTimeForDraftView::TrainPath(train_path.into())
                     }
-                    TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
-                        TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime(*duration)
+                    TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, id_key } => {
+                        TemplateTrainPathOrSpaceTimeForDraftView::SpaceTime {
+                            duration: *duration,
+                            id_key: *id_key,
+                        }
                     }
                     TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(train_path_id) => {
                         TemplateTrainPathOrSpaceTimeForDraftView::DeletedTrainPath(*train_path_id)

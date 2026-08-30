@@ -8,19 +8,6 @@ use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 use todorailway_types::TrainType;
 use validated::Validated::Fail;
 
-fn push_minimal_elem(
-    draft: &mut DraftTrainPath,
-    name: &str,
-    segment_duration: TimeDelta,
-    buffer_duration: TimeDelta,
-) {
-    draft.push_timeline_element();
-    let elem = draft.timeline_elements_mut().last().unwrap();
-    elem.set_name(name.to_string());
-    elem.set_segment(segment_duration);
-    elem.set_buffer(buffer_duration);
-}
-
 fn base_time() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
 }
@@ -28,18 +15,14 @@ fn base_time() -> DateTime<Utc> {
 #[test]
 fn happy_path() {
     // given
-    let mut draft = DraftTrainPath::default();
-    draft.set_name("test_path_1".to_string());
-    draft.set_train_type(TrainType::LimitedExpress);
-    push_minimal_elem(
-        &mut draft,
-        "test_elem_1",
+    let mut draft = DraftTrainPath::new("test_path_1".to_string(), TrainType::LimitedExpress);
+    draft.push_timeline_element(
+        "test_elem_1".to_string(),
         TimeDelta::minutes(25),
         TimeDelta::minutes(5),
     );
-    push_minimal_elem(
-        &mut draft,
-        "test_elem_2",
+    draft.push_timeline_element(
+        "test_elem_2".to_string(),
         TimeDelta::minutes(25),
         TimeDelta::minutes(5),
     );
@@ -52,67 +35,9 @@ fn happy_path() {
 }
 
 #[test]
-fn refuse_not_named() {
-    // given
-    let mut draft = DraftTrainPath::default();
-    // draft.set_name("test_path_1".to_string());
-    draft.set_train_type(TrainType::LimitedExpress);
-    push_minimal_elem(
-        &mut draft,
-        "test_elem_1",
-        TimeDelta::minutes(25),
-        TimeDelta::minutes(5),
-    );
-
-    // when
-    let validated = ValidatedTrainPath::from_draft(&draft, None, base_time());
-
-    // then
-    match validated {
-        Fail(errors) => {
-            assert_eq!(errors.iter().count(), 1);
-            assert!(errors
-                .iter()
-                .any(|e| matches!(e, TrainPathValidationError::NotNamed)));
-        }
-        _ => panic!("Expected Fail"),
-    }
-}
-
-#[test]
-fn refuse_without_train_type() {
-    // given
-    let mut draft = DraftTrainPath::default();
-    draft.set_name("test_path_1".to_string());
-    // draft.set_train_type(TrainType::LimitedExpress);
-    push_minimal_elem(
-        &mut draft,
-        "test_elem_1",
-        TimeDelta::minutes(25),
-        TimeDelta::minutes(5),
-    );
-
-    // when
-    let validated = ValidatedTrainPath::from_draft(&draft, None, base_time());
-
-    // then
-    match validated {
-        Fail(errors) => {
-            assert_eq!(errors.iter().count(), 1);
-            assert!(errors
-                .iter()
-                .any(|e| matches!(e, TrainPathValidationError::WithoutTrainType)));
-        }
-        _ => panic!("Expected Fail"),
-    }
-}
-
-#[test]
 fn refuse_empty_train_path() {
     // given
-    let mut draft = DraftTrainPath::default();
-    draft.set_name("test_path_1".to_string());
-    draft.set_train_type(TrainType::LimitedExpress);
+    let draft = DraftTrainPath::new("test_path_1".to_string(), TrainType::LimitedExpress);
 
     // when
     let validated = ValidatedTrainPath::from_draft(&draft, None, base_time());
@@ -135,18 +60,14 @@ fn refuse_empty_train_path() {
 #[test]
 fn refuse_invalid_total_duration() {
     // given
-    let mut draft = DraftTrainPath::default();
-    draft.set_name("test_path_1".to_string());
-    draft.set_train_type(TrainType::LimitedExpress);
-    push_minimal_elem(
-        &mut draft,
-        "test_elem_1",
+    let mut draft = DraftTrainPath::new("test_path_1".to_string(), TrainType::LimitedExpress);
+    draft.push_timeline_element(
+        "test_elem_1".to_string(),
         TimeDelta::hours(19),
         TimeDelta::minutes(1),
     );
-    push_minimal_elem(
-        &mut draft,
-        "test_elem_2",
+    draft.push_timeline_element(
+        "test_elem_2".to_string(),
         TimeDelta::hours(19),
         TimeDelta::minutes(1),
     );
@@ -169,19 +90,15 @@ fn refuse_invalid_total_duration() {
 #[test]
 fn refuse_invalid_timeline_elements() {
     // given
-    let mut draft = DraftTrainPath::default();
-    draft.set_name("test_path_1".to_string());
-    draft.set_train_type(TrainType::LimitedExpress);
-    {
-        // push not named element
-        draft.push_timeline_element();
-        let elem = draft.timeline_elements_mut().last().unwrap();
-        elem.set_segment(TimeDelta::minutes(25));
-        elem.set_buffer(TimeDelta::minutes(5));
-    }
-    push_minimal_elem(
-        &mut draft,
-        "test_elem_2",
+    let mut draft = DraftTrainPath::new("test_path_1".to_string(), TrainType::LimitedExpress);
+    // push two invalid timeline elements
+    draft.push_timeline_element(
+        "test_elem_1".to_string(),
+        TimeDelta::zero(),
+        TimeDelta::minutes(5),
+    );
+    draft.push_timeline_element(
+        "test_elem_2".to_string(),
         TimeDelta::minutes(-25),
         TimeDelta::minutes(5),
     );

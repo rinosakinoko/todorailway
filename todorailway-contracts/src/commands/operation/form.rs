@@ -1,7 +1,9 @@
 use crate::OperationCommand;
 use crate::SerializableUtc;
 use chrono::NaiveDate;
+use chrono::NaiveTime;
 use serde::{Deserialize, Serialize};
+use todorailway_types::TrainType;
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -11,16 +13,36 @@ use uuid::Uuid;
 pub enum OperationCommandForm {
     InitDispatchSessionNextAvailable,
 
-    EditNewTemplateSchedule,
-    EditRestoreTemplateSchedule { template_id: Uuid },
+    EditNewTemplateSchedule {
+        name: String,
+        start_time: NaiveTime,
+    },
+    EditRestoreTemplateSchedule {
+        template_id: Uuid,
+    },
     // ReEditTemplateSchedule{ template_id: Uuid },
-    EditNewTemplateTrainPath,
-    EditRestoreTemplateTrainPath { template_id: Uuid },
+    EditNewTemplateTrainPath {
+        name: String,
+        train_type: TrainType,
+    },
+    EditRestoreTemplateTrainPath {
+        template_id: Uuid,
+    },
     // ReEditTemplateTrainPath{ template_id: Uuid },
-    EditNewSchedule { start_time: SerializableUtc },
-    EditNewScheduleFromTemplate { template_id: Uuid, date: NaiveDate },
-    EditRestoreSchedule { schedule_id: Uuid },
-    ReEditSchedule { schedule_id: Uuid },
+    EditNewSchedule {
+        name: String,
+        start_time: SerializableUtc,
+    },
+    EditNewScheduleFromTemplate {
+        template_id: Uuid,
+        date: NaiveDate,
+    },
+    EditRestoreSchedule {
+        schedule_id: Uuid,
+    },
+    ReEditSchedule {
+        schedule_id: Uuid,
+    },
 }
 
 impl OperationCommandForm {
@@ -28,9 +50,9 @@ impl OperationCommandForm {
         type F = OperationCommandForm;
         match self {
             F::InitDispatchSessionNextAvailable => "initDispatchSessionNextAvailable",
-            F::EditNewTemplateSchedule => "editNewTemplateSchedule",
+            F::EditNewTemplateSchedule { .. } => "editNewTemplateSchedule",
             F::EditRestoreTemplateSchedule { .. } => "editRestoreTemplateSchedule",
-            F::EditNewTemplateTrainPath => "editNewTemplateTrainPath",
+            F::EditNewTemplateTrainPath { .. } => "editNewTemplateTrainPath",
             F::EditRestoreTemplateTrainPath { .. } => "editRestoreTemplateTrainPath",
             F::EditNewSchedule { .. } => "editNewSchedule",
             F::EditNewScheduleFromTemplate { .. } => "editNewScheduleFromTemplate",
@@ -45,15 +67,19 @@ impl From<OperationCommandForm> for OperationCommand {
         type F = OperationCommandForm;
         match form {
             F::InitDispatchSessionNextAvailable => Self::InitDispatchSessionNextAvailable,
-            F::EditNewTemplateSchedule => Self::EditNewTemplateSchedule,
+            F::EditNewTemplateSchedule { name, start_time } => {
+                Self::EditNewTemplateSchedule { name, start_time }
+            }
             F::EditRestoreTemplateSchedule { template_id } => {
                 Self::EditRestoreTemplateSchedule(template_id)
             }
-            F::EditNewTemplateTrainPath => Self::EditNewTemplateTrainPath,
+            F::EditNewTemplateTrainPath { name, train_type } => {
+                Self::EditNewTemplateTrainPath { name, train_type }
+            }
             F::EditRestoreTemplateTrainPath { template_id } => {
                 Self::EditRestoreTemplateTrainPath(template_id)
             }
-            F::EditNewSchedule { start_time } => Self::EditNewSchedule(start_time),
+            F::EditNewSchedule { name, start_time } => Self::EditNewSchedule { name, start_time },
             F::EditNewScheduleFromTemplate { template_id, date } => {
                 Self::EditNewScheduleFromTemplate(template_id, date)
             }

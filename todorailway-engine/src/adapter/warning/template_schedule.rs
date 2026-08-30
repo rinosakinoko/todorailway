@@ -6,8 +6,6 @@ pub(crate) fn template_schedule_warning_core_to_contract(
     type C = core::DraftTemplateScheduleWarning;
     type Cont = cont::DraftTemplateScheduleWarning;
     match core {
-        C::NotNamed => Cont::NotNamed,
-        C::WithoutStartTime => Cont::WithoutStartTime,
         C::EmptySchedule => Cont::EmptySchedule,
         C::DeletedTrainPath { index } => Cont::DeletedTrainPath { index },
         C::InvalidScheduleDuration => Cont::InvalidScheduleDuration,

@@ -26,36 +26,18 @@ impl ValidatedTemplateSchedule {
     pub(crate) fn from_draft(
         draft: &DraftTemplateSchedule,
     ) -> Validated<Self, TemplateScheduleValidationError> {
-        let name_and_start_time_exist = {
-            let name = Validated::from(rules::name_exists(draft.name().map(Into::into)));
+        let train_paths = Validated::from_meresult(rules::parse_train_paths(draft.train_paths()));
 
-            let start_time = Validated::from(rules::start_time_exists(draft.start_time()));
+        let duration = Validated::from(rules::duration_is_invalid(draft.train_paths()));
 
-            Validated::map2(name, start_time, |name, start_time| (name, start_time))
-        };
-        let validated_train_paths_and_duration = {
-            let train_paths =
-                Validated::from_meresult(rules::parse_train_paths(draft.train_paths()));
-
-            let duration = Validated::from(rules::duration_is_invalid(draft.train_paths()));
-
-            Validated::map2(train_paths, duration, |train_paths, duration| {
-                (train_paths, duration)
-            })
-        };
-
-        Validated::map2(
-            name_and_start_time_exist,
-            validated_train_paths_and_duration,
-            |(name, start_time), (paths, duration)| Self {
-                id: draft.id_source(),
-                name,
-                note: draft.note().map(|n| n.to_string()),
-                start_time,
-                train_paths: paths,
-                cached_duration: duration,
-            },
-        )
+        Validated::map2(train_paths, duration, |train_paths, duration| Self {
+            id: draft.id_source(),
+            name: draft.name().to_string(),
+            note: draft.note().map(|n| n.to_string()),
+            start_time: draft.start_time(),
+            train_paths,
+            cached_duration: duration,
+        })
     }
 }
 
@@ -109,17 +91,14 @@ impl From<ValidatedTemplateTrainPathOrSpaceTime> for TemplateTrainPathOrSpaceTim
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTemplateScheduleWarning {
-    NotNamed,
     EmptySchedule,
     DeletedTrainPath { index: usize },
     InvalidScheduleDuration,
     SpaceTimeNotPositive { index: usize },
-    WithoutStartTime,
 }
 impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
     fn from(err: TemplateScheduleValidationError) -> Self {
         match err {
-            TemplateScheduleValidationError::NotNamed => Self::NotNamed,
             TemplateScheduleValidationError::EmptySchedule => Self::EmptySchedule,
             TemplateScheduleValidationError::TrainPathNotFound { index, .. } => {
                 Self::DeletedTrainPath { index }
@@ -127,7 +106,6 @@ impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
             TemplateScheduleValidationError::InvalidScheduleDuration(_) => {
                 Self::InvalidScheduleDuration
             }
-            TemplateScheduleValidationError::WithoutStartTime => Self::WithoutStartTime,
             TemplateScheduleValidationError::SpaceTimeNotPositive { index, .. } => {
                 Self::SpaceTimeNotPositive { index }
             }

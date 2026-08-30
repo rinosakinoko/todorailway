@@ -1,6 +1,9 @@
+use chrono::TimeDelta;
+use todorailway_types::TimelineElementId;
+
 use super::*;
 fn push_and_return_elem(train_path: &mut DraftTrainPath, name: &str) -> DraftTimelineElement {
-    train_path.push_timeline_element();
+    train_path.push_elem_default();
     let elem = train_path.timeline_elements_mut().last().unwrap();
     elem.set_name(name.to_string());
     elem.clone()
@@ -14,16 +17,19 @@ fn insert_timeline_element_works() {
     push_and_return_elem(&mut train_path, "Element 2");
 
     // when
-    let result = train_path.insert_timeline_element(1);
+    let result = train_path.insert_timeline_element(
+        1,
+        "Inserted Element".to_string(),
+        TimeDelta::minutes(5),
+        TimeDelta::minutes(2),
+    );
 
     // then
     assert!(result.is_ok());
-    assert!(train_path
-        .timeline_elements()
-        .nth(1)
-        .unwrap()
-        .name()
-        .is_none());
+    assert_eq!(
+        train_path.timeline_elements().nth(1).unwrap().name(),
+        "Inserted Element".to_string()
+    );
 }
 
 #[test]
@@ -34,7 +40,12 @@ fn cannot_insert_timeline_element_out_of_range() {
     push_and_return_elem(&mut train_path, "Element 2");
 
     // when
-    let result = train_path.insert_timeline_element(3);
+    let result = train_path.insert_timeline_element(
+        3,
+        "Inserted Element".to_string(),
+        TimeDelta::minutes(5),
+        TimeDelta::minutes(2),
+    );
 
     // then
     assert!(result.is_err());
@@ -44,12 +55,12 @@ fn cannot_insert_timeline_element_out_of_range() {
 fn remove_timeline_element_works() {
     // given
     let mut train_path = DraftTrainPath::default();
-    let _elem_1 = push_and_return_elem(&mut train_path, "Element 1");
+    let elem_1 = push_and_return_elem(&mut train_path, "Element 1");
     let elem_2 = push_and_return_elem(&mut train_path, "Element 2");
     let elem_3 = push_and_return_elem(&mut train_path, "Element 3");
 
     // when
-    let result = train_path.remove_timeline_element(0);
+    let result = train_path.remove_timeline_element(elem_1.id());
 
     // then
     assert!(result.is_ok());
@@ -63,7 +74,7 @@ fn remove_timeline_element_works() {
 }
 
 #[test]
-fn cannot_remove_timeline_element_out_of_range() {
+fn cannot_remove_timeline_element_with_invalid_id() {
     // given
     let mut train_path = DraftTrainPath::default();
     let elem_1 = push_and_return_elem(&mut train_path, "Element 1");
@@ -71,7 +82,7 @@ fn cannot_remove_timeline_element_out_of_range() {
     let elem_3 = push_and_return_elem(&mut train_path, "Element 3");
 
     // when
-    let result = train_path.remove_timeline_element(3);
+    let result = train_path.remove_timeline_element(TimelineElementId::new_v4());
 
     // then
     assert!(result.is_err());

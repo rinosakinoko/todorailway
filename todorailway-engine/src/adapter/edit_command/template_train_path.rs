@@ -8,8 +8,26 @@ pub(crate) fn template_train_path_edit_command_contracts_into_core(
     match command {
         C::SetName { name } => Core::SetName(name),
         C::SetTrainType { train_type } => Core::SetTrainType(train_type),
-        C::PushTimelineElement => Core::PushTimelineElement,
-        C::InsertTimelineElement { index } => Core::InsertTimelineElement { index },
+        C::PushTimelineElement {
+            name,
+            segment_duration_sec,
+            buffer_duration_sec,
+        } => Core::PushTimelineElement {
+            name,
+            segment: *segment_duration_sec,
+            buffer: *buffer_duration_sec,
+        },
+        C::InsertTimelineElement {
+            index,
+            name,
+            segment_duration_sec,
+            buffer_duration_sec,
+        } => Core::InsertTimelineElement {
+            index,
+            name,
+            segment: *segment_duration_sec,
+            buffer: *buffer_duration_sec,
+        },
         C::ReorderTimelineElement {
             from_index,
             to_index,
@@ -17,9 +35,9 @@ pub(crate) fn template_train_path_edit_command_contracts_into_core(
             from_index,
             to_index,
         },
-        C::RemoveTimelineElement { index } => Core::RemoveTimelineElement { index },
-        C::EditTimelineElement { index, command } => Core::EditTimelineElement {
-            index,
+        C::RemoveTimelineElement { id_key } => Core::RemoveTimelineElement { id_key },
+        C::EditTimelineElement { id_key, command } => Core::EditTimelineElement {
+            id_key,
             command: timeline_element_edit_command_contracts_into_core(command),
         },
     }

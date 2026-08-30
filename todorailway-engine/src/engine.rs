@@ -75,9 +75,18 @@ impl TodorailwayEngine {
             C::InitDispatchSessionNextAvailable => {
                 self.init_dispatch_session_next_available().await
             }
-            C::EditNewSchedule(start) => self.init_edit_session(EditInit::NewSchedule(*start)),
-            C::EditNewTemplateSchedule => self.init_edit_session(EditInit::NewTemplateSchedule),
-            C::EditNewTemplateTrainPath => self.init_edit_session(EditInit::NewTemplateTrainPath),
+            C::EditNewSchedule { name, start_time } => {
+                self.init_edit_session(EditInit::NewSchedule {
+                    name,
+                    start_time: *start_time,
+                })
+            }
+            C::EditNewTemplateSchedule { name, start_time } => {
+                self.init_edit_session(EditInit::NewTemplateSchedule { name, start_time })
+            }
+            C::EditNewTemplateTrainPath { name, train_type } => {
+                self.init_edit_session(EditInit::NewTemplateTrainPath { name, train_type })
+            }
             C::EditRestoreSchedule(schedule_id) => {
                 let map =
                     prepare_draft_schedule_from_id(&*self.store, schedule_id, EngineOp::EditInit)

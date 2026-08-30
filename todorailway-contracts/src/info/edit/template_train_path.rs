@@ -10,8 +10,8 @@ use uuid::Uuid;
 pub struct DraftTemplateTrainPathView {
     pub train_path_id: Uuid,
     pub draft_id: Uuid,
-    pub name: Option<String>,
-    pub train_type: Option<TrainType>,
+    pub name: String,
+    pub train_type: TrainType,
     pub timeline_elements: Vec<DraftTemplateTimelineElementView>,
 }
 
@@ -19,8 +19,6 @@ pub struct DraftTemplateTrainPathView {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTemplateTrainPathWarning {
-    NotNamed,
-    WithoutTrainType,
     EmptyTrainPath,
     InvalidTotalDuration,
     TimelineElement {
@@ -33,7 +31,7 @@ pub enum DraftTemplateTrainPathWarning {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateTimelineElementView {
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
     pub segment_sec: SecDelta,
     pub buffer_sec: SecDelta,
@@ -43,7 +41,6 @@ pub struct DraftTemplateTimelineElementView {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTemplateTimelineElementWarning {
-    NotNamed,
     InvalidSegmentDuration,
     InvalidBufferDuration,
 }

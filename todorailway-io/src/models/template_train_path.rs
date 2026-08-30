@@ -15,7 +15,7 @@ pub struct IoTemplateTrainPath {
 pub struct IoDraftTemplateTrainPath {
     pub draft_id: String,
     pub id_source: String,
-    pub name: Option<String>,
-    pub train_type: Option<String>,
+    pub name: String,
+    pub train_type: String,
     pub timeline_elements_json: String,
 }

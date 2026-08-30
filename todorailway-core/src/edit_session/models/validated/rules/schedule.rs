@@ -13,10 +13,6 @@ pub(crate) mod domain {
         DraftTask, DraftTrainPath, DraftTrainPathOrSpaceTime, MEResult,
     };
 
-    pub(crate) fn name_exists(name: Option<String>) -> Result<String, ScheduleValidationError> {
-        name.ok_or(ScheduleValidationError::NotNamed)
-    }
-
     pub(crate) fn parse_train_paths<'a>(
         train_paths: impl Iterator<Item = &'a DraftTrainPathOrSpaceTime>,
         start_time: DateTime<Utc>,
@@ -27,8 +23,8 @@ pub(crate) mod domain {
 
         train_paths.enumerate().for_each(|(index, path_or_space)| {
             match path_or_space {
-                DraftTrainPathOrSpaceTime::SpaceTime(td) => {
-                    previous_interval += *td;
+                DraftTrainPathOrSpaceTime::SpaceTime { duration, .. } => {
+                    previous_interval += *duration;
                 }
                 DraftTrainPathOrSpaceTime::TrainPath(draft) => {
                     let validated = match accumulate_space_time(previous_interval, index) {
@@ -100,7 +96,7 @@ pub(crate) mod domain {
         total_duration_is_invalid(
             train_paths.map(|p| match p {
                 DraftTrainPathOrSpaceTime::TrainPath(p) => p.duration(),
-                DraftTrainPathOrSpaceTime::SpaceTime(d) => *d,
+                DraftTrainPathOrSpaceTime::SpaceTime { duration, .. } => *duration,
             }),
             ScheduleValidationError::InvalidScheduleDuration,
         )
@@ -114,10 +110,8 @@ pub(crate) mod domain {
         let mut validateds = Vec::new();
 
         for (index, draft) in tasks.enumerate() {
-            let validated = match ensure_task_segment_id_exists(&draft, index, segment_ids) {
-                Ok(()) => validate_task_item(&draft, index),
-                Err(e) => Err(e),
-            };
+            let validated = validate_task_item(&draft, index, segment_ids);
+
             validateds.push(validated);
         }
 
@@ -139,29 +133,12 @@ pub(crate) mod domain {
             }
         }
     }
-
-    fn ensure_task_segment_id_exists(
-        task: &DraftTask,
-        index: usize,
-        segment_ids: &[TimelineElementId],
-    ) -> Result<(), ScheduleValidationError> {
-        let seg_ref = match task.element_id() {
-            Some(seg_ref) => seg_ref,
-            None => return Ok(()),
-        };
-
-        if segment_ids.contains(seg_ref) {
-            Ok(())
-        } else {
-            Err(ScheduleValidationError::TaskHasInvalidSegmentId { index })
-        }
-    }
-
     fn validate_task_item(
         draft: &DraftTask,
         index: usize,
+        element_ids: &[TimelineElementId],
     ) -> Result<ValidatedTask, ScheduleValidationError> {
-        ValidatedTask::from_draft(draft)
+        ValidatedTask::from_draft(draft, element_ids)
             .ok()
             .map_err(|errs| ScheduleValidationError::Task {
                 index,
@@ -171,7 +148,7 @@ pub(crate) mod domain {
 }
 
 pub(crate) mod template {
-    use chrono::{NaiveTime, TimeDelta};
+    use chrono::TimeDelta;
     use nonempty_collections::NEVec;
 
     use crate::edit_session::{
@@ -182,17 +159,6 @@ pub(crate) mod template {
         MEResult, TemplateScheduleValidationError, TemplateTrainPathOrSpaceTimeForDraft,
         ValidatedTemplateTrainPathOrSpaceTime,
     };
-
-    pub(crate) fn name_exists(
-        name: Option<String>,
-    ) -> Result<String, TemplateScheduleValidationError> {
-        name.ok_or(TemplateScheduleValidationError::NotNamed)
-    }
-    pub(crate) fn start_time_exists(
-        start_time: Option<NaiveTime>,
-    ) -> Result<NaiveTime, TemplateScheduleValidationError> {
-        start_time.ok_or(TemplateScheduleValidationError::WithoutStartTime)
-    }
 
     pub(crate) fn parse_train_paths<'a>(
         train_paths: impl Iterator<Item = &'a TemplateTrainPathOrSpaceTimeForDraft>,
@@ -214,7 +180,7 @@ pub(crate) mod template {
             TemplateTrainPathOrSpaceTimeForDraft::TrainPath(p) => {
                 Ok(ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p))
             }
-            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(duration) => {
+            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, .. } => {
                 ValidatedTimeDelta::new(duration)
                     .map(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime)
                     .map_err(|e| TemplateScheduleValidationError::SpaceTimeNotPositive {
@@ -237,7 +203,7 @@ pub(crate) mod template {
         total_duration_is_invalid(
             train_paths.map(|p| match p {
                 TemplateTrainPathOrSpaceTimeForDraft::TrainPath(p) => p.duration().as_time_delta(),
-                TemplateTrainPathOrSpaceTimeForDraft::SpaceTime(d) => *d,
+                TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, .. } => *duration,
                 TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(_) => TimeDelta::zero(),
             }),
             TemplateScheduleValidationError::InvalidScheduleDuration,

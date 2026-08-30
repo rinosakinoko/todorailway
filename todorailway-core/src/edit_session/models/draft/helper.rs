@@ -15,21 +15,6 @@ where
     Ok(())
 }
 
-pub(crate) fn remove<T, F, E>(
-    vec: &mut Vec<T>,
-    index: usize,
-    out_of_range_error: F,
-) -> Result<(), E>
-where
-    F: FnOnce(usize, usize) -> E,
-{
-    if index >= vec.len() {
-        return Err(out_of_range_error(vec.len(), index));
-    }
-    vec.remove(index);
-    Ok(())
-}
-
 pub(crate) fn reorder<T, F, E>(
     vec: &mut Vec<T>,
     from: usize,
@@ -73,31 +58,6 @@ mod _test {
 
         // when
         let result = insert(&mut vec, 5, "d", out_of_range_error);
-
-        // then
-        assert!(result.is_err());
-    }
-
-    #[test]
-    fn remove_works() {
-        // given
-        let mut vec = vec!["a", "b", "c"];
-
-        // when
-        let result = remove(&mut vec, 1, out_of_range_error);
-
-        // then
-        assert!(result.is_ok());
-        assert_eq!(vec, vec!["a", "c"]);
-    }
-
-    #[test]
-    fn cannot_remove_out_of_range() {
-        // given
-        let mut vec = vec!["a", "b", "c"];
-
-        // when
-        let result = remove(&mut vec, 4, out_of_range_error);
 
         // then
         assert!(result.is_err());

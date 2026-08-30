@@ -45,17 +45,26 @@ fn apply_command_to_draft_template_train_path(
         C::SetName(n) => draft.set_name(n),
         C::SetTrainType(t) => draft.set_train_type(t),
 
-        C::PushTimelineElement => draft.push_timeline_element(),
-        C::InsertTimelineElement { index } => draft.insert_timeline_element(index)?,
+        C::PushTimelineElement {
+            name,
+            segment,
+            buffer,
+        } => draft.push_timeline_element(name, segment, buffer),
+        C::InsertTimelineElement {
+            index,
+            name,
+            segment,
+            buffer,
+        } => draft.insert_timeline_element(index, name, segment, buffer)?,
 
-        C::RemoveTimelineElement { index } => draft.remove_timeline_element(index)?,
+        C::RemoveTimelineElement { id_key } => draft.remove_timeline_element(id_key)?,
         C::ReorderTimelineElement {
             from_index,
             to_index,
         } => draft.reorder_timeline_element(from_index, to_index)?,
 
-        C::EditTimelineElement { index, command } => {
-            apply_command_to_draft_template_timeline_element(draft, command, index)?
+        C::EditTimelineElement { id_key, command } => {
+            apply_command_to_draft_template_timeline_element(draft, command, id_key)?
         }
     };
     Ok(())
@@ -64,13 +73,12 @@ fn apply_command_to_draft_template_train_path(
 fn apply_command_to_draft_template_timeline_element(
     draft: &mut DraftTemplateTrainPath,
     command: EditCommandForTemplateTimelineElement,
-    index: usize,
+    id_key: Uuid,
 ) -> Result<(), CoreEditError> {
-    let len = draft.timeline_elements_len();
     let elem = draft
         .timeline_elements_mut()
-        .nth(index)
-        .ok_or(InvalidOperationError::InvalidIndexForTimelineElements { length: len, index })?;
+        .find(|e| e.id_key() == id_key)
+        .ok_or(InvalidOperationError::TemplateTimelineElementIdNotFound { id_key })?;
 
     type C = EditCommandForTemplateTimelineElement;
     match command {

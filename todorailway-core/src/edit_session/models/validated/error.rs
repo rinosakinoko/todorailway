@@ -2,7 +2,7 @@ use std::{fmt::Display, ops::Deref};
 
 use nonempty_collections::NEVec;
 use thiserror::Error;
-use todorailway_types::TemplateTrainPathId;
+use todorailway_types::{TemplateTrainPathId, TimelineElementId};
 use validated::Validated;
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -56,12 +56,6 @@ pub enum ValidatedTimeDeltaError {
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ScheduleValidationError {
-    #[error("Schedule should have a name.")]
-    NotNamed,
-
-    #[error("Schedule should have a start_time.")]
-    WithoutStartTime,
-
     #[error("Schedule has no train_paths.")]
     EmptySchedule,
 
@@ -85,8 +79,6 @@ pub enum ScheduleValidationError {
         #[source]
         source: MultipleErrors<TaskValidationError>,
     },
-    #[error("Task has a invalid segment id.")]
-    TaskHasInvalidSegmentId { index: usize },
 
     #[error("Schedule should have a total duration less than or equal to 24 hours.")]
     InvalidScheduleDuration(#[source] ValidatedTimeDeltaError),
@@ -94,18 +86,12 @@ pub enum ScheduleValidationError {
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TaskValidationError {
-    #[error("Task should have a title.")]
-    NotTitled,
+    #[error("Task has a invalid element id.")]
+    HasInvalidElementId { elem_id: TimelineElementId },
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TrainPathValidationError {
-    #[error("TrainPath should have a name.")]
-    NotNamed,
-
-    #[error("TrainPath should have a train_type.")]
-    WithoutTrainType,
-
     #[error("TrainPath has no timeline elements.")]
     EmptyTrainPath,
 
@@ -122,9 +108,6 @@ pub enum TrainPathValidationError {
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TimelineElementValidationError {
-    #[error("Timeline element should have a  name.")]
-    NotNamed,
-
     #[error("Segment duration should be more than 0 and less than or equal to 24 hours.")]
     InvalidSegmentDuration(#[source] ValidatedTimeDeltaError),
 
@@ -134,14 +117,8 @@ pub enum TimelineElementValidationError {
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TemplateScheduleValidationError {
-    #[error("Schedule should have a name.")]
-    NotNamed,
-
     #[error("Schedule has no train_paths.")]
     EmptySchedule,
-
-    #[error("Schedule should have a start_time.")]
-    WithoutStartTime,
 
     #[error("Train path with id {train_path_id} not found in schedule.")]
     TrainPathNotFound {
@@ -162,12 +139,6 @@ pub enum TemplateScheduleValidationError {
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TemplateTrainPathValidationError {
-    #[error("TrainPath should have a name.")]
-    NotNamed,
-
-    #[error("TrainPath should have a train_type.")]
-    WithoutTrainType,
-
     #[error("TrainPath has no timeline elements.")]
     EmptyTrainPath,
 
@@ -183,9 +154,6 @@ pub enum TemplateTrainPathValidationError {
 }
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TemplateTimelineElementValidationError {
-    #[error("Timeline element should have a  name.")]
-    NotNamed,
-
     #[error("Segment duration should be more than 0 and less than or equal to 24 hours.")]
     InvalidSegmentDuration(#[source] ValidatedTimeDeltaError),
 

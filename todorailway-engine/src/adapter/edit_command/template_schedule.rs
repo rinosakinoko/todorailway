@@ -1,4 +1,5 @@
 use todorailway_io::TodorailwayStore;
+use todorailway_types::TemplateTrainPathId;
 
 use crate::{EngineError, EngineOp, adapter::prepare_template_train_path_from_id};
 
@@ -35,7 +36,10 @@ pub(crate) async fn try_template_schedule_edit_command_contracts_into_core(
             from_index,
             to_index,
         },
-        C::RemoveFromTrainPaths { index } => Core::RemoveFromTrainPaths { index },
+        C::RemoveTrainPath { id } => Core::RemoveTrainPath {
+            id: TemplateTrainPathId::from_uuid(id),
+        },
+        C::RemoveSpaceTime { id_key } => Core::RemoveSpaceTime { id_key },
         C::InsertTrainPath {
             template_path_id,
             index,
@@ -46,5 +50,9 @@ pub(crate) async fn try_template_schedule_edit_command_contracts_into_core(
         C::PushTrainPath { template_path_id } => Core::PushTrainPath(
             prepare_template_train_path_from_id(store, template_path_id, op).await?,
         ),
+        C::SetSpaceTimeDuration { id_key, duration } => Core::SetSpaceTimeDuration {
+            id_key,
+            duration: *duration,
+        },
     })
 }
