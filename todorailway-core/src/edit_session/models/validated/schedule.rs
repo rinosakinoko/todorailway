@@ -36,40 +36,30 @@ pub struct ValidatedSchedule {
 }
 impl ValidatedSchedule {
     pub(crate) fn from_draft(draft: &DraftSchedule) -> Validated<Self, ScheduleValidationError> {
-        let name_exist = { Validated::from(rules::name_exists(draft.name().map(Into::into))) };
+        let train_paths = Validated::from_meresult(rules::parse_train_paths(
+            draft.train_paths(),
+            draft.start_time(),
+        ));
 
-        let validated_train_paths_and_duration_and_tasks = {
-            let train_paths = Validated::from_meresult(rules::parse_train_paths(
-                draft.train_paths(),
-                draft.start_time(),
-            ));
+        let duration = Validated::from(rules::duration_is_invalid(draft.train_paths()));
 
-            let duration = Validated::from(rules::duration_is_invalid(draft.train_paths()));
-
-            let tasks = Validated::from_meresult(rules::parse_tasks(
-                draft.tasks().cloned(),
-                &draft.element_ids().collect::<Vec<_>>(),
-            ));
-
-            Validated::map3(
-                train_paths,
-                duration,
-                tasks,
-                |train_paths, duration, tasks| (train_paths, duration, tasks),
-            )
-        };
+        let tasks = Validated::from_meresult(rules::parse_tasks(
+            draft.tasks().cloned(),
+            &draft.element_ids().collect::<Vec<_>>(),
+        ));
 
         let key = {
             let (id, ver) = draft.key_source();
             ScheduleKey::from_id_and_version(id, ver)
         };
 
-        Validated::map2(
-            name_exist,
-            validated_train_paths_and_duration_and_tasks,
-            |name, (train_paths, duration, tasks)| Self {
+        Validated::map3(
+            train_paths,
+            duration,
+            tasks,
+            |train_paths, duration, tasks| Self {
                 key,
-                name,
+                name: draft.name().to_string(),
                 note: draft.note().map(|n| n.to_string()),
                 is_archived: draft.is_archived().unwrap_or(false),
                 start_time: draft.start_time(),

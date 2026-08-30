@@ -8,12 +8,22 @@ use crate::edit_session::{
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DraftTimelineElement {
     id: TimelineElementId,
-    name: Option<String>,
+    name: String,
     note: Option<String>,
     segment: TimeDelta,
     buffer: TimeDelta,
 }
 impl DraftTimelineElement {
+    pub(crate) fn new(name: String, segment: TimeDelta, buffer: TimeDelta) -> Self {
+        Self {
+            id: TimelineElementId::new_v4(),
+            name,
+            note: None,
+            segment,
+            buffer,
+        }
+    }
+
     pub(crate) fn restore(mapping: DraftTimelineElementMapping) -> Self {
         Self {
             id: mapping.id,
@@ -27,7 +37,7 @@ impl DraftTimelineElement {
     pub(crate) fn new_with_template(template: &TemplateTimelineElement) -> Self {
         Self {
             id: TimelineElementId::new_v4(),
-            name: template.name().to_string().into(),
+            name: template.name().to_string(),
             note: template.note().map(Into::into),
             segment: template.segment().as_time_delta(),
             buffer: template.buffer().as_time_delta(),
@@ -37,8 +47,8 @@ impl DraftTimelineElement {
     pub(crate) fn id(&self) -> TimelineElementId {
         self.id
     }
-    pub(crate) fn name(&self) -> Option<&str> {
-        self.name.as_deref()
+    pub(crate) fn name(&self) -> &str {
+        &self.name
     }
     pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
@@ -54,7 +64,7 @@ impl DraftTimelineElement {
     }
 
     pub(crate) fn set_name(&mut self, name: String) {
-        self.name = Some(name);
+        self.name = name;
     }
     pub(crate) fn set_note(&mut self, note: Option<String>) {
         self.note = note;
@@ -66,11 +76,13 @@ impl DraftTimelineElement {
         self.buffer = buffer;
     }
 }
+
+#[cfg(test)]
 impl Default for DraftTimelineElement {
     fn default() -> Self {
         Self {
             id: TimelineElementId::new_v4(),
-            name: None,
+            name: String::new(),
             note: None,
             segment: TimeDelta::minutes(25),
             buffer: TimeDelta::minutes(5),

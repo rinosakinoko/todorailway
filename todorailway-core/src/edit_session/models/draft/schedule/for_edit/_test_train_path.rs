@@ -1,6 +1,8 @@
+use chrono::TimeDelta;
+
 use super::*;
 fn push_and_return_elem(train_path: &mut DraftTrainPath, name: &str) -> DraftTimelineElement {
-    train_path.push_timeline_element();
+    train_path.push_elem_default();
     let elem = train_path.timeline_elements_mut().last().unwrap();
     elem.set_name(name.to_string());
     elem.clone()
@@ -14,16 +16,19 @@ fn insert_timeline_element_works() {
     push_and_return_elem(&mut train_path, "Element 2");
 
     // when
-    let result = train_path.insert_timeline_element(1);
+    let result = train_path.insert_timeline_element(
+        1,
+        "Inserted Element".to_string(),
+        TimeDelta::minutes(5),
+        TimeDelta::minutes(2),
+    );
 
     // then
     assert!(result.is_ok());
-    assert!(train_path
-        .timeline_elements()
-        .nth(1)
-        .unwrap()
-        .name()
-        .is_none());
+    assert_eq!(
+        train_path.timeline_elements().nth(1).unwrap().name(),
+        "Inserted Element".to_string()
+    );
 }
 
 #[test]
@@ -34,7 +39,12 @@ fn cannot_insert_timeline_element_out_of_range() {
     push_and_return_elem(&mut train_path, "Element 2");
 
     // when
-    let result = train_path.insert_timeline_element(3);
+    let result = train_path.insert_timeline_element(
+        3,
+        "Inserted Element".to_string(),
+        TimeDelta::minutes(5),
+        TimeDelta::minutes(2),
+    );
 
     // then
     assert!(result.is_err());

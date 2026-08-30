@@ -19,9 +19,9 @@ pub enum TemplateTrainPathOrSpaceTimeForDraftPersistMap {
 pub struct DraftTemplateSchedulePersistMap {
     pub id_source: TemplateScheduleId,
     pub draft_id: DraftTemplateScheduleId,
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
-    pub start_time: Option<NaiveTime>,
+    pub start_time: NaiveTime,
     pub train_paths: Vec<TemplateTrainPathOrSpaceTimeForDraftPersistMap>,
 }
 
@@ -47,7 +47,7 @@ impl From<&DraftTemplateSchedule> for DraftTemplateSchedulePersistMap {
         Self {
             id_source: value.id_source(),
             draft_id: value.draft_id(),
-            name: value.name().map(|n| n.to_string()),
+            name: value.name().to_string(),
             note: value.note().map(|n| n.to_string()),
             start_time: value.start_time(),
             train_paths: value

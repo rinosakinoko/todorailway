@@ -45,8 +45,17 @@ fn apply_command_to_draft_template_train_path(
         C::SetName(n) => draft.set_name(n),
         C::SetTrainType(t) => draft.set_train_type(t),
 
-        C::PushTimelineElement => draft.push_timeline_element(),
-        C::InsertTimelineElement { index } => draft.insert_timeline_element(index)?,
+        C::PushTimelineElement {
+            name,
+            segment,
+            buffer,
+        } => draft.push_timeline_element(name, segment, buffer),
+        C::InsertTimelineElement {
+            index,
+            name,
+            segment,
+            buffer,
+        } => draft.insert_timeline_element(index, name, segment, buffer)?,
 
         C::RemoveTimelineElement { index } => draft.remove_timeline_element(index)?,
         C::ReorderTimelineElement {

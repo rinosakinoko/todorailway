@@ -26,25 +26,38 @@ pub(crate) enum TemplateTrainPathOrSpaceTimeForDraft {
 pub(crate) struct DraftTemplateSchedule {
     id_source: TemplateScheduleId,
     draft_id: DraftTemplateScheduleId,
-    name: Option<String>,
+    name: String,
     note: Option<String>,
-    start_time: Option<NaiveTime>,
+    start_time: NaiveTime,
     train_paths: Vec<TemplateTrainPathOrSpaceTimeForDraft>,
 }
+
+#[cfg(test)]
 impl Default for DraftTemplateSchedule {
     fn default() -> Self {
         Self {
             id_source: TemplateScheduleId::new_v4(),
             draft_id: DraftTemplateScheduleId::new_v4(),
-            name: None,
+            name: String::new(),
             note: None,
-            start_time: None,
+            start_time: NaiveTime::from_hms_opt(0, 0, 0).unwrap(),
             train_paths: Vec::new(),
         }
     }
 }
 
 impl DraftTemplateSchedule {
+    pub(crate) fn new(start_time: NaiveTime, name: String) -> Self {
+        Self {
+            id_source: TemplateScheduleId::new_v4(),
+            draft_id: DraftTemplateScheduleId::new_v4(),
+            name,
+            note: None,
+            start_time,
+            train_paths: Vec::new(),
+        }
+    }
+
     pub(crate) fn restore(mapping: DraftTemplateScheduleRestoreMap) -> Result<Self, CoreEditError> {
         type POrTMap = TemplateTrainPathOrSpaceTimeForDraftRestoreMap;
         type POrT = TemplateTrainPathOrSpaceTimeForDraft;
@@ -74,13 +87,13 @@ impl DraftTemplateSchedule {
     pub(crate) fn draft_id(&self) -> DraftTemplateScheduleId {
         self.draft_id
     }
-    pub(crate) fn name(&self) -> Option<&str> {
-        self.name.as_deref()
+    pub(crate) fn name(&self) -> &str {
+        &self.name
     }
     pub(crate) fn note(&self) -> Option<&str> {
         self.note.as_deref()
     }
-    pub(crate) fn start_time(&self) -> Option<NaiveTime> {
+    pub(crate) fn start_time(&self) -> NaiveTime {
         self.start_time
     }
     pub(crate) fn train_paths(
@@ -89,13 +102,13 @@ impl DraftTemplateSchedule {
         self.train_paths.iter()
     }
     pub(crate) fn set_name(&mut self, name: String) {
-        self.name = Some(name);
+        self.name = name;
     }
     pub(crate) fn set_note(&mut self, note: Option<String>) {
         self.note = note;
     }
     pub(crate) fn set_start_time(&mut self, start_time: NaiveTime) {
-        self.start_time = Some(start_time);
+        self.start_time = start_time;
     }
 
     pub(crate) fn push_train_path(&mut self, train_path: TemplateTrainPath) {

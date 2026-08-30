@@ -1,6 +1,8 @@
 use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Utc};
 use nonempty_collections::NonEmptyIterator;
-use todorailway_types::{DraftScheduleId, ScheduleId, ScheduleVersionId, TimelineElementId};
+use todorailway_types::{
+    DraftScheduleId, ScheduleId, ScheduleVersionId, TimelineElementId, TrainType,
+};
 
 use crate::edit_session::{
     error::InvalidOperationError,
@@ -21,7 +23,7 @@ use crate::edit_session::{
 pub(crate) struct DraftSchedule {
     key_source: (ScheduleId, ScheduleVersionId),
     draft_id: DraftScheduleId,
-    name: Option<String>,
+    name: String,
     note: Option<String>,
     is_archived: Option<bool>,
     start_time: DateTime<Utc>,
@@ -30,11 +32,11 @@ pub(crate) struct DraftSchedule {
 }
 
 impl DraftSchedule {
-    pub(crate) fn new(start_time: DateTime<Utc>) -> Self {
+    pub(crate) fn new(start_time: DateTime<Utc>, name: String) -> Self {
         Self {
             key_source: (ScheduleId::new_v4(), ScheduleVersionId::default()),
             draft_id: DraftScheduleId::new_v4(),
-            name: None,
+            name,
             note: None,
             is_archived: None,
             start_time,
@@ -65,7 +67,7 @@ impl DraftSchedule {
         Self {
             key_source: (ScheduleId::new_v4(), ScheduleVersionId::default()),
             draft_id: DraftScheduleId::new_v4(),
-            name: schedule.name().to_string().into(),
+            name: schedule.name().to_string(),
             note: schedule.note().map(Into::into),
             is_archived: None,
             start_time: start_datetime,
@@ -82,8 +84,8 @@ impl DraftSchedule {
     pub(crate) fn draft_id(&self) -> DraftScheduleId {
         self.draft_id
     }
-    pub(crate) fn name(&self) -> Option<&String> {
-        self.name.as_ref()
+    pub(crate) fn name(&self) -> &str {
+        &self.name
     }
     pub(crate) fn note(&self) -> Option<&String> {
         self.note.as_ref()
@@ -119,7 +121,7 @@ impl DraftSchedule {
     }
 
     pub(crate) fn set_name(&mut self, name: String) {
-        self.name = Some(name);
+        self.name = name;
     }
     pub(crate) fn set_note(&mut self, note: Option<String>) {
         self.note = note;
@@ -136,14 +138,20 @@ impl DraftSchedule {
         self.tasks.iter_mut()
     }
 
-    pub(crate) fn push_train_path(&mut self) {
-        self.train_paths.push(DraftTrainPathOrSpaceTime::TrainPath(
-            DraftTrainPath::default(),
-        ));
+    pub(crate) fn push_train_path(&mut self, name: String, train_type: TrainType) {
+        self.train_paths
+            .push(DraftTrainPathOrSpaceTime::TrainPath(DraftTrainPath::new(
+                name, train_type,
+            )));
     }
 
-    pub(crate) fn insert_train_path(&mut self, index: usize) -> Result<(), CoreEditError> {
-        let path = DraftTrainPathOrSpaceTime::TrainPath(DraftTrainPath::default());
+    pub(crate) fn insert_train_path(
+        &mut self,
+        index: usize,
+        name: String,
+        train_type: TrainType,
+    ) -> Result<(), CoreEditError> {
+        let path = DraftTrainPathOrSpaceTime::TrainPath(DraftTrainPath::new(name, train_type));
 
         insert(
             &mut self.train_paths,
@@ -152,6 +160,14 @@ impl DraftSchedule {
             train_path_invalid_index_error,
         )
     }
+
+    #[cfg(test)]
+    pub(crate) fn push_train_path_default(&mut self) {
+        self.train_paths.push(DraftTrainPathOrSpaceTime::TrainPath(
+            DraftTrainPath::default(),
+        ));
+    }
+
     pub(crate) fn push_train_path_from_template(&mut self, template: &TemplateTrainPath) {
         self.train_paths.push(DraftTrainPathOrSpaceTime::TrainPath(
             DraftTrainPath::new_with_template(template),
@@ -206,49 +222,37 @@ impl DraftSchedule {
         )
     }
 
-    pub(crate) fn push_task(&mut self) {
+    pub(crate) fn push_task(&mut self, title: String, element_id: Option<TimelineElementId>) {
+        self.tasks.push(DraftTask::new(title, element_id));
+    }
+
+    pub(crate) fn insert_task(
+        &mut self,
+        index: usize,
+        title: String,
+        element_id: Option<TimelineElementId>,
+    ) -> Result<(), CoreEditError> {
+        insert(
+            &mut self.tasks,
+            index,
+            DraftTask::new(title, element_id),
+            task_invalid_index_error,
+        )
+    }
+
+    #[cfg(test)]
+    pub(crate) fn push_task_default(&mut self) {
         self.tasks.push(DraftTask::default());
     }
 
-    pub(crate) fn push_task_with_values(
-        &mut self,
-        title: Option<String>,
-        element_id: Option<TimelineElementId>,
-    ) {
-        let task = {
-            let mut task = DraftTask::default();
-            task.set_element_id(element_id);
-            if let Some(title) = title {
-                task.set_title(title);
-            }
-            task
-        };
-        self.tasks.push(task);
-    }
-    pub(crate) fn insert_task(&mut self, index: usize) -> Result<(), CoreEditError> {
+    #[cfg(test)]
+    pub(crate) fn insert_task_default(&mut self, index: usize) -> Result<(), CoreEditError> {
         insert(
             &mut self.tasks,
             index,
             DraftTask::default(),
             task_invalid_index_error,
         )
-    }
-
-    pub(crate) fn insert_task_with_values(
-        &mut self,
-        index: usize,
-        title: Option<String>,
-        element_id: Option<TimelineElementId>,
-    ) -> Result<(), CoreEditError> {
-        let task = {
-            let mut task = DraftTask::default();
-            task.set_element_id(element_id);
-            if let Some(title) = title {
-                task.set_title(title);
-            }
-            task
-        };
-        insert(&mut self.tasks, index, task, task_invalid_index_error)
     }
 
     pub(crate) fn remove_task(&mut self, index: usize) -> Result<(), CoreEditError> {

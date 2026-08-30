@@ -1,7 +1,6 @@
 use todorailway_types::{TaskId, TimelineElementId};
 use validated::Validated;
 
-use super::super::rules::task::domain as rules;
 use crate::{
     edit_session::{models::validated::error::TaskValidationError, DraftTask},
     models::{checked_mapping::CheckedTaskMapping, Task},
@@ -17,11 +16,11 @@ pub struct ValidatedTask {
 impl ValidatedTask {
     pub(crate) fn from_draft(draft: &DraftTask) -> Validated<Self, TaskValidationError> {
         let id = draft.id();
-        let title = Validated::from(rules::title_exists(draft.title().map(Into::into)));
+        let title = draft.title().to_string();
 
-        title.map(|t| ValidatedTask {
+        Validated::Good(ValidatedTask {
             id,
-            title: t,
+            title,
             note: draft.note().map(Into::into),
             element_id: draft.element_id().cloned(),
         })

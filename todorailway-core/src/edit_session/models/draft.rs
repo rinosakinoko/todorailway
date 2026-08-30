@@ -2,10 +2,11 @@ mod helper;
 mod schedule;
 mod template_schedule;
 mod template_train_path;
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, NaiveDate, NaiveTime, Utc};
 pub use schedule::*;
 pub use template_schedule::*;
 pub use template_train_path::*;
+use todorailway_types::TrainType;
 
 use crate::edit_session::{CoreEditError, TemplateScheduleRestoreMap};
 
@@ -16,8 +17,8 @@ pub(crate) enum Draft {
     TemplateTrainPath(DraftTemplateTrainPath),
 }
 impl Draft {
-    pub(crate) fn new_schedule(start_time: DateTime<Utc>) -> Self {
-        Self::Schedule(DraftSchedule::new(start_time))
+    pub(crate) fn new_schedule(start_time: DateTime<Utc>, name: String) -> Self {
+        Self::Schedule(DraftSchedule::new(start_time, name))
     }
     pub(crate) fn new_schedule_from_template(
         template: TemplateScheduleRestoreMap,
@@ -32,11 +33,11 @@ impl Draft {
         Self::Schedule(DraftSchedule::restore(mapping))
     }
 
-    pub(crate) fn new_template_schedule() -> Self {
-        Self::TemplateSchedule(DraftTemplateSchedule::default())
+    pub(crate) fn new_template_schedule(start_time: NaiveTime, name: String) -> Self {
+        Self::TemplateSchedule(DraftTemplateSchedule::new(start_time, name))
     }
-    pub(crate) fn new_template_train_path() -> Self {
-        Self::TemplateTrainPath(DraftTemplateTrainPath::default())
+    pub(crate) fn new_template_train_path(name: String, train_type: TrainType) -> Self {
+        Self::TemplateTrainPath(DraftTemplateTrainPath::new(name, train_type))
     }
 
     pub(crate) fn from_template_schedule_mapping(

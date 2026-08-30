@@ -16,11 +16,10 @@ impl ValidatedTemplateTimelineElement {
     pub(crate) fn from_draft(
         draft: &DraftTemplateTimelineElement,
     ) -> Validated<Self, TemplateTimelineElementValidationError> {
-        let name = Validated::from(rules::name_exists(draft.name().map(Into::into)));
         let segment = Validated::from(rules::segment_duration_is_valid(draft.segment()));
         let buffer = Validated::from(rules::buffer_duration_is_valid(draft.buffer()));
-        Validated::map3(name, segment, buffer, |name, segment, buffer| Self {
-            name,
+        Validated::map2(segment, buffer, |segment, buffer| Self {
+            name: draft.name().to_string(),
             note: draft.note().map(|n| n.to_string()),
             segment,
             buffer,

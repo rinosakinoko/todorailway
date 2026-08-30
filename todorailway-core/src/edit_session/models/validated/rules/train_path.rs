@@ -1,6 +1,5 @@
 pub(crate) mod domain {
     use nonempty_collections::NEVec;
-    use todorailway_types::TrainType;
 
     use crate::edit_session::{
         models::validated::{
@@ -11,16 +10,6 @@ pub(crate) mod domain {
         },
         DraftTimelineElement, MEResult,
     };
-
-    pub(crate) fn name_exists(name: Option<String>) -> Result<String, TrainPathValidationError> {
-        name.ok_or(TrainPathValidationError::NotNamed)
-    }
-
-    pub(crate) fn train_type_exists(
-        train_type: Option<TrainType>,
-    ) -> Result<TrainType, TrainPathValidationError> {
-        train_type.ok_or(TrainPathValidationError::WithoutTrainType)
-    }
 
     pub(crate) fn parse_timeline_elements<'a>(
         timeline_elements: impl Iterator<Item = &'a DraftTimelineElement>,
@@ -53,7 +42,6 @@ pub(crate) mod domain {
 pub(crate) mod template {
 
     use nonempty_collections::NEVec;
-    use todorailway_types::TrainType;
 
     use crate::edit_session::{
         models::validated::{
@@ -63,18 +51,6 @@ pub(crate) mod template {
         DraftTemplateTimelineElement, MEResult, TemplateTrainPathValidationError,
         ValidatedTemplateTimelineElement,
     };
-
-    pub(crate) fn name_exists(
-        name: Option<String>,
-    ) -> Result<String, TemplateTrainPathValidationError> {
-        name.ok_or(TemplateTrainPathValidationError::NotNamed)
-    }
-
-    pub(crate) fn train_type_exists(
-        train_type: Option<TrainType>,
-    ) -> Result<TrainType, TemplateTrainPathValidationError> {
-        train_type.ok_or(TemplateTrainPathValidationError::WithoutTrainType)
-    }
 
     pub(crate) fn parse_timeline_elements<'a>(
         timeline_elements: impl Iterator<Item = &'a DraftTemplateTimelineElement>,

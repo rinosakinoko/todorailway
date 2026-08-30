@@ -16,7 +16,7 @@ fn base_time() -> DateTime<Utc> {
 // ============================
 
 fn push_and_return_path(schedule: &mut DraftSchedule, name: &str) -> DraftTrainPath {
-    schedule.push_train_path();
+    schedule.push_train_path_default();
     let DraftTrainPathOrSpaceTime::TrainPath(p) = schedule.train_paths_mut().last().unwrap() else {
         panic!("last train path is not a train path")
     };
@@ -28,13 +28,11 @@ fn template_train_path(name: &str) -> TemplateTrainPath {
     let mut template = DraftTemplateTrainPath::default();
     template.set_name(name.to_string());
     template.set_train_type(TrainType::Local);
-    template.push_timeline_element();
-    {
-        let elem = template.timeline_elements_mut().last().unwrap();
-        elem.set_name("test".to_string());
-        elem.set_segment(TimeDelta::minutes(25));
-        elem.set_buffer(TimeDelta::minutes(5));
-    };
+    template.push_timeline_element(
+        "test".to_string(),
+        TimeDelta::minutes(25),
+        TimeDelta::minutes(5),
+    );
 
     ValidatedTemplateTrainPath::from_draft(&template)
         .expect("template train path validation error")
@@ -44,13 +42,13 @@ fn template_train_path(name: &str) -> TemplateTrainPath {
 #[test]
 fn insert_train_path_works() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     push_and_return_path(&mut schedule, "Train 1");
     push_and_return_path(&mut schedule, "Train 2");
     push_and_return_path(&mut schedule, "Train 3");
 
     // when
-    let result = schedule.insert_train_path(1);
+    let result = schedule.insert_train_path(1, "Inserted Train".to_string(), TrainType::Local);
 
     // then
     assert!(result.is_ok());
@@ -62,18 +60,18 @@ fn insert_train_path_works() {
             DraftTrainPathOrSpaceTime::SpaceTime(_) => panic!("expected train path"),
         }
     };
-    assert!(train_paths.name().is_none());
+    assert_eq!(train_paths.name(), "Inserted Train");
 }
 
 #[test]
 fn cannot_insert_train_path_with_index_out_of_range() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     push_and_return_path(&mut schedule, "Train 1");
     push_and_return_path(&mut schedule, "Train 2");
 
     // when
-    let result = schedule.insert_train_path(3);
+    let result = schedule.insert_train_path(3, "Inserted Train".to_string(), TrainType::Local);
 
     // then
     assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
@@ -82,7 +80,7 @@ fn cannot_insert_train_path_with_index_out_of_range() {
 #[test]
 fn insert_template_train_path_works() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     push_and_return_path(&mut schedule, "Train 1");
     push_and_return_path(&mut schedule, "Train 2");
     push_and_return_path(&mut schedule, "Train 3");
@@ -101,13 +99,13 @@ fn insert_template_train_path_works() {
             DraftTrainPathOrSpaceTime::SpaceTime(_) => panic!("expected train path"),
         }
     };
-    assert!(train_paths.name().unwrap() == "Template Train");
+    assert_eq!(train_paths.name(), "Template Train");
 }
 
 #[test]
 fn cannot_insert_template_train_path_with_index_out_of_range() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     push_and_return_path(&mut schedule, "Train 1");
     push_and_return_path(&mut schedule, "Train 2");
 
@@ -122,7 +120,7 @@ fn cannot_insert_template_train_path_with_index_out_of_range() {
 #[test]
 fn insert_space_time_works() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     push_and_return_path(&mut schedule, "Train 1");
     push_and_return_path(&mut schedule, "Train 2");
     push_and_return_path(&mut schedule, "Train 3");
@@ -146,7 +144,7 @@ fn insert_space_time_works() {
 #[test]
 fn cannot_insert_space_time_with_index_out_of_range() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     push_and_return_path(&mut schedule, "Train 1");
     push_and_return_path(&mut schedule, "Train 2");
 
@@ -161,7 +159,7 @@ fn cannot_insert_space_time_with_index_out_of_range() {
 fn remove_train_path_or_space_time_works() {
     // given
     type P = DraftTrainPathOrSpaceTime;
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     let delta_1 = TimeDelta::minutes(10);
     let delta_2 = TimeDelta::minutes(25);
 
@@ -205,7 +203,7 @@ fn remove_train_path_or_space_time_works() {
 #[test]
 fn cannot_remove_train_path_or_space_time_with_index_out_of_range() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
 
     schedule.push_space_time(TimeDelta::minutes(10));
     push_and_return_path(&mut schedule, "Train 1");
@@ -223,7 +221,7 @@ fn cannot_remove_train_path_or_space_time_with_index_out_of_range() {
 fn reorder_backward_train_path_or_space_time_works() {
     // given
     type P = DraftTrainPathOrSpaceTime;
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
 
     let delta_1 = TimeDelta::minutes(10);
     let delta_2 = TimeDelta::minutes(25);
@@ -262,7 +260,7 @@ fn reorder_backward_train_path_or_space_time_works() {
 fn reorder_forward_train_path_or_space_time_works() {
     // given
     type P = DraftTrainPathOrSpaceTime;
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
 
     let delta_1 = TimeDelta::minutes(10);
     let delta_2 = TimeDelta::minutes(25);
@@ -301,7 +299,7 @@ fn reorder_forward_train_path_or_space_time_works() {
 fn cannot_reorder_train_path_or_space_time_with_indices_out_of_range() {
     // given
     type P = DraftTrainPathOrSpaceTime;
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
 
     let delta_1 = TimeDelta::minutes(10);
     let delta_2 = TimeDelta::minutes(25);
@@ -341,7 +339,7 @@ fn cannot_reorder_train_path_or_space_time_with_indices_out_of_range() {
 // ============================
 
 fn push_and_return_task(schedule: &mut DraftSchedule, title: &str) -> DraftTask {
-    schedule.push_task();
+    schedule.push_task_default();
     let task = schedule.tasks_mut().last().unwrap();
     task.set_title(title.to_string());
     task.clone()
@@ -350,29 +348,29 @@ fn push_and_return_task(schedule: &mut DraftSchedule, title: &str) -> DraftTask 
 #[test]
 fn insert_task_works() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     push_and_return_path(&mut schedule, "task_1");
     push_and_return_task(&mut schedule, "task_2");
 
     // when
-    let result = schedule.insert_task(1);
+    let result = schedule.insert_task(1, "Inserted Task".to_string(), None);
 
     // then
     assert!(result.is_ok());
 
     let task = schedule.tasks().nth(1).unwrap();
-    assert!(task.title().is_none());
+    assert_eq!(task.title(), "Inserted Task");
 }
 
 #[test]
 fn cannot_insert_task_with_index_out_of_range() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     push_and_return_path(&mut schedule, "task_1");
     push_and_return_task(&mut schedule, "task_2");
 
     // when
-    let result = schedule.insert_task(3);
+    let result = schedule.insert_task_default(3);
 
     // then
     assert!(matches!(result, Err(CoreEditError::InvalidOperation(_))));
@@ -381,7 +379,7 @@ fn cannot_insert_task_with_index_out_of_range() {
 #[test]
 fn remove_task_works() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     let task_1 = push_and_return_task(&mut schedule, "task_1");
     let _task_2 = push_and_return_task(&mut schedule, "task_2");
     let task_3 = push_and_return_task(&mut schedule, "task_3");
@@ -401,7 +399,7 @@ fn remove_task_works() {
 #[test]
 fn cannot_remove_task_with_index_out_of_range() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     let task_1 = push_and_return_task(&mut schedule, "task_1");
     let task_2 = push_and_return_task(&mut schedule, "task_2");
     let task_3 = push_and_return_task(&mut schedule, "task_3");
@@ -421,7 +419,7 @@ fn cannot_remove_task_with_index_out_of_range() {
 #[test]
 fn reorder_backward_task_works() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     let task_1 = push_and_return_task(&mut schedule, "task_1");
     let task_2 = push_and_return_task(&mut schedule, "task_2");
     let task_3 = push_and_return_task(&mut schedule, "task_3");
@@ -441,7 +439,7 @@ fn reorder_backward_task_works() {
 #[test]
 fn reorder_forward_task_works() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     let task_1 = push_and_return_task(&mut schedule, "task_1");
     let task_2 = push_and_return_task(&mut schedule, "task_2");
     let task_3 = push_and_return_task(&mut schedule, "task_3");
@@ -462,7 +460,7 @@ fn reorder_forward_task_works() {
 #[test]
 fn cannot_reorder_task_with_indices_out_of_range() {
     // given
-    let mut schedule = DraftSchedule::new(base_time());
+    let mut schedule = DraftSchedule::new(base_time(), "test_schedule".to_string());
     let task_1 = push_and_return_task(&mut schedule, "task_1");
     let task_2 = push_and_return_task(&mut schedule, "task_2");
     let task_3 = push_and_return_task(&mut schedule, "task_3");

@@ -13,10 +13,6 @@ pub(crate) mod domain {
         DraftTask, DraftTrainPath, DraftTrainPathOrSpaceTime, MEResult,
     };
 
-    pub(crate) fn name_exists(name: Option<String>) -> Result<String, ScheduleValidationError> {
-        name.ok_or(ScheduleValidationError::NotNamed)
-    }
-
     pub(crate) fn parse_train_paths<'a>(
         train_paths: impl Iterator<Item = &'a DraftTrainPathOrSpaceTime>,
         start_time: DateTime<Utc>,
@@ -171,7 +167,7 @@ pub(crate) mod domain {
 }
 
 pub(crate) mod template {
-    use chrono::{NaiveTime, TimeDelta};
+    use chrono::TimeDelta;
     use nonempty_collections::NEVec;
 
     use crate::edit_session::{
@@ -182,17 +178,6 @@ pub(crate) mod template {
         MEResult, TemplateScheduleValidationError, TemplateTrainPathOrSpaceTimeForDraft,
         ValidatedTemplateTrainPathOrSpaceTime,
     };
-
-    pub(crate) fn name_exists(
-        name: Option<String>,
-    ) -> Result<String, TemplateScheduleValidationError> {
-        name.ok_or(TemplateScheduleValidationError::NotNamed)
-    }
-    pub(crate) fn start_time_exists(
-        start_time: Option<NaiveTime>,
-    ) -> Result<NaiveTime, TemplateScheduleValidationError> {
-        start_time.ok_or(TemplateScheduleValidationError::WithoutStartTime)
-    }
 
     pub(crate) fn parse_train_paths<'a>(
         train_paths: impl Iterator<Item = &'a TemplateTrainPathOrSpaceTimeForDraft>,

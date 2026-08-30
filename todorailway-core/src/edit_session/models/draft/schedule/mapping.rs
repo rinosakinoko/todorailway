@@ -18,7 +18,7 @@ use crate::{
 pub struct DraftScheduleMapping {
     pub key_source: (ScheduleId, ScheduleVersionId),
     pub draft_id: DraftScheduleId,
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
     pub is_archived: Option<bool>,
     pub start_time: DateTime<Utc>,
@@ -30,7 +30,7 @@ impl From<&DraftSchedule> for DraftScheduleMapping {
         Self {
             key_source: value.key_source(),
             draft_id: value.draft_id(),
-            name: value.name().map(|n| n.to_string()),
+            name: value.name().to_string(),
             note: value.note().map(|n| n.to_string()),
             is_archived: value.is_archived(),
             start_time: value.start_time(),
@@ -63,7 +63,7 @@ impl DraftScheduleMapping {
         Self {
             key_source: new_key,
             draft_id: DraftScheduleId::new_v4(),
-            name: Some(schedule.name.to_string()),
+            name: schedule.name.to_string(),
             note: schedule.note.map(|n| n.to_string()),
             is_archived: Some(schedule.is_archived),
             start_time: schedule.start_time,
@@ -94,16 +94,16 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeMapping {
 #[serde(rename_all = "camelCase")]
 pub struct DraftTrainPathMapping {
     pub train_path_id: TrainPathId,
-    pub name: Option<String>,
-    pub train_type: Option<TrainType>,
+    pub name: String,
+    pub train_type: TrainType,
     pub timeline_elements: Vec<DraftTimelineElementMapping>,
 }
 impl From<&DraftTrainPath> for DraftTrainPathMapping {
     fn from(train_path: &DraftTrainPath) -> Self {
         Self {
             train_path_id: train_path.train_path_id(),
-            name: train_path.name().map(|n| n.to_string()),
-            train_type: train_path.train_type().cloned(),
+            name: train_path.name().to_string(),
+            train_type: train_path.train_type().clone(),
             timeline_elements: train_path
                 .timeline_elements()
                 .map(DraftTimelineElementMapping::from)
@@ -115,8 +115,8 @@ impl From<TrainPathMapping> for DraftTrainPathMapping {
     fn from(train_path_mapping: TrainPathMapping) -> Self {
         Self {
             train_path_id: train_path_mapping.id,
-            name: Some(train_path_mapping.name),
-            train_type: Some(train_path_mapping.train_type),
+            name: train_path_mapping.name,
+            train_type: train_path_mapping.train_type,
             timeline_elements: train_path_mapping
                 .timeline_elements
                 .into_iter()
@@ -130,7 +130,7 @@ impl From<TrainPathMapping> for DraftTrainPathMapping {
 #[serde(rename_all = "camelCase")]
 pub struct DraftTimelineElementMapping {
     pub id: TimelineElementId,
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
     pub segment: TimeDelta,
     pub buffer: TimeDelta,
@@ -139,7 +139,7 @@ impl From<&DraftTimelineElement> for DraftTimelineElementMapping {
     fn from(timeline_element: &DraftTimelineElement) -> Self {
         Self {
             id: timeline_element.id(),
-            name: timeline_element.name().map(|s| s.to_string()),
+            name: timeline_element.name().to_string(),
             note: timeline_element.note().map(|s| s.to_string()),
             segment: timeline_element.segment(),
             buffer: timeline_element.buffer(),
@@ -150,7 +150,7 @@ impl From<TimelineElementMapping> for DraftTimelineElementMapping {
     fn from(timeline_element_mapping: TimelineElementMapping) -> Self {
         Self {
             id: timeline_element_mapping.id,
-            name: Some(timeline_element_mapping.name),
+            name: timeline_element_mapping.name,
             note: timeline_element_mapping.note,
             segment: timeline_element_mapping.segment,
             buffer: timeline_element_mapping.buffer,
@@ -162,7 +162,7 @@ impl From<TimelineElementMapping> for DraftTimelineElementMapping {
 #[serde(rename_all = "camelCase")]
 pub struct DraftTaskMapping {
     pub id: TaskId,
-    pub title: Option<String>,
+    pub title: String,
     pub note: Option<String>,
     pub element_id: Option<TimelineElementId>,
 }
@@ -170,7 +170,7 @@ impl From<&DraftTask> for DraftTaskMapping {
     fn from(task: &DraftTask) -> Self {
         Self {
             id: task.id(),
-            title: task.title().map(|t| t.to_string()),
+            title: task.title().to_string(),
             note: task.note().map(|n| n.to_string()),
             element_id: task.element_id().cloned(),
         }
@@ -180,7 +180,7 @@ impl From<TaskMapping> for DraftTaskMapping {
     fn from(task_mapping: TaskMapping) -> Self {
         Self {
             id: task_mapping.id,
-            title: Some(task_mapping.title),
+            title: task_mapping.title,
             note: task_mapping.note,
             element_id: task_mapping.element_id,
         }

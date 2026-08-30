@@ -32,23 +32,19 @@ impl ValidatedTrainPath {
         interval_from_previous: Option<ValidatedTimeDelta>,
         cached_start_time: DateTime<Utc>,
     ) -> Validated<Self, TrainPathValidationError> {
-        let name = Validated::from(rules::name_exists(draft.name().map(Into::into)));
-        let train_type = Validated::from(rules::train_type_exists(draft.train_type().cloned()));
         let timeline_elements =
             Validated::from_meresult(rules::parse_timeline_elements(draft.timeline_elements()));
         let duration = Validated::from(rules::train_path_duration_is_invalid(
             draft.timeline_elements(),
         ));
 
-        Validated::map4(
-            name,
-            train_type,
+        Validated::map2(
             timeline_elements,
             duration,
-            |name, train_type, timeline_elements, cached_duration| Self {
+            |timeline_elements, cached_duration| Self {
                 id: draft.train_path_id(),
-                name,
-                train_type,
+                name: draft.name().to_string(),
+                train_type: draft.train_type().clone(),
                 timeline_elements,
                 interval_from_previous,
                 cached_duration,

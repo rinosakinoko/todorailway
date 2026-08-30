@@ -16,16 +16,14 @@ fn start_time() -> NaiveTime {
 }
 
 fn minimal_train_path() -> TemplateTrainPath {
-    let mut draft = DraftTemplateTrainPath::default();
-    draft.set_name("test_path_1".to_string());
-    draft.set_train_type(TrainType::LimitedExpress);
-    draft.push_timeline_element();
-    draft
-        .timeline_elements_mut()
-        .for_each(|e| e.set_name("test_elem_1".to_string()));
-    // ValidatedTemplateTrainPath::from_draft(&draft)
-    //     .unwrap()
-    //     .into()
+    let mut draft =
+        DraftTemplateTrainPath::new("test_path_1".to_string(), TrainType::LimitedExpress);
+
+    draft.push_timeline_element(
+        "test_elem_1".to_string(),
+        TimeDelta::minutes(25),
+        TimeDelta::minutes(5),
+    );
 
     let validated = ValidatedTemplateTrainPath::from_draft(&draft);
 
@@ -36,9 +34,7 @@ fn minimal_train_path() -> TemplateTrainPath {
 #[test]
 fn happy_path() {
     // given
-    let mut draft = DraftTemplateSchedule::default();
-    draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(start_time());
+    let mut draft = DraftTemplateSchedule::new(start_time(), "test_schedule_1".to_string());
 
     // train_path同士の間にはspace_timeがあってもなくてもいい。
     draft.push_train_path(minimal_train_path());
@@ -54,57 +50,9 @@ fn happy_path() {
 }
 
 #[test]
-fn refuse_not_named() {
-    // given
-    let mut draft = DraftTemplateSchedule::default();
-    // draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(start_time());
-    draft.push_train_path(minimal_train_path());
-
-    // when
-    let validated = ValidatedTemplateSchedule::from_draft(&draft);
-
-    // then
-    match validated {
-        Fail(errors) => {
-            assert_eq!(errors.iter().count(), 1);
-            assert!(errors
-                .iter()
-                .any(|e| matches!(e, TemplateScheduleValidationError::NotNamed)));
-        }
-        _ => panic!("Expected Fail"),
-    }
-}
-
-#[test]
-fn refuse_without_start_time() {
-    // given
-    let mut draft = DraftTemplateSchedule::default();
-    draft.set_name("test_schedule_1".to_string());
-    // draft.set_start_time(start_time());
-    draft.push_train_path(minimal_train_path());
-
-    // when
-    let validated = ValidatedTemplateSchedule::from_draft(&draft);
-
-    // then
-    match validated {
-        Fail(errors) => {
-            assert_eq!(errors.iter().count(), 1);
-            assert!(errors
-                .iter()
-                .any(|e| matches!(e, TemplateScheduleValidationError::WithoutStartTime)));
-        }
-        _ => panic!("Expected Fail"),
-    }
-}
-
-#[test]
 fn refuse_empty_schedule() {
     // given
-    let mut draft = DraftTemplateSchedule::default();
-    draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(start_time());
+    let draft = DraftTemplateSchedule::new(start_time(), "test_schedule_1".to_string());
     // draft.push_train_path(minimal_train_path());
 
     // when
@@ -130,9 +78,7 @@ fn refuse_empty_schedule() {
 #[test]
 fn refuse_minus_train_path_interval() {
     // given
-    let mut draft = DraftTemplateSchedule::default();
-    draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(start_time());
+    let mut draft = DraftTemplateSchedule::new(start_time(), "test_schedule_1".to_string());
 
     draft.push_train_path(minimal_train_path());
     draft.push_space_time(TimeDelta::seconds(-30));
@@ -157,18 +103,16 @@ fn refuse_minus_train_path_interval() {
 #[test]
 fn refuse_invalid_schedule_duration() {
     // given
-    let mut draft = DraftTemplateSchedule::default();
-    draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(start_time());
+    let mut draft = DraftTemplateSchedule::new(start_time(), "test_schedule_1".to_string());
+
     let long_path: TemplateTrainPath = {
-        let mut draft = DraftTemplateTrainPath::default();
-        draft.set_name("test_path_1".to_string());
-        draft.set_train_type(TrainType::LimitedExpress);
-        draft.push_timeline_element();
-        draft.timeline_elements_mut().for_each(|e| {
-            e.set_name("test_elem_1".to_string());
-            e.set_segment(TimeDelta::hours(10));
-        });
+        let mut draft =
+            DraftTemplateTrainPath::new("test_path_1".to_string(), TrainType::LimitedExpress);
+        draft.push_timeline_element(
+            "test_elem_1".to_string(),
+            TimeDelta::hours(10),
+            TimeDelta::minutes(5),
+        );
 
         ValidatedTemplateTrainPath::from_draft(&draft)
             .unwrap()
@@ -200,19 +144,17 @@ fn refuse_deleted_train_path() {
     let draft_restore = DraftTemplateScheduleRestoreMap {
         draft_id: DraftTemplateScheduleId::new_v4(),
         id_source: TemplateScheduleId::new_v4(),
-        name: None,
+        name: "test_schedule_1".to_string(),
         note: None,
         train_paths: vec![
             TemplateTrainPathOrSpaceTimeForDraftRestoreMap::DeletedTrainPath(
                 TemplateTrainPathId::new_v4(),
             ),
         ],
-        start_time: None,
+        start_time: start_time(),
     };
 
     let mut draft = DraftTemplateSchedule::restore(draft_restore).unwrap();
-    draft.set_name("test_schedule_1".to_string());
-    draft.set_start_time(start_time());
 
     draft.push_train_path(minimal_train_path());
     draft.push_train_path(minimal_train_path());

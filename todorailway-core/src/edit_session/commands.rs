@@ -19,13 +19,22 @@ pub use template::{
 };
 
 pub enum EditSessionInitOption {
-    NewTemplateSchedule,
+    NewTemplateSchedule {
+        name: String,
+        start_time: NaiveTime,
+    },
     RestoreTemplateSchedule(DraftTemplateScheduleRestoreMap),
     // ReEditTemplateSchedule(TemplateScheduleRestoreMap),
-    NewTemplateTrainPath,
+    NewTemplateTrainPath {
+        name: String,
+        train_type: TrainType,
+    },
     RestoreTemplateTrainPath(DraftTemplateTrainPathMapping),
     // ReEditTemplateTrainPath(TemplateTrainPathRestoreMap),
-    NewSchedule(DateTime<Utc>),
+    NewSchedule {
+        name: String,
+        start_time: DateTime<Utc>,
+    },
     NewScheduleFromTemplate(TemplateScheduleRestoreMap, NaiveDate),
     RestoreSchedule(DraftScheduleMapping),
     ReEditSchedule(ScheduleMapping),
@@ -43,13 +52,13 @@ mod domain {
         DeleteNote,
         SetStartTime(DateTime<Utc>),
         PushTrainPath {
-            name: Option<String>,
-            train_type: Option<TrainType>,
+            name: String,
+            train_type: TrainType,
         },
         InsertTrainPath {
             index: usize,
-            name: Option<String>,
-            train_type: Option<TrainType>,
+            name: String,
+            train_type: TrainType,
         },
         PushTrainPathFromTemplate(TemplateTrainPathRestoreMap),
         InsertTrainPathFromTemplate {
@@ -73,12 +82,12 @@ mod domain {
             command: EditCommandForTrainPath,
         },
         PushTask {
-            title: Option<String>,
+            title: String,
             element_id: Option<TimelineElementId>,
         },
         InsertTask {
             index: usize,
-            title: Option<String>,
+            title: String,
             element_id: Option<TimelineElementId>,
         },
         ReorderTask {
@@ -96,9 +105,16 @@ mod domain {
     pub enum EditCommandForTrainPath {
         SetName(String),
         SetTrainType(TrainType),
-        PushTimelineElement,
+        PushTimelineElement {
+            name: String,
+            segment: Duration,
+            buffer: Duration,
+        },
         InsertTimelineElement {
             index: usize,
+            name: String,
+            segment: Duration,
+            buffer: Duration,
         },
         RemoveTimelineElement {
             index: usize,
@@ -159,9 +175,16 @@ mod template {
     pub enum EditCommandForTemplateTrainPath {
         SetName(String),
         SetTrainType(TrainType),
-        PushTimelineElement,
+        PushTimelineElement {
+            name: String,
+            segment: Duration,
+            buffer: Duration,
+        },
         InsertTimelineElement {
             index: usize,
+            name: String,
+            segment: Duration,
+            buffer: Duration,
         },
         RemoveTimelineElement {
             index: usize,

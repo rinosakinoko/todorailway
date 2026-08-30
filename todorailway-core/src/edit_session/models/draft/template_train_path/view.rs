@@ -7,15 +7,15 @@ use todorailway_types::{DraftTemplateTrainPathId, TemplateTrainPathId, TrainType
 pub struct DraftTemplateTrainPathView {
     pub id_source: TemplateTrainPathId,
     pub draft_id: DraftTemplateTrainPathId,
-    pub name: Option<String>,
-    pub train_type: Option<TrainType>,
+    pub name: String,
+    pub train_type: TrainType,
     pub timeline_elements: Vec<DraftTemplateTimelineElementView>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateTimelineElementView {
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
     pub segment: TimeDelta,
     pub buffer: TimeDelta,

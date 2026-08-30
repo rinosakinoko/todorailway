@@ -6,12 +6,6 @@ pub(crate) mod domain {
         error::TimelineElementValidationError, time::ValidatedTimeDelta,
     };
 
-    pub(crate) fn name_exists(
-        name: Option<String>,
-    ) -> Result<String, TimelineElementValidationError> {
-        name.ok_or(TimelineElementValidationError::NotNamed)
-    }
-
     pub(crate) fn segment_duration_is_valid(
         duration: TimeDelta,
     ) -> Result<ValidatedTimeDelta, TimelineElementValidationError> {
@@ -34,12 +28,6 @@ pub(crate) mod template {
     use crate::edit_session::models::validated::{
         error::TemplateTimelineElementValidationError, time::ValidatedTimeDelta,
     };
-
-    pub(crate) fn name_exists(
-        name: Option<String>,
-    ) -> Result<String, TemplateTimelineElementValidationError> {
-        name.ok_or(TemplateTimelineElementValidationError::NotNamed)
-    }
 
     pub(crate) fn segment_duration_is_valid(
         duration: TimeDelta,

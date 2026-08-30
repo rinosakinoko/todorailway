@@ -18,9 +18,9 @@ pub enum TemplateTrainPathOrSpaceTimeForDraftRestoreMap {
 pub struct DraftTemplateScheduleRestoreMap {
     pub id_source: TemplateScheduleId,
     pub draft_id: DraftTemplateScheduleId,
-    pub name: Option<String>,
+    pub name: String,
     pub note: Option<String>,
-    pub start_time: Option<NaiveTime>,
+    pub start_time: NaiveTime,
     pub train_paths: Vec<TemplateTrainPathOrSpaceTimeForDraftRestoreMap>,
 }
 

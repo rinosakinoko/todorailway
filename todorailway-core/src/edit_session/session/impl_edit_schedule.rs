@@ -53,14 +53,12 @@ fn apply_command_to_draft_schedule(
         C::DeleteNote => draft.set_note(None),
         C::SetStartTime(t) => draft.set_start_time(t),
 
-        C::PushTrainPath { name, train_type } => {
-            draft.push_train_path_with_values(name, train_type)
-        }
+        C::PushTrainPath { name, train_type } => draft.push_train_path(name, train_type),
         C::InsertTrainPath {
             index,
             name,
             train_type,
-        } => draft.insert_train_path_with_values(index, name, train_type)?,
+        } => draft.insert_train_path(index, name, train_type)?,
 
         C::PushTrainPathFromTemplate(template) => {
             draft.push_train_path_from_template(&template.try_into()?)
@@ -81,12 +79,12 @@ fn apply_command_to_draft_schedule(
             apply_command_to_draft_train_path(draft, index, command)?
         }
 
-        C::PushTask { title, element_id } => draft.push_task_with_values(title, element_id),
+        C::PushTask { title, element_id } => draft.push_task(title, element_id),
         C::InsertTask {
             index,
             title,
             element_id,
-        } => draft.insert_task_with_values(index, title, element_id)?,
+        } => draft.insert_task(index, title, element_id)?,
         C::ReorderTask {
             from_index,
             to_index,
@@ -140,8 +138,17 @@ fn apply_command_to_draft_train_path(
     match command {
         C::SetName(n) => path.set_name(n),
         C::SetTrainType(t) => path.set_train_type(t),
-        C::PushTimelineElement => path.push_timeline_element(),
-        C::InsertTimelineElement { index } => path.insert_timeline_element(index)?,
+        C::PushTimelineElement {
+            name,
+            segment,
+            buffer,
+        } => path.push_timeline_element(name, segment, buffer),
+        C::InsertTimelineElement {
+            index,
+            name,
+            segment,
+            buffer,
+        } => path.insert_timeline_element(index, name, segment, buffer)?,
         C::RemoveTimelineElement { index } => path.remove_timeline_element(index)?,
         C::ReorderTimelineElement {
             from_index,
