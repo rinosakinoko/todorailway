@@ -77,9 +77,14 @@ mod schedule {
         SetStartTime {
             start_time: SerializableUtc,
         },
-        PushTrainPath,
+        PushTrainPath {
+            name: Option<String>,
+            train_type: Option<TrainType>,
+        },
         InsertTrainPath {
             index: usize,
+            name: Option<String>,
+            train_type: Option<TrainType>,
         },
         PushTrainPathFromTemplate {
             template_path_id: Uuid,
@@ -164,8 +169,16 @@ mod schedule {
                 F::SetNote { note } => Self::SetNote { note },
                 F::DeleteNote => Self::DeleteNote,
                 F::SetStartTime { start_time } => Self::SetStartTime { start_time },
-                F::PushTrainPath => Self::PushTrainPath,
-                F::InsertTrainPath { index } => Self::InsertTrainPath { index },
+                F::PushTrainPath { name, train_type } => Self::PushTrainPath { name, train_type },
+                F::InsertTrainPath {
+                    index,
+                    name,
+                    train_type,
+                } => Self::InsertTrainPath {
+                    index,
+                    name,
+                    train_type,
+                },
                 F::PushTrainPathFromTemplate { template_path_id } => {
                     Self::PushTrainPathFromTemplate { template_path_id }
                 }

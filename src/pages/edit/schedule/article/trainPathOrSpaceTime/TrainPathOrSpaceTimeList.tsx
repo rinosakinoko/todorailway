@@ -16,7 +16,7 @@ import {
 } from "../../../components/sortable";
 import { useShallow } from "zustand/shallow";
 import GlassCard from "../../../../../components/GlassCard";
-import { BetweenHorizonalStart, ClockPlus } from "lucide-react";
+import { BetweenHorizonalStart } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
 import { useCallback } from "react";

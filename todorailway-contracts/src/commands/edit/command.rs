@@ -48,9 +48,14 @@ mod schedule {
         SetStartTime {
             start_time: SerializableUtc,
         },
-        PushTrainPath,
+        PushTrainPath {
+            name: Option<String>,
+            train_type: Option<TrainType>,
+        },
         InsertTrainPath {
             index: usize,
+            name: Option<String>,
+            train_type: Option<TrainType>,
         },
         PushTrainPathFromTemplate {
             template_path_id: Uuid,

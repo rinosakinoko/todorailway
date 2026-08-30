@@ -42,9 +42,14 @@ mod domain {
         SetNote(String),
         DeleteNote,
         SetStartTime(DateTime<Utc>),
-        PushTrainPath,
+        PushTrainPath {
+            name: Option<String>,
+            train_type: Option<TrainType>,
+        },
         InsertTrainPath {
             index: usize,
+            name: Option<String>,
+            train_type: Option<TrainType>,
         },
         PushTrainPathFromTemplate(TemplateTrainPathRestoreMap),
         InsertTrainPathFromTemplate {

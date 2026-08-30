@@ -53,8 +53,14 @@ fn apply_command_to_draft_schedule(
         C::DeleteNote => draft.set_note(None),
         C::SetStartTime(t) => draft.set_start_time(t),
 
-        C::PushTrainPath => draft.push_train_path(),
-        C::InsertTrainPath { index } => draft.insert_train_path(index)?,
+        C::PushTrainPath { name, train_type } => {
+            draft.push_train_path_with_values(name, train_type)
+        }
+        C::InsertTrainPath {
+            index,
+            name,
+            train_type,
+        } => draft.insert_train_path_with_values(index, name, train_type)?,
 
         C::PushTrainPathFromTemplate(template) => {
             draft.push_train_path_from_template(&template.try_into()?)
