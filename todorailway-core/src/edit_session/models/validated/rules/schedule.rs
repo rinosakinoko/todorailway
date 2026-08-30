@@ -110,10 +110,8 @@ pub(crate) mod domain {
         let mut validateds = Vec::new();
 
         for (index, draft) in tasks.enumerate() {
-            let validated = match ensure_task_segment_id_exists(&draft, index, segment_ids) {
-                Ok(()) => validate_task_item(&draft, index),
-                Err(e) => Err(e),
-            };
+            let validated = validate_task_item(&draft, index, segment_ids);
+
             validateds.push(validated);
         }
 
@@ -135,29 +133,12 @@ pub(crate) mod domain {
             }
         }
     }
-
-    fn ensure_task_segment_id_exists(
-        task: &DraftTask,
-        index: usize,
-        segment_ids: &[TimelineElementId],
-    ) -> Result<(), ScheduleValidationError> {
-        let seg_ref = match task.element_id() {
-            Some(seg_ref) => seg_ref,
-            None => return Ok(()),
-        };
-
-        if segment_ids.contains(seg_ref) {
-            Ok(())
-        } else {
-            Err(ScheduleValidationError::TaskHasInvalidSegmentId { index })
-        }
-    }
-
     fn validate_task_item(
         draft: &DraftTask,
         index: usize,
+        element_ids: &[TimelineElementId],
     ) -> Result<ValidatedTask, ScheduleValidationError> {
-        ValidatedTask::from_draft(draft)
+        ValidatedTask::from_draft(draft, element_ids)
             .ok()
             .map_err(|errs| ScheduleValidationError::Task {
                 index,

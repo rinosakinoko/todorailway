@@ -98,8 +98,6 @@ impl From<ValidatedSchedule> for Schedule {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftScheduleWarning {
-    NotNamed,
-    WithoutStartTime,
     EmptySchedule,
     SpaceTimeNotPositive {
         index: usize,
@@ -112,17 +110,13 @@ pub enum DraftScheduleWarning {
         index: usize,
         details: NEVec<DraftTaskWarning>,
     },
-    TaskHasInvalidElementId {
-        index: usize,
-    },
+
     InvalidScheduleDuration,
 }
 
 impl From<ScheduleValidationError> for DraftScheduleWarning {
     fn from(err: ScheduleValidationError) -> Self {
         match err {
-            ScheduleValidationError::NotNamed => Self::NotNamed,
-            ScheduleValidationError::WithoutStartTime => Self::WithoutStartTime,
             ScheduleValidationError::EmptySchedule => Self::EmptySchedule,
             ScheduleValidationError::SpaceTimeNotPositive { index, .. } => {
                 Self::SpaceTimeNotPositive { index }
@@ -143,9 +137,6 @@ impl From<ScheduleValidationError> for DraftScheduleWarning {
                     .map(Into::into)
                     .collect(),
             },
-            ScheduleValidationError::TaskHasInvalidSegmentId { index } => {
-                Self::TaskHasInvalidElementId { index }
-            }
             ScheduleValidationError::InvalidScheduleDuration(_) => Self::InvalidScheduleDuration,
         }
     }

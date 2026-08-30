@@ -46,14 +46,12 @@ impl From<ValidatedTemplateTimelineElement> for TemplateTimelineElement {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTemplateTimelineElementWarning {
-    NotNamed,
     InvalidSegmentDuration,
     InvalidBufferDuration,
 }
 impl From<TemplateTimelineElementValidationError> for DraftTemplateTimelineElementWarning {
     fn from(err: TemplateTimelineElementValidationError) -> Self {
         match err {
-            TemplateTimelineElementValidationError::NotNamed => Self::NotNamed,
             TemplateTimelineElementValidationError::InvalidSegmentDuration(_) => {
                 Self::InvalidSegmentDuration
             }

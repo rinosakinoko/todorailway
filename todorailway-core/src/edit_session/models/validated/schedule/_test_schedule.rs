@@ -209,33 +209,6 @@ fn refuse_invalid_schedule_duration_with_interval() {
 }
 
 #[test]
-fn refuse_invalid_element_id() {
-    // given
-    let mut draft = DraftSchedule::new(base_time(), "test_schedule_1".to_string());
-
-    push_train_path(&mut draft, minimal_train_path);
-
-    push_task(&mut draft, |task| {
-        task.set_title("test_task_1".to_string());
-        task.set_element_id(Some(TimelineElementId::new_v4()));
-    });
-
-    // when
-    let validated = ValidatedSchedule::from_draft(&draft);
-
-    // then
-    match validated {
-        Fail(errors) => {
-            assert_eq!(errors.iter().count(), 1);
-            assert!(errors
-                .iter()
-                .any(|e| matches!(e, ScheduleValidationError::TaskHasInvalidSegmentId { .. })));
-        }
-        _ => panic!("Expected Fail"),
-    }
-}
-
-#[test]
 fn refuse_invalid_train_path() {
     // given
     let mut draft = DraftSchedule::new(base_time(), "test_schedule_1".to_string());
@@ -273,21 +246,17 @@ fn refuse_invalid_task() {
     push_train_path(&mut draft, minimal_train_path);
     push_train_path(&mut draft, minimal_train_path);
 
-    let (seg_id_1, seg_id_2) = {
+    let (_seg_id_1, seg_id_2) = {
         (
             seg_ids_in_nth_path(&draft, 0).pop().unwrap(),
             seg_ids_in_nth_path(&draft, 2).pop().unwrap(),
         )
     };
 
-    push_task(&mut draft, |task_1| {
-        // task_1.set_title("test_task_1".to_string());
-        task_1.set_element_id(Some(seg_id_1));
-    });
-    push_task(&mut draft, |task_2| {
-        task_2.set_title("test_task_2".to_string());
-        task_2.set_element_id(Some(seg_id_2));
-    });
+    // invalid element_idを持つtaskを追加する
+    draft.push_task("test_task_1".to_string(), Some(TimelineElementId::new_v4()));
+
+    draft.push_task("test_task_2".to_string(), Some(seg_id_2));
 
     // when
     let validated = ValidatedSchedule::from_draft(&draft);

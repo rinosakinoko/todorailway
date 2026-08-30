@@ -67,8 +67,6 @@ impl From<ValidatedTemplateTrainPath> for TemplateTrainPath {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTemplateTrainPathWarning {
-    NotNamed,
-    WithoutTrainType,
     EmptyTrainPath,
     InvalidTotalDuration,
     TimelineElement {
@@ -80,8 +78,6 @@ pub enum DraftTemplateTrainPathWarning {
 impl From<TemplateTrainPathValidationError> for DraftTemplateTrainPathWarning {
     fn from(err: TemplateTrainPathValidationError) -> Self {
         match err {
-            TemplateTrainPathValidationError::NotNamed => Self::NotNamed,
-            TemplateTrainPathValidationError::WithoutTrainType => Self::WithoutTrainType,
             TemplateTrainPathValidationError::EmptyTrainPath => Self::EmptyTrainPath,
             TemplateTrainPathValidationError::InvalidTotalDuration(_) => Self::InvalidTotalDuration,
             TemplateTrainPathValidationError::TimelineElement { index, source } => {

@@ -80,8 +80,6 @@ impl From<ValidatedTrainPath> for TrainPath {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTrainPathWarning {
-    NotNamed,
-    WithoutTrainType,
     EmptyTrainPath,
     TimelineElement {
         index: usize,
@@ -93,8 +91,6 @@ pub enum DraftTrainPathWarning {
 impl From<TrainPathValidationError> for DraftTrainPathWarning {
     fn from(err: TrainPathValidationError) -> Self {
         match err {
-            TrainPathValidationError::NotNamed => Self::NotNamed,
-            TrainPathValidationError::WithoutTrainType => Self::WithoutTrainType,
             TrainPathValidationError::EmptyTrainPath => Self::EmptyTrainPath,
             TrainPathValidationError::TimelineElement { index, source } => Self::TimelineElement {
                 index,

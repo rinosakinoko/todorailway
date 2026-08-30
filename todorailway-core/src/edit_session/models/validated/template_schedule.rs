@@ -91,17 +91,14 @@ impl From<ValidatedTemplateTrainPathOrSpaceTime> for TemplateTrainPathOrSpaceTim
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTemplateScheduleWarning {
-    NotNamed,
     EmptySchedule,
     DeletedTrainPath { index: usize },
     InvalidScheduleDuration,
     SpaceTimeNotPositive { index: usize },
-    WithoutStartTime,
 }
 impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
     fn from(err: TemplateScheduleValidationError) -> Self {
         match err {
-            TemplateScheduleValidationError::NotNamed => Self::NotNamed,
             TemplateScheduleValidationError::EmptySchedule => Self::EmptySchedule,
             TemplateScheduleValidationError::TrainPathNotFound { index, .. } => {
                 Self::DeletedTrainPath { index }
@@ -109,7 +106,6 @@ impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
             TemplateScheduleValidationError::InvalidScheduleDuration(_) => {
                 Self::InvalidScheduleDuration
             }
-            TemplateScheduleValidationError::WithoutStartTime => Self::WithoutStartTime,
             TemplateScheduleValidationError::SpaceTimeNotPositive { index, .. } => {
                 Self::SpaceTimeNotPositive { index }
             }
