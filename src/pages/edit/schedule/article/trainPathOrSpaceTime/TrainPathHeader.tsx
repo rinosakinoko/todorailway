@@ -1,11 +1,8 @@
 import { t } from "i18next";
 
-import {
-  InlineTextEditor,
-  InlineTrainTypeEditor,
-  WarningMessage,
-} from "../../../components";
+import { InlineTextEditor, InlineTrainTypeEditor } from "../../../components";
 import { useTrainPath } from "./TrainPathOrSpaceTimeContext";
+import { TriangleAlert } from "lucide-react";
 
 export default function TrainPathHeader({
   dragHandle,
@@ -28,6 +25,7 @@ export default function TrainPathHeader({
     hasTimelineElementWarning: warnings.some(
       (w) => w.kind === "timelineElement",
     ),
+    warningsCount: warnings.length,
   };
 
   return (
@@ -53,29 +51,14 @@ export default function TrainPathHeader({
             placeholder={t("edit.schedule.trainPath.namePlaceholder")}
             isError={w.hasNotNamedWarning}
           />
+          {w.warningsCount > 0 && (
+            <span className="text-sm text-red-700">
+              <TriangleAlert size={20} />
+            </span>
+          )}
         </h2>
         <div className="w-[10%]">{toggleOpenBtn}</div>
       </header>
-      <WarningMessage
-        message={t("edit.schedule.trainPath.warning.notNamed")}
-        isVisible={w.hasNotNamedWarning}
-      />
-      <WarningMessage
-        message={t("edit.schedule.trainPath.warning.withoutTrainType")}
-        isVisible={w.hasWithoutTrainTypeWarning}
-      />
-      <WarningMessage
-        message={t("edit.schedule.trainPath.warning.invalidTotalDuration")}
-        isVisible={w.hasInvalidTotalDurationWarning}
-      />
-      <WarningMessage
-        message={t("edit.schedule.trainPath.warning.emptyTrainPath")}
-        isVisible={w.hasEmptyTrainPathWarning}
-      />
-      <WarningMessage
-        message={t("edit.schedule.trainPath.warning.timelineElement")}
-        isVisible={w.hasTimelineElementWarning}
-      />
     </>
   );
 }

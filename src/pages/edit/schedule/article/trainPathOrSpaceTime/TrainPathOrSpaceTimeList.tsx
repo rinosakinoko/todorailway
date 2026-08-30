@@ -20,6 +20,7 @@ import { BetweenHorizonalStart, ClockPlus } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
 import { useCallback } from "react";
+import { TextInputWithAction } from "../../../components/inlineEditor";
 
 export default function TrainPathOrSpaceTimeList() {
   const {
@@ -33,6 +34,7 @@ export default function TrainPathOrSpaceTimeList() {
     foldData,
   } = useTrainPathOrSpaceTimeListData();
 
+  const mutateSchedule = useScheduleEditInfo((_, m) => m);
   const warnings = useScheduleEditInfo(useShallow((i) => i.warnings));
 
   const toggleFoldState = useCallback(
@@ -69,8 +71,16 @@ export default function TrainPathOrSpaceTimeList() {
           />
           {itemsWithSortId.map(({ item, sortId }) => {
             return (
-              <div className="flex flex-col gap-2" key={sortId}>
-                <SortableItem id={sortId} key={sortId}>
+              <div
+                className="flex flex-col gap-2"
+                key={
+                  item.kind === "trainPath"
+                    ? item.view.trainPathId
+                    : item._frontId
+                }
+                // 学習メモ：keyにsortIdを使うと、まいど新規作成されてしまう
+              >
+                <SortableItem id={sortId}>
                   {(dragHandle) => (
                     <TrainPathOrTimeSpace
                       frontId={item._frontId}
@@ -91,6 +101,12 @@ export default function TrainPathOrSpaceTimeList() {
               </div>
             );
           })}
+          <TextInputWithAction
+            onConfirm={(name) => {
+              mutateSchedule({ kind: "pushTrainPath" });
+            }}
+            placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
+          />
           <NewTrainPathButton
             className={isAnyoneDragging ? "opacity-20" : ""}
           />
@@ -157,6 +173,8 @@ function NewTrainPathButton({
           kind: "pushTrainPath",
         });
       };
+
+  // mvpでは削除
   const newSpaceTime = index
     ? () => {
         mutateSchedule({
@@ -178,11 +196,6 @@ function NewTrainPathButton({
       <WithTip description={t("edit.schedule.newTrainPath")}>
         <button onClick={newTrainPath} className="flex flex-row gap-2">
           <BetweenHorizonalStart size={20} />
-        </button>
-      </WithTip>
-      <WithTip description={t("edit.schedule.newSpaceTime")}>
-        <button onClick={newSpaceTime} className="flex flex-row gap-2">
-          <ClockPlus size={20} />
         </button>
       </WithTip>
     </div>

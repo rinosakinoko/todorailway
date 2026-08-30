@@ -6,14 +6,46 @@ import {
 } from "../../../bindings/contracts";
 import { createInfoStore } from "../utils";
 
+const {
+  useEditInfo,
+  updateInfoStore,
+  initInfoStore,
+  resetInfoStore,
+  getInfoStoreState,
+} = createInfoStore<ScheduleEditInfoWithId, Mutator<ScheduleEditCommandForm>>();
+
 const enrichTrainPaths = (
   rawItems: DraftTrainPathOrSpaceTimeView[],
 ): DraftTrainPathOrSpaceTimeViewWithId[] => {
-  return rawItems.map((item) => ({
-    ...item,
-    _frontId:
-      item.kind === "trainPath" ? item.view.trainPathId : crypto.randomUUID(),
-  }));
+  return rawItems.map((newItem, newIdx) => {
+    if (newItem.kind === "trainPath") {
+      return {
+        ...newItem,
+        _frontId: newItem.view.trainPathId,
+      };
+    }
+
+    const existingState = getInfoStoreState();
+
+    let newWithFrontId = {
+      ...newItem,
+      _frontId: crypto.randomUUID(),
+    };
+
+    if (!existingState) return newWithFrontId;
+
+    const prevItems = existingState.info.view.trainPaths;
+    const prev = prevItems[newIdx];
+
+    if (!prev) return newWithFrontId;
+    if (prev.kind !== "spaceTime") return newWithFrontId;
+    if (prev.duration_sec !== newItem.duration_sec) return newWithFrontId;
+
+    return {
+      ...newItem,
+      _frontId: prev._frontId,
+    };
+  });
 };
 const enrichScheduleEditInfo = (
   rawInfo: ScheduleEditInfo,
@@ -35,13 +67,6 @@ const executeAfterEnrich = <
   const enrichedInfo = enrichScheduleEditInfo(info);
   f(enrichedInfo);
 };
-const {
-  useEditInfo,
-  updateInfoStore,
-  initInfoStore,
-  resetInfoStore,
-  getInfoStoreState,
-} = createInfoStore<ScheduleEditInfoWithId, Mutator<ScheduleEditCommandForm>>();
 
 const initScheduleEditInfoStore = (
   info: ScheduleEditInfo,

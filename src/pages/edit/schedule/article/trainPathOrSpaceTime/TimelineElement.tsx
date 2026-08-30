@@ -60,6 +60,7 @@ export default function TimelineElement({
   if (!view) {
     return <></>;
   }
+
   return (
     <TimelineElementProvider
       view={view}

@@ -22,6 +22,7 @@ export default function TrainPath({
     ),
     [isOpen, toggleFoldState],
   );
+
   return (
     <>
       <TrainPathHeader dragHandle={dragHandle} toggleOpenBtn={toggleOpenBtn} />

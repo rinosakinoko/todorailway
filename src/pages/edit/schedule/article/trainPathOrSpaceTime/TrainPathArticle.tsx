@@ -4,9 +4,23 @@ import GuardedButton from "../../../../../components/GuardedButton";
 import { useTrainPath } from "./TrainPathOrSpaceTimeContext";
 import { t } from "i18next";
 import ElementsList from "./TimelineElementList";
+import { WarningMessage } from "../../../components";
 
 export default function TrainPathArticle() {
   const { view, warnings, mutateTrainPath, deleteTrainPath } = useTrainPath();
+  const w = {
+    hasNotNamedWarning: warnings.some((w) => w.kind === "notNamed"),
+    hasWithoutTrainTypeWarning: warnings.some(
+      (w) => w.kind === "withoutTrainType",
+    ),
+    hasInvalidTotalDurationWarning: warnings.some(
+      (w) => w.kind === "invalidTotalDuration",
+    ),
+    hasEmptyTrainPathWarning: warnings.some((w) => w.kind === "emptyTrainPath"),
+    hasTimelineElementWarning: warnings.some(
+      (w) => w.kind === "timelineElement",
+    ),
+  };
   return (
     <article className="gap2 flex flex-col">
       <ElementsList
@@ -27,6 +41,26 @@ export default function TrainPathArticle() {
           <Trash2 size={20} />
         </GuardedButton>
       </div>
+      <WarningMessage
+        message={t("edit.schedule.trainPath.warning.notNamed")}
+        isVisible={w.hasNotNamedWarning}
+      />
+      <WarningMessage
+        message={t("edit.schedule.trainPath.warning.withoutTrainType")}
+        isVisible={w.hasWithoutTrainTypeWarning}
+      />
+      <WarningMessage
+        message={t("edit.schedule.trainPath.warning.invalidTotalDuration")}
+        isVisible={w.hasInvalidTotalDurationWarning}
+      />
+      <WarningMessage
+        message={t("edit.schedule.trainPath.warning.emptyTrainPath")}
+        isVisible={w.hasEmptyTrainPathWarning}
+      />
+      <WarningMessage
+        message={t("edit.schedule.trainPath.warning.timelineElement")}
+        isVisible={w.hasTimelineElementWarning}
+      />
     </article>
   );
 }
