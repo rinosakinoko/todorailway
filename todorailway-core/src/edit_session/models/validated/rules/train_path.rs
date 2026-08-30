@@ -15,12 +15,11 @@ pub(crate) mod domain {
         timeline_elements: impl Iterator<Item = &'a DraftTimelineElement>,
     ) -> MEResult<NEVec<ValidatedTimelineElement>, TrainPathValidationError> {
         let validateds: Vec<Result<_, _>> = timeline_elements
-            .enumerate()
-            .map(|(i, elem)| {
+            .map(|elem| {
                 ValidatedTimelineElement::from_draft(elem)
                     .ok()
                     .map_err(|errs| TrainPathValidationError::TimelineElement {
-                        index: i,
+                        id: elem.id(),
                         source: errs.into(),
                     })
             })
@@ -56,12 +55,11 @@ pub(crate) mod template {
         timeline_elements: impl Iterator<Item = &'a DraftTemplateTimelineElement>,
     ) -> MEResult<NEVec<ValidatedTemplateTimelineElement>, TemplateTrainPathValidationError> {
         let validateds: Vec<Result<_, _>> = timeline_elements
-            .enumerate()
-            .map(|(i, elem)| {
+            .map(|elem| {
                 ValidatedTemplateTimelineElement::from_draft(elem)
                     .ok()
                     .map_err(|errs| TemplateTrainPathValidationError::TimelineElement {
-                        index: i,
+                        id_key: elem.id_key(),
                         source: errs.into(),
                     })
             })

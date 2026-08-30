@@ -1,7 +1,7 @@
 pub(crate) mod domain {
     use chrono::{DateTime, TimeDelta, Utc};
     use nonempty_collections::NEVec;
-    use todorailway_types::TimelineElementId;
+    use todorailway_types::{TimelineElementId, TrainPathId};
 
     use crate::edit_session::{
         models::validated::{
@@ -18,37 +18,39 @@ pub(crate) mod domain {
         start_time: DateTime<Utc>,
     ) -> MEResult<NEVec<ValidatedTrainPath>, ScheduleValidationError> {
         let mut previous_interval = TimeDelta::zero();
+
         let mut accum_duration_from_start = TimeDelta::zero();
         let mut validateds = Vec::new();
 
-        train_paths.enumerate().for_each(|(index, path_or_space)| {
+        train_paths.for_each(|path_or_space| {
             match path_or_space {
                 DraftTrainPathOrSpaceTime::SpaceTime { duration, .. } => {
                     previous_interval += *duration;
                 }
                 DraftTrainPathOrSpaceTime::TrainPath(draft) => {
-                    let validated = match accumulate_space_time(previous_interval, index) {
-                        Ok(interval) => {
-                            let path_start_time = {
-                                // 前のTrainPathとの間隔を加算する
-                                accum_duration_from_start += previous_interval;
+                    let validated =
+                        match accumulate_space_time(previous_interval, draft.train_path_id()) {
+                            Ok(interval) => {
+                                let path_start_time = {
+                                    // 前のTrainPathとの間隔を加算する
+                                    accum_duration_from_start += previous_interval;
 
-                                // TrainPathの開始時刻を計算する
-                                let next_start_at = start_time + accum_duration_from_start;
+                                    // TrainPathの開始時刻を計算する
+                                    let next_start_at = start_time + accum_duration_from_start;
 
-                                // TrainPathの所要時間を加算する
-                                accum_duration_from_start += draft.duration();
+                                    // TrainPathの所要時間を加算する
+                                    accum_duration_from_start += draft.duration();
 
-                                next_start_at
-                            };
+                                    next_start_at
+                                };
 
-                            validate_train_path_item(draft, interval, path_start_time, index)
-                        }
-                        Err(e) => {
-                            // ValidatedTimeDeltaがマイナスならエラー
-                            Err(e)
-                        }
-                    };
+                                validate_train_path_item(draft, interval, path_start_time)
+                            }
+                            Err(e) => {
+                                // ValidatedTimeDeltaがマイナスならエラー
+                                Err(e)
+                            }
+                        };
                     validateds.push(validated);
                     previous_interval = TimeDelta::zero();
                 }
@@ -60,7 +62,7 @@ pub(crate) mod domain {
 
     fn accumulate_space_time(
         previous_interval: TimeDelta,
-        index: usize,
+        behind_path_id: TrainPathId,
     ) -> Result<Option<ValidatedTimeDelta>, ScheduleValidationError> {
         // TrainPath同士のintervalは0でもいい。0の場合は「intervalが0」ではなく、「intervalがない」として扱う。
         let interval = if previous_interval == TimeDelta::zero() {
@@ -69,7 +71,10 @@ pub(crate) mod domain {
             match ValidatedTimeDelta::new(previous_interval) {
                 Ok(interval) => Some(interval),
                 Err(e) => {
-                    return Err(ScheduleValidationError::SpaceTimeNotPositive { source: e, index });
+                    return Err(ScheduleValidationError::InvalidSpaceTime {
+                        source: e,
+                        behind_path_id,
+                    });
                 }
             }
         };
@@ -80,12 +85,11 @@ pub(crate) mod domain {
         draft: &DraftTrainPath,
         interval: Option<ValidatedTimeDelta>,
         cached_start_time: DateTime<Utc>,
-        index: usize,
     ) -> Result<ValidatedTrainPath, ScheduleValidationError> {
         ValidatedTrainPath::from_draft(draft, interval, cached_start_time)
             .ok()
             .map_err(|errs| ScheduleValidationError::TrainPath {
-                index,
+                id: draft.train_path_id(),
                 source: errs.into(),
             })
     }
@@ -109,8 +113,8 @@ pub(crate) mod domain {
     ) -> MEResult<Vec<ValidatedTask>, ScheduleValidationError> {
         let mut validateds = Vec::new();
 
-        for (index, draft) in tasks.enumerate() {
-            let validated = validate_task_item(&draft, index, segment_ids);
+        for draft in tasks {
+            let validated = validate_task_item(&draft, segment_ids);
 
             validateds.push(validated);
         }
@@ -135,13 +139,12 @@ pub(crate) mod domain {
     }
     fn validate_task_item(
         draft: &DraftTask,
-        index: usize,
         element_ids: &[TimelineElementId],
     ) -> Result<ValidatedTask, ScheduleValidationError> {
         ValidatedTask::from_draft(draft, element_ids)
             .ok()
             .map_err(|errs| ScheduleValidationError::Task {
-                index,
+                id: draft.id(),
                 source: errs.into(),
             })
     }
@@ -180,16 +183,16 @@ pub(crate) mod template {
             TemplateTrainPathOrSpaceTimeForDraft::TrainPath(p) => {
                 Ok(ValidatedTemplateTrainPathOrSpaceTime::TrainPath(p))
             }
-            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, .. } => {
+            TemplateTrainPathOrSpaceTimeForDraft::SpaceTime { duration, id_key } => {
                 ValidatedTimeDelta::new(duration)
                     .map(ValidatedTemplateTrainPathOrSpaceTime::SpaceTime)
-                    .map_err(|e| TemplateScheduleValidationError::SpaceTimeNotPositive {
-                        index,
+                    .map_err(|e| TemplateScheduleValidationError::InvalidSpaceTime {
+                        id_key,
                         source: e,
                     })
             }
             TemplateTrainPathOrSpaceTimeForDraft::DeletedTrainPath(id) => {
-                Err(TemplateScheduleValidationError::TrainPathNotFound {
+                Err(TemplateScheduleValidationError::DeletedTrainPath {
                     train_path_id: id,
                     index,
                 })

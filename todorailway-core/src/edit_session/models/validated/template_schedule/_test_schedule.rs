@@ -91,10 +91,9 @@ fn refuse_minus_train_path_interval() {
     match validated {
         Fail(errors) => {
             assert_eq!(errors.iter().count(), 1);
-            assert!(errors.iter().any(|e| matches!(
-                e,
-                TemplateScheduleValidationError::SpaceTimeNotPositive { .. }
-            )));
+            assert!(errors
+                .iter()
+                .any(|e| matches!(e, TemplateScheduleValidationError::InvalidSpaceTime { .. })));
         }
         _ => panic!("Expected Fail"),
     }
@@ -168,7 +167,7 @@ fn refuse_deleted_train_path() {
             assert_eq!(errors.iter().count(), 1);
             assert!(errors
                 .iter()
-                .any(|e| matches!(e, TemplateScheduleValidationError::TrainPathNotFound { .. })));
+                .any(|e| matches!(e, TemplateScheduleValidationError::DeletedTrainPath { .. })));
         }
         _ => panic!("Expected Fail"),
     }

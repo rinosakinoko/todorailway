@@ -22,7 +22,7 @@ pub enum DraftTemplateTrainPathWarning {
     EmptyTrainPath,
     InvalidTotalDuration,
     TimelineElement {
-        index: usize,
+        id_key: Uuid,
         details: Vec<DraftTemplateTimelineElementWarning>,
     },
 }

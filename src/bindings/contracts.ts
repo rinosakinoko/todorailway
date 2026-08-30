@@ -18,7 +18,7 @@ export type DispatcherView = { "status": "beforeDeparture", schedule: ScheduleVi
 
 export type DraftScheduleView = { scheduleKey: [string, bigint], draftId: string, name: string, note: string | null, isArchived: boolean | null, startTime: UtcString, trainPaths: Array<DraftTrainPathOrSpaceTimeView>, tasks: Array<DraftTaskView>, };
 
-export type DraftScheduleWarning = { "kind": "emptySchedule" } | { "kind": "spaceTimeNotPositive", index: number, } | { "kind": "trainPath", index: number, details: Array<DraftTrainPathWarning>, } | { "kind": "task", index: number, details: Array<DraftTaskWarning>, } | { "kind": "taskHasInvalidElementId", index: number, } | { "kind": "invalidScheduleDuration" };
+export type DraftScheduleWarning = { "kind": "emptySchedule" } | { "kind": "invalidSpaceTime", behind_path_id: string, } | { "kind": "trainPath", id: string, details: Array<DraftTrainPathWarning>, } | { "kind": "task", id: string, details: Array<DraftTaskWarning>, } | { "kind": "invalidScheduleDuration" };
 
 export type DraftTaskView = { id: string, title: string, note: string | null, elementId: string | null, };
 
@@ -26,7 +26,7 @@ export type DraftTaskWarning = { "kind": "hasInvalidElementId" };
 
 export type DraftTemplateScheduleView = { scheduleId: string, draftId: string, name: string, note: string | null, startTime: string, trainPaths: Array<TemplateTrainPathOrSpaceTimeForDraftView>, };
 
-export type DraftTemplateScheduleWarning = { "kind": "emptySchedule" } | { "kind": "deletedTrainPath", index: number, } | { "kind": "invalidScheduleDuration" } | { "kind": "spaceTimeNotPositive", index: number, };
+export type DraftTemplateScheduleWarning = { "kind": "emptySchedule" } | { "kind": "deletedTrainPath", index: number, id: string, } | { "kind": "invalidScheduleDuration" } | { "kind": "invalidSpaceTime", id_key: string, };
 
 export type DraftTemplateTimelineElementView = { name: string, note: string | null, segmentSec: SecDelta, bufferSec: SecDelta, };
 
@@ -34,7 +34,7 @@ export type DraftTemplateTimelineElementWarning = { "kind": "invalidSegmentDurat
 
 export type DraftTemplateTrainPathView = { trainPathId: string, draftId: string, name: string, trainType: TrainType, timelineElements: Array<DraftTemplateTimelineElementView>, };
 
-export type DraftTemplateTrainPathWarning = { "kind": "emptyTrainPath" } | { "kind": "invalidTotalDuration" } | { "kind": "timelineElement", index: number, details: Array<DraftTemplateTimelineElementWarning>, };
+export type DraftTemplateTrainPathWarning = { "kind": "emptyTrainPath" } | { "kind": "invalidTotalDuration" } | { "kind": "timelineElement", id_key: string, details: Array<DraftTemplateTimelineElementWarning>, };
 
 export type DraftTimelineElementView = { id: string, name: string, note: string | null, segmentSec: SecDelta, bufferSec: SecDelta, };
 
@@ -44,7 +44,7 @@ export type DraftTrainPathOrSpaceTimeView = { "kind": "trainPath", view: DraftTr
 
 export type DraftTrainPathView = { trainPathId: string, name: string, trainType: TrainType, timelineElements: Array<DraftTimelineElementView>, };
 
-export type DraftTrainPathWarning = { "kind": "emptyTrainPath" } | { "kind": "timelineElement", index: number, details: Array<DraftTimelineElementWarning>, } | { "kind": "invalidTotalDuration" };
+export type DraftTrainPathWarning = { "kind": "emptyTrainPath" } | { "kind": "timelineElement", id: string, details: Array<DraftTimelineElementWarning>, } | { "kind": "invalidTotalDuration" };
 
 export type EditCommandCandidate = { "kind": "schedule" } | { "kind": "templateSchedule" } | { "kind": "templateTrainPath" } | { "kind": "finalize" } | { "kind": "temporarilyClose" };
 

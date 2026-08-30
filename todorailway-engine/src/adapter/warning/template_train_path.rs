@@ -8,8 +8,8 @@ pub(crate) fn template_train_path_warning_core_to_contract(
     match core {
         C::EmptyTrainPath => Cont::EmptyTrainPath,
         C::InvalidTotalDuration => Cont::InvalidTotalDuration,
-        C::TimelineElement { index, details } => Cont::TimelineElement {
-            index,
+        C::TimelineElement { id_key, details } => Cont::TimelineElement {
+            id_key,
             details: details
                 .into_iter()
                 .map(template_timeline_element_warning_core_to_contract)

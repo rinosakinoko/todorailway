@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 
 use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
-use todorailway_types::ScheduleKey;
+use todorailway_types::{ScheduleKey, TaskId, TrainPathId};
 use validated::Validated;
 
 use crate::{
@@ -99,15 +99,15 @@ impl From<ValidatedSchedule> for Schedule {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftScheduleWarning {
     EmptySchedule,
-    SpaceTimeNotPositive {
-        index: usize,
+    InvalidSpaceTime {
+        behind_path_id: TrainPathId,
     },
     TrainPath {
-        index: usize,
+        id: TrainPathId,
         details: NEVec<DraftTrainPathWarning>,
     },
     Task {
-        index: usize,
+        id: TaskId,
         details: NEVec<DraftTaskWarning>,
     },
 
@@ -118,19 +118,19 @@ impl From<ScheduleValidationError> for DraftScheduleWarning {
     fn from(err: ScheduleValidationError) -> Self {
         match err {
             ScheduleValidationError::EmptySchedule => Self::EmptySchedule,
-            ScheduleValidationError::SpaceTimeNotPositive { index, .. } => {
-                Self::SpaceTimeNotPositive { index }
+            ScheduleValidationError::InvalidSpaceTime { behind_path_id, .. } => {
+                Self::InvalidSpaceTime { behind_path_id }
             }
-            ScheduleValidationError::TrainPath { index, source } => Self::TrainPath {
-                index,
+            ScheduleValidationError::TrainPath { id, source } => Self::TrainPath {
+                id,
                 details: source
                     .into_nevec()
                     .into_nonempty_iter()
                     .map(Into::into)
                     .collect(),
             },
-            ScheduleValidationError::Task { index, source } => Self::Task {
-                index,
+            ScheduleValidationError::Task { id, source } => Self::Task {
+                id,
                 details: source
                     .into_nevec()
                     .into_nonempty_iter()

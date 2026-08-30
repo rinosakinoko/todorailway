@@ -58,7 +58,7 @@ pub struct TemplateTimelineElementViewForDraft {
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftTemplateScheduleWarning {
     EmptySchedule,
-    DeletedTrainPath { index: usize },
+    DeletedTrainPath { index: usize, id: Uuid },
     InvalidScheduleDuration,
-    SpaceTimeNotPositive { index: usize },
+    InvalidSpaceTime { id_key: Uuid },
 }
