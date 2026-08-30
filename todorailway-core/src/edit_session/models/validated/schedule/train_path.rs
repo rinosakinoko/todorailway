@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
-use todorailway_types::{TrainPathId, TrainType};
+use todorailway_types::{TimelineElementId, TrainPathId, TrainType};
 use validated::Validated;
 
 use super::super::rules::train_path::domain as rules;
@@ -82,7 +82,7 @@ impl From<ValidatedTrainPath> for TrainPath {
 pub enum DraftTrainPathWarning {
     EmptyTrainPath,
     TimelineElement {
-        index: usize,
+        id: TimelineElementId,
         detail: NEVec<DraftTimelineElementWarning>,
     },
     InvalidTotalDuration,
@@ -92,8 +92,8 @@ impl From<TrainPathValidationError> for DraftTrainPathWarning {
     fn from(err: TrainPathValidationError) -> Self {
         match err {
             TrainPathValidationError::EmptyTrainPath => Self::EmptyTrainPath,
-            TrainPathValidationError::TimelineElement { index, source } => Self::TimelineElement {
-                index,
+            TrainPathValidationError::TimelineElement { id, source } => Self::TimelineElement {
+                id,
                 detail: source
                     .into_nevec()
                     .into_nonempty_iter()

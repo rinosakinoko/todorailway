@@ -2,7 +2,8 @@ use std::{fmt::Display, ops::Deref};
 
 use nonempty_collections::NEVec;
 use thiserror::Error;
-use todorailway_types::{TemplateTrainPathId, TimelineElementId};
+use todorailway_types::{TaskId, TemplateTrainPathId, TimelineElementId, TrainPathId};
+use uuid::Uuid;
 use validated::Validated;
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -59,23 +60,23 @@ pub enum ScheduleValidationError {
     #[error("Schedule has no train_paths.")]
     EmptySchedule,
 
-    #[error("SpaceTime duration should be positive.")]
-    SpaceTimeNotPositive {
-        index: usize,
+    #[error("SpaceTime duration before a TrainPath {behind_path_id} should be positive.")]
+    InvalidSpaceTime {
+        behind_path_id: TrainPathId,
         #[source]
         source: ValidatedTimeDeltaError,
     },
 
     #[error("some errors occurred while validating a train path")]
     TrainPath {
-        index: usize,
+        id: TrainPathId,
         #[source]
         source: MultipleErrors<TrainPathValidationError>,
     },
 
     #[error("some errors occurred while validating a task")]
     Task {
-        index: usize,
+        id: TaskId,
         #[source]
         source: MultipleErrors<TaskValidationError>,
     },
@@ -97,7 +98,7 @@ pub enum TrainPathValidationError {
 
     #[error("some errors occurred while validating a timeline element")]
     TimelineElement {
-        index: usize,
+        id: TimelineElementId,
         #[source]
         source: MultipleErrors<TimelineElementValidationError>,
     },
@@ -120,15 +121,15 @@ pub enum TemplateScheduleValidationError {
     #[error("Schedule has no train_paths.")]
     EmptySchedule,
 
-    #[error("Train path with id {train_path_id} not found in schedule.")]
-    TrainPathNotFound {
+    #[error("Train path with id {train_path_id} is deleted.")]
+    DeletedTrainPath {
         index: usize,
         train_path_id: TemplateTrainPathId,
     },
 
     #[error("SpaceTime duration should be positive.")]
-    SpaceTimeNotPositive {
-        index: usize,
+    InvalidSpaceTime {
+        id_key: Uuid,
         #[source]
         source: ValidatedTimeDeltaError,
     },
@@ -147,7 +148,7 @@ pub enum TemplateTrainPathValidationError {
 
     #[error("some errors occurred while validating a timeline element")]
     TimelineElement {
-        index: usize,
+        id_key: Uuid,
         #[source]
         source: MultipleErrors<TemplateTimelineElementValidationError>,
     },

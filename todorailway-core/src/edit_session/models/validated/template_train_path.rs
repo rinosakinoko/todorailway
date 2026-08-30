@@ -1,5 +1,6 @@
 use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
 use todorailway_types::{TemplateTrainPathId, TrainType};
+use uuid::Uuid;
 use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
@@ -70,7 +71,7 @@ pub enum DraftTemplateTrainPathWarning {
     EmptyTrainPath,
     InvalidTotalDuration,
     TimelineElement {
-        index: usize,
+        id_key: Uuid,
         details: NEVec<DraftTemplateTimelineElementWarning>,
     },
 }
@@ -80,9 +81,9 @@ impl From<TemplateTrainPathValidationError> for DraftTemplateTrainPathWarning {
         match err {
             TemplateTrainPathValidationError::EmptyTrainPath => Self::EmptyTrainPath,
             TemplateTrainPathValidationError::InvalidTotalDuration(_) => Self::InvalidTotalDuration,
-            TemplateTrainPathValidationError::TimelineElement { index, source } => {
+            TemplateTrainPathValidationError::TimelineElement { id_key, source } => {
                 Self::TimelineElement {
-                    index,
+                    id_key,
                     details: source
                         .into_nevec()
                         .into_nonempty_iter()

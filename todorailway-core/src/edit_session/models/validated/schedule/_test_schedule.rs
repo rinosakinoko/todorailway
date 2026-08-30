@@ -149,7 +149,7 @@ fn refuse_minus_train_path_interval() {
             assert_eq!(errors.iter().count(), 1);
             assert!(errors
                 .iter()
-                .any(|e| matches!(e, ScheduleValidationError::SpaceTimeNotPositive { .. })));
+                .any(|e| matches!(e, ScheduleValidationError::InvalidSpaceTime { .. })));
         }
         _ => panic!("Expected Fail"),
     }
@@ -229,9 +229,9 @@ fn refuse_invalid_train_path() {
     // then
     match validated {
         Fail(errors) => {
-            assert!(errors.iter().all(
-                |e| matches!(e, ScheduleValidationError::TrainPath { index,.. } if *index == 1)
-            ));
+            assert!(errors
+                .iter()
+                .all(|e| matches!(e, ScheduleValidationError::TrainPath { .. })));
         }
         _ => panic!("Expected Fail"),
     }
@@ -267,7 +267,7 @@ fn refuse_invalid_task() {
         Fail(errors) => {
             assert!(errors
                 .iter()
-                .all(|e| matches!(e, ScheduleValidationError::Task { index, .. } if *index == 0)));
+                .all(|e| matches!(e, ScheduleValidationError::Task { .. })));
         }
         _ => panic!("Expected Fail"),
     }

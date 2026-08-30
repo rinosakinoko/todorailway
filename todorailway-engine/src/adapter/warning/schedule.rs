@@ -7,16 +7,18 @@ pub(crate) fn schedule_warning_core_to_contract(
     type Cont = cont::DraftScheduleWarning;
     match core {
         C::EmptySchedule => Cont::EmptySchedule,
-        C::SpaceTimeNotPositive { index } => Cont::SpaceTimeNotPositive { index },
-        C::TrainPath { index, details } => Cont::TrainPath {
-            index,
+        C::InvalidSpaceTime { behind_path_id } => Cont::InvalidSpaceTime {
+            behind_path_id: *behind_path_id.as_uuid(),
+        },
+        C::TrainPath { id, details } => Cont::TrainPath {
+            id: *id.as_uuid(),
             details: details
                 .into_iter()
                 .map(train_path_warning_core_to_contract)
                 .collect(),
         },
-        C::Task { index, details } => Cont::Task {
-            index,
+        C::Task { id, details } => Cont::Task {
+            id: *id.as_uuid(),
             details: details
                 .into_iter()
                 .map(task_warning_core_to_contract)
@@ -34,8 +36,8 @@ pub(crate) fn train_path_warning_core_to_contract(
     match core {
         C::InvalidTotalDuration => Cont::InvalidTotalDuration,
         C::EmptyTrainPath => Cont::EmptyTrainPath,
-        C::TimelineElement { index, detail } => Cont::TimelineElement {
-            index,
+        C::TimelineElement { id, detail } => Cont::TimelineElement {
+            id: *id.as_uuid(),
             details: detail
                 .into_iter()
                 .map(timeline_element_warning_core_to_contract)

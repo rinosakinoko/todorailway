@@ -1,6 +1,7 @@
 use chrono::NaiveTime;
 use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
-use todorailway_types::TemplateScheduleId;
+use todorailway_types::{TemplateScheduleId, TemplateTrainPathId};
+use uuid::Uuid;
 use validated::Validated::{self, Fail, Good};
 
 use crate::edit_session::{
@@ -92,22 +93,31 @@ impl From<ValidatedTemplateTrainPathOrSpaceTime> for TemplateTrainPathOrSpaceTim
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum DraftTemplateScheduleWarning {
     EmptySchedule,
-    DeletedTrainPath { index: usize },
+    DeletedTrainPath {
+        index: usize,
+        id: TemplateTrainPathId,
+    },
     InvalidScheduleDuration,
-    SpaceTimeNotPositive { index: usize },
+    InvalidSpaceTime {
+        id_key: Uuid,
+    },
 }
 impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
     fn from(err: TemplateScheduleValidationError) -> Self {
         match err {
             TemplateScheduleValidationError::EmptySchedule => Self::EmptySchedule,
-            TemplateScheduleValidationError::TrainPathNotFound { index, .. } => {
-                Self::DeletedTrainPath { index }
-            }
+            TemplateScheduleValidationError::DeletedTrainPath {
+                index,
+                train_path_id,
+            } => Self::DeletedTrainPath {
+                index,
+                id: train_path_id,
+            },
             TemplateScheduleValidationError::InvalidScheduleDuration(_) => {
                 Self::InvalidScheduleDuration
             }
-            TemplateScheduleValidationError::SpaceTimeNotPositive { index, .. } => {
-                Self::SpaceTimeNotPositive { index }
+            TemplateScheduleValidationError::InvalidSpaceTime { id_key, .. } => {
+                Self::InvalidSpaceTime { id_key }
             }
         }
     }

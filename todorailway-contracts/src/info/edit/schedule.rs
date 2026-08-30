@@ -25,19 +25,16 @@ pub struct DraftScheduleView {
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum DraftScheduleWarning {
     EmptySchedule,
-    SpaceTimeNotPositive {
-        index: usize,
+    InvalidSpaceTime {
+        behind_path_id: Uuid,
     },
     TrainPath {
-        index: usize,
+        id: Uuid,
         details: Vec<DraftTrainPathWarning>,
     },
     Task {
-        index: usize,
+        id: Uuid,
         details: Vec<DraftTaskWarning>,
-    },
-    TaskHasInvalidElementId {
-        index: usize,
     },
     InvalidScheduleDuration,
 }
@@ -70,7 +67,7 @@ pub struct DraftTrainPathView {
 pub enum DraftTrainPathWarning {
     EmptyTrainPath,
     TimelineElement {
-        index: usize,
+        id: Uuid,
         details: Vec<DraftTimelineElementWarning>,
     },
     InvalidTotalDuration,
