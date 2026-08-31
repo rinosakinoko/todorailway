@@ -1,65 +1,65 @@
-import {
-  DraftTimelineElementWarning,
-  TimelineElementEditCommandForm,
-} from "../../../../../bindings/contracts";
+import { TimelineElementEditCommandForm } from "../../../../../bindings/contracts";
 
 import TimelineElementHeader from "./TimelineElementHeader";
 import TimelineElementArticle from "./TimelineElementArticle";
 import { TimelineElementProvider } from "./TimelineElementContext";
-import { useTrainPath } from "./TrainPathOrSpaceTimeContext";
+
 import { useMemo } from "react";
+import { useTrainPath } from "./useTrainPath";
+import { useScheduleEditInfo } from "../../infoStore";
 
 export default function TimelineElement({
-  index,
+  elemId,
+  pathId,
   dragHandle,
   isFirst,
 }: {
-  index: number;
+  elemId: string;
+  pathId: string;
   dragHandle: React.ReactNode;
   isFirst?: boolean;
 }) {
+  const scheduleWarnings = useScheduleEditInfo((i) => i.warnings);
   const {
-    warnings: pathWarnings,
-    view: pathView,
     mutateTrainPath,
-  } = useTrainPath();
-
+    view: pathView,
+    warningsFilter: pathWarningsFilter,
+  } = useTrainPath(pathId);
   const warnings = useMemo(() => {
-    const m: DraftTimelineElementWarning[] = [];
-    for (const w of pathWarnings) {
-      if (w.kind !== "timelineElement") continue;
-      if (w.index !== index) continue;
-      m.push(...w.details);
-    }
-    return m;
-  }, [pathWarnings, index]);
+    return scheduleWarnings
+      .filter(pathWarningsFilter)
+      .flatMap((w) => w.details)
+      .filter(
+        (w): w is Extract<typeof w, { kind: "timelineElement" }> =>
+          w.kind === "timelineElement" && w.id === elemId,
+      )
+      .flatMap((w) => w.details);
+  }, [pathWarningsFilter, scheduleWarnings]);
 
   const view = useMemo(() => {
-    return pathView.timelineElements[index];
-  }, [pathView.timelineElements, index]);
+    return pathView?.view.timelineElements.find((el) => el.id === elemId);
+  }, [pathView?.view.timelineElements, elemId]);
 
   const mutateTimeElem = useMemo(() => {
     return async (command: TimelineElementEditCommandForm) => {
       await mutateTrainPath({
         kind: "editTimelineElement",
-        index,
+        id: elemId,
         command,
       });
     };
-  }, [mutateTrainPath, index]);
+  }, [mutateTrainPath, elemId]);
 
   const deleteTimeElem = useMemo(() => {
     return async () => {
       await mutateTrainPath({
         kind: "removeTimelineElement",
-        index,
+        id: elemId,
       });
     };
-  }, [mutateTrainPath, index]);
+  }, [mutateTrainPath, elemId]);
 
-  if (!view) {
-    return <></>;
-  }
+  if (!view) return <></>;
 
   return (
     <TimelineElementProvider

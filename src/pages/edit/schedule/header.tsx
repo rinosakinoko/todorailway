@@ -1,9 +1,5 @@
 import { t } from "i18next";
-import {
-  InlineDateTimeEditor,
-  InlineTextEditor,
-  WarningMessage,
-} from "../components";
+import { InlineDateTimeEditor, InlineTextEditor } from "../components";
 import { useScheduleEditInfo } from "./infoStore";
 import GlassCard from "../../../components/GlassCard";
 import { toLocalDateTimeString, withTimeZone } from "../../../utils/time";
@@ -12,7 +8,7 @@ import React from "react";
 const ScheduleHeader = React.memo(() => {
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
   const view = useScheduleEditInfo((i) => i.view);
-  const warnings = useScheduleEditInfo((i) => i.warnings);
+
   return (
     <header>
       <GlassCard className="flex flex-col items-start gap-2 p-5" radius={20}>
@@ -25,10 +21,6 @@ const ScheduleHeader = React.memo(() => {
             placeholder={t("edit.schedule.namePlaceholder")}
           />
         </h1>
-        <WarningMessage
-          isVisible={warnings.some((w) => w.kind === "notNamed")}
-          message={t("edit.schedule.warning.notNamed")}
-        />
 
         <p className="flex flex-row items-center justify-start gap-2">
           <span>{t("edit.schedule.startTime")}</span>
@@ -47,10 +39,7 @@ const ScheduleHeader = React.memo(() => {
             }}
           />
         </p>
-        <WarningMessage
-          isVisible={warnings.some((w) => w.kind === "withoutStartTime")}
-          message={t("edit.schedule.warning.withoutStartTime")}
-        />
+
         <div>
           <InlineTextEditor
             onConfirm={(text) => {

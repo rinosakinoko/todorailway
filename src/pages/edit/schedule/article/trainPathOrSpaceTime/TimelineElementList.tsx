@@ -15,9 +15,11 @@ import {
 } from "../../../components/sortable";
 
 export default function ElementsList({
+  pathId,
   views,
   mutateTrainPath,
 }: DeepReadonly<{
+  pathId: string;
   views: DraftTimelineElementView[];
   mutateTrainPath: Mutator<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
@@ -48,9 +50,11 @@ export default function ElementsList({
         sortController={sortController}
         draggingOverlayChildren={
           <TimelineElement
-            index={itemsWithSortId.findIndex(
-              (i) => i.sortId === draggingItemSortId,
-            )}
+            elemId={
+              itemsWithSortId.find((i) => i.sortId === draggingItemSortId)?.item
+                .id ?? "nobody being dragged"
+            }
+            pathId={pathId}
             dragHandle={<DummyDragHandle />}
           />
         }
@@ -62,7 +66,8 @@ export default function ElementsList({
                 {(dragHandle) => {
                   return (
                     <TimelineElement
-                      index={originalIndex}
+                      elemId={item.id}
+                      pathId={pathId}
                       dragHandle={dragHandle}
                       isFirst={originalIndex === 0}
                     />
@@ -77,7 +82,12 @@ export default function ElementsList({
             <button
               className={`absolute top-3 left-7.5 z-20 flex h-10 w-10 items-center justify-center rounded-full border-4 border-cyan-400 bg-white text-center text-2xl font-bold text-cyan-400 transition-transform hover:scale-110 active:scale-95 ${isAnyoneDragging ? "hidden" : ""}`}
               onClick={() => {
-                mutateTrainPath({ kind: "pushTimelineElement" });
+                mutateTrainPath({
+                  kind: "pushTimelineElement",
+                  name: "new timeline element",
+                  segment_duration_sec: 25,
+                  buffer_duration_sec: 5,
+                });
               }}
             >
               <Plus strokeWidth={3} size={20} />

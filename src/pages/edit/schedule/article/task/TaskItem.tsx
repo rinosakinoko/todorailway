@@ -10,39 +10,41 @@ import { useShallow } from "zustand/shallow";
 import { Mutator } from "../..";
 
 export default function Task({
-  itemIndex,
+  taskId,
   dragHandle,
   belongsToElementId,
 }: {
-  itemIndex: number;
+  taskId: string;
   dragHandle: React.ReactNode;
   belongsToElementId?: string;
 }) {
-  const [view, scheduleWarnings] = useScheduleEditInfo(
-    useShallow(({ view, warnings }) => [view.tasks[itemIndex], warnings]),
+  const view = useScheduleEditInfo(
+    useShallow(({ view }) => view.tasks.find((t) => t.id === taskId)),
   );
+  const scheduleWarnings = useScheduleEditInfo(useShallow((i) => i.warnings));
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
   const warnings = useMemo(() => {
     return scheduleWarnings
-      .filter((w) => w.kind === "task" || w.kind === "taskHasInvalidElementId")
-      .filter((w) => w.index === itemIndex);
-  }, [scheduleWarnings]);
+      .filter((w) => w.kind === "task")
+      .filter((w) => w.id === taskId)
+      .flatMap((w) => w.details);
+  }, [scheduleWarnings, view]);
 
   const mutate = useCallback(
     async (command: TaskEditCommandForm) => {
       await mutateSchedule({
         kind: "editTask",
-        index: itemIndex,
+        id: taskId,
         command,
       });
     },
-    [mutateSchedule, itemIndex],
+    [mutateSchedule, view],
   );
 
   const deleteTask = useCallback(() => {
-    mutateSchedule({ kind: "removeTask", index: itemIndex });
-  }, [mutateSchedule, itemIndex]);
+    mutateSchedule({ kind: "removeTask", id: taskId });
+  }, [mutateSchedule, taskId]);
 
   if (!view) {
     return <></>;
@@ -56,7 +58,7 @@ export default function Task({
             {dragHandle}
             <ElementIdButton
               ownerElemId={belongsToElementId}
-              itemIndex={itemIndex}
+              taskId={taskId}
               mutate={mutate}
             />
             <InlineTextEditor
@@ -79,17 +81,10 @@ export default function Task({
             <Trash2 size={20} />
           </GuardedButton>
         </header>
-        <WarningMessage
-          message={t("edit.schedule.task.warning.notTitled")}
-          isVisible={warnings.some(
-            (w) =>
-              w.kind === "task" &&
-              w.details.some((d) => d.kind === "notTitled"),
-          )}
-        />
+
         <WarningMessage
           message={t("edit.schedule.warning.taskHasInvalidElementId")}
-          isVisible={warnings.some((w) => w.kind === "taskHasInvalidElementId")}
+          isVisible={warnings.some((w) => w.kind === "hasInvalidElementId")}
         />
       </GlassCard>
     </section>
@@ -98,24 +93,27 @@ export default function Task({
 
 function ElementIdButton({
   ownerElemId,
-  itemIndex,
+  taskId,
   mutate,
 }: {
   ownerElemId?: string;
-  itemIndex: number;
+  taskId: string;
   mutate: Mutator<TaskEditCommandForm>;
 }) {
-  const [view, warnings] = useScheduleEditInfo(
-    useShallow((i) => [i.view.tasks[itemIndex], i.warnings]),
+  const view = useScheduleEditInfo(
+    useShallow((i) => i.view.tasks.find((t) => t.id === taskId)),
   );
+  const warnings = useScheduleEditInfo(useShallow((i) => i.warnings));
 
   const hasInvalidElemId = useMemo(() => {
     return (
       warnings
-        .filter((w) => w.kind === "taskHasInvalidElementId")
-        .filter((w) => w.index === itemIndex).length > 0
+        .filter((w) => w.kind === "task")
+        .filter((w) => w.id === taskId)
+        .flatMap((w) => w.details)
+        .filter((w) => w.kind === "hasInvalidElementId").length > 0
     );
-  }, [view, warnings]);
+  }, [taskId, warnings]);
 
   const deleteElementId = useCallback(() => {
     mutate({ kind: "deleteElement" });

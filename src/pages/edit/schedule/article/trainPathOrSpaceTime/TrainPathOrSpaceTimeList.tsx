@@ -16,10 +16,10 @@ import {
 } from "../../../components/sortable";
 import { useShallow } from "zustand/shallow";
 import GlassCard from "../../../../../components/GlassCard";
-import { BetweenHorizonalStart } from "lucide-react";
+import { BetweenHorizonalStart, ClockPlus } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { TextInputWithAction } from "../../../components/inlineEditor";
 
 export default function TrainPathOrSpaceTimeList() {
@@ -44,6 +44,10 @@ export default function TrainPathOrSpaceTimeList() {
     [foldData],
   );
 
+  const beeingDraggedItem = useMemo(() => {
+    return itemsWithSortId.find((i) => i.sortId === draggingItemSortId)?.item;
+  }, [draggingItemSortId, itemsWithSortId]);
+
   return (
     <>
       <SortableList
@@ -52,9 +56,11 @@ export default function TrainPathOrSpaceTimeList() {
         draggingOverlayChildren={
           <TrainPathOrTimeSpace
             dragHandle={<DummyDragHandle />}
-            frontId={
-              itemsWithSortId.find((i) => i.sortId === draggingItemSortId)?.item
-                ._frontId || ""
+            itemKind={beeingDraggedItem?.kind ?? "trainPath"}
+            idOrIdKey={
+              beeingDraggedItem?.kind === "trainPath"
+                ? beeingDraggedItem.view.trainPathId
+                : (beeingDraggedItem?.id_key ?? "nobody being dragged")
             }
             isOpen={false}
             toggleFoldState={() => {}}
@@ -76,14 +82,19 @@ export default function TrainPathOrSpaceTimeList() {
                 key={
                   item.kind === "trainPath"
                     ? item.view.trainPathId
-                    : item._frontId
+                    : item.id_key
                 }
                 // 学習メモ：keyにsortIdを使うと、まいど新規作成されてしまう
               >
                 <SortableItem id={sortId}>
                   {(dragHandle) => (
                     <TrainPathOrTimeSpace
-                      frontId={item._frontId}
+                      itemKind={item.kind}
+                      idOrIdKey={
+                        item.kind === "trainPath"
+                          ? item.view.trainPathId
+                          : item.id_key
+                      }
                       dragHandle={dragHandle}
                       isOpen={
                         isAnyoneDragging
@@ -103,7 +114,11 @@ export default function TrainPathOrSpaceTimeList() {
           })}
           <TextInputWithAction
             onConfirm={(name) => {
-              mutateSchedule({ kind: "pushTrainPath" });
+              mutateSchedule({
+                kind: "pushTrainPath",
+                name,
+                train_type: "local",
+              });
             }}
             placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
           />
@@ -164,17 +179,20 @@ function NewTrainPathButton({
   const newTrainPath = index
     ? () => {
         mutateSchedule({
-          kind: "insertTrainPath",
           index,
+          kind: "insertTrainPath",
+          name: "new train path",
+          train_type: "local",
         });
       }
     : () => {
         mutateSchedule({
           kind: "pushTrainPath",
+          name: "new train path",
+          train_type: "local",
         });
       };
 
-  // mvpでは削除
   const newSpaceTime = index
     ? () => {
         mutateSchedule({
@@ -196,6 +214,11 @@ function NewTrainPathButton({
       <WithTip description={t("edit.schedule.newTrainPath")}>
         <button onClick={newTrainPath} className="flex flex-row gap-2">
           <BetweenHorizonalStart size={20} />
+        </button>
+      </WithTip>
+      <WithTip description={t("edit.schedule.newSpaceTime")}>
+        <button onClick={newSpaceTime} className="flex flex-row gap-2">
+          <ClockPlus size={20} />
         </button>
       </WithTip>
     </div>

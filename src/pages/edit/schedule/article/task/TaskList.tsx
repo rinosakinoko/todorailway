@@ -87,9 +87,10 @@ export default function TasksList({
         sortController={sortController}
         draggingOverlayChildren={
           <Task
-            itemIndex={itemsWithSortId.findIndex(
-              (i) => i.sortId === draggingItemSortId,
-            )}
+            taskId={
+              itemsWithSortId.find((i) => i.sortId === draggingItemSortId)?.item
+                .id || ""
+            }
             dragHandle={<DummyDragHandle />}
             belongsToElementId={ownerElemId}
           />
@@ -110,13 +111,13 @@ export default function TasksList({
               placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
             />
           </div>
-          {visibleItems.map(({ sortId, originalIndex }) => {
+          {visibleItems.map(({ sortId, originalIndex, item: { id } }) => {
             return (
               <SortableItem id={sortId} key={sortId}>
                 {(dragHandle) => {
                   return (
                     <Task
-                      itemIndex={originalIndex}
+                      taskId={id}
                       dragHandle={dragHandle}
                       belongsToElementId={ownerElemId}
                     />
