@@ -3,6 +3,7 @@ import { useScheduleEditInfo } from "../../infoStore";
 import GlassCard from "../../../../../components/GlassCard";
 import TrainPath from "./TrainPath";
 import SpaceTime from "./SpaceTime";
+import { AnimatePresence, motion } from "framer-motion";
 
 const TrainPathOrTimeSpace = React.memo(
   ({
@@ -42,23 +43,28 @@ const TrainPathOrTimeSpace = React.memo(
       return <></>;
     }
 
-    console.log(`${view.kind}-${itemKind} render`);
     return (
-      <section>
-        <GlassCard className="p-3" radius={15}>
-          {itemKind === "trainPath" && (
-            <TrainPath
-              pathId={idOrIdKey}
-              dragHandle={dragHandle}
-              isOpen={isOpen}
-              toggleFoldState={togglePathFoldState}
-            />
-          )}
-          {itemKind === "spaceTime" && (
-            <SpaceTime dragHandle={dragHandle} idKey={idOrIdKey}></SpaceTime>
-          )}
-        </GlassCard>
-      </section>
+      <AnimatePresence>
+        <motion.section
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.9 }}
+        >
+          <GlassCard className="p-3" radius={15}>
+            {itemKind === "trainPath" && (
+              <TrainPath
+                pathId={idOrIdKey}
+                dragHandle={dragHandle}
+                isOpen={isOpen}
+                toggleFoldState={togglePathFoldState}
+              />
+            )}
+            {itemKind === "spaceTime" && (
+              <SpaceTime dragHandle={dragHandle} idKey={idOrIdKey}></SpaceTime>
+            )}
+          </GlassCard>
+        </motion.section>
+      </AnimatePresence>
     );
   },
   (prevProps, nextProps) => {

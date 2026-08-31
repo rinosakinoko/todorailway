@@ -7,7 +7,7 @@ import {
   SortableItem,
   useLocalizedSort,
 } from "../../../components/sortable";
-import GlassCard from "../../../../../components/GlassCard";
+
 import Task from "./TaskItem";
 import { Plus } from "lucide-react";
 import { TextInputWithAction } from "../../../components/inlineEditor";
@@ -80,54 +80,56 @@ export default function TasksList({
 
   return (
     <>
-      <SortableList
-        itemsWithSortId={itemsWithSortId}
-        itemFilter={(item) => isVisible(item.originalIndex)}
-        sortFn={sortFn}
-        sortController={sortController}
-        draggingOverlayChildren={
-          <Task
-            taskId={
-              itemsWithSortId.find((i) => i.sortId === draggingItemSortId)?.item
-                .id || ""
-            }
-            dragHandle={<DummyDragHandle />}
-            belongsToElementId={ownerElemId}
+      <div className="flex flex-col gap-2.5 p-5">
+        <div className="flex flex-row items-center justify-start gap-2.5 rounded-xl bg-white/50 p-3">
+          <Plus size={20} />
+          <TextInputWithAction
+            onConfirm={(title) => {
+              mutateSchedule({
+                kind: "insertTask",
+                index: 0,
+                title,
+                element_id: ownerElemId,
+              });
+            }}
+            placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
           />
-        }
-      >
-        <GlassCard className="flex flex-col gap-2.5 p-5" radius={20}>
-          <div className="flex flex-row items-center justify-start gap-2.5 rounded-xl bg-white/50 p-3">
-            <Plus size={20} />
-            <TextInputWithAction
-              onConfirm={(title) => {
-                mutateSchedule({
-                  kind: "insertTask",
-                  index: 0,
-                  title,
-                  element_id: ownerElemId,
-                });
-              }}
-              placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
-            />
-          </div>
-          {visibleItems.map(({ sortId, originalIndex, item: { id } }) => {
-            return (
-              <SortableItem id={sortId} key={sortId}>
-                {(dragHandle) => {
-                  return (
-                    <Task
-                      taskId={id}
-                      dragHandle={dragHandle}
-                      belongsToElementId={ownerElemId}
-                    />
-                  );
-                }}
-              </SortableItem>
-            );
-          })}
-        </GlassCard>
-      </SortableList>
+        </div>
+        <div className="flex max-h-full flex-col gap-2.5 overflow-y-auto">
+          <SortableList
+            itemsWithSortId={itemsWithSortId}
+            itemFilter={(item) => isVisible(item.originalIndex)}
+            sortFn={sortFn}
+            sortController={sortController}
+            draggingOverlayChildren={
+              <Task
+                taskId={
+                  itemsWithSortId.find((i) => i.sortId === draggingItemSortId)
+                    ?.item.id || ""
+                }
+                dragHandle={<DummyDragHandle />}
+                belongsToElementId={ownerElemId}
+              />
+            }
+          >
+            {visibleItems.map(({ sortId, item: { id } }) => {
+              return (
+                <SortableItem id={sortId} key={sortId}>
+                  {(dragHandle) => {
+                    return (
+                      <Task
+                        taskId={id}
+                        dragHandle={dragHandle}
+                        belongsToElementId={ownerElemId}
+                      />
+                    );
+                  }}
+                </SortableItem>
+              );
+            })}
+          </SortableList>
+        </div>
+      </div>
     </>
   );
 }

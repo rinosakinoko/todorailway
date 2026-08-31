@@ -60,10 +60,6 @@ export default function TrainPathArticle({ pathId }: { pathId: string }) {
         message={t("edit.schedule.trainPath.warning.emptyTrainPath")}
         isVisible={w.hasEmptyTrainPathWarning}
       />
-      <WarningMessage
-        message={t("edit.schedule.trainPath.warning.timelineElement")}
-        isVisible={w.hasTimelineElementWarning}
-      />
     </article>
   );
 }

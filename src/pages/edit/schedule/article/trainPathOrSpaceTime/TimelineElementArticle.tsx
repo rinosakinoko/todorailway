@@ -9,6 +9,7 @@ import { useState } from "react";
 import Modal from "react-modal";
 import { TasksList } from "../task";
 import { t } from "i18next";
+import GlassCard from "../../../../../components/GlassCard";
 
 export default function TimelineElementArticle() {
   const { view, warnings } = useTimelineElement();
@@ -80,12 +81,12 @@ function TimelineElementTasksList() {
       <Modal
         isOpen={isOpen}
         onRequestClose={() => setIsOpen(false)}
-        className={"w-80 bg-none outline-none"}
+        className={"max-h-screen w-80 bg-none outline-none"}
         overlayClassName={
           "bg-gray-200/10 backdrop-blur-xs fixed inset-0 flex items-center justify-center"
         }
       >
-        <div className="">
+        <GlassCard className="flex flex-col gap-2.5 pt-10" radius={20}>
           <input
             type="checkbox"
             checked={isFiltered}
@@ -93,7 +94,7 @@ function TimelineElementTasksList() {
           />
 
           <TasksList taskOwnerElemId={view.id} belongsOnly={isFiltered} />
-        </div>
+        </GlassCard>
       </Modal>
     </>
   );

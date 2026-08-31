@@ -1,6 +1,7 @@
 import { t } from "i18next";
 import { useState } from "react";
 import { hourToMin, minToSec, secToHourMin } from "../../../../utils/time";
+import { debugPrinter } from "../../../../devtools/debugPrinter";
 
 export function InlineTimeDeltaEditor({
   defaultValueSec,
@@ -17,8 +18,10 @@ export function InlineTimeDeltaEditor({
 }) {
   // 1. テキストの内容を管理するState
   const { hour: defaultHour, min: defaultMin } = secToHourMin(defaultValueSec);
+
   const [hour, setHour] = useState(defaultHour);
   const [minute, setMinute] = useState(defaultMin);
+
   // 2. 編集モード（true）と通常モード（false）を切り替えるState
   const [isHourEditing, setIsHourEditing] = useState(false);
   const [isMinuteEditing, setIsMinuteEditing] = useState(false);
@@ -40,6 +43,7 @@ export function InlineTimeDeltaEditor({
     setIsMinuteEditing(false); // 通常モードに戻す
     onConfirm?.(minToSec(hourToMin(hour) + newMin));
   };
+
   return (
     <div
       className={`flex flex-row items-center gap-1 ${isError ? "rounded-2xs rounded-md border-2 border-red-600/50 p-1 shadow-md shadow-red-600/30" : ""}`}

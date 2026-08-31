@@ -43,6 +43,7 @@
             "invalidBufferDuration": "24時間以内で指定してください"
           },
           "namePlaceholder": "区間名を入力",
+          "typeNewTimelineElementTitleHere": "TL名を入力して新規作成",
           "delete": "削除",
           "deleteConfirm": "{{elementName}} \n を削除しますか？",
           "deleteConfirmButton": "削除する",

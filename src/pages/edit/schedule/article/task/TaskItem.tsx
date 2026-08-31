@@ -8,6 +8,7 @@ import GuardedButton from "../../../../../components/GuardedButton";
 import { Link, Pin, Trash2, Unlink } from "lucide-react";
 import { useShallow } from "zustand/shallow";
 import { Mutator } from "../..";
+import { AnimatePresence, motion } from "framer-motion";
 
 export default function Task({
   taskId,
@@ -51,43 +52,50 @@ export default function Task({
   }
 
   return (
-    <section>
-      <GlassCard className="p-3" radius={15}>
-        <header className="flex flex-row items-center justify-between gap-2">
-          <div className="flex flex-row items-center justify-start gap-3">
-            {dragHandle}
-            <ElementIdButton
-              ownerElemId={belongsToElementId}
-              taskId={taskId}
-              mutate={mutate}
-            />
-            <InlineTextEditor
-              defaultValue={view.title || undefined}
-              onConfirm={(title) => {
-                mutate({ kind: "setTitle", title });
-              }}
-              placeholder={t("edit.schedule.task.titlePlaceholder")}
-            />
-          </div>
-          <GuardedButton
-            className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 transition-transform hover:scale-105 active:scale-95"
-            onClick={deleteTask}
-            confirmMessage={t("edit.schedule.task.deleteConfirm", {
-              taskTitle: view.title || t("edit.schedule.task.titlePlaceholder"),
-            })}
-            confirmButtonLabel={t("edit.schedule.task.deleteConfirmButton")}
-            cancelButtonLabel={t("edit.schedule.task.deleteCancelButton")}
-          >
-            <Trash2 size={20} />
-          </GuardedButton>
-        </header>
+    <AnimatePresence>
+      <motion.section
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.9 }}
+      >
+        <GlassCard className="p-3" radius={15}>
+          <header className="flex flex-row items-center justify-between gap-2">
+            <div className="flex flex-row items-center justify-start gap-3">
+              {dragHandle}
+              <ElementIdButton
+                ownerElemId={belongsToElementId}
+                taskId={taskId}
+                mutate={mutate}
+              />
+              <InlineTextEditor
+                defaultValue={view.title || undefined}
+                onConfirm={(title) => {
+                  mutate({ kind: "setTitle", title });
+                }}
+                placeholder={t("edit.schedule.task.titlePlaceholder")}
+              />
+            </div>
+            <GuardedButton
+              className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 transition-transform hover:scale-105 active:scale-95"
+              onClick={deleteTask}
+              confirmMessage={t("edit.schedule.task.deleteConfirm", {
+                taskTitle:
+                  view.title || t("edit.schedule.task.titlePlaceholder"),
+              })}
+              confirmButtonLabel={t("edit.schedule.task.deleteConfirmButton")}
+              cancelButtonLabel={t("edit.schedule.task.deleteCancelButton")}
+            >
+              <Trash2 size={20} />
+            </GuardedButton>
+          </header>
 
-        <WarningMessage
-          message={t("edit.schedule.warning.taskHasInvalidElementId")}
-          isVisible={warnings.some((w) => w.kind === "hasInvalidElementId")}
-        />
-      </GlassCard>
-    </section>
+          <WarningMessage
+            message={t("edit.schedule.warning.taskHasInvalidElementId")}
+            isVisible={warnings.some((w) => w.kind === "hasInvalidElementId")}
+          />
+        </GlassCard>
+      </motion.section>
+    </AnimatePresence>
   );
 }
 
@@ -144,7 +152,7 @@ function ElementIdButton({
   if (isOwnedBySpecificElem) {
     return (
       <button
-        className={`"bg-white/40 active:scale-95" flex h-8 w-8 flex-row items-center justify-center rounded-md hover:scale-110`}
+        className={`flex h-8 w-8 flex-row items-center justify-center rounded-md bg-white/40 hover:scale-110 active:scale-95`}
         onClick={deleteElementId}
       >
         {<Pin size={15} className="text-green-500" />}
