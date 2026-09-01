@@ -23,6 +23,8 @@ import { t } from "i18next";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
 import { toastSuccess } from "../../../utils/toast";
 import GlassCard from "../../../components/GlassCard";
+import WithTip from "../../../components/WithTip";
+import { ArrowLeft, Rocket } from "lucide-react";
 
 export default function Schedule({
   view,
@@ -53,31 +55,41 @@ export default function Schedule({
     };
   }, []);
 
+  const finalizeDisabled = !(view.warnings.length === 0);
   return (
     <>
       <section className="flex flex-col gap-3">
         <nav className="[padding-bottom: env(safe-area-inset-bottom)] fixed bottom-0 z-100 w-full px-5 py-3">
-          <GlassCard>
-            <button
-              onClick={() => {
-                mutation.mutate({ kind: "close" });
-              }}
-            >
-              {t("edit.schedule.close")}
-            </button>
-            <button
-              disabled={!(view.warnings.length === 0)}
-              onClick={async () => {
-                try {
-                  await mutation.mutateAsync({ kind: "finalize" });
-                  toastSuccess("");
-                } catch (error) {
-                  toastSuccess("Error : " + String(error));
-                }
-              }}
-            >
-              {t("edit.schedule.finalize")}
-            </button>
+          <GlassCard
+            className="flex flex-row items-center justify-around gap-5 p-2"
+            radius={10}
+          >
+            <WithTip description={t("edit.schedule.close")}>
+              <button
+                onClick={() => {
+                  mutation.mutate({ kind: "close" });
+                }}
+              >
+                <ArrowLeft />
+              </button>
+            </WithTip>
+            <WithTip description={t("edit.schedule.finalize")}>
+              <button
+                disabled={finalizeDisabled}
+                onClick={async () => {
+                  try {
+                    await mutation.mutateAsync({ kind: "finalize" });
+                    toastSuccess("");
+                  } catch (error) {
+                    toastSuccess("Error : " + String(error));
+                  }
+                }}
+              >
+                <Rocket
+                  className={`${finalizeDisabled ? "text-gray-500/50" : "text-cyan-500"}`}
+                />
+              </button>
+            </WithTip>
           </GlassCard>
         </nav>
         <ScheduleHeader />
