@@ -138,6 +138,8 @@ function ElementIdButton({
   const ownerNotSpecified = !ownerElemId;
   const isOwnedBySpecificElem = view.elementId === ownerElemId;
 
+  const buttonCommonStyle =
+    "flex h-8 w-8 flex-row items-center justify-center rounded-md bg-white/40 hover:scale-110 active:scale-95";
   if (isOrphanTask) {
     return (
       <button
@@ -151,29 +153,28 @@ function ElementIdButton({
   }
   if (isOwnedBySpecificElem) {
     return (
-      <button
-        className={`flex h-8 w-8 flex-row items-center justify-center rounded-md bg-white/40 hover:scale-110 active:scale-95`}
-        onClick={deleteElementId}
-      >
+      <button className={buttonCommonStyle} onClick={deleteElementId}>
         {<Pin size={15} className="text-green-500" />}
+      </button>
+    );
+  }
+  if (hasInvalidElemId) {
+    return (
+      <button className={buttonCommonStyle} onClick={deleteElementId}>
+        {<Link size={15} className="text-red-600" />}
       </button>
     );
   }
   return (
     <GuardedButton
-      className="flex h-8 w-8 flex-row items-center justify-center rounded-md bg-white/40 hover:scale-110 active:scale-95"
+      className={buttonCommonStyle}
       onClick={ownerNotSpecified ? deleteElementId : setElementId}
       confirmButtonStyle="bg-cyan-500 text-white transition-transform  hover:bg-cyan-600 active:scale-90"
       confirmMessage={t("edit.schedule.task.linkChangeConfirm")}
       confirmButtonLabel={t("edit.schedule.task.linkChangeConfirmButton")}
       cancelButtonLabel={t("edit.schedule.task.linkChangeCancelButton")}
     >
-      {
-        <Link
-          size={15}
-          className={`${hasInvalidElemId ? "text-red-600" : "text-cyan-500"}`}
-        />
-      }
+      {<Link size={15} className={`${"text-cyan-500"}`} />}
     </GuardedButton>
   );
 }

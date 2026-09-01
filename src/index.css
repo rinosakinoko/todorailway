@@ -22,6 +22,11 @@ body {
   background-attachment: fixed;
 }
 
+/* モーダルが開いている間、背面のスクロールを完全に防ぐ */
+.ReactModal__Body--open {
+  overflow: hidden;
+}
+
 .glass {
   position: relative;
   border-radius: var(--glass-radius, 20px); /* ★本体の角丸！ */

@@ -39,16 +39,6 @@ const ScheduleHeader = React.memo(() => {
             }}
           />
         </p>
-
-        <div>
-          <InlineTextEditor
-            onConfirm={(text) => {
-              mutateSchedule({ kind: "setNote", note: text });
-            }}
-            defaultValue={view.note || undefined}
-            placeholder={t("edit.schedule.notePlaceholder")}
-          />
-        </div>
       </GlassCard>
     </header>
   );

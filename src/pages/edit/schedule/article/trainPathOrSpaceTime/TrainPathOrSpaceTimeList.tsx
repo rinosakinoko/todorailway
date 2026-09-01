@@ -16,11 +16,14 @@ import {
 } from "../../../components/sortable";
 import { useShallow } from "zustand/shallow";
 import GlassCard from "../../../../../components/GlassCard";
-import { BetweenHorizonalStart, ClockPlus, X } from "lucide-react";
+import { BetweenHorizonalStart, ClockPlus, Plus, X } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
 import { useCallback, useMemo, useState } from "react";
-import { TextInputWithAction } from "../../../components/inlineEditor";
+import {
+  InlineTimeDeltaEditor,
+  TextInputWithAction,
+} from "../../../components/inlineEditor";
 
 export default function TrainPathOrSpaceTimeList() {
   const {
@@ -112,7 +115,9 @@ export default function TrainPathOrSpaceTimeList() {
             );
           })}
 
-          <NewButton className={isAnyoneDragging ? "opacity-20" : ""} />
+          <NewPathOrSpaceButton
+            className={`pt-2 ${isAnyoneDragging ? "opacity-20" : ""}`}
+          />
           <WarningMessage
             isVisible={warnings.some((w) => w.kind === "emptySchedule")}
             message={t("edit.schedule.warning.emptySchedule")}
@@ -207,23 +212,19 @@ function NewButton({
       )}
       {pathAddType === "trainPath" && (
         <>
-          <TextInputWithAction
-            onConfirm={(name) => {
-              mutateSchedule({
-                kind: "pushTrainPath",
-                name,
-                train_type: "local",
-              });
-              setPathAddType(null);
-            }}
-            placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
-          />
-          <button
-            onClick={() => setPathAddType(null)}
-            className="flex items-center justify-center"
-          >
-            <X size={20} />
-          </button>
+          <div className="flex flex-row items-center justify-start gap-2.5 rounded-xl bg-white/50 p-3">
+            <TextInputWithAction
+              onConfirm={(name) => {
+                mutateSchedule({
+                  kind: "pushTrainPath",
+                  name,
+                  train_type: "local",
+                });
+                setPathAddType(null);
+              }}
+              placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
+            />
+          </div>
         </>
       )}
       {pathAddType === "spaceTime" && (
@@ -240,5 +241,56 @@ function NewButton({
         </WithTip>
       )}
     </div>
+  );
+}
+
+function NewPathOrSpaceButton({
+  index,
+  className,
+}: {
+  index?: number;
+  className?: string;
+}) {
+  const mutateSchedule = useScheduleEditInfo((_, m) => m);
+  const [newSpaceTimeDurationSec, setNewSpaceTimeDurationSec] = useState(
+    minToSec(30),
+  );
+  return (
+    <nav className={`flex flex-col justify-between gap-2 ${className || ""}`}>
+      <div className="flex flex-row items-center justify-start gap-2.5 rounded-xl bg-white/50 p-3">
+        <Plus size={20} />
+        <TextInputWithAction
+          onConfirm={(name) => {
+            mutateSchedule({
+              kind: "pushTrainPath",
+              name,
+              train_type: "local",
+            });
+          }}
+          placeholder={t("edit.schedule.trainPath.typeNewTrainPathTitleHere")}
+        />
+      </div>
+      <div className="flex flex-row items-center justify-start gap-2.5">
+        <div className="flex w-6/12 flex-row items-center justify-around gap-2.5 rounded-xl bg-white/50 p-3">
+          <WithTip description={t("edit.schedule.newSpaceTime")}>
+            <button
+              onClick={() => {
+                mutateSchedule({
+                  kind: "pushSpaceTime",
+                  duration_sec: newSpaceTimeDurationSec,
+                });
+              }}
+              className="flex flex-row gap-2 rounded-xl transition-transform hover:scale-110 active:scale-95"
+            >
+              <ClockPlus size={20} />
+            </button>
+          </WithTip>
+          <InlineTimeDeltaEditor
+            defaultValueSec={newSpaceTimeDurationSec}
+            onConfirm={setNewSpaceTimeDurationSec}
+          />
+        </div>
+      </div>
+    </nav>
   );
 }

@@ -22,6 +22,7 @@ import { useCallback, useEffect } from "react";
 import { t } from "i18next";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
 import { toastSuccess } from "../../../utils/toast";
+import GlassCard from "../../../components/GlassCard";
 
 export default function Schedule({
   view,
@@ -55,27 +56,29 @@ export default function Schedule({
   return (
     <>
       <section className="flex flex-col gap-3">
-        <nav>
-          <button
-            onClick={() => {
-              mutation.mutate({ kind: "close" });
-            }}
-          >
-            {t("edit.schedule.close")}
-          </button>
-          <button
-            disabled={!(view.warnings.length === 0)}
-            onClick={async () => {
-              try {
-                await mutation.mutateAsync({ kind: "finalize" });
-                toastSuccess("");
-              } catch (error) {
-                toastSuccess("Error : " + String(error));
-              }
-            }}
-          >
-            {t("edit.schedule.finalize")}
-          </button>
+        <nav className="[padding-bottom: env(safe-area-inset-bottom)] fixed bottom-0 z-100 w-full px-5 py-3">
+          <GlassCard>
+            <button
+              onClick={() => {
+                mutation.mutate({ kind: "close" });
+              }}
+            >
+              {t("edit.schedule.close")}
+            </button>
+            <button
+              disabled={!(view.warnings.length === 0)}
+              onClick={async () => {
+                try {
+                  await mutation.mutateAsync({ kind: "finalize" });
+                  toastSuccess("");
+                } catch (error) {
+                  toastSuccess("Error : " + String(error));
+                }
+              }}
+            >
+              {t("edit.schedule.finalize")}
+            </button>
+          </GlassCard>
         </nav>
         <ScheduleHeader />
         <ScheduleArticle />

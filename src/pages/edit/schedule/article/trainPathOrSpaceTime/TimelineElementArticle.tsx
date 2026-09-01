@@ -78,23 +78,37 @@ function TimelineElementTasksList() {
         <ListTodo />
         <p>{tasks.filter((t) => t.elementId === view.id).length} tasks</p>
       </button>
+
       <Modal
         isOpen={isOpen}
         onRequestClose={() => setIsOpen(false)}
-        className={"max-h-screen w-80 bg-none outline-none"}
+        className={
+          "max-h-full w-10/12 overflow-visible bg-none pb-10 outline-none"
+        }
         overlayClassName={
-          "bg-gray-200/10 backdrop-blur-xs fixed inset-0 flex items-center justify-center"
+          "bg-gray-200/10 backdrop-blur-xs fixed inset-0 flex items-center justify-center overflow-y-auto  "
         }
       >
-        <GlassCard className="flex flex-col gap-2.5 pt-10" radius={20}>
-          <input
-            type="checkbox"
-            checked={isFiltered}
-            onChange={(e) => setIsFiltered(e.target.checked)}
-          />
+        <div className="py-10">
+          <GlassCard className="flex flex-col gap-2.5" radius={20}>
+            <div className="flex flex-row content-around gap-10">
+              <button
+                className="w-2/5 rounded bg-blue-500 px-4 py-2 font-bold text-white hover:bg-blue-700"
+                onClick={() => setIsFiltered(!isFiltered)}
+              >
+                {isFiltered ? "Show All" : "Show Filtered"}
+              </button>
+              <button
+                className="w-2/5 rounded bg-blue-500 px-4 py-2 font-bold text-white hover:bg-blue-700"
+                onClick={() => setIsOpen(false)}
+              >
+                Close
+              </button>
+            </div>
 
-          <TasksList taskOwnerElemId={view.id} belongsOnly={isFiltered} />
-        </GlassCard>
+            <TasksList taskOwnerElemId={view.id} belongsOnly={isFiltered} />
+          </GlassCard>
+        </div>
       </Modal>
     </>
   );

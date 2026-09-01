@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import TrainPathHeader from "./TrainPathHeader";
 import TrainPathArticle from "./TrainPathArticle";
+import { AnimatePresence, motion } from "framer-motion";
 
 export default function TrainPath({
   pathId,
@@ -35,14 +36,20 @@ export default function TrainPath({
         toggleOpenBtn={toggleOpenBtn}
         pathId={pathId}
       />
-      <div
-        style={{
-          transition: "max-height 0.2s ease-out, opacity 0.2s  ease-out",
-          ...(isOpen ? {} : { maxHeight: 0, opacity: 0 }),
-        }}
-      >
-        <TrainPathArticle pathId={pathId} />
-      </div>
+      {/*
+      学習メモ：Framer Motionの <AnimatePresence> は、自身の子要素（<motion.div> など）がコンポーネントツリーから消える瞬間を検知して exit アニメーションを実行する
+      */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={{ opacity: 0, y: 20, height: 0 }}
+          >
+            <TrainPathArticle pathId={pathId} />{" "}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

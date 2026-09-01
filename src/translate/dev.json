@@ -30,6 +30,7 @@
           "timelineElement": "区間にエラーがあります"
         },
         "namePlaceholder": "トレパス名を入力",
+        "typeNewTrainPathTitleHere": "トレパス名を入力して新規作成",
         "trainType": "種別",
         "newTimelineElement": "新規TL",
         "delete": "削除",

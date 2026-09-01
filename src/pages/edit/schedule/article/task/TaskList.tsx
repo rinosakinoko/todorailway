@@ -95,7 +95,7 @@ export default function TasksList({
             placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
           />
         </div>
-        <div className="flex max-h-full flex-col gap-2.5 overflow-y-auto">
+        <div className="flex max-h-full flex-col gap-2.5">
           <SortableList
             itemsWithSortId={itemsWithSortId}
             itemFilter={(item) => isVisible(item.originalIndex)}
