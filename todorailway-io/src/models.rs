@@ -1,3 +1,4 @@
+mod data;
 mod dispatch;
 mod edit;
 mod schedule;
@@ -8,6 +9,10 @@ pub use dispatch::{
     DispatchPersistenceRequest, DispatcherSnapshot,
 };
 
+pub use data::{
+    IoScheduleList, IoScheduleSummary, IoTemplateScheduleList, IoTemplateScheduleSummary,
+    IoTemplateTrainPathList, IoTemplateTrainPathSummary,
+};
 pub use edit::{DeleteOpType, SaveOpType, UpsertOpType};
 pub use schedule::{IoDraftSchedule, IoSchedule, RestoreTriplet};
 pub use template_schedule::*;

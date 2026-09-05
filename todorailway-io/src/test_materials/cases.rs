@@ -174,6 +174,20 @@ macro_rules! test_todorailway_store {
                 // draft_template_train_path
                 error_when_load_not_existing_draft_template_train_path,
                 load_draft_template_train_path_success,
+
+                // schedule_list
+                load_schedule_list_works,
+                return_empty_list_when_no_schedules,
+                return_latest_version_schedules_only_in_list,
+                return_not_archived_schedules_only_in_list,
+
+                // template_schedule_list
+                load_template_schedule_list_works,
+                return_empty_list_when_no_template_schedules,
+
+                // template_train_path_list
+                load_template_train_path_list_works,
+                return_empty_list_when_no_template_train_paths,
             );
         }
 

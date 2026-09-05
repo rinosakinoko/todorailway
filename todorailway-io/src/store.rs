@@ -2,8 +2,9 @@ use async_trait::async_trait;
 
 use crate::{
     DeleteOpType, DispatchPersistenceRequest, IoDraftSchedule, IoDraftTemplateScheduleForRestore,
-    IoDraftTemplateTrainPath, IoError, IoSchedule, IoTemplateScheduleForRestore,
-    IoTemplateTrainPath, RestoreTriplet, SaveOpType, UpsertOpType,
+    IoDraftTemplateTrainPath, IoError, IoSchedule, IoScheduleList, IoTemplateScheduleForRestore,
+    IoTemplateScheduleList, IoTemplateTrainPath, IoTemplateTrainPathList, RestoreTriplet,
+    SaveOpType, UpsertOpType,
 };
 
 #[async_trait]
@@ -60,6 +61,10 @@ pub trait TodorailwayStore: Send + Sync + 'static {
         &self,
         draft_template_train_path_id: &str,
     ) -> Result<IoDraftTemplateTrainPath, IoError>;
+
+    async fn load_schedule_list(&self) -> Result<IoScheduleList, IoError>;
+    async fn load_template_schedule_list(&self) -> Result<IoTemplateScheduleList, IoError>;
+    async fn load_template_train_path_list(&self) -> Result<IoTemplateTrainPathList, IoError>;
 }
 
 pub enum DispatchSessionInitData {

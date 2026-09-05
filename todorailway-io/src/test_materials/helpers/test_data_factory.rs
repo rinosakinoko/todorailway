@@ -23,7 +23,7 @@ impl TestDataFactory {
     }
 
     pub fn base_time_plus_minutes(minutes: i64) -> i64 {
-        //                            秒　　ミリ秒
+        //                            秒   ミリ秒
         Self::base_time() + minutes * 60 * 1000
     }
 

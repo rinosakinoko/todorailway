@@ -5,9 +5,11 @@
 //
 // 真実はActionCommand
 
+mod database;
 mod dispatch;
 mod edit;
 mod operation;
+pub use database::*;
 pub use dispatch::*;
 pub use edit::*;
 pub use operation::*;
