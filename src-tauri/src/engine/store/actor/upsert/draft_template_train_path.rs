@@ -7,10 +7,6 @@ pub(super) fn upsert_draft_template_train_path(
     conn: &mut Connection,
     path: &IoDraftTemplateTrainPath,
 ) -> Result<(), IoError> {
-    eprintln!(
-        "⚠Upserting draft_template_train_path with id: {}",
-        path.id_source
-    );
     conn.execute(
         "
         INSERT OR REPLACE INTO draft_template_train_path (

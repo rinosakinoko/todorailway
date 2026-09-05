@@ -4,8 +4,11 @@ mod draft_template_train_path;
 mod load_next_available_dispatch_session_init;
 mod schedule;
 mod schedule_force;
+mod schedule_list;
 mod template_schedule;
+mod template_schedule_list;
 mod template_train_path;
+mod template_train_path_list;
 
 pub(super) use draft_schedule::*;
 pub(super) use draft_template_schedule::*;
@@ -13,8 +16,11 @@ pub(super) use draft_template_train_path::*;
 pub(super) use load_next_available_dispatch_session_init::*;
 pub(super) use schedule::*;
 pub(super) use schedule_force::*;
+pub(super) use schedule_list::*;
 pub(super) use template_schedule::*;
+pub(super) use template_schedule_list::*;
 pub(super) use template_train_path::*;
+pub(super) use template_train_path_list::*;
 
 use todorailway_io::{IoError, IoErrorKind, IoOp, IoOpTarget};
 

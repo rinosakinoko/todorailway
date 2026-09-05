@@ -2,6 +2,11 @@ mod command;
 mod form;
 mod spec;
 
-pub use command::DatabaseCommand;
-pub use form::DatabaseCommandForm;
+pub use command::{
+    ScheduleDatabaseCommand, TemplateScheduleDatabaseCommand, TemplateTrainPathDatabaseCommand,
+};
+pub use form::{
+    ScheduleDatabaseCommandForm, TemplateScheduleDatabaseCommandForm,
+    TemplateTrainPathDatabaseCommandForm,
+};
 pub use spec::DatabaseCommandCandidate;

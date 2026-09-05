@@ -163,6 +163,9 @@ pub enum IoOpTarget {
     DraftSchedule,
     DraftTemplateSchedule,
     DraftTemplateTrainPath,
+    ScheduleList,
+    TemplateScheduleList,
+    TemplateTrainPathList,
 }
 impl IoOpTarget {
     pub fn as_str(&self) -> &'static str {
@@ -174,6 +177,9 @@ impl IoOpTarget {
             Self::DraftSchedule => "DraftSchedule",
             Self::DraftTemplateSchedule => "DraftTemplateSchedule",
             Self::DraftTemplateTrainPath => "DraftTemplateTrainPath",
+            Self::ScheduleList => "ScheduleList",
+            Self::TemplateScheduleList => "TemplateScheduleList",
+            Self::TemplateTrainPathList => "TemplateTrainPathList",
         }
     }
 }

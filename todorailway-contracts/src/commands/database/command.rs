@@ -4,22 +4,46 @@ use uuid::Uuid;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-pub enum DatabaseCommand {
-    FetchScheduleList,
-    FetchTemplateScheduleList,
-    DeleteTemplateSchedule { schedule_id: Uuid },
-    FetchTemplateTrainPathList,
-    DeleteTemplateTrainPath { path_id: Uuid },
+pub enum ScheduleDatabaseCommand {
+    FetchAllAvailable,
+    // FetchLiterallyAll
 }
-
-impl DatabaseCommand {
+impl ScheduleDatabaseCommand {
     pub fn kind_str(&self) -> &'static str {
         match self {
-            DatabaseCommand::FetchScheduleList => "fetchScheduleList",
-            DatabaseCommand::FetchTemplateScheduleList => "fetchTemplateScheduleList",
-            DatabaseCommand::DeleteTemplateSchedule { .. } => "deleteTemplateSchedule",
-            DatabaseCommand::FetchTemplateTrainPathList => "fetchTemplateTrainPathList",
-            DatabaseCommand::DeleteTemplateTrainPath { .. } => "deleteTemplateTrainPath",
+            ScheduleDatabaseCommand::FetchAllAvailable => "fetchAllAvailable",
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum TemplateScheduleDatabaseCommand {
+    FetchAll,
+    Delete { schedule_id: Uuid },
+}
+
+impl TemplateScheduleDatabaseCommand {
+    pub fn kind_str(&self) -> &'static str {
+        match self {
+            TemplateScheduleDatabaseCommand::FetchAll => "fetchAll",
+            TemplateScheduleDatabaseCommand::Delete { .. } => "delete",
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum TemplateTrainPathDatabaseCommand {
+    FetchAll,
+    Delete { path_id: Uuid },
+}
+
+impl TemplateTrainPathDatabaseCommand {
+    pub fn kind_str(&self) -> &'static str {
+        match self {
+            TemplateTrainPathDatabaseCommand::FetchAll => "fetchAll",
+            TemplateTrainPathDatabaseCommand::Delete { .. } => "delete",
         }
     }
 }

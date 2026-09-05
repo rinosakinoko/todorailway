@@ -190,13 +190,6 @@ fn load_snapshot(
     }
 }
 
-fn internal_error_with_details(details: &str) -> IoError {
-    IoErrorKind::Internal {
-        details: Some(details.to_string()),
-        source: None,
-    }
-    .into_error(IoOp::Load(IoOpTarget::Schedule))
-}
 fn internal_error_with_source(source: impl std::error::Error + Send + Sync + 'static) -> IoError {
     IoErrorKind::Internal {
         details: None,
