@@ -43,7 +43,7 @@ export default function MainMenu({
           });
         }}
       >
-        {t("mainMenu.editNewSchedule")}
+        {t("mainMenu.editNewTemplateTrainPath")}
       </button>
     </>
   );

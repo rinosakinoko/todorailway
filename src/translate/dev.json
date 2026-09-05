@@ -1,7 +1,8 @@
 {
   "mainMenu": {
     "initDispatchSessionNextAvailable": "次回の運行情報を取得する",
-    "editNewSchedule": "スケジュール新規作成"
+    "editNewSchedule": "スケジュール新規作成",
+    "editNewTemplateTrainPath": "トレパステンプレート新規作成"
   },
   "edit": {
     "schedule": {
@@ -70,6 +71,10 @@
         "deleteConfirmButton": "削除する",
         "deleteCancelButton": "キャンセル"
       }
+    },
+    "templateTrainPath": {
+      "finalize": "編集を完了して保存",
+      "close": "編集を中断"
     }
   },
   "trainType": {

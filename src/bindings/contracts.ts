@@ -30,7 +30,7 @@ export type DraftTemplateScheduleView = { scheduleId: string, draftId: string, n
 
 export type DraftTemplateScheduleWarning = { "kind": "emptySchedule" } | { "kind": "deletedTrainPath", index: number, id: string, } | { "kind": "invalidScheduleDuration" } | { "kind": "invalidSpaceTime", id_key: string, };
 
-export type DraftTemplateTimelineElementView = { name: string, note: string | null, segmentSec: SecDelta, bufferSec: SecDelta, };
+export type DraftTemplateTimelineElementView = { idKey: string, name: string, note: string | null, segmentSec: SecDelta, bufferSec: SecDelta, };
 
 export type DraftTemplateTimelineElementWarning = { "kind": "invalidSegmentDuration" } | { "kind": "invalidBufferDuration" };
 
