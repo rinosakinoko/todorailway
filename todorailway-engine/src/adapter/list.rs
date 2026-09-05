@@ -40,7 +40,9 @@ pub(crate) fn try_template_schedule_list_io_to_contract(
         .into_iter()
         .map(|s| try_template_schedule_summary_io_to_contract(s))
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(cont::TemplateScheduleList { schedules })
+    Ok(cont::TemplateScheduleList {
+        template_schedules: schedules,
+    })
 }
 fn try_template_schedule_summary_io_to_contract(
     io: io::IoTemplateScheduleSummary,
@@ -64,7 +66,7 @@ pub(crate) fn try_template_train_path_list_io_to_contract(
         .map(|s| try_template_train_path_summary_io_to_contract(s))
         .collect::<Result<Vec<_>, _>>()?;
     Ok(cont::TemplateTrainPathList {
-        schedules: train_paths,
+        template_train_paths: train_paths,
     })
 }
 

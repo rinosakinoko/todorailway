@@ -19,12 +19,14 @@ import GlassCard from "../../../../../components/GlassCard";
 import { ClockPlus, Plus } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   InlineTimeDeltaEditor,
   TextInputWithAction,
 } from "../../../components/inlineEditor";
 import { useToDoRailway } from "../../../../../backend/useToDoRailway";
+import Modal from "react-modal";
+import { TemplateTrainPathList } from "../../../../../bindings/contracts";
 
 export default function TrainPathOrSpaceTimeList() {
   const {
@@ -162,14 +164,7 @@ function useTrainPathOrSpaceTimeListData() {
   };
 }
 
-function NewPathOrSpaceButton({
-  index,
-  className,
-}: {
-  index?: number;
-  className?: string;
-}) {
-  const { todorailwayDatabase } = useToDoRailway();
+function NewPathOrSpaceButton({ className }: { className?: string }) {
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
   const [newSpaceTimeDurationSec, setNewSpaceTimeDurationSec] = useState(
     minToSec(30),
@@ -210,7 +205,97 @@ function NewPathOrSpaceButton({
           />
         </div>
       </div>
-      <div></div>
+      <div>
+        <NewPathFromTemplate />
+      </div>
     </nav>
   );
+}
+function NewPathFromTemplate() {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        className="flex flex-row items-center gap-2"
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        てんぷれーと
+      </button>
+
+      <Modal
+        isOpen={isOpen}
+        onRequestClose={() => setIsOpen(false)}
+        className={
+          "max-h-full w-10/12 overflow-visible bg-none pb-10 outline-none"
+        }
+        overlayClassName={
+          "bg-gray-200/10 backdrop-blur-xs fixed inset-0 flex items-center justify-center overflow-y-auto  "
+        }
+      >
+        <div className="py-10">
+          <GlassCard className="flex flex-col gap-2.5" radius={20}>
+            <div className="flex flex-row content-around gap-10">
+              <TemplateTrainPaths onItemClick={() => setIsOpen(false)} />
+            </div>
+          </GlassCard>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+function TemplateTrainPaths({ onItemClick }: { onItemClick?: () => void }) {
+  const { templateList } = useTemplateTrainPathList();
+  const mutateSchedule = useScheduleEditInfo((_, m) => m);
+  if (templateList === "loading") return <p>Loading...</p>;
+  if (templateList === "error") return <p>Error loading templates</p>;
+
+  return (
+    <>
+      {templateList.templateTrainPaths.length === 0 && (
+        <p>{"There is No Template Train Paths Available"}</p>
+      )}
+      {templateList.templateTrainPaths.map((t) => (
+        <button
+          key={t.templateTrainPathId}
+          onClick={() => {
+            mutateSchedule({
+              kind: "pushTrainPathFromTemplate",
+              template_path_id: t.templateTrainPathId,
+            });
+            onItemClick?.();
+          }}
+          className="rounded-lg bg-cyan-400 p-3 text-white transition-transform hover:scale-110 active:scale-95"
+        >
+          {t.name}
+        </button>
+      ))}
+    </>
+  );
+}
+
+function useTemplateTrainPathList() {
+  const { todorailwayDatabase } = useToDoRailway();
+
+  const [templateList, setTemplateList] = useState<
+    TemplateTrainPathList | "loading" | "error"
+  >("loading");
+
+  useEffect(() => {
+    // 学習メモ：useEffectの第一引数に直接asyncは使えないため、中で関数を定義する
+    const fetchTemplateList = async () => {
+      try {
+        const list = await todorailwayDatabase.fetchTemplateTrainPathList();
+        setTemplateList(list);
+      } catch (error) {
+        console.error("データ取得失敗:", error);
+        setTemplateList("error");
+      }
+    };
+
+    fetchTemplateList();
+  }, []); // 学習メモ：空の配列を指定すると初回マウント時のみ実行される
+
+  return { templateList };
 }

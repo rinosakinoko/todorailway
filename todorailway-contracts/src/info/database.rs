@@ -29,7 +29,7 @@ pub struct ScheduleSummary {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct TemplateScheduleList {
-    pub schedules: Vec<TemplateScheduleSummary>,
+    pub template_schedules: Vec<TemplateScheduleSummary>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -44,7 +44,7 @@ pub struct TemplateScheduleSummary {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct TemplateTrainPathList {
-    pub schedules: Vec<TemplateTrainPathSummary>,
+    pub template_train_paths: Vec<TemplateTrainPathSummary>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
