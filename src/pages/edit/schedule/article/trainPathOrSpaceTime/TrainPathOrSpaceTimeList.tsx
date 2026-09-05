@@ -16,7 +16,7 @@ import {
 } from "../../../components/sortable";
 import { useShallow } from "zustand/shallow";
 import GlassCard from "../../../../../components/GlassCard";
-import { BetweenHorizonalStart, ClockPlus, Plus, X } from "lucide-react";
+import { ClockPlus, Plus } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
 import { useCallback, useMemo, useState } from "react";
@@ -24,6 +24,7 @@ import {
   InlineTimeDeltaEditor,
   TextInputWithAction,
 } from "../../../components/inlineEditor";
+import { useToDoRailway } from "../../../../../backend/useToDoRailway";
 
 export default function TrainPathOrSpaceTimeList() {
   const {
@@ -160,89 +161,6 @@ function useTrainPathOrSpaceTimeListData() {
     foldData,
   };
 }
-function NewButton({
-  index,
-  className,
-}: {
-  index?: number;
-  className?: string;
-}) {
-  type PathAdditionType = "trainPath" | "spaceTime" | "templateTrainPath";
-  const [pathAddType, setPathAddType] = useState<PathAdditionType | null>(null);
-
-  const mutateSchedule = useScheduleEditInfo((_, m) => m);
-
-  const newSpaceTime = index
-    ? () => {
-        mutateSchedule({
-          kind: "insertSpaceTime",
-          duration_sec: minToSec(5),
-          index,
-        });
-      }
-    : () => {
-        mutateSchedule({
-          kind: "pushSpaceTime",
-          duration_sec: minToSec(5),
-        });
-      };
-  return (
-    <div
-      className={`flex flex-row justify-between gap-2 px-30 ${className || ""}`}
-    >
-      {pathAddType === null && (
-        <>
-          <WithTip description={t("edit.schedule.newTrainPath")}>
-            <button
-              onClick={() => setPathAddType("trainPath")}
-              className="flex flex-row gap-2"
-            >
-              <BetweenHorizonalStart size={20} />
-            </button>
-          </WithTip>
-          <WithTip description={t("edit.schedule.newSpaceTime")}>
-            <button
-              onClick={() => setPathAddType("spaceTime")}
-              className="flex flex-row gap-2"
-            >
-              <ClockPlus size={20} />
-            </button>
-          </WithTip>
-        </>
-      )}
-      {pathAddType === "trainPath" && (
-        <>
-          <div className="flex flex-row items-center justify-start gap-2.5 rounded-xl bg-white/50 p-3">
-            <TextInputWithAction
-              onConfirm={(name) => {
-                mutateSchedule({
-                  kind: "pushTrainPath",
-                  name,
-                  train_type: "local",
-                });
-                setPathAddType(null);
-              }}
-              placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
-            />
-          </div>
-        </>
-      )}
-      {pathAddType === "spaceTime" && (
-        <WithTip description={t("edit.schedule.newSpaceTime")}>
-          <button
-            onClick={() => {
-              newSpaceTime();
-              setPathAddType(null);
-            }}
-            className="flex flex-row gap-2"
-          >
-            <ClockPlus size={20} />
-          </button>
-        </WithTip>
-      )}
-    </div>
-  );
-}
 
 function NewPathOrSpaceButton({
   index,
@@ -251,6 +169,7 @@ function NewPathOrSpaceButton({
   index?: number;
   className?: string;
 }) {
+  const { todorailwayDatabase } = useToDoRailway();
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
   const [newSpaceTimeDurationSec, setNewSpaceTimeDurationSec] = useState(
     minToSec(30),
@@ -291,6 +210,7 @@ function NewPathOrSpaceButton({
           />
         </div>
       </div>
+      <div></div>
     </nav>
   );
 }
