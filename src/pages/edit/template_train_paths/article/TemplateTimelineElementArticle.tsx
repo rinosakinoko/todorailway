@@ -34,7 +34,7 @@ export function TemplateTimelineElementArticle() {
         </div>
         <WarningMessage
           message={t(
-            "edit.schedule.trainPath.timelineElement.warning.invalidSegmentDuration",
+            "edit.templateTrainPath.timelineElement.warning.invalidSegmentDuration",
           )}
           isVisible={hasInvalidSegmentDuration}
         />
@@ -50,7 +50,7 @@ export function TemplateTimelineElementArticle() {
         </div>
         <WarningMessage
           message={t(
-            "edit.schedule.trainPath.timelineElement.warning.invalidBufferDuration",
+            "edit.templateTrainPath.timelineElement.warning.invalidBufferDuration",
           )}
           isVisible={hasInvalidBufferDuration}
         />

@@ -16,11 +16,11 @@ export function TemplateTrainPathArticle() {
       <TemplateTimelineElementList />
 
       <WarningMessage
-        message={t("edit.schedule.trainPath.warning.invalidTotalDuration")}
+        message={t("edit.templateTrainPath.warning.invalidTotalDuration")}
         isVisible={warnings.some((w) => w.kind === "invalidTotalDuration")}
       />
       <WarningMessage
-        message={t("edit.schedule.trainPath.warning.emptyTrainPath")}
+        message={t("edit.templateTrainPath.warning.emptyTrainPath")}
         isVisible={warnings.some((w) => w.kind === "emptyTrainPath")}
       />
     </article>

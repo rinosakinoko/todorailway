@@ -73,8 +73,26 @@
       }
     },
     "templateTrainPath": {
+      "namePlaceholder": "トレパステンプレート名を入力してください",
       "finalize": "編集を完了して保存",
-      "close": "編集を中断"
+      "close": "編集を中断",
+      "timelineElement": {
+        "typeNewTimelineElementTitleHere": "TL名を入力して新規作成",
+        "namePlaceholder": "区間名を入力",
+        "deleteConfirm": "{{elementName}} \n を削除しますか？",
+        "deleteConfirmButton": "削除する",
+        "deleteCancelButton": "キャンセル",
+        "warning": {
+          "notNamed": "TL名を入力してください",
+          "invalidSegmentDuration": "24時間以内で指定してください",
+          "invalidBufferDuration": "24時間以内で指定してください"
+        }
+      },
+      "warning": {
+        "invalidTotalDuration": "24時間以内で指定してください",
+        "emptyTrainPath": "区間を1つ以上追加してください",
+        "timelineElement": "区間にエラーがあります"
+      }
     }
   },
   "trainType": {

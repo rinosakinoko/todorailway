@@ -29,7 +29,7 @@ export function TemplateTrainPathHeader() {
               mutate({ kind: "setName", name: text });
             }}
             className="overflow-hidden text-ellipsis"
-            placeholder={t("edit.schedule.trainPath.namePlaceholder")}
+            placeholder={t("edit.templateTrainPath.namePlaceholder")}
           />
           {warningsCount > 0 && (
             <span className="text-sm text-red-700">

@@ -93,7 +93,7 @@ export function TemplateTimelineElementList() {
                 }}
                 className={`flex w-full items-center justify-center transition-transform`}
                 placeholder={t(
-                  "edit.schedule.trainPath.timelineElement.typeNewTimelineElementTitleHere",
+                  "edit.templateTrainPath.timelineElement.typeNewTimelineElementTitleHere",
                 )}
               />
             </div>

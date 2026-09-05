@@ -5,7 +5,7 @@ import GlassCard from "../../../../components/GlassCard";
 
 const ScheduleArticle = React.memo(() => {
   return (
-    <article className="flex flex-col gap-4 p-1 pb-10">
+    <article className="flex flex-col gap-4">
       <TrainPathOrSpaceTimeList />
       <GlassCard radius={20}>
         <TasksList />

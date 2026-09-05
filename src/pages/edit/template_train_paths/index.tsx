@@ -61,7 +61,7 @@ export default function TemplateTrainPath({
   const finalizeDisabled = !(view.warnings.length === 0);
   return (
     <>
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3 p-1 pb-10">
         <nav className="[padding-bottom: env(safe-area-inset-bottom)] fixed bottom-0 z-100 w-full px-5 py-3">
           <GlassCard
             className="flex flex-row items-center justify-around gap-5 p-2"

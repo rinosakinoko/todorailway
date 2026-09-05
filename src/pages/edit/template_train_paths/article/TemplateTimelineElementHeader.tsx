@@ -23,7 +23,7 @@ export function TemplateTimelineElementHeader() {
               setName(name);
             }}
             placeholder={t(
-              "edit.schedule.trainPath.timelineElement.namePlaceholder",
+              "edit.templateTrainPath.timelineElement.namePlaceholder",
             )}
           />
         </h3>
@@ -32,18 +32,18 @@ export function TemplateTimelineElementHeader() {
           onClick={deleteElem}
           className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 transition-transform hover:scale-105 active:scale-95"
           confirmMessage={t(
-            "edit.schedule.trainPath.timelineElement.deleteConfirm",
+            "edit.templateTrainPath.timelineElement.deleteConfirm",
             {
               elementName:
                 view.name ||
-                t("edit.schedule.trainPath.timelineElement.namePlaceholder"),
+                t("edit.templateTrainPath.timelineElement.namePlaceholder"),
             },
           )}
           confirmButtonLabel={t(
-            "edit.schedule.trainPath.timelineElement.deleteConfirmButton",
+            "edit.templateTrainPath.timelineElement.deleteConfirmButton",
           )}
           cancelButtonLabel={t(
-            "edit.schedule.trainPath.timelineElement.deleteCancelButton",
+            "edit.templateTrainPath.timelineElement.deleteCancelButton",
           )}
         >
           <Trash2 size={20} />
