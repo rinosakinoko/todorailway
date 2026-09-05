@@ -10,6 +10,8 @@ pub use dispatch::{
 pub use operation::{OperationInfo, SessionInfo};
 
 pub use database::{
+    DraftScheduleList, DraftScheduleSummary, DraftTemplateScheduleList,
+    DraftTemplateScheduleSummary, DraftTemplateTrainPathList, DraftTemplateTrainPathSummary,
     ScheduleList, ScheduleSummary, TemplateScheduleList, TemplateScheduleSummary,
     TemplateTrainPathList, TemplateTrainPathSummary,
 };

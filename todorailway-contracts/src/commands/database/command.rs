@@ -11,7 +11,7 @@ pub enum ScheduleDatabaseCommand {
 impl ScheduleDatabaseCommand {
     pub fn kind_str(&self) -> &'static str {
         match self {
-            ScheduleDatabaseCommand::FetchAllAvailable => "fetchAllAvailable",
+            Self::FetchAllAvailable => "fetchAllAvailable",
         }
     }
 }
@@ -20,14 +20,14 @@ impl ScheduleDatabaseCommand {
 #[serde(rename_all = "camelCase")]
 pub enum TemplateScheduleDatabaseCommand {
     FetchAll,
-    Delete { schedule_id: Uuid },
+    Delete { template_schedule_id: Uuid },
 }
 
 impl TemplateScheduleDatabaseCommand {
     pub fn kind_str(&self) -> &'static str {
         match self {
-            TemplateScheduleDatabaseCommand::FetchAll => "fetchAll",
-            TemplateScheduleDatabaseCommand::Delete { .. } => "delete",
+            Self::FetchAll => "fetchAll",
+            Self::Delete { .. } => "delete",
         }
     }
 }
@@ -36,14 +36,61 @@ impl TemplateScheduleDatabaseCommand {
 #[serde(rename_all = "camelCase")]
 pub enum TemplateTrainPathDatabaseCommand {
     FetchAll,
-    Delete { path_id: Uuid },
+    Delete { template_train_path_id: Uuid },
 }
 
 impl TemplateTrainPathDatabaseCommand {
     pub fn kind_str(&self) -> &'static str {
         match self {
-            TemplateTrainPathDatabaseCommand::FetchAll => "fetchAll",
-            TemplateTrainPathDatabaseCommand::Delete { .. } => "delete",
+            Self::FetchAll => "fetchAll",
+            Self::Delete { .. } => "delete",
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum DraftScheduleDatabaseCommand {
+    FetchAll,
+    Delete { draft_schedule_id: Uuid },
+}
+impl DraftScheduleDatabaseCommand {
+    pub fn kind_str(&self) -> &'static str {
+        match self {
+            Self::FetchAll => "fetchAll",
+            Self::Delete { .. } => "delete",
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum DraftTemplateScheduleDatabaseCommand {
+    FetchAll,
+    Delete { draft_template_schedule_id: Uuid },
+}
+
+impl DraftTemplateScheduleDatabaseCommand {
+    pub fn kind_str(&self) -> &'static str {
+        match self {
+            Self::FetchAll => "fetchAll",
+            Self::Delete { .. } => "delete",
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum DraftTemplateTrainPathDatabaseCommand {
+    FetchAll,
+    Delete { draft_template_train_path_id: Uuid },
+}
+
+impl DraftTemplateTrainPathDatabaseCommand {
+    pub fn kind_str(&self) -> &'static str {
+        match self {
+            Self::FetchAll => "fetchAll",
+            Self::Delete { .. } => "delete",
         }
     }
 }

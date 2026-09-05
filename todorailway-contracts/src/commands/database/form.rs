@@ -3,7 +3,11 @@ use ts_rs::TS;
 
 use crate::{
     TemplateTrainPathDatabaseCommand,
-    commands::database::command::{ScheduleDatabaseCommand, TemplateScheduleDatabaseCommand},
+    commands::database::command::{
+        DraftScheduleDatabaseCommand, DraftTemplateScheduleDatabaseCommand,
+        DraftTemplateTrainPathDatabaseCommand, ScheduleDatabaseCommand,
+        TemplateScheduleDatabaseCommand,
+    },
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -32,7 +36,7 @@ impl From<ScheduleDatabaseCommandForm> for ScheduleDatabaseCommand {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum TemplateScheduleDatabaseCommandForm {
     FetchAll {},
-    Delete { schedule_id: String },
+    Delete { template_schedule_id: String },
 }
 
 impl TemplateScheduleDatabaseCommandForm {
@@ -45,8 +49,10 @@ impl From<TemplateScheduleDatabaseCommandForm> for TemplateScheduleDatabaseComma
     fn from(form: TemplateScheduleDatabaseCommandForm) -> Self {
         match form {
             TemplateScheduleDatabaseCommandForm::FetchAll {} => Self::FetchAll,
-            TemplateScheduleDatabaseCommandForm::Delete { schedule_id } => Self::Delete {
-                schedule_id: uuid::Uuid::parse_str(&schedule_id).unwrap(),
+            TemplateScheduleDatabaseCommandForm::Delete {
+                template_schedule_id: schedule_id,
+            } => Self::Delete {
+                template_schedule_id: uuid::Uuid::parse_str(&schedule_id).unwrap(),
             },
         }
     }
@@ -57,7 +63,7 @@ impl From<TemplateScheduleDatabaseCommandForm> for TemplateScheduleDatabaseComma
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum TemplateTrainPathDatabaseCommandForm {
     FetchAll {},
-    Delete { path_id: String },
+    Delete { template_train_path_id: String },
 }
 
 impl TemplateTrainPathDatabaseCommandForm {
@@ -70,8 +76,93 @@ impl From<TemplateTrainPathDatabaseCommandForm> for TemplateTrainPathDatabaseCom
     fn from(form: TemplateTrainPathDatabaseCommandForm) -> Self {
         match form {
             TemplateTrainPathDatabaseCommandForm::FetchAll {} => Self::FetchAll,
-            TemplateTrainPathDatabaseCommandForm::Delete { path_id } => Self::Delete {
-                path_id: uuid::Uuid::parse_str(&path_id).unwrap(),
+            TemplateTrainPathDatabaseCommandForm::Delete {
+                template_train_path_id: path_id,
+            } => Self::Delete {
+                template_train_path_id: uuid::Uuid::parse_str(&path_id).unwrap(),
+            },
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum DraftScheduleDatabaseCommandForm {
+    FetchAll {},
+    Delete { draft_schedule_id: String },
+}
+
+impl DraftScheduleDatabaseCommandForm {
+    pub fn kind_str(&self) -> &'static str {
+        DraftScheduleDatabaseCommand::from(self.clone()).kind_str()
+    }
+}
+
+impl From<DraftScheduleDatabaseCommandForm> for DraftScheduleDatabaseCommand {
+    fn from(form: DraftScheduleDatabaseCommandForm) -> Self {
+        match form {
+            DraftScheduleDatabaseCommandForm::FetchAll {} => Self::FetchAll,
+            DraftScheduleDatabaseCommandForm::Delete { draft_schedule_id } => Self::Delete {
+                draft_schedule_id: uuid::Uuid::parse_str(&draft_schedule_id).unwrap(),
+            },
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum DraftTemplateScheduleDatabaseCommandForm {
+    FetchAll {},
+    Delete { draft_template_schedule_id: String },
+}
+
+impl DraftTemplateScheduleDatabaseCommandForm {
+    pub fn kind_str(&self) -> &'static str {
+        DraftTemplateScheduleDatabaseCommand::from(self.clone()).kind_str()
+    }
+}
+
+impl From<DraftTemplateScheduleDatabaseCommandForm> for DraftTemplateScheduleDatabaseCommand {
+    fn from(form: DraftTemplateScheduleDatabaseCommandForm) -> Self {
+        match form {
+            DraftTemplateScheduleDatabaseCommandForm::FetchAll {} => Self::FetchAll,
+            DraftTemplateScheduleDatabaseCommandForm::Delete {
+                draft_template_schedule_id,
+            } => Self::Delete {
+                draft_template_schedule_id: uuid::Uuid::parse_str(&draft_template_schedule_id)
+                    .unwrap(),
+            },
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum DraftTemplateTrainPathDatabaseCommandForm {
+    FetchAll {},
+    Delete {
+        draft_template_train_path_id: String,
+    },
+}
+
+impl DraftTemplateTrainPathDatabaseCommandForm {
+    pub fn kind_str(&self) -> &'static str {
+        DraftTemplateTrainPathDatabaseCommand::from(self.clone()).kind_str()
+    }
+}
+
+impl From<DraftTemplateTrainPathDatabaseCommandForm> for DraftTemplateTrainPathDatabaseCommand {
+    fn from(form: DraftTemplateTrainPathDatabaseCommandForm) -> Self {
+        match form {
+            DraftTemplateTrainPathDatabaseCommandForm::FetchAll {} => Self::FetchAll,
+            DraftTemplateTrainPathDatabaseCommandForm::Delete {
+                draft_template_train_path_id,
+            } => Self::Delete {
+                draft_template_train_path_id: uuid::Uuid::parse_str(&draft_template_train_path_id)
+                    .unwrap(),
             },
         }
     }

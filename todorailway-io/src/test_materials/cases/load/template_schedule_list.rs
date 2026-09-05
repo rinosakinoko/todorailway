@@ -26,7 +26,7 @@ pub async fn load_template_schedule_list_works(
 
     // then
     let summaries = match loaded {
-        Ok(list) => list.schedules,
+        Ok(list) => list.template_schedules,
         Err(e) => return Err(IoTestError::from(e)),
     };
 
@@ -53,7 +53,7 @@ pub async fn return_empty_list_when_no_template_schedules(
 
     // then
     let summaries = match loaded {
-        Ok(list) => list.schedules,
+        Ok(list) => list.template_schedules,
         Err(e) => return Err(IoTestError::from(e)),
     };
 

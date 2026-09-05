@@ -55,3 +55,54 @@ pub struct TemplateTrainPathSummary {
     pub name: String,
     pub train_type: TrainType,
 }
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DraftScheduleList {
+    pub draft_schedules: Vec<DraftScheduleSummary>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DraftScheduleSummary {
+    pub draft_schedule_id: Uuid,
+    pub schedule_id_source: Uuid,
+    pub version: u64,
+    pub name: String,
+    pub start_time: SerializableUtc,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DraftTemplateScheduleList {
+    pub draft_template_schedules: Vec<DraftTemplateScheduleSummary>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DraftTemplateScheduleSummary {
+    pub draft_template_schedule_id: Uuid,
+    pub template_schedule_id_source: Uuid,
+    pub name: String,
+    pub start_time: NaiveTime,
+}
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DraftTemplateTrainPathList {
+    pub draft_template_train_paths: Vec<DraftTemplateTrainPathSummary>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DraftTemplateTrainPathSummary {
+    pub draft_template_train_path_id: Uuid,
+    pub template_train_path_id_source: Uuid,
+    pub name: String,
+    pub train_type: TrainType,
+}

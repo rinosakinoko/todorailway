@@ -555,13 +555,17 @@ impl TodorailwayStore for MockStoreInMemory {
     async fn load_template_schedule_list(&self) -> Result<IoTemplateScheduleList, IoError> {
         let vec = clone_amvec(&self.template_schedules).await;
         let list = vec.iter().map(Into::into).collect::<Vec<_>>();
-        Ok(IoTemplateScheduleList { schedules: list })
+        Ok(IoTemplateScheduleList {
+            template_schedules: list,
+        })
     }
 
     async fn load_template_train_path_list(&self) -> Result<IoTemplateTrainPathList, IoError> {
         let vec = clone_amvec(&self.template_train_paths).await;
         let list = vec.iter().map(Into::into).collect::<Vec<_>>();
-        Ok(IoTemplateTrainPathList { train_paths: list })
+        Ok(IoTemplateTrainPathList {
+            template_train_paths: list,
+        })
     }
 }
 

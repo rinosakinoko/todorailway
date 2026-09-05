@@ -34,6 +34,6 @@ pub(in super::super) fn load_template_schedule_list(
         .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::TemplateScheduleList)))?;
 
     Ok(IoTemplateScheduleList {
-        schedules: summary_list,
+        template_schedules: summary_list,
     })
 }

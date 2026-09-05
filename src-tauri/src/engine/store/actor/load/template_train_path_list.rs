@@ -34,6 +34,6 @@ pub(in super::super) fn load_template_train_path_list(
         .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::TemplateTrainPathList)))?;
 
     Ok(IoTemplateTrainPathList {
-        train_paths: summary_list,
+        template_train_paths: summary_list,
     })
 }

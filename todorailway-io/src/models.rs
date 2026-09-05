@@ -10,6 +10,8 @@ pub use dispatch::{
 };
 
 pub use data::{
+    IoDraftScheduleList, IoDraftScheduleSummary, IoDraftTemplateScheduleList,
+    IoDraftTemplateScheduleSummary, IoDraftTemplateTrainPathList, IoDraftTemplateTrainPathSummary,
     IoScheduleList, IoScheduleSummary, IoTemplateScheduleList, IoTemplateScheduleSummary,
     IoTemplateTrainPathList, IoTemplateTrainPathSummary,
 };

@@ -43,10 +43,12 @@ impl TodorailwayEngine {
         // side effect
         match command {
             C::FetchAll => {}
-            C::Delete { schedule_id } => {
+            C::Delete {
+                template_schedule_id,
+            } => {
                 self.store
                     .delete(DeleteOpType::TemplateSchedule {
-                        template_schedule_id: schedule_id.to_string(),
+                        template_schedule_id: template_schedule_id.to_string(),
                     })
                     .await
                     .map_err_into_engine(op)?;
@@ -71,10 +73,12 @@ impl TodorailwayEngine {
         // side effect
         match command {
             C::FetchAll => {}
-            C::Delete { path_id } => {
+            C::Delete {
+                template_train_path_id,
+            } => {
                 self.store
                     .delete(DeleteOpType::TemplateTrainPath {
-                        template_train_path_id: path_id.to_string(),
+                        template_train_path_id: template_train_path_id.to_string(),
                     })
                     .await
                     .map_err_into_engine(op)?;

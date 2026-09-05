@@ -10,4 +10,11 @@ pub enum DatabaseCommandCandidate {
     DeleteTemplateSchedule,
     FetchTemplateTrainPathList,
     DeleteTemplateTrainPath,
+
+    FetchDraftScheduleList,
+    DeleteDraftSchedule,
+    FetchDraftTemplateScheduleList,
+    DeleteDraftTemplateSchedule,
+    FetchDraftTemplateTrainPathList,
+    DeleteDraftTemplateTrainPath,
 }

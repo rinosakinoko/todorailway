@@ -19,7 +19,7 @@ pub async fn load_template_train_path_list_works(
 
     // then
     let summaries = match loaded {
-        Ok(list) => list.train_paths,
+        Ok(list) => list.template_train_paths,
         Err(e) => return Err(IoTestError::from(e)),
     };
 
@@ -50,7 +50,7 @@ pub async fn return_empty_list_when_no_template_train_paths(
 
     // then
     let summaries = match loaded {
-        Ok(list) => list.train_paths,
+        Ok(list) => list.template_train_paths,
         Err(e) => return Err(IoTestError::from(e)),
     };
 
