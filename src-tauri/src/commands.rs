@@ -5,6 +5,7 @@ use serde_json::json;
 use tauri::{AppHandle, Manager};
 use todorailway_contracts::{
     ApiError, DispatchCommandForm, EditCommandForm, OperationCommandForm, OperationInfo,
+    ScheduleDatabaseCommandForm, ScheduleList,
 };
 use tracing::{instrument, Span};
 
@@ -56,6 +57,54 @@ pub async fn apply_operation_command(
     let engine_handler = get_engine_handler(&app_handle);
     engine_handler
         .apply_operation_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_schedule_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_schedule_database_command(
+    app_handle: AppHandle,
+    command: ScheduleDatabaseCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<ScheduleList, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_schedule_database_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_template_schedule_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_template_schedule_database_command(
+    app_handle: AppHandle,
+    command: todorailway_contracts::TemplateScheduleDatabaseCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<todorailway_contracts::TemplateScheduleList, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_template_schedule_database_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_template_train_path_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_template_train_path_database_command(
+    app_handle: AppHandle,
+    command: todorailway_contracts::TemplateTrainPathDatabaseCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<todorailway_contracts::TemplateTrainPathList, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_template_train_path_database_command(command.into(), Span::current())
         .await
         .inspect_err(output_error_log)
         .map_err(Into::into)

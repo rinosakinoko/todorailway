@@ -1,4 +1,8 @@
-use todorailway_contracts::{DispatchCommand, EditCommand, OperationCommand, OperationInfo};
+use todorailway_contracts::{
+    DispatchCommand, EditCommand, OperationCommand, OperationInfo, ScheduleDatabaseCommand,
+    ScheduleList, TemplateScheduleDatabaseCommand, TemplateScheduleList,
+    TemplateTrainPathDatabaseCommand, TemplateTrainPathList,
+};
 use todorailway_engine::EngineError;
 use tokio::sync::oneshot;
 use tracing::Span;
@@ -19,6 +23,18 @@ pub(crate) enum EngineRequest {
     ApplyEditCommand {
         command: EditCommand,
         reply_tx: oneshot::Sender<Result<OperationInfo, EngineError>>,
+    },
+    ApplyScheduleDatabaseCommand {
+        command: ScheduleDatabaseCommand,
+        reply_tx: oneshot::Sender<Result<ScheduleList, EngineError>>,
+    },
+    ApplyTemplateScheduleDatabaseCommand {
+        command: TemplateScheduleDatabaseCommand,
+        reply_tx: oneshot::Sender<Result<TemplateScheduleList, EngineError>>,
+    },
+    ApplyTemplateTrainPathDatabaseCommand {
+        command: TemplateTrainPathDatabaseCommand,
+        reply_tx: oneshot::Sender<Result<TemplateTrainPathList, EngineError>>,
     },
     GetOperationInfo {
         reply_tx: oneshot::Sender<Result<OperationInfo, EngineError>>,
