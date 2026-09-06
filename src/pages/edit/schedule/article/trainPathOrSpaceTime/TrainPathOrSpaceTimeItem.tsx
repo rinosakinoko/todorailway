@@ -3,7 +3,7 @@ import { useScheduleEditInfo } from "../../infoStore";
 import GlassCard from "../../../../../components/GlassCard";
 import TrainPath from "./TrainPath";
 import SpaceTime from "./SpaceTime";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 
 const TrainPathOrTimeSpace = React.memo(
   ({

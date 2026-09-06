@@ -7,7 +7,7 @@ import { TimelineElementProvider } from "./TimelineElementContext";
 import { useMemo } from "react";
 import { useTrainPath } from "./useTrainPath";
 import { useScheduleEditInfo } from "../../infoStore";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 
 export default function TimelineElement({
   elemId,

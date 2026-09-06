@@ -8,7 +8,7 @@ import GuardedButton from "../../../../../components/GuardedButton";
 import { Link, Pin, Trash2, Unlink } from "lucide-react";
 import { useShallow } from "zustand/shallow";
 import { Mutator } from "../..";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 
 export default function Task({
   taskId,

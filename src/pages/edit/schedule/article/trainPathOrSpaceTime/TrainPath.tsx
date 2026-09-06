@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import TrainPathHeader from "./TrainPathHeader";
 import TrainPathArticle from "./TrainPathArticle";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 
 export default function TrainPath({
   pathId,

@@ -13,7 +13,7 @@ import {
   SortableItem,
   useLocalizedSort,
 } from "../../../components/sortable";
-import { minToSec, secToMin } from "../../../../../utils/time";
+import { minToSec } from "../../../../../utils/time";
 import { TextInputWithAction } from "../../../components/inlineEditor";
 import { t } from "i18next";
 

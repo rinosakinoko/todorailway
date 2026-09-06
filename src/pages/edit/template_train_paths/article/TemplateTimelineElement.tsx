@@ -2,7 +2,7 @@ import { TemplateTimelineElementProvider } from "./TemplateTimelineElementContex
 
 import { useCallback, useMemo } from "react";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { TemplateTimelineElementHeader } from "./TemplateTimelineElementHeader";
 import { TemplateTimelineElementArticle } from "./TemplateTimelineElementArticle";
 import { useTemplateTrainPathEditInfo } from "../infoStore";
