@@ -22,6 +22,7 @@ impl TodorailwayEngine {
 
         // side effect
         match command {
+            // 不変操作
             C::FetchAllAvailable => {}
         };
 
@@ -43,10 +44,14 @@ impl TodorailwayEngine {
 
         // side effect
         match command {
+            // 不変操作
             C::FetchAll => {}
+
+            // 変更操作(sessionが存在する場合はエラー)
             C::Delete {
                 template_schedule_id,
             } => {
+                check_if_db_is_mutable(&self.session, op)?;
                 self.store
                     .delete(DeleteOpType::TemplateSchedule {
                         template_schedule_id: template_schedule_id.to_string(),
@@ -73,10 +78,13 @@ impl TodorailwayEngine {
 
         // side effect
         match command {
+            // 不変操作
             C::FetchAll => {}
+            // 変更操作(sessionが存在する場合はエラー)
             C::Delete {
                 template_train_path_id,
             } => {
+                check_if_db_is_mutable(&self.session, op)?;
                 self.store
                     .delete(DeleteOpType::TemplateTrainPath {
                         template_train_path_id: template_train_path_id.to_string(),
@@ -103,8 +111,11 @@ impl TodorailwayEngine {
 
         // side effect
         match command {
+            // 不変操作
             C::FetchAll => {}
+            // 変更操作(sessionが存在する場合はエラー)
             C::Delete { draft_schedule_id } => {
+                check_if_db_is_mutable(&self.session, op)?;
                 self.store
                     .delete(DeleteOpType::DraftSchedule {
                         draft_schedule_id: draft_schedule_id.to_string(),
@@ -131,10 +142,13 @@ impl TodorailwayEngine {
 
         // side effect
         match command {
+            // 不変操作
             C::FetchAll => {}
+            // 変更操作(sessionが存在する場合はエラー)
             C::Delete {
                 draft_template_schedule_id,
             } => {
+                check_if_db_is_mutable(&self.session, op)?;
                 self.store
                     .delete(DeleteOpType::DraftTemplateSchedule {
                         draft_template_schedule_id: draft_template_schedule_id.to_string(),
@@ -161,10 +175,13 @@ impl TodorailwayEngine {
 
         // side effect
         match command {
+            // 不変操作
             C::FetchAll => {}
+            // 変更操作(sessionが存在する場合はエラー)
             C::Delete {
                 draft_template_train_path_id,
             } => {
+                check_if_db_is_mutable(&self.session, op)?;
                 self.store
                     .delete(DeleteOpType::DraftTemplateTrainPath {
                         draft_template_train_path_id: draft_template_train_path_id.to_string(),
@@ -180,4 +197,11 @@ impl TodorailwayEngine {
             .map_err_into_engine(op)?;
         try_draft_template_train_path_list_io_to_contract(io_list)
     }
+}
+
+fn check_if_db_is_mutable(session: &Option<Session>, op: EngineOp) -> Result<(), EngineError> {
+    if session.is_some() {
+        return Err(InvalidSequenceError::DBMutationBlockedBySession.into_engine_error(op));
+    }
+    Ok(())
 }

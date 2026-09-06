@@ -176,6 +176,9 @@ pub(crate) enum InvalidSequenceError {
     #[error("Session does not exist")]
     SessionDoesNotExist,
 
+    #[error("cannot make change to database while a session exists")]
+    DBMutationBlockedBySession,
+
     #[error("unexpected session")]
     UnexpectedSession {
         expected: &'static str,
