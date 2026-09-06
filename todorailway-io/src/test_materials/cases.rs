@@ -188,6 +188,18 @@ macro_rules! test_todorailway_store {
                 // template_train_path_list
                 load_template_train_path_list_works,
                 return_empty_list_when_no_template_train_paths,
+
+                // draft_schedule_list
+                load_draft_schedule_list_works,
+                return_empty_list_when_no_draft_schedules,
+
+                // draft_template_schedule_list
+                load_draft_template_schedule_list_works,
+                return_empty_list_when_no_draft_template_schedules,
+
+                // draft_template_train_path_list
+                load_draft_template_train_path_list_works,
+                return_empty_list_when_no_draft_template_train_paths,
             );
         }
 

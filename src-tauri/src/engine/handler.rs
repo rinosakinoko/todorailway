@@ -98,6 +98,41 @@ impl EngineHandler {
         self.request_engine_actor(with_context, reply_rx).await
     }
 
+    pub(crate) async fn apply_draft_schedule_database_command(
+        &self,
+        command: todorailway_contracts::DraftScheduleDatabaseCommand,
+        span: Span,
+    ) -> Result<todorailway_contracts::DraftScheduleList, BackendError> {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request = EngineRequest::ApplyDraftScheduleDatabaseCommand { command, reply_tx };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
+    pub(crate) async fn apply_draft_template_schedule_database_command(
+        &self,
+        command: todorailway_contracts::DraftTemplateScheduleDatabaseCommand,
+        span: Span,
+    ) -> Result<todorailway_contracts::DraftTemplateScheduleList, BackendError> {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request =
+            EngineRequest::ApplyDraftTemplateScheduleDatabaseCommand { command, reply_tx };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
+    pub(crate) async fn apply_draft_template_train_path_database_command(
+        &self,
+        command: todorailway_contracts::DraftTemplateTrainPathDatabaseCommand,
+        span: Span,
+    ) -> Result<todorailway_contracts::DraftTemplateTrainPathList, BackendError> {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request =
+            EngineRequest::ApplyDraftTemplateTrainPathDatabaseCommand { command, reply_tx };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
     async fn request_engine_actor<T>(
         &self,
         request: EngineRequestWithContext,

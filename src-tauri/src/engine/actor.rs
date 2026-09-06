@@ -74,6 +74,30 @@ impl EngineActor {
                         .await;
                     let _ = reply_tx.send(result);
                 }
+                EngineRequest::ApplyDraftScheduleDatabaseCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_draft_schedule_database_command(command)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::ApplyDraftTemplateScheduleDatabaseCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_draft_template_schedule_database_command(command)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::ApplyDraftTemplateTrainPathDatabaseCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_draft_template_train_path_database_command(command)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
             }
         }
         tracing::info!(event = "engine.actor.ended", status = "success",);

@@ -4,8 +4,9 @@ use todorailway_contracts::{
 use todorailway_io::DeleteOpType;
 
 use crate::adapter::{
-    try_schedule_list_io_to_contract, try_template_schedule_list_io_to_contract,
-    try_template_train_path_list_io_to_contract,
+    try_draft_schedule_list_io_to_contract, try_draft_template_schedule_list_io_to_contract,
+    try_draft_template_train_path_list_io_to_contract, try_schedule_list_io_to_contract,
+    try_template_schedule_list_io_to_contract, try_template_train_path_list_io_to_contract,
 };
 
 use super::*;
@@ -90,5 +91,93 @@ impl TodorailwayEngine {
             .await
             .map_err_into_engine(op)?;
         try_template_train_path_list_io_to_contract(io_list)
+    }
+
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_draft_schedule_database_command.requested", skip(self), fields( command = %command.kind_str(), layer = "engine"))]
+    pub async fn apply_draft_schedule_database_command(
+        &mut self,
+        command: cont::DraftScheduleDatabaseCommand,
+    ) -> Result<cont::DraftScheduleList, EngineError> {
+        type C = cont::DraftScheduleDatabaseCommand;
+        let op = EngineOp::DraftScheduleDatabaseCommand;
+
+        // side effect
+        match command {
+            C::FetchAll => {}
+            C::Delete { draft_schedule_id } => {
+                self.store
+                    .delete(DeleteOpType::DraftSchedule {
+                        draft_schedule_id: draft_schedule_id.to_string(),
+                    })
+                    .await
+                    .map_err_into_engine(op)?;
+            }
+        };
+        let io_list = self
+            .store
+            .load_draft_schedule_list()
+            .await
+            .map_err_into_engine(op)?;
+        try_draft_schedule_list_io_to_contract(io_list)
+    }
+
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_draft_template_schedule_database_command.requested", skip(self), fields( command = %command.kind_str(), layer = "engine"))]
+    pub async fn apply_draft_template_schedule_database_command(
+        &mut self,
+        command: cont::DraftTemplateScheduleDatabaseCommand,
+    ) -> Result<cont::DraftTemplateScheduleList, EngineError> {
+        type C = cont::DraftTemplateScheduleDatabaseCommand;
+        let op = EngineOp::DraftTemplateScheduleDatabaseCommand;
+
+        // side effect
+        match command {
+            C::FetchAll => {}
+            C::Delete {
+                draft_template_schedule_id,
+            } => {
+                self.store
+                    .delete(DeleteOpType::DraftTemplateSchedule {
+                        draft_template_schedule_id: draft_template_schedule_id.to_string(),
+                    })
+                    .await
+                    .map_err_into_engine(op)?;
+            }
+        };
+        let io_list = self
+            .store
+            .load_draft_template_schedule_list()
+            .await
+            .map_err_into_engine(op)?;
+        try_draft_template_schedule_list_io_to_contract(io_list)
+    }
+
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_draft_template_train_path_database_command.requested", skip(self), fields( command = %command.kind_str(), layer = "engine"))]
+    pub async fn apply_draft_template_train_path_database_command(
+        &mut self,
+        command: cont::DraftTemplateTrainPathDatabaseCommand,
+    ) -> Result<cont::DraftTemplateTrainPathList, EngineError> {
+        type C = cont::DraftTemplateTrainPathDatabaseCommand;
+        let op = EngineOp::DraftTemplateTrainPathDatabaseCommand;
+
+        // side effect
+        match command {
+            C::FetchAll => {}
+            C::Delete {
+                draft_template_train_path_id,
+            } => {
+                self.store
+                    .delete(DeleteOpType::DraftTemplateTrainPath {
+                        draft_template_train_path_id: draft_template_train_path_id.to_string(),
+                    })
+                    .await
+                    .map_err_into_engine(op)?;
+            }
+        };
+        let io_list = self
+            .store
+            .load_draft_template_train_path_list()
+            .await
+            .map_err_into_engine(op)?;
+        try_draft_template_train_path_list_io_to_contract(io_list)
     }
 }

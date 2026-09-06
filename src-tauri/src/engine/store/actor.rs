@@ -146,6 +146,15 @@ impl StoreActor {
                 StoreRequest::LoadTemplateTrainPathList { res_tx } => {
                     execute(|| load_template_train_path_list(&conn), res_tx);
                 }
+                StoreRequest::LoadDraftScheduleList { res_tx } => {
+                    execute(|| load_draft_schedule_list(&conn), res_tx);
+                }
+                StoreRequest::LoadDraftTemplateScheduleList { res_tx } => {
+                    execute(|| load_draft_template_schedule_list(&conn), res_tx);
+                }
+                StoreRequest::LoadDraftTemplateTrainPathList { res_tx } => {
+                    execute(|| load_draft_template_train_path_list(&conn), res_tx);
+                }
             };
         }
         tracing::info!(event = "store.actor.ended", status = "success",);

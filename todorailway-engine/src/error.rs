@@ -32,6 +32,9 @@ pub enum EngineOp {
     ScheduleDatabaseCommand,
     TemplateScheduleDatabaseCommand,
     TemplateTrainPathDatabaseCommand,
+    DraftScheduleDatabaseCommand,
+    DraftTemplateScheduleDatabaseCommand,
+    DraftTemplateTrainPathDatabaseCommand,
     // 必要に応じて増やす。粒度は細かくてOk.
 }
 
@@ -50,6 +53,13 @@ impl EngineOp {
             Self::ScheduleDatabaseCommand => "schedule_database_command",
             Self::TemplateScheduleDatabaseCommand => "template_schedule_database_command",
             Self::TemplateTrainPathDatabaseCommand => "template_train_path_database_command",
+            Self::DraftScheduleDatabaseCommand => "draft_schedule_database_command",
+            Self::DraftTemplateScheduleDatabaseCommand => {
+                "draft_template_schedule_database_command"
+            }
+            Self::DraftTemplateTrainPathDatabaseCommand => {
+                "draft_template_train_path_database_command"
+            }
         }
     }
 }

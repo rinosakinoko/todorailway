@@ -3,10 +3,11 @@ use std::{collections::HashMap, sync::Arc};
 use todorailway_io::{
     ActualData, ActualTaskCompletion, ActualTimelineElement, DeleteOpType, DispatchPersistOp,
     DispatchPersistenceRequest, DispatchSessionInitData, DispatcherSnapshot, IntoIoError,
-    IoDraftSchedule, IoDraftTemplateSchedule,
+    IoDraftSchedule, IoDraftScheduleList, IoDraftTemplateSchedule,
     IoDraftTemplateScheduleAndTrainPathsMappingTableColumn, IoDraftTemplateScheduleForRestore,
-    IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp, IoOpTarget, IoSchedule, IoScheduleList,
-    IoScheduleSummary, IoTemplateSchedule, IoTemplateScheduleAndTrainPathsMappingTableColumn,
+    IoDraftTemplateScheduleList, IoDraftTemplateTrainPath, IoDraftTemplateTrainPathList, IoError,
+    IoErrorKind, IoOp, IoOpTarget, IoSchedule, IoScheduleList, IoScheduleSummary,
+    IoTemplateSchedule, IoTemplateScheduleAndTrainPathsMappingTableColumn,
     IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
     IoTemplateTrainPathList, RestoreTriplet, SaveOpType, TodorailwayStore, UpsertOpType,
     draft_template_schedule_persists_into_item_map_columns,
@@ -565,6 +566,34 @@ impl TodorailwayStore for MockStoreInMemory {
         let list = vec.iter().map(Into::into).collect::<Vec<_>>();
         Ok(IoTemplateTrainPathList {
             template_train_paths: list,
+        })
+    }
+
+    async fn load_draft_schedule_list(&self) -> Result<IoDraftScheduleList, IoError> {
+        let vec = clone_amvec(&self.draft_schedules).await;
+        let list = vec.iter().map(Into::into).collect::<Vec<_>>();
+        Ok(IoDraftScheduleList {
+            draft_schedules: list,
+        })
+    }
+
+    async fn load_draft_template_schedule_list(
+        &self,
+    ) -> Result<IoDraftTemplateScheduleList, IoError> {
+        let vec = clone_amvec(&self.draft_template_schedules).await;
+        let list = vec.iter().map(Into::into).collect::<Vec<_>>();
+        Ok(IoDraftTemplateScheduleList {
+            draft_template_schedules: list,
+        })
+    }
+
+    async fn load_draft_template_train_path_list(
+        &self,
+    ) -> Result<IoDraftTemplateTrainPathList, IoError> {
+        let vec = clone_amvec(&self.draft_template_train_paths).await;
+        let list = vec.iter().map(Into::into).collect::<Vec<_>>();
+        Ok(IoDraftTemplateTrainPathList {
+            draft_template_train_paths: list,
         })
     }
 }
