@@ -4,12 +4,19 @@ use crate::{engine::EngineHandler, error::BackendError};
 use serde_json::json;
 use tauri::{AppHandle, Manager};
 use todorailway_contracts::{
-    ApiError, DispatchCommandForm, EditCommandForm, OperationCommandForm, OperationInfo,
-    ScheduleDatabaseCommandForm, ScheduleList,
+    ApiError, DispatchCommandForm, DraftScheduleDatabaseCommandForm, DraftScheduleList,
+    DraftTemplateScheduleDatabaseCommandForm, DraftTemplateScheduleList,
+    DraftTemplateTrainPathDatabaseCommandForm, DraftTemplateTrainPathList, EditCommandForm,
+    OperationCommandForm, OperationInfo, ScheduleDatabaseCommandForm, ScheduleList,
+    TemplateScheduleDatabaseCommandForm, TemplateScheduleList,
+    TemplateTrainPathDatabaseCommandForm, TemplateTrainPathList,
 };
 use tracing::{instrument, Span};
 
 use uuid::Uuid;
+
+// 学習メモ：データベース系のコマンドだけ構造体ごとに作成しているけれど、これはシグネチャに返り値を明示して型安全性を担保するためなので大丈夫。
+// 「返り値を型のシグネチャ（型定義）で明確に表現する」ための今回の設計は、Rustにおけるベストプラクティスなのでそこまで不安にならなくても大丈夫。コードの重複が気になってきたらマクロにまとめるとかすればよいです。
 
 // trace_id: 1つのフロー全体（UI→コマンド→store→core）
 // command_id: 1回のコマンド呼び出し単位
@@ -82,10 +89,10 @@ pub async fn apply_schedule_database_command(
 #[instrument(level = tracing::Level::INFO, name = "cmd.apply_template_schedule_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn apply_template_schedule_database_command(
     app_handle: AppHandle,
-    command: todorailway_contracts::TemplateScheduleDatabaseCommandForm,
+    command: TemplateScheduleDatabaseCommandForm,
     command_id: Uuid,
     trace_id: Uuid,
-) -> Result<todorailway_contracts::TemplateScheduleList, ApiError> {
+) -> Result<TemplateScheduleList, ApiError> {
     let engine_handler = get_engine_handler(&app_handle);
     engine_handler
         .apply_template_schedule_database_command(command.into(), Span::current())
@@ -98,10 +105,10 @@ pub async fn apply_template_schedule_database_command(
 #[instrument(level = tracing::Level::INFO, name = "cmd.apply_template_train_path_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn apply_template_train_path_database_command(
     app_handle: AppHandle,
-    command: todorailway_contracts::TemplateTrainPathDatabaseCommandForm,
+    command: TemplateTrainPathDatabaseCommandForm,
     command_id: Uuid,
     trace_id: Uuid,
-) -> Result<todorailway_contracts::TemplateTrainPathList, ApiError> {
+) -> Result<TemplateTrainPathList, ApiError> {
     let engine_handler = get_engine_handler(&app_handle);
     engine_handler
         .apply_template_train_path_database_command(command.into(), Span::current())
@@ -114,10 +121,10 @@ pub async fn apply_template_train_path_database_command(
 #[instrument(level = tracing::Level::INFO, name = "cmd.apply_draft_schedule_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn apply_draft_schedule_database_command(
     app_handle: AppHandle,
-    command: todorailway_contracts::DraftScheduleDatabaseCommandForm,
+    command: DraftScheduleDatabaseCommandForm,
     command_id: Uuid,
     trace_id: Uuid,
-) -> Result<todorailway_contracts::DraftScheduleList, ApiError> {
+) -> Result<DraftScheduleList, ApiError> {
     let engine_handler = get_engine_handler(&app_handle);
     engine_handler
         .apply_draft_schedule_database_command(command.into(), Span::current())
@@ -130,10 +137,10 @@ pub async fn apply_draft_schedule_database_command(
 #[instrument(level = tracing::Level::INFO, name = "cmd.apply_draft_template_schedule_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn apply_draft_template_schedule_database_command(
     app_handle: AppHandle,
-    command: todorailway_contracts::DraftTemplateScheduleDatabaseCommandForm,
+    command: DraftTemplateScheduleDatabaseCommandForm,
     command_id: Uuid,
     trace_id: Uuid,
-) -> Result<todorailway_contracts::DraftTemplateScheduleList, ApiError> {
+) -> Result<DraftTemplateScheduleList, ApiError> {
     let engine_handler = get_engine_handler(&app_handle);
     engine_handler
         .apply_draft_template_schedule_database_command(command.into(), Span::current())
@@ -146,10 +153,10 @@ pub async fn apply_draft_template_schedule_database_command(
 #[instrument(level = tracing::Level::INFO, name = "cmd.apply_draft_template_train_path_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn apply_draft_template_train_path_database_command(
     app_handle: AppHandle,
-    command: todorailway_contracts::DraftTemplateTrainPathDatabaseCommandForm,
+    command: DraftTemplateTrainPathDatabaseCommandForm,
     command_id: Uuid,
     trace_id: Uuid,
-) -> Result<todorailway_contracts::DraftTemplateTrainPathList, ApiError> {
+) -> Result<DraftTemplateTrainPathList, ApiError> {
     let engine_handler = get_engine_handler(&app_handle);
     engine_handler
         .apply_draft_template_train_path_database_command(command.into(), Span::current())
