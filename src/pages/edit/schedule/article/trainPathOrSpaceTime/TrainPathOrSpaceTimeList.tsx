@@ -213,7 +213,7 @@ function NewPathOrSpaceButton({ className }: { className?: string }) {
         <div className="flex w-6/12 flex-row items-center justify-start gap-4 rounded-xl bg-gray-700">
           <NewPathFromTemplate />
           <p className="text-white/60">
-            {t("edit.schedule.trainPath.NewTrainPathFromTemplate")}
+            {t("edit.schedule.trainPath.newTrainPathFromTemplate")}
           </p>
         </div>
       </div>
@@ -252,13 +252,18 @@ function TemplateTrainPaths({ onConfirm }: { onConfirm?: () => void }) {
   const { templateList } = useTemplateTrainPathList();
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
-  if (templateList === "loading") return <p>Loading...</p>;
-  if (templateList === "error") return <p>Error loading templates</p>;
+  if (templateList === "loading") return <p>{t("loading")}</p>;
+  if (templateList === "error")
+    return (
+      <p>{t("edit.schedule.trainPath.failedToLoadTemplateTrainPathList")}</p>
+    );
 
   return (
     <>
       {templateList.templateTrainPaths.length === 0 && (
-        <p>{"There is No Template Train Paths Available"}</p>
+        <p>
+          {t("edit.schedule.trainPath.thereIsNoTemplateTrainPathAvailable")}
+        </p>
       )}
       {templateList.templateTrainPaths.map((t) => (
         <button
@@ -270,7 +275,7 @@ function TemplateTrainPaths({ onConfirm }: { onConfirm?: () => void }) {
             });
             onConfirm?.();
           }}
-          className="flex flex-row items-center justify-start gap-3 rounded-lg bg-gray-700 p-3 text-white transition-transform hover:scale-105 hover:border-2 hover:border-gray-600 active:scale-95"
+          className="flex min-w-80 flex-row items-center justify-start gap-3 rounded-lg bg-gray-700 p-3 text-white transition-transform hover:scale-105 hover:border-2 hover:border-gray-600 active:scale-95"
         >
           <span
             className={`inline-block w-20 rounded-sm p-1 font-bold ${deriveTrainTypeColor(t.trainType)}`}

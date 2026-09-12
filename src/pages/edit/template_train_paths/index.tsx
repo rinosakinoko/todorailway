@@ -58,7 +58,7 @@ export default function TemplateTrainPath({
   const finalizeDisabled = !(view.warnings.length === 0);
   return (
     <>
-      <section className="flex flex-col gap-3 p-1 pb-10">
+      <section className="flex flex-col gap-3 p-1 pb-20">
         <EditNavBar
           close={() => mutation.mutate({ kind: "close" })}
           finalize={async () => {
