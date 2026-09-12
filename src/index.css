@@ -18,6 +18,9 @@ body,
 
 body {
   @apply bg-gray-800;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-break: strict;
 }
 
 body::-webkit-scrollbar,

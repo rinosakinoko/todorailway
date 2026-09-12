@@ -16,17 +16,17 @@ import {
 } from "../../../components/sortable";
 import { useShallow } from "zustand/shallow";
 import GlassCard from "../../../../../components/GlassCard";
-import { ClockPlus, Plus } from "lucide-react";
+import { ClockPlus, Plus, TextSearch } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  InlineTimeDeltaEditor,
+  InlineTimeDeltaMinutesEditor,
   TextInputWithAction,
 } from "../../../components/inlineEditor";
 import { useToDoRailway } from "../../../../../backend/useToDoRailway";
-import Modal from "react-modal";
 import { TemplateTrainPathList } from "../../../../../bindings/contracts";
+import { ModalWindow } from "../../../../../components/ModalWindow";
 
 export default function TrainPathOrSpaceTimeList() {
   const {
@@ -186,8 +186,8 @@ function NewPathOrSpaceButton({ className }: { className?: string }) {
           placeholder={t("edit.schedule.trainPath.typeNewTrainPathTitleHere")}
         />
       </div>
-      <div className="flex flex-row items-center justify-start gap-2.5">
-        <div className="flex w-6/12 flex-row items-center justify-around gap-2.5 rounded-xl bg-gray-700 p-3">
+      <div className="flex flex-row items-stretch justify-between gap-2.5">
+        <div className="flex w-6/12 flex-row items-center justify-start gap-4 rounded-xl bg-gray-700">
           <WithTip description={t("edit.schedule.newSpaceTime")}>
             <button
               onClick={() => {
@@ -196,19 +196,22 @@ function NewPathOrSpaceButton({ className }: { className?: string }) {
                   duration_sec: newSpaceTimeDurationSec,
                 });
               }}
-              className="flex flex-row gap-2 rounded-xl transition-transform hover:scale-110 active:scale-95"
+              className="flex flex-row gap-2 rounded-xl bg-white/20 p-2 transition-transform hover:scale-110 active:scale-95"
             >
-              <ClockPlus size={20} />
+              <ClockPlus size={25} />
             </button>
           </WithTip>
-          <InlineTimeDeltaEditor
+          <InlineTimeDeltaMinutesEditor
             defaultValueSec={newSpaceTimeDurationSec}
             onConfirm={setNewSpaceTimeDurationSec}
           />
         </div>
-      </div>
-      <div>
-        <NewPathFromTemplate />
+        <div className="flex w-6/12 flex-row items-center justify-start gap-4 rounded-xl bg-gray-700">
+          <NewPathFromTemplate />
+          <p className="text-white/60">
+            {t("edit.schedule.trainPath.NewTrainPathFromTemplate")}
+          </p>
+        </div>
       </div>
     </nav>
   );
@@ -219,22 +222,13 @@ function NewPathFromTemplate() {
   return (
     <>
       <button
-        className="flex flex-row items-center gap-2"
+        className="flex flex-row gap-2 rounded-xl bg-white/20 p-2 transition-transform hover:scale-110 active:scale-95"
         onClick={() => setIsOpen(!isOpen)}
       >
-        てんぷれーと
+        <TextSearch size={25} />
       </button>
 
-      <Modal
-        isOpen={isOpen}
-        onRequestClose={() => setIsOpen(false)}
-        className={
-          "max-h-full w-10/12 overflow-visible bg-none pb-10 outline-none"
-        }
-        overlayClassName={
-          "bg-gray-200/10 backdrop-blur-xs fixed inset-0 flex items-center justify-center overflow-y-auto  "
-        }
-      >
+      <ModalWindow isOpen={isOpen} onRequestClose={() => setIsOpen(false)}>
         <div className="py-10">
           <GlassCard className="flex flex-col gap-2.5" radius={20}>
             <div className="flex flex-row content-around gap-10">
@@ -242,7 +236,7 @@ function NewPathFromTemplate() {
             </div>
           </GlassCard>
         </div>
-      </Modal>
+      </ModalWindow>
     </>
   );
 }

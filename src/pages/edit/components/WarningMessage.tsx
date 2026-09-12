@@ -22,8 +22,8 @@ export default function WarningMessage({
               "flex flex-row items-center justify-start gap-1 rounded-xl px-5"
             }
           >
-            <TriangleAlert size={18} className="text-red-700" />
-            <span className="text-red-700">{message}</span>
+            <TriangleAlert size={18} className="text-red-500" />
+            <span className="text-red-500">{message}</span>
           </div>
         </motion.div>
       )}

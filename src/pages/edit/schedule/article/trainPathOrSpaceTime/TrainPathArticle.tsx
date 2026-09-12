@@ -47,6 +47,7 @@ export default function TrainPathArticle({ pathId }: { pathId: string }) {
           })}
           confirmButtonLabel={t("edit.schedule.trainPath.deleteConfirmButton")}
           cancelButtonLabel={t("edit.schedule.trainPath.deleteCancelButton")}
+          confirmButtonColor="red"
         >
           <Trash2 size={20} />
         </GuardedButton>

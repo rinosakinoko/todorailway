@@ -1,4 +1,4 @@
-import { InlineTimeDeltaEditor } from "../../../components/inlineEditor";
+import { InlineTimeDeltaMinutesEditor } from "../../../components/inlineEditor";
 
 import { DeepReadonly } from "../../../../../utils/customUtilityTypes";
 import { Trash2 } from "lucide-react";
@@ -30,7 +30,7 @@ export default function SpaceTime({
       <div className="flex flex-row items-center justify-between gap-2">
         {dragHandle}
         <div>
-          <InlineTimeDeltaEditor
+          <InlineTimeDeltaMinutesEditor
             onConfirm={(sec) => {
               setSpaceTimeDuration(sec);
             }}
@@ -43,6 +43,7 @@ export default function SpaceTime({
           confirmMessage={t("edit.schedule.spaceTime.deleteConfirm")}
           confirmButtonLabel={t("edit.schedule.spaceTime.deleteConfirmButton")}
           cancelButtonLabel={t("edit.schedule.spaceTime.deleteCancelButton")}
+          confirmButtonColor="red"
         >
           <Trash2 size={20} />
         </GuardedButton>

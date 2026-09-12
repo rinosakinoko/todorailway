@@ -21,7 +21,9 @@
       "newTask": "新規タスク",
       "delete": "削除",
       "close": "編集を中断",
+      "closeConfirm": "編集を中断しますか？",
       "finalize": "編集を完了して保存",
+      "finalizeConfirm": "編集内容を確定して保存しますか？",
       "trainPath": {
         "warning": {
           "notNamed": "トレインパス名を入力してください",
@@ -32,6 +34,7 @@
         },
         "namePlaceholder": "トレパス名を入力",
         "typeNewTrainPathTitleHere": "トレパス名を入力して新規作成",
+        "NewTrainPathFromTemplate": "テンプレート",
         "trainType": "種別",
         "newTimelineElement": "新規TL",
         "delete": "削除",
@@ -108,5 +111,9 @@
   "minutes": "分",
   "hours": "時間",
   "dateTime": "{{year}}年{{month}}月{{day}}日 {{hour}}:{{minute}}",
-  "cannotBeUndone": "この操作は元に戻せません。"
+  "cannotBeUndone": "この操作は元に戻せません",
+  "canBeResumed": "（後から再開できます）",
+  "yes": "はい",
+  "no": "いいえ",
+  "cancel": "キャンセル"
 }

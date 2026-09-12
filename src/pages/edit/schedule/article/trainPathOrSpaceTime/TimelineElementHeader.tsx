@@ -45,6 +45,7 @@ export default function TimelineElementHeader() {
           cancelButtonLabel={t(
             "edit.schedule.trainPath.timelineElement.deleteCancelButton",
           )}
+          confirmButtonColor="red"
         >
           <Trash2 size={20} />
         </GuardedButton>

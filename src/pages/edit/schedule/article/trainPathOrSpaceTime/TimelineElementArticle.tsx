@@ -6,11 +6,11 @@ import {
 import { ClipboardCheck, ClockArrowLeft, TrainFront } from "lucide-react";
 import { useScheduleEditInfo } from "../../infoStore";
 import { useState } from "react";
-import Modal from "react-modal";
 import { TasksList } from "../task";
 import { t } from "i18next";
 
-import { InlineTimeDeltaMinutesEditor } from "../../../components/inlineEditor/TimeDelta";
+import { ModalWindow } from "../../../../../components/ModalWindow";
+import { InlineTimeDeltaMinutesEditor } from "../../../components/inlineEditor";
 
 export default function TimelineElementArticle() {
   const { view, warnings } = useTimelineElement();
@@ -92,16 +92,7 @@ function TimelineElementTasksList() {
         ) : null}
       </button>
 
-      <Modal
-        isOpen={isOpen}
-        onRequestClose={() => setIsOpen(false)}
-        className={
-          "max-h-full w-10/12 overflow-visible bg-none pb-10 outline-none"
-        }
-        overlayClassName={
-          "bg-gray-800/50 backdrop-blur-xs fixed inset-0 flex items-center justify-center overflow-y-auto  "
-        }
-      >
+      <ModalWindow isOpen={isOpen} onRequestClose={() => setIsOpen(false)}>
         <div className="py-10">
           <div className="flex flex-row content-around gap-10">
             <button
@@ -123,7 +114,7 @@ function TimelineElementTasksList() {
             <TasksList taskOwnerElemId={view.id} belongsOnly={isFiltered} />
           )}
         </div>
-      </Modal>
+      </ModalWindow>
     </>
   );
 }

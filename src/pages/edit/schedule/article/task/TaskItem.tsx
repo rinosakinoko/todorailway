@@ -3,7 +3,6 @@ import { useScheduleEditInfo } from "../../infoStore";
 import { TaskEditCommandForm } from "../../../../../bindings/contracts";
 import { InlineTextEditor, WarningMessage } from "../../../components";
 import { t } from "i18next";
-import GlassCard from "../../../../../components/GlassCard";
 import GuardedButton from "../../../../../components/GuardedButton";
 import { Link, Pin, Trash2, Unlink } from "lucide-react";
 import { useShallow } from "zustand/shallow";
@@ -58,7 +57,7 @@ export default function Task({
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.9 }}
       >
-        <GlassCard className="p-3" radius={15}>
+        <div className="rounded-lg bg-gray-700 p-3">
           <header className="flex flex-row items-center justify-between gap-2">
             <div className="flex flex-row items-center justify-start gap-3">
               {dragHandle}
@@ -84,6 +83,7 @@ export default function Task({
               })}
               confirmButtonLabel={t("edit.schedule.task.deleteConfirmButton")}
               cancelButtonLabel={t("edit.schedule.task.deleteCancelButton")}
+              confirmButtonColor="red"
             >
               <Trash2 size={20} />
             </GuardedButton>
@@ -93,7 +93,7 @@ export default function Task({
             message={t("edit.schedule.warning.taskHasInvalidElementId")}
             isVisible={warnings.some((w) => w.kind === "hasInvalidElementId")}
           />
-        </GlassCard>
+        </div>
       </motion.section>
     </AnimatePresence>
   );
@@ -139,29 +139,29 @@ function ElementIdButton({
   const isOwnedBySpecificElem = view.elementId === ownerElemId;
 
   const buttonCommonStyle =
-    "flex h-8 w-8 flex-row items-center justify-center rounded-md bg-white/40 hover:scale-110 active:scale-95";
+    "flex h-8 w-8 flex-row items-center justify-center rounded-md bg-gray-600 hover:scale-110 active:scale-95";
   if (isOrphanTask) {
     return (
       <button
-        className={`flex h-8 w-8 flex-row items-center justify-center rounded-md ${ownerNotSpecified ? "" : "bg-white/40 hover:scale-110 active:scale-95"}`}
+        className={`flex h-8 w-8 flex-row items-center justify-center rounded-md ${ownerNotSpecified ? "" : "bg-gray-600 hover:scale-110 active:scale-95"}`}
         onClick={setElementId}
         disabled={ownerNotSpecified}
       >
-        {<Unlink size={15} className="text-gray-500" />}
+        {<Unlink size={15} className="text-gray-300" />}
       </button>
     );
   }
   if (isOwnedBySpecificElem) {
     return (
       <button className={buttonCommonStyle} onClick={deleteElementId}>
-        {<Pin size={15} className="text-green-500" />}
+        {<Pin size={15} className="text-green-400" />}
       </button>
     );
   }
   if (hasInvalidElemId) {
     return (
       <button className={buttonCommonStyle} onClick={deleteElementId}>
-        {<Link size={15} className="text-red-600" />}
+        {<Link size={15} className="text-red-500" />}
       </button>
     );
   }
@@ -169,12 +169,12 @@ function ElementIdButton({
     <GuardedButton
       className={buttonCommonStyle}
       onClick={ownerNotSpecified ? deleteElementId : setElementId}
-      confirmButtonStyle="bg-cyan-500 text-white transition-transform  hover:bg-cyan-600 active:scale-90"
+      confirmButtonColor="sky"
       confirmMessage={t("edit.schedule.task.linkChangeConfirm")}
       confirmButtonLabel={t("edit.schedule.task.linkChangeConfirmButton")}
       cancelButtonLabel={t("edit.schedule.task.linkChangeCancelButton")}
     >
-      {<Link size={15} className={`${"text-cyan-500"}`} />}
+      {<Link size={15} className={`${"text-sky-500"}`} />}
     </GuardedButton>
   );
 }
