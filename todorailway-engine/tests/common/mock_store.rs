@@ -3,12 +3,14 @@ use std::{collections::HashMap, sync::Arc};
 use todorailway_io::{
     ActualData, ActualTaskCompletion, ActualTimelineElement, DeleteOpType, DispatchPersistOp,
     DispatchPersistenceRequest, DispatchSessionInitData, DispatcherSnapshot, IntoIoError,
-    IoDraftSchedule, IoDraftTemplateSchedule,
+    IoDraftSchedule, IoDraftScheduleList, IoDraftTemplateSchedule,
     IoDraftTemplateScheduleAndTrainPathsMappingTableColumn, IoDraftTemplateScheduleForRestore,
-    IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp, IoOpTarget, IoSchedule,
+    IoDraftTemplateScheduleList, IoDraftTemplateTrainPath, IoDraftTemplateTrainPathList, IoError,
+    IoErrorKind, IoOp, IoOpTarget, IoSchedule, IoScheduleList, IoScheduleSummary,
     IoTemplateSchedule, IoTemplateScheduleAndTrainPathsMappingTableColumn,
-    IoTemplateScheduleForRestore, IoTemplateTrainPath, RestoreTriplet, SaveOpType,
-    TodorailwayStore, UpsertOpType, draft_template_schedule_persists_into_item_map_columns,
+    IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
+    IoTemplateTrainPathList, RestoreTriplet, SaveOpType, TodorailwayStore, UpsertOpType,
+    draft_template_schedule_persists_into_item_map_columns,
     template_schedule_persists_into_item_map_columns, test_todorailway_store,
     try_draft_template_schedule_item_map_columns_into_restore,
     try_template_schedule_item_map_columns_into_restore,
@@ -526,6 +528,73 @@ impl TodorailwayStore for MockStoreInMemory {
         let target = IoOpTarget::DraftTemplateTrainPath;
         let op = IoOp::Load(target);
         load_from_slice(&vec, draft_id, |s| &s.draft_id, &target).into_error(op)
+    }
+
+    async fn load_schedule_list(&self) -> Result<IoScheduleList, IoError> {
+        let vec = clone_amvec(&self.instance_schedules).await;
+
+        let mut version_map: HashMap<String, IoScheduleSummary> = HashMap::with_capacity(vec.len());
+
+        for ref s in vec {
+            if s.is_archived {
+                continue;
+            };
+            version_map
+                .entry(s.id.clone())
+                .and_modify(|existing| {
+                    if existing.version < s.version {
+                        *existing = s.into();
+                    }
+                })
+                .or_insert_with(|| s.into());
+        }
+        Ok(IoScheduleList {
+            schedules: version_map.into_values().collect(),
+        })
+    }
+
+    async fn load_template_schedule_list(&self) -> Result<IoTemplateScheduleList, IoError> {
+        let vec = clone_amvec(&self.template_schedules).await;
+        let list = vec.iter().map(Into::into).collect::<Vec<_>>();
+        Ok(IoTemplateScheduleList {
+            template_schedules: list,
+        })
+    }
+
+    async fn load_template_train_path_list(&self) -> Result<IoTemplateTrainPathList, IoError> {
+        let vec = clone_amvec(&self.template_train_paths).await;
+        let list = vec.iter().map(Into::into).collect::<Vec<_>>();
+        Ok(IoTemplateTrainPathList {
+            template_train_paths: list,
+        })
+    }
+
+    async fn load_draft_schedule_list(&self) -> Result<IoDraftScheduleList, IoError> {
+        let vec = clone_amvec(&self.draft_schedules).await;
+        let list = vec.iter().map(Into::into).collect::<Vec<_>>();
+        Ok(IoDraftScheduleList {
+            draft_schedules: list,
+        })
+    }
+
+    async fn load_draft_template_schedule_list(
+        &self,
+    ) -> Result<IoDraftTemplateScheduleList, IoError> {
+        let vec = clone_amvec(&self.draft_template_schedules).await;
+        let list = vec.iter().map(Into::into).collect::<Vec<_>>();
+        Ok(IoDraftTemplateScheduleList {
+            draft_template_schedules: list,
+        })
+    }
+
+    async fn load_draft_template_train_path_list(
+        &self,
+    ) -> Result<IoDraftTemplateTrainPathList, IoError> {
+        let vec = clone_amvec(&self.draft_template_train_paths).await;
+        let list = vec.iter().map(Into::into).collect::<Vec<_>>();
+        Ok(IoDraftTemplateTrainPathList {
+            draft_template_train_paths: list,
+        })
     }
 }
 

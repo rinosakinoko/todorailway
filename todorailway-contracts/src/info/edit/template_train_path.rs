@@ -31,6 +31,7 @@ pub enum DraftTemplateTrainPathWarning {
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTemplateTimelineElementView {
+    pub id_key: Uuid,
     pub name: String,
     pub note: Option<String>,
     pub segment_sec: SecDelta,

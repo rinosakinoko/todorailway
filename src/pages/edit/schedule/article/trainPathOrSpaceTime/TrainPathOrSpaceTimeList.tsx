@@ -15,12 +15,22 @@ import {
   useLocalizedSort,
 } from "../../../components/sortable";
 import { useShallow } from "zustand/shallow";
-import GlassCard from "../../../../../components/GlassCard";
-import { BetweenHorizonalStart } from "lucide-react";
+import { ClockPlus, Plus, TextSearch } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
-import { useCallback } from "react";
-import { TextInputWithAction } from "../../../components/inlineEditor";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  InlineTimeDeltaMinutesEditor,
+  TextInputWithAction,
+} from "../../../components/inlineEditor";
+import { useToDoRailway } from "../../../../../backend/useToDoRailway";
+import { TemplateTrainPathList } from "../../../../../bindings/contracts";
+import { ModalWindow } from "../../../../../components/ModalWindow";
+import {
+  adjustedTrainTypeForDisplay,
+  deriveTrainTypeColor,
+} from "../../../../../utils/trainTypes";
+import { FrameButton } from "../../../../../components/Button";
 
 export default function TrainPathOrSpaceTimeList() {
   const {
@@ -34,7 +44,6 @@ export default function TrainPathOrSpaceTimeList() {
     foldData,
   } = useTrainPathOrSpaceTimeListData();
 
-  const mutateSchedule = useScheduleEditInfo((_, m) => m);
   const warnings = useScheduleEditInfo(useShallow((i) => i.warnings));
 
   const toggleFoldState = useCallback(
@@ -44,6 +53,10 @@ export default function TrainPathOrSpaceTimeList() {
     [foldData],
   );
 
+  const beeingDraggedItem = useMemo(() => {
+    return itemsWithSortId.find((i) => i.sortId === draggingItemSortId)?.item;
+  }, [draggingItemSortId, itemsWithSortId]);
+
   return (
     <>
       <SortableList
@@ -52,9 +65,11 @@ export default function TrainPathOrSpaceTimeList() {
         draggingOverlayChildren={
           <TrainPathOrTimeSpace
             dragHandle={<DummyDragHandle />}
-            frontId={
-              itemsWithSortId.find((i) => i.sortId === draggingItemSortId)?.item
-                ._frontId || ""
+            itemKind={beeingDraggedItem?.kind ?? "trainPath"}
+            idOrIdKey={
+              beeingDraggedItem?.kind === "trainPath"
+                ? beeingDraggedItem.view.trainPathId
+                : (beeingDraggedItem?.id_key ?? "nobody being dragged")
             }
             isOpen={false}
             toggleFoldState={() => {}}
@@ -62,7 +77,7 @@ export default function TrainPathOrSpaceTimeList() {
         }
         sortController={sortController}
       >
-        <GlassCard className="flex flex-col gap-2 p-5" radius={20}>
+        <div className="flex h-full flex-col items-center gap-2 rounded-xl border-2 border-gray-600 p-3">
           <WarningMessage
             isVisible={warnings.some(
               (w) => w.kind === "invalidScheduleDuration",
@@ -72,18 +87,23 @@ export default function TrainPathOrSpaceTimeList() {
           {itemsWithSortId.map(({ item, sortId }) => {
             return (
               <div
-                className="flex flex-col gap-2"
+                className="flex w-full flex-col gap-2"
                 key={
                   item.kind === "trainPath"
                     ? item.view.trainPathId
-                    : item._frontId
+                    : item.id_key
                 }
                 // 学習メモ：keyにsortIdを使うと、まいど新規作成されてしまう
               >
                 <SortableItem id={sortId}>
                   {(dragHandle) => (
                     <TrainPathOrTimeSpace
-                      frontId={item._frontId}
+                      itemKind={item.kind}
+                      idOrIdKey={
+                        item.kind === "trainPath"
+                          ? item.view.trainPathId
+                          : item.id_key
+                      }
                       dragHandle={dragHandle}
                       isOpen={
                         isAnyoneDragging
@@ -101,20 +121,15 @@ export default function TrainPathOrSpaceTimeList() {
               </div>
             );
           })}
-          <TextInputWithAction
-            onConfirm={(name) => {
-              mutateSchedule({ kind: "pushTrainPath" });
-            }}
-            placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
-          />
-          <NewTrainPathButton
-            className={isAnyoneDragging ? "opacity-20" : ""}
+
+          <NewPathOrSpaceButton
+            className={`pt-2 ${isAnyoneDragging ? "opacity-20" : ""}`}
           />
           <WarningMessage
             isVisible={warnings.some((w) => w.kind === "emptySchedule")}
             message={t("edit.schedule.warning.emptySchedule")}
           />
-        </GlassCard>
+        </div>
       </SortableList>
     </>
   );
@@ -152,52 +167,150 @@ function useTrainPathOrSpaceTimeListData() {
     foldData,
   };
 }
-function NewTrainPathButton({
-  index,
-  className,
-}: {
-  index?: number;
-  className?: string;
-}) {
+
+function NewPathOrSpaceButton({ className }: { className?: string }) {
+  const mutateSchedule = useScheduleEditInfo((_, m) => m);
+  const [newSpaceTimeDurationSec, setNewSpaceTimeDurationSec] = useState(
+    minToSec(30),
+  );
+  return (
+    <nav
+      className={`flex w-full flex-col justify-between gap-2 ${className || ""}`}
+    >
+      <div className="flex flex-row items-center justify-start gap-2.5 rounded-xl bg-gray-700 p-3">
+        <Plus size={20} />
+        <TextInputWithAction
+          onConfirm={(name) => {
+            mutateSchedule({
+              kind: "pushTrainPath",
+              name,
+              train_type: "local",
+            });
+          }}
+          placeholder={t("edit.schedule.trainPath.typeNewTrainPathTitleHere")}
+        />
+      </div>
+      <div className="flex flex-row items-stretch justify-between gap-2.5">
+        <div className="flex w-6/12 flex-row items-center justify-start gap-4 rounded-xl bg-gray-700">
+          <WithTip description={t("edit.schedule.newSpaceTime")}>
+            <button
+              onClick={() => {
+                mutateSchedule({
+                  kind: "pushSpaceTime",
+                  duration_sec: newSpaceTimeDurationSec,
+                });
+              }}
+              className="flex flex-row gap-2 rounded-xl bg-white/20 p-2 transition-transform hover:scale-110 active:scale-95"
+            >
+              <ClockPlus size={25} />
+            </button>
+          </WithTip>
+          <InlineTimeDeltaMinutesEditor
+            defaultValueSec={newSpaceTimeDurationSec}
+            onConfirm={setNewSpaceTimeDurationSec}
+          />
+        </div>
+        <div className="flex w-6/12 flex-row items-center justify-start gap-4 rounded-xl bg-gray-700">
+          <NewPathFromTemplate />
+          <p className="text-white/60">
+            {t("edit.schedule.trainPath.newTrainPathFromTemplate")}
+          </p>
+        </div>
+      </div>
+    </nav>
+  );
+}
+function NewPathFromTemplate() {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        className="flex flex-row gap-2 rounded-xl bg-white/20 p-2 transition-transform hover:scale-110 active:scale-95"
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <TextSearch size={25} />
+      </button>
+
+      <ModalWindow isOpen={isOpen} onRequestClose={() => setIsOpen(false)}>
+        <div className="flex flex-col items-center justify-center gap-10 py-10">
+          <div className="flex w-full items-center justify-center">
+            <FrameButton color="white" onClick={() => setIsOpen(false)}>
+              {t("cancel")}
+            </FrameButton>
+          </div>
+          <div className="flex flex-col content-around gap-2">
+            <TemplateTrainPaths onConfirm={() => setIsOpen(false)} />
+          </div>
+        </div>
+      </ModalWindow>
+    </>
+  );
+}
+
+function TemplateTrainPaths({ onConfirm }: { onConfirm?: () => void }) {
+  const { templateList } = useTemplateTrainPathList();
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
-  const newTrainPath = index
-    ? () => {
-        mutateSchedule({
-          kind: "insertTrainPath",
-          index,
-        });
-      }
-    : () => {
-        mutateSchedule({
-          kind: "pushTrainPath",
-        });
-      };
+  if (templateList === "loading") return <p>{t("loading")}</p>;
+  if (templateList === "error")
+    return (
+      <p>{t("edit.schedule.trainPath.failedToLoadTemplateTrainPathList")}</p>
+    );
 
-  // mvpでは削除
-  const newSpaceTime = index
-    ? () => {
-        mutateSchedule({
-          kind: "insertSpaceTime",
-          duration_sec: minToSec(5),
-          index,
-        });
-      }
-    : () => {
-        mutateSchedule({
-          kind: "pushSpaceTime",
-          duration_sec: minToSec(5),
-        });
-      };
   return (
-    <div
-      className={`flex flex-row justify-between gap-2 px-30 ${className || ""}`}
-    >
-      <WithTip description={t("edit.schedule.newTrainPath")}>
-        <button onClick={newTrainPath} className="flex flex-row gap-2">
-          <BetweenHorizonalStart size={20} />
+    <>
+      {templateList.templateTrainPaths.length === 0 && (
+        <p>
+          {t("edit.schedule.trainPath.thereIsNoTemplateTrainPathAvailable")}
+        </p>
+      )}
+      {templateList.templateTrainPaths.map((t) => (
+        <button
+          key={t.templateTrainPathId}
+          onClick={() => {
+            mutateSchedule({
+              kind: "pushTrainPathFromTemplate",
+              template_path_id: t.templateTrainPathId,
+            });
+            onConfirm?.();
+          }}
+          className="flex min-w-80 flex-row items-center justify-start gap-5 rounded-lg bg-gray-700 p-3 text-white transition-transform hover:scale-105 hover:border-2 hover:border-gray-600 active:scale-95"
+        >
+          <span
+            className={`inline-block w-20 rounded-sm p-1 font-bold ${deriveTrainTypeColor(t.trainType)}`}
+          >
+            {adjustedTrainTypeForDisplay(t.trainType)}
+          </span>
+
+          {t.name}
         </button>
-      </WithTip>
-    </div>
+      ))}
+    </>
   );
+}
+
+function useTemplateTrainPathList() {
+  const { todorailwayDatabase } = useToDoRailway();
+
+  const [templateList, setTemplateList] = useState<
+    TemplateTrainPathList | "loading" | "error"
+  >("loading");
+
+  useEffect(() => {
+    // 学習メモ：useEffectの第一引数に直接asyncは使えないため、中で関数を定義する
+    const fetchTemplateList = async () => {
+      try {
+        const list = await todorailwayDatabase.fetchTemplateTrainPathList();
+        setTemplateList(list);
+      } catch (error) {
+        console.error("データ取得失敗:", error);
+        setTemplateList("error");
+      }
+    };
+
+    fetchTemplateList();
+  }, []); // 学習メモ：空の配列を指定すると初回マウント時のみ実行される
+
+  return { templateList };
 }

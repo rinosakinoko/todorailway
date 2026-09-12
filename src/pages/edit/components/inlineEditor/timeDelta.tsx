@@ -1,6 +1,11 @@
 import { t } from "i18next";
 import { useState } from "react";
-import { hourToMin, minToSec, secToHourMin } from "../../../../utils/time";
+import {
+  hourToMin,
+  minToSec,
+  secToHourMin,
+  secToMin,
+} from "../../../../utils/time";
 
 export function InlineTimeDeltaEditor({
   defaultValueSec,
@@ -17,8 +22,10 @@ export function InlineTimeDeltaEditor({
 }) {
   // 1. テキストの内容を管理するState
   const { hour: defaultHour, min: defaultMin } = secToHourMin(defaultValueSec);
+
   const [hour, setHour] = useState(defaultHour);
   const [minute, setMinute] = useState(defaultMin);
+
   // 2. 編集モード（true）と通常モード（false）を切り替えるState
   const [isHourEditing, setIsHourEditing] = useState(false);
   const [isMinuteEditing, setIsMinuteEditing] = useState(false);
@@ -40,6 +47,7 @@ export function InlineTimeDeltaEditor({
     setIsMinuteEditing(false); // 通常モードに戻す
     onConfirm?.(minToSec(hourToMin(hour) + newMin));
   };
+
   return (
     <div
       className={`flex flex-row items-center gap-1 ${isError ? "rounded-2xs rounded-md border-2 border-red-600/50 p-1 shadow-md shadow-red-600/30" : ""}`}
@@ -99,6 +107,81 @@ export function InlineTimeDeltaEditor({
         <>
           <span
             onClick={() => setIsMinuteEditing(true)} // クリックで編集モードへ
+            className={displaySpanStyles}
+          >
+            {minute || 0}
+            {t("minutes")}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function InlineTimeDeltaMinutesEditor({
+  defaultValueSec,
+  onConfirm,
+  inputBoxStyles,
+  displaySpanStyles,
+  isError,
+}: {
+  defaultValueSec: number;
+  onConfirm: (timeDeltaSec: number) => void;
+  inputBoxStyles?: string;
+  displaySpanStyles?: string;
+  isError?: boolean;
+}) {
+  // 1. テキストの内容を管理するState
+  const defaultMin = secToMin(defaultValueSec);
+
+  const [minute, setMinute] = useState(defaultMin);
+
+  // 2. 編集モード（true）と通常モード（false）を切り替えるState
+  const [isEditing, setIsEditing] = useState(false);
+
+  // Enterキーが押された時の処理
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      // フォーカスを外す（これによりonBlurイベントが発火します）
+      e.currentTarget.blur();
+    }
+  };
+
+  // フォーカスが外れた（確定した）時の処理
+  const handleMin = (newMin: number) => {
+    setIsEditing(false); // 通常モードに戻す
+    onConfirm?.(minToSec(newMin));
+  };
+
+  return (
+    <div
+      className={`flex flex-row items-center gap-1 ${isError ? "rounded-2xs rounded-md border-2 border-red-600/50 p-1 shadow-md shadow-red-600/30" : ""}`}
+    >
+      {isEditing ? (
+        <>
+          <input
+            type="number"
+            className={inputBoxStyles}
+            onKeyDown={handleKeyDown}
+            value={minute}
+            onChange={(e) => setMinute(Number(e.currentTarget.value))}
+            min={1}
+            max={60 * 24}
+            step={1}
+            autoFocus
+            onBlur={(e) => {
+              const newMinute = Number(e.currentTarget.value);
+              if (!isNaN(newMinute)) {
+                handleMin(newMinute);
+              }
+            }}
+          />
+          <span>{t("minutes")}</span>
+        </>
+      ) : (
+        <>
+          <span
+            onClick={() => setIsEditing(true)} // クリックで編集モードへ
             className={displaySpanStyles}
           >
             {minute || 0}

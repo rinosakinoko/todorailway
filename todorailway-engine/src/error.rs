@@ -29,6 +29,12 @@ pub enum EngineOp {
     EditInit,
     EditCommand,
     DataParsing,
+    ScheduleDatabaseCommand,
+    TemplateScheduleDatabaseCommand,
+    TemplateTrainPathDatabaseCommand,
+    DraftScheduleDatabaseCommand,
+    DraftTemplateScheduleDatabaseCommand,
+    DraftTemplateTrainPathDatabaseCommand,
     // 必要に応じて増やす。粒度は細かくてOk.
 }
 
@@ -44,6 +50,16 @@ impl EngineOp {
             Self::DispatchSaveActual => "dispatch_save_actual",
             Self::DispatchLoadLatest => "dispatch_load_latest",
             Self::DataParsing => "data_parsing",
+            Self::ScheduleDatabaseCommand => "schedule_database_command",
+            Self::TemplateScheduleDatabaseCommand => "template_schedule_database_command",
+            Self::TemplateTrainPathDatabaseCommand => "template_train_path_database_command",
+            Self::DraftScheduleDatabaseCommand => "draft_schedule_database_command",
+            Self::DraftTemplateScheduleDatabaseCommand => {
+                "draft_template_schedule_database_command"
+            }
+            Self::DraftTemplateTrainPathDatabaseCommand => {
+                "draft_template_train_path_database_command"
+            }
         }
     }
 }
@@ -159,6 +175,9 @@ pub(crate) enum InvalidSequenceError {
 
     #[error("Session does not exist")]
     SessionDoesNotExist,
+
+    #[error("cannot make change to database while a session exists")]
+    DBMutationBlockedBySession,
 
     #[error("unexpected session")]
     UnexpectedSession {

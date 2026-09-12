@@ -9,6 +9,7 @@ import { useBackend } from "..";
 
 import { toastError } from "../../utils/toast";
 import { debugPrinter } from "../../devtools/debugPrinter";
+import { useMemo } from "react";
 
 export const useToDoRailway = () => {
   const backend = useBackend();
@@ -74,11 +75,32 @@ export const useToDoRailway = () => {
     },
   });
 
+  const todorailwayDatabase = useMemo(() => {
+    return {
+      fetchScheduleList: async () => {
+        return backend.applyScheduleDatabaseCommand({
+          kind: "fetchAllAvailable",
+        });
+      },
+      fetchTemplateScheduleList: async () => {
+        return backend.applyTemplateScheduleDatabaseCommand({
+          kind: "fetchAll",
+        });
+      },
+      fetchTemplateTrainPathList: async () => {
+        return backend.applyTemplateTrainPathDatabaseCommand({
+          kind: "fetchAll",
+        });
+      },
+    };
+  }, [backend]);
+
   return {
     opInfo: opInfoQuery.data,
     operationMutation,
     dispatchMutation,
     editMutation,
+    todorailwayDatabase,
 
     isLoading: opInfoQuery.isPending,
     fetchOpInfoFailed: opInfoQuery.isError,

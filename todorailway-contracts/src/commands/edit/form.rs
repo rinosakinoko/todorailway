@@ -114,6 +114,10 @@ mod schedule {
             id: Uuid,
             command: TrainPathEditCommandForm,
         },
+        SetSpaceTimeDuration {
+            id_key: Uuid,
+            duration_sec: SecDelta,
+        },
         PushTask {
             title: String,
 
@@ -162,6 +166,7 @@ mod schedule {
                 F::ReorderTask { .. } => "reorderTask",
                 F::RemoveTask { .. } => "removeTask",
                 F::EditTask { .. } => "editTask",
+                F::SetSpaceTimeDuration { .. } => "setSpaceTimeDuration",
             }
         }
     }
@@ -217,6 +222,13 @@ mod schedule {
                 F::EditTrainPath { id, command } => Self::EditTrainPath {
                     id,
                     command: command.into(),
+                },
+                F::SetSpaceTimeDuration {
+                    id_key,
+                    duration_sec,
+                } => Self::SetSpaceTimeDuration {
+                    id_key,
+                    duration_sec,
                 },
                 F::PushTask { title, element_id } => Self::PushTask { title, element_id },
                 F::InsertTask {

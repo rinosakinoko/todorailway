@@ -19,9 +19,10 @@ import {
   updateScheduleEditInfoStore,
 } from "./infoStore";
 import { useCallback, useEffect } from "react";
-import { t } from "i18next";
+
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
-import { toastSuccess } from "../../../utils/toast";
+
+import { EditNavBar } from "../components/EditNavBar";
 
 export default function Schedule({
   view,
@@ -52,31 +53,20 @@ export default function Schedule({
     };
   }, []);
 
+  const finalizeDisabled = !(view.warnings.length === 0);
   return (
     <>
-      <section className="flex flex-col gap-3">
-        <nav>
-          <button
-            onClick={() => {
-              mutation.mutate({ kind: "close" });
-            }}
-          >
-            {t("edit.schedule.close")}
-          </button>
-          <button
-            disabled={!(view.warnings.length === 0)}
-            onClick={async () => {
-              try {
-                await mutation.mutateAsync({ kind: "finalize" });
-                toastSuccess("");
-              } catch (error) {
-                toastSuccess("Error : " + String(error));
-              }
-            }}
-          >
-            {t("edit.schedule.finalize")}
-          </button>
-        </nav>
+      <EditNavBar
+        finalizeDisabled={finalizeDisabled}
+        close={async () => {
+          await mutation.mutateAsync({ kind: "close" });
+        }}
+        finalize={async () => {
+          await mutation.mutateAsync({ kind: "finalize" });
+        }}
+      />
+      {/*sectionのpbはnavの高さ分だけ確保*/}
+      <section className="flex flex-col gap-3 p-1 pb-20">
         <ScheduleHeader />
         <ScheduleArticle />
       </section>

@@ -87,7 +87,7 @@ mod schedule {
         },
         SetSpaceTimeDuration {
             id_key: Uuid,
-            duration: SecDelta,
+            duration_sec: SecDelta,
         },
         PushTask {
             title: String,

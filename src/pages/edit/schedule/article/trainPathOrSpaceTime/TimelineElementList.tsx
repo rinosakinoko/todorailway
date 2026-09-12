@@ -13,11 +13,16 @@ import {
   SortableItem,
   useLocalizedSort,
 } from "../../../components/sortable";
+import { minToSec } from "../../../../../utils/time";
+import { TextInputWithAction } from "../../../components/inlineEditor";
+import { t } from "i18next";
 
 export default function ElementsList({
+  pathId,
   views,
   mutateTrainPath,
 }: DeepReadonly<{
+  pathId: string;
   views: DraftTimelineElementView[];
   mutateTrainPath: Mutator<TrainPathEditCommandForm>;
   warnings: DraftTrainPathWarning[];
@@ -40,6 +45,7 @@ export default function ElementsList({
     isAnyoneDragging,
     sortableLocalItems: itemsWithSortId,
   } = useLocalizedSort(views);
+  const elemsAreEmpty = views.length === 0;
   return (
     <div className="pt-3">
       <SortableList
@@ -48,9 +54,11 @@ export default function ElementsList({
         sortController={sortController}
         draggingOverlayChildren={
           <TimelineElement
-            index={itemsWithSortId.findIndex(
-              (i) => i.sortId === draggingItemSortId,
-            )}
+            elemId={
+              itemsWithSortId.find((i) => i.sortId === draggingItemSortId)?.item
+                .id ?? "nobody being dragged"
+            }
+            pathId={pathId}
             dragHandle={<DummyDragHandle />}
           />
         }
@@ -62,7 +70,8 @@ export default function ElementsList({
                 {(dragHandle) => {
                   return (
                     <TimelineElement
-                      index={originalIndex}
+                      elemId={item.id}
+                      pathId={pathId}
                       dragHandle={dragHandle}
                       isFirst={originalIndex === 0}
                     />
@@ -73,15 +82,34 @@ export default function ElementsList({
           })}
           {/* --- 追加ボタンエリア --- */}
           {/* gap-2.5 のフローにそのまま乗せて配置。少し高さを確保する */}
-          <div className={`relative h-12`}>
-            <button
-              className={`absolute top-3 left-7.5 z-20 flex h-10 w-10 items-center justify-center rounded-full border-4 border-cyan-400 bg-white text-center text-2xl font-bold text-cyan-400 transition-transform hover:scale-110 active:scale-95 ${isAnyoneDragging ? "hidden" : ""}`}
-              onClick={() => {
-                mutateTrainPath({ kind: "pushTimelineElement" });
-              }}
-            >
-              <Plus strokeWidth={3} size={20} />
-            </button>
+          <div
+            className={`relative h-12 transition-opacity duration-150 ${isAnyoneDragging ? "opacity-0" : ""}`}
+          >
+            {/* --- 路線図風のライン --- */}
+            <div
+              className={`absolute bottom-2 left-10 z-10 w-5 rounded-b-full bg-sky-500 ${elemsAreEmpty ? "hidden" : "-top-2 rounded-t-full"}`}
+            />
+            {/* --- 追加ボタン --- */}
+            <div className="absolute top-2 bottom-5.5 left-8.5 z-20 flex h-8 w-8 flex-row items-center justify-center rounded-full border-4 border-sky-500 bg-white">
+              <Plus size={20} className="font-bold text-sky-500" />
+            </div>
+            {/* --- 入力フィールド --- */}
+            <div className="relative z-0 flex w-full flex-col gap-3 rounded-lg bg-gray-600 p-2 pl-20">
+              <TextInputWithAction
+                onConfirm={(name) => {
+                  mutateTrainPath({
+                    kind: "pushTimelineElement",
+                    name,
+                    segment_duration_sec: minToSec(25),
+                    buffer_duration_sec: minToSec(5),
+                  });
+                }}
+                className={`flex w-full items-center justify-center transition-transform`}
+                placeholder={t(
+                  "edit.schedule.trainPath.timelineElement.typeNewTimelineElementTitleHere",
+                )}
+              />
+            </div>
           </div>
         </div>
       </SortableList>

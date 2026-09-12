@@ -5,27 +5,38 @@ export const deriveTrainTypeColor = (trainType: TrainType) => {
   let className: string;
   switch (trainType) {
     case "local":
-      className = "bg-linear-to-br from-gray-500 to-black";
+      className = "bg-gray-500/50 border border-gray-300";
       return className;
     case "semiExpress":
-      className = "bg-linear-to-br from-green-400 to-green-700";
+      className = "bg-green-500/50 border border-green-300";
       return className;
     case "express":
-      className = "bg-linear-to-br from-orange-300 to-orange-600";
+      className = "bg-yellow-500/50 border border-yellow-300";
       return className;
     case "rapidExpress":
-      className = "bg-linear-to-br from-cyan-300 to-blue-600";
+      className = "bg-sky-500/50 border border-sky-300";
       return className;
     case "limitedExpress":
-      className = "bg-linear-to-br from-red-300 to-red-600";
+      className = "bg-red-600/50 border border-red-300";
       return className;
     case "extra":
-      className = "bg-linear-to-br from-gray-500 to-black";
+      className = "bg-gray-500/50 border border-gray-300";
       return className;
     default:
-      className = "bg-linear-to-br from-gray-500 to-black";
+      className = "bg-gray-500/50 border border-gray-300";
       return className;
   }
+};
+
+export const adjustedTrainTypeForDisplay = (trainType: TrainType) => {
+  const displayName = convertTrainTypeForDisplay(trainType);
+  return (
+    <span className="flex flex-row items-center justify-around">
+      {displayName[Symbol.iterator]().map((char, index) => (
+        <span key={index}>{char}</span>
+      ))}
+    </span>
+  );
 };
 
 export const convertTrainTypeForDisplay = (trainType: TrainType) => {

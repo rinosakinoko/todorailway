@@ -12,15 +12,9 @@ export const resources = {
   dev: { translation: dev },
 } as const;
 
-i18n
-  .use(LanguageDetector)
-  .use(initReactI18next)
-  .init({
-    resources,
-    fallbackLng: "ja",
-    interpolation: {
-      escapeValue: false, // ReactはデフォルトでXSS対策がされているため不要
-    },
-  });
+i18n.use(LanguageDetector).use(initReactI18next).init({
+  resources,
+  fallbackLng: "ja",
+});
 
 export default i18n;

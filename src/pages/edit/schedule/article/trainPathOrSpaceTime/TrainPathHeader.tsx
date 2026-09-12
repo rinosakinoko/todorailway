@@ -1,23 +1,29 @@
 import { t } from "i18next";
 
 import { InlineTextEditor, InlineTrainTypeEditor } from "../../../components";
-import { useTrainPath } from "./TrainPathOrSpaceTimeContext";
+
 import { TriangleAlert } from "lucide-react";
+import { useTrainPath } from "./useTrainPath";
+import { useMemo } from "react";
+import { useScheduleEditInfo } from "../../infoStore";
 
 export default function TrainPathHeader({
   dragHandle,
   toggleOpenBtn,
+  pathId,
 }: {
   dragHandle: React.ReactNode;
   toggleOpenBtn: React.ReactNode;
+  pathId: string;
 }) {
-  const { view, mutateTrainPath, warnings } = useTrainPath();
+  const { view, mutateTrainPath, warningsFilter } = useTrainPath(pathId);
+
+  const scheduleWarnings = useScheduleEditInfo((i) => i.warnings);
+  const warnings = useMemo(() => {
+    return scheduleWarnings.filter(warningsFilter).flatMap((w) => w.details);
+  }, [scheduleWarnings, warningsFilter]);
 
   const w = {
-    hasNotNamedWarning: warnings.some((w) => w.kind === "notNamed"),
-    hasWithoutTrainTypeWarning: warnings.some(
-      (w) => w.kind === "withoutTrainType",
-    ),
     hasInvalidTotalDurationWarning: warnings.some(
       (w) => w.kind === "invalidTotalDuration",
     ),
@@ -27,7 +33,9 @@ export default function TrainPathHeader({
     ),
     warningsCount: warnings.length,
   };
-
+  if (!view) {
+    return <></>;
+  }
   return (
     <>
       <header className="flex max-w-full flex-row items-center justify-between gap-2">
@@ -35,24 +43,22 @@ export default function TrainPathHeader({
         <h2 className="flex w-[80%] flex-row items-center justify-start gap-2">
           <InlineTrainTypeEditor
             exclude={["extra"]}
-            defaultTrainType={view.trainType ? view.trainType : undefined}
+            defaultTrainType={view.view.trainType ?? undefined}
             onConfirm={(t) => {
               mutateTrainPath({ kind: "setTrainType", train_type: t });
             }}
-            isError={w.hasWithoutTrainTypeWarning}
           />
 
           <InlineTextEditor
-            defaultValue={view.name || undefined}
+            defaultValue={view.view.name ?? undefined}
             onConfirm={(text) => {
               mutateTrainPath({ kind: "setName", name: text });
             }}
             className="overflow-hidden text-ellipsis"
             placeholder={t("edit.schedule.trainPath.namePlaceholder")}
-            isError={w.hasNotNamedWarning}
           />
           {w.warningsCount > 0 && (
-            <span className="text-sm text-red-700">
+            <span className="text-sm text-red-500">
               <TriangleAlert size={20} />
             </span>
           )}

@@ -28,6 +28,7 @@ export default function MainMenu({
           mutation.mutate({
             kind: "editNewSchedule",
             start_time: nowISOString(), // todo: 開始時刻を入力するように変更してね
+            name: "New Schedule",
           });
         }}
       >
@@ -37,10 +38,12 @@ export default function MainMenu({
         onClick={() => {
           mutation.mutate({
             kind: "editNewTemplateTrainPath",
+            name: "New Template Train Path",
+            train_type: "local",
           });
         }}
       >
-        {t("mainMenu.editNewSchedule")}
+        {t("mainMenu.editNewTemplateTrainPath")}
       </button>
     </>
   );

@@ -1,8 +1,9 @@
 use todorailway_io::{
     DeleteOpType, DispatchPersistenceRequest, DispatchSessionInitData, IoDraftSchedule,
-    IoDraftTemplateScheduleForRestore, IoDraftTemplateTrainPath, IoError, IoErrorKind, IoOp,
-    IoOpTarget, IoSchedule, IoTemplateScheduleForRestore, IoTemplateTrainPath, SaveOpType,
-    TodorailwayStore, UpsertOpType,
+    IoDraftScheduleList, IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList,
+    IoDraftTemplateTrainPath, IoDraftTemplateTrainPathList, IoError, IoErrorKind, IoOp, IoOpTarget,
+    IoSchedule, IoScheduleList, IoTemplateScheduleForRestore, IoTemplateScheduleList,
+    IoTemplateTrainPath, IoTemplateTrainPathList, SaveOpType, TodorailwayStore, UpsertOpType,
 };
 
 use tokio::sync::{mpsc, oneshot};
@@ -174,6 +175,52 @@ impl TodorailwayStore for StoreHandler {
         };
 
         let io_op = IoOp::Load(IoOpTarget::DraftTemplateTrainPath);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_schedule_list(&self) -> Result<IoScheduleList, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadScheduleList { res_tx };
+        let io_op = IoOp::Load(IoOpTarget::ScheduleList);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_template_schedule_list(&self) -> Result<IoTemplateScheduleList, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadTemplateScheduleList { res_tx };
+        let io_op = IoOp::Load(IoOpTarget::TemplateScheduleList);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_template_train_path_list(&self) -> Result<IoTemplateTrainPathList, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadTemplateTrainPathList { res_tx };
+        let io_op = IoOp::Load(IoOpTarget::TemplateTrainPathList);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_draft_schedule_list(&self) -> Result<IoDraftScheduleList, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadDraftScheduleList { res_tx };
+        let io_op = IoOp::Load(IoOpTarget::DraftScheduleList);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_draft_template_schedule_list(
+        &self,
+    ) -> Result<IoDraftTemplateScheduleList, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadDraftTemplateScheduleList { res_tx };
+        let io_op = IoOp::Load(IoOpTarget::DraftTemplateScheduleList);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_draft_template_train_path_list(
+        &self,
+    ) -> Result<IoDraftTemplateTrainPathList, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadDraftTemplateTrainPathList { res_tx };
+        let io_op = IoOp::Load(IoOpTarget::DraftTemplateTrainPathList);
 
         request_store_actor(self.tx.clone(), req_gen, io_op).await
     }

@@ -6,6 +6,12 @@ import {
   EditCommandForm,
   OperationCommandForm,
   OperationInfo,
+  ScheduleDatabaseCommandForm,
+  ScheduleList,
+  TemplateScheduleDatabaseCommandForm,
+  TemplateScheduleList,
+  TemplateTrainPathDatabaseCommandForm,
+  TemplateTrainPathList,
 } from "../bindings/contracts";
 import {
   MutationCache,
@@ -71,4 +77,13 @@ export type TodorailwayBackend = {
   ) => Promise<OperationInfo>;
   applyEditCommand: (command: EditCommandForm) => Promise<OperationInfo>;
   getOperationInfo: () => Promise<OperationInfo>;
+  applyScheduleDatabaseCommand: (
+    command: ScheduleDatabaseCommandForm,
+  ) => Promise<ScheduleList>;
+  applyTemplateScheduleDatabaseCommand: (
+    command: TemplateScheduleDatabaseCommandForm,
+  ) => Promise<TemplateScheduleList>;
+  applyTemplateTrainPathDatabaseCommand: (
+    command: TemplateTrainPathDatabaseCommandForm,
+  ) => Promise<TemplateTrainPathList>;
 };

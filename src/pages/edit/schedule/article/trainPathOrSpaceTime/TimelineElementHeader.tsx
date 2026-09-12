@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { InlineTextEditor, WarningMessage } from "../../../components";
+import { InlineTextEditor } from "../../../components";
 
 import {
   useTimelineElement,
@@ -10,9 +10,9 @@ import { t } from "i18next";
 import GuardedButton from "../../../../../components/GuardedButton";
 
 export default function TimelineElementHeader() {
-  const { view, warnings } = useTimelineElement();
+  const { view } = useTimelineElement();
   const { setName, delete: deleteElem } = useTimelineElementActions();
-  const hasNotNamedWarning = warnings.some((w) => w.kind === "notNamed");
+
   return (
     <>
       <header className="flex flex-row items-center justify-between gap-2">
@@ -25,7 +25,6 @@ export default function TimelineElementHeader() {
             placeholder={t(
               "edit.schedule.trainPath.timelineElement.namePlaceholder",
             )}
-            isError={hasNotNamedWarning}
           />
         </h3>
 
@@ -46,14 +45,11 @@ export default function TimelineElementHeader() {
           cancelButtonLabel={t(
             "edit.schedule.trainPath.timelineElement.deleteCancelButton",
           )}
+          confirmButtonColor="red"
         >
           <Trash2 size={20} />
         </GuardedButton>
       </header>
-      <WarningMessage
-        message={t("edit.schedule.trainPath.timelineElement.warning.notNamed")}
-        isVisible={hasNotNamedWarning}
-      />
     </>
   );
 }

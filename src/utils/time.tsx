@@ -4,8 +4,8 @@ import timezone from "dayjs/plugin/timezone";
 import { t } from "i18next";
 import { UtcString } from "../bindings/contracts";
 
-export function nowISOString() {
-  return new Date().toISOString();
+export function nowISOString(): UtcString {
+  return new Date().toISOString() as UtcString;
 }
 
 export type LocalDateTimeStr =

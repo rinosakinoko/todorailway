@@ -1,0 +1,83 @@
+/* 矢羽アニメーション全体を包むコンテナ */
+.yabane-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 400px; /* 必要に応じて調整してください */
+
+  overflow: hidden;
+
+  /* 3D空間の奥行きを設定 */
+  perspective: 400px;
+}
+
+.yabane {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+
+  /* ─── 【重要】矢羽（SVG）のサイズに合わせて調整 ─── */
+  width: 300px; /* SVGを表示したい横幅 */
+  height: 100px; /* SVGを表示したい縦幅 */
+  margin-left: -150px; /* 横幅の半分の数値をマイナスにして中央配置 */
+
+  background-image: url("./assets/yabane.svg");
+  background-size: cover; /* 枠内に綺麗に収める */
+  background-position: center;
+  background-repeat: no-repeat;
+
+  /* アニメーションなどの共通設定（変更なし） */
+  opacity: 0;
+  transform-style: preserve-3d;
+  animation: yabaneFlow 3.2s linear infinite;
+}
+
+/* 連続して綺麗に流れるよう、それぞれの開始タイミングをずらす */
+.yabane:nth-child(1) {
+  animation-delay: 0s;
+}
+.yabane:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.yabane:nth-child(3) {
+  animation-delay: 1.6s;
+}
+.yabane:nth-child(4) {
+  animation-delay: 2.4s;
+}
+
+/* 【下から上】かつ【手前から奥】へ吸い込まれるアニメーション */
+@keyframes yabaneFlow {
+  0% {
+    /* 【スタート】画面の最下部・最も手前（大きく表示） */
+    transform: translateY(100px) translateZ(500px) rotateX(45deg);
+    opacity: 0;
+  }
+  10% {
+    /* すぐにくっきり表示させる */
+    opacity: 0.8;
+  }
+  80% {
+    /* 奥に消え去る直前まで視認させる */
+    opacity: 0.6;
+  }
+  100% {
+    /* 【ゴール】画面の上部・最も奥（小さく、平べったく見えるよう消えていく） */
+    transform: translateY(-400px) translateZ(-500px) rotateX(45deg);
+    opacity: 0;
+  }
+}
+
+/*
+呼び出し方
+```jsx
+
+    <div className="yabane-container">
+          <div className="yabane" />
+          <div className="yabane" />
+          <div className="yabane" />
+          <div className="yabane" />
+        </div>
+
+```
+*/

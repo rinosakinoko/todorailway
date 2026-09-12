@@ -24,6 +24,7 @@ use crate::{
     },
 };
 
+mod impl_database;
 mod impl_dispatch;
 mod impl_edit;
 mod session;

@@ -52,7 +52,13 @@ pub fn run() {
             commands::apply_dispatch_command,
             commands::apply_edit_command,
             commands::apply_operation_command,
-            commands::get_operation_info
+            commands::get_operation_info,
+            commands::apply_schedule_database_command,
+            commands::apply_template_schedule_database_command,
+            commands::apply_template_train_path_database_command,
+            commands::apply_draft_schedule_database_command,
+            commands::apply_draft_template_schedule_database_command,
+            commands::apply_draft_template_train_path_database_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

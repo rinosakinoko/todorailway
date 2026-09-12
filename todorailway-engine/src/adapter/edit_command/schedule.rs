@@ -93,9 +93,12 @@ pub(crate) async fn try_schedule_edit_command_contracts_into_core(
             id: TaskId::from_uuid(id),
             command: task_edit_command_contracts_into_core(command),
         },
-        C::SetSpaceTimeDuration { id_key, duration } => Core::SetSpaceTimeDuration {
+        C::SetSpaceTimeDuration {
             id_key,
-            duration: *duration,
+            duration_sec,
+        } => Core::SetSpaceTimeDuration {
+            id_key,
+            duration: *duration_sec,
         },
     })
 }

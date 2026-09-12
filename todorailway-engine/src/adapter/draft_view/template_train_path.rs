@@ -25,6 +25,7 @@ mod core_to_contracts {
         core: core::DraftTemplateTimelineElementView,
     ) -> cont::DraftTemplateTimelineElementView {
         cont::DraftTemplateTimelineElementView {
+            id_key: core.id_key,
             name: core.name,
             note: core.note,
             segment_sec: core.segment.into(),

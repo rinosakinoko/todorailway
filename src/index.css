@@ -1,8 +1,9 @@
 @import "tailwindcss";
+@import "./yabaneAnimation.css";
 /* tailwindcssの中にリセットCSSも内包されています。便利だね★ */
 
 html {
-  @apply text-base text-gray-700;
+  @apply text-base text-white;
 }
 
 /* 画面全体の高さを100%にして、デザインを組みやすくする必須設定 */
@@ -16,10 +17,20 @@ body,
 }
 
 body {
-  background-image: url("assets/background2.svg");
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  @apply bg-gray-800;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-break: strict;
+}
+
+body::-webkit-scrollbar,
+body *::-webkit-scrollbar {
+  @apply hidden md:block;
+}
+
+/* モーダルが開いている間、背面のスクロールを完全に防ぐ */
+.ReactModal__Body--open {
+  overflow: hidden;
 }
 
 .glass {

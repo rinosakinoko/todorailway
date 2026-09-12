@@ -4,6 +4,12 @@ import {
   EditCommandForm,
   OperationCommandForm,
   OperationInfo,
+  ScheduleDatabaseCommandForm,
+  ScheduleList,
+  TemplateScheduleDatabaseCommandForm,
+  TemplateScheduleList,
+  TemplateTrainPathDatabaseCommandForm,
+  TemplateTrainPathList,
 } from "../bindings/contracts";
 import { bootstrapApp } from ".";
 import { debugPrinter } from "../devtools/debugPrinter";
@@ -47,6 +53,45 @@ class TauriBackend implements TodorailwayBackend {
       commandId: crypto.randomUUID(),
       traceId: this.traceId,
     });
+  }
+
+  async applyScheduleDatabaseCommand(
+    cmd: ScheduleDatabaseCommandForm,
+  ): Promise<ScheduleList> {
+    return invokeWithApiErrorHandling<ScheduleList>(
+      "apply_schedule_database_command",
+      {
+        command: cmd,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
+  }
+
+  async applyTemplateScheduleDatabaseCommand(
+    cmd: TemplateScheduleDatabaseCommandForm,
+  ): Promise<TemplateScheduleList> {
+    return invokeWithApiErrorHandling<TemplateScheduleList>(
+      "apply_template_schedule_database_command",
+      {
+        command: cmd,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
+  }
+
+  async applyTemplateTrainPathDatabaseCommand(
+    cmd: TemplateTrainPathDatabaseCommandForm,
+  ): Promise<TemplateTrainPathList> {
+    return invokeWithApiErrorHandling<TemplateTrainPathList>(
+      "apply_template_train_path_database_command",
+      {
+        command: cmd,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
   }
 }
 
