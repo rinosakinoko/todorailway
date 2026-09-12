@@ -3,7 +3,7 @@ use ts_rs::TS;
 
 use crate::TaskView;
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum DispatchCommandCandidate {

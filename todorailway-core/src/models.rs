@@ -1,9 +1,8 @@
-pub(crate) mod raw;
-pub(crate) mod validated;
+pub(crate) mod checked_mapping;
+pub(crate) mod domain;
+pub(crate) mod error;
+pub(crate) mod mapping;
 
-pub use raw::{RawBuffer, RawSchedule, RawSegment, RawTask, RawTimelineElement, RawTrainPath};
-
-pub use validated::{
-    ValidatedBuffer, ValidatedSchedule, ValidatedSegment, ValidatedTask, ValidatedTimeRange,
-    ValidatedTimelineElement, ValidatedTrainPath,
-};
+pub(crate) use domain::*;
+pub(crate) use error::RestoreError;
+pub use mapping::{ScheduleMapping, TaskMapping, TimelineElementMapping, TrainPathMapping};

@@ -1,7 +1,7 @@
 use std::fmt::Display;
 
 use thiserror::Error;
-use todorailway_core::{CoreError, dispatch_session::DispatchError};
+use todorailway_core::{dispatch_session::CoreDispatchError, edit_session::CoreEditError};
 use todorailway_io::IoError;
 
 #[derive(Debug, Error)]
@@ -24,11 +24,17 @@ pub enum EngineOp {
     GetOperationInfo,
     DispatchInit,
     DispatchCommand,
-    EditInit,
-    EditCommand,
     DispatchSaveActual,
     DispatchLoadLatest,
+    EditInit,
+    EditCommand,
     DataParsing,
+    ScheduleDatabaseCommand,
+    TemplateScheduleDatabaseCommand,
+    TemplateTrainPathDatabaseCommand,
+    DraftScheduleDatabaseCommand,
+    DraftTemplateScheduleDatabaseCommand,
+    DraftTemplateTrainPathDatabaseCommand,
     // 必要に応じて増やす。粒度は細かくてOk.
 }
 
@@ -44,6 +50,16 @@ impl EngineOp {
             Self::DispatchSaveActual => "dispatch_save_actual",
             Self::DispatchLoadLatest => "dispatch_load_latest",
             Self::DataParsing => "data_parsing",
+            Self::ScheduleDatabaseCommand => "schedule_database_command",
+            Self::TemplateScheduleDatabaseCommand => "template_schedule_database_command",
+            Self::TemplateTrainPathDatabaseCommand => "template_train_path_database_command",
+            Self::DraftScheduleDatabaseCommand => "draft_schedule_database_command",
+            Self::DraftTemplateScheduleDatabaseCommand => {
+                "draft_template_schedule_database_command"
+            }
+            Self::DraftTemplateTrainPathDatabaseCommand => {
+                "draft_template_train_path_database_command"
+            }
         }
     }
 }
@@ -57,8 +73,10 @@ impl Display for EngineOp {
 pub enum EngineErrorKind {
     Validation,
     CorruptedData,
-    InvalidSequence,
+    Restore,
+    InvalidOperation,
     InvariantViolated,
+    SessionInitialization,
     Unimplemented,
     Io,
     Unexpected,
@@ -70,8 +88,10 @@ impl EngineErrorKind {
         match self {
             Self::Validation => "validation",
             Self::CorruptedData => "corrupted_data",
-            Self::InvalidSequence => "invalid_sequence",
+            Self::Restore => "restore",
+            Self::InvalidOperation => "invalid_operation",
             Self::InvariantViolated => "invariant_violated",
+            Self::SessionInitialization => "session_initialization",
             Self::Unimplemented => "unimplemented",
             Self::Io => "io",
             Self::Unexpected => "unexpected",
@@ -90,21 +110,35 @@ pub trait MapErrIntoEngine<T> {
 }
 
 // kindはerrorから自動で分類するようにしておく。
-impl<T> MapErrIntoEngine<T> for Result<T, CoreError> {
+impl<T> MapErrIntoEngine<T> for Result<T, CoreDispatchError> {
     fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
         self.map_err(|e| {
+            type E = CoreDispatchError;
+            type K = EngineErrorKind;
             let kind = match &e {
-                CoreError::InvariantViolated(_) => EngineErrorKind::InvariantViolated,
-
-                CoreError::Validation(_) => EngineErrorKind::Validation,
-
-                CoreError::Dispatch(e) => match e {
-                    DispatchError::BrokenRestoreTriplet(_) => EngineErrorKind::CorruptedData,
-
-                    DispatchError::NotSupportedCommand { .. } => EngineErrorKind::InvalidSequence,
-
-                    DispatchError::InvariantViolated(_) => EngineErrorKind::InvariantViolated,
-                },
+                E::Restore(_) => K::Restore,
+                E::Inspection(_) => K::InvalidOperation,
+                E::Initization(_) => K::SessionInitialization,
+                E::InvalidOperation(_) => K::InvalidOperation,
+                E::InvariantViolated(_) => K::InvariantViolated,
+            };
+            EngineError {
+                op,
+                kind,
+                source: Box::new(e),
+            }
+        })
+    }
+}
+impl<T> MapErrIntoEngine<T> for Result<T, CoreEditError> {
+    fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
+        self.map_err(|e| {
+            type E = CoreEditError;
+            type K = EngineErrorKind;
+            let kind = match &e {
+                E::InvalidOperation(_) => K::InvalidOperation,
+                E::Validation(_) => K::Validation,
+                E::Restore(_) => K::Restore,
             };
             EngineError {
                 op,
@@ -128,7 +162,7 @@ impl<T> MapErrIntoEngine<T> for Result<T, InvalidSequenceError> {
     fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
         self.map_err(|e| EngineError {
             op,
-            kind: EngineErrorKind::InvalidSequence,
+            kind: EngineErrorKind::InvalidOperation,
             source: Box::new(e),
         })
     }
@@ -142,6 +176,9 @@ pub(crate) enum InvalidSequenceError {
     #[error("Session does not exist")]
     SessionDoesNotExist,
 
+    #[error("cannot make change to database while a session exists")]
+    DBMutationBlockedBySession,
+
     #[error("unexpected session")]
     UnexpectedSession {
         expected: &'static str,
@@ -153,7 +190,7 @@ impl InvalidSequenceError {
     pub(crate) fn into_engine_error(self, op: EngineOp) -> EngineError {
         EngineError {
             op,
-            kind: EngineErrorKind::InvalidSequence,
+            kind: EngineErrorKind::InvalidOperation,
             source: Box::new(self),
         }
     }
@@ -188,6 +225,21 @@ impl UnimplementedError {
         EngineError {
             op,
             kind: EngineErrorKind::Unimplemented,
+            source: Box::new(self),
+        }
+    }
+}
+
+#[derive(Debug, Error)]
+#[error("other error. details: {details}")]
+pub(crate) struct OtherError {
+    pub details: String,
+}
+impl OtherError {
+    pub(crate) fn into_engine_error(self, op: EngineOp, kind: EngineErrorKind) -> EngineError {
+        EngineError {
+            op,
+            kind,
             source: Box::new(self),
         }
     }

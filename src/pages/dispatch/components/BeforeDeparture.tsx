@@ -2,7 +2,7 @@ import { AvailableCommands, BeforeDepartureView } from "..";
 import { TrainType } from "../../../bindings/type";
 import { DispatchMutation } from "../../../backend/useToDoRailway";
 import { hasKind } from "../../../utils/commands";
-import { nowISOString } from "../../../utils/nowISOString";
+import { nowISOString } from "../../../utils/time";
 import {
   convertTrainTypeForDisplay,
   deriveTrainTypeColor,

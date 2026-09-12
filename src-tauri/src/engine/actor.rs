@@ -37,9 +37,65 @@ impl EngineActor {
                         .await;
                     let _ = reply_tx.send(result);
                 }
+                EngineRequest::ApplyEditCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_edit_command(command)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
                 EngineRequest::GetOperationInfo { reply_tx } => {
                     let _guard = span.enter();
                     let result = self.engine.get_operation_info();
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::ApplyScheduleDatabaseCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_schedule_database_command(command)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::ApplyTemplateScheduleDatabaseCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_template_schedule_database_command(command)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::ApplyTemplateTrainPathDatabaseCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_template_train_path_database_command(command)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::ApplyDraftScheduleDatabaseCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_draft_schedule_database_command(command)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::ApplyDraftTemplateScheduleDatabaseCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_draft_template_schedule_database_command(command)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::ApplyDraftTemplateTrainPathDatabaseCommand { command, reply_tx } => {
+                    let result = self
+                        .engine
+                        .apply_draft_template_train_path_database_command(command)
+                        .instrument(span)
+                        .await;
                     let _ = reply_tx.send(result);
                 }
             }

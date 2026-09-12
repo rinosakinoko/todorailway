@@ -1,20 +1,9 @@
 @import "tailwindcss";
+@import "./yabaneAnimation.css";
 /* tailwindcssの中にリセットCSSも内包されています。便利だね★ */
 
-/*一旦仮に見やすくしているだけ*/
-button {
-  @apply bg-blue-500 text-white px-1 py-1 mx-1 my-1 rounded disabled:bg-gray-400 disabled:cursor-not-allowed;
-}
-button:disabled {
-  @apply bg-gray-400 cursor-not-allowed;
-}
-button:not(:disabled):hover {
-  @apply bg-blue-600;
-}
-
 html {
-  font-size: 16px;
-  color: rgb(75, 75, 75);
+  @apply text-base text-white;
 }
 
 /* 画面全体の高さを100%にして、デザインを組みやすくする必須設定 */
@@ -28,16 +17,25 @@ body,
 }
 
 body {
-  background-image: url("assets/background.svg");
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-  @apply text-gray-800;
+  @apply bg-gray-800;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-break: strict;
+}
+
+body::-webkit-scrollbar,
+body *::-webkit-scrollbar {
+  @apply hidden md:block;
+}
+
+/* モーダルが開いている間、背面のスクロールを完全に防ぐ */
+.ReactModal__Body--open {
+  overflow: hidden;
 }
 
 .glass {
   position: relative;
-  border-radius: 20px; /* ★本体の角丸！ */
+  border-radius: var(--glass-radius, 20px); /* ★本体の角丸！ */
   /* Glassmorphismの基本スタイル */
   backdrop-filter: blur(8px);
   background: linear-gradient(
@@ -53,7 +51,7 @@ body {
   content: "";
   position: absolute;
   inset: 0; /* 親要素いっぱいに広げる */
-  border-radius: 20px; /* ★ここで角丸を指定！ */
+  border-radius: var(--glass-radius, 20px); /* ★ここで角丸を指定！ */
   padding: 1.5px; /* 枠線の太さ (stroke-width="2") */
 
   /* 枠線のグラデーション (linearGradient id="paint1_linear_37_90" を再現) */
@@ -78,12 +76,12 @@ body {
 }
 
 .glass-top-edge {
-  border-radius: 0 0 20px 20px; /* ★ここで下部のみ角丸を指定！ */
+  border-radius: 0 0 var(--glass-radius, 20px) var(--glass-radius, 20px); /* ★ここで下部のみ角丸を指定！ */
 }
 
 /* ★グラデーションの境界線を作る擬似要素 */
 .glass-top-edge::before {
-  border-radius: 0 0 20px 20px; /* ★ここで下部のみ角丸を指定！ */
+  border-radius: 0 0 var(--glass-radius, 20px) var(--glass-radius, 20px); /* ★ここで下部のみ角丸を指定！ */
 }
 
 .glass-non-shadow {

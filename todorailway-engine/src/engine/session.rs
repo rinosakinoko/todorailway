@@ -1,24 +1,27 @@
 use todorailway_core::{
-    CoreError,
-    dispatch_session::{CoreDispatchSession, CoreRestoreTriplet},
-    models::RawSchedule,
+    dispatch_session::{
+        CoreDispatchError, DispatchSession as CoreDispatchSession,
+        RestoreTriplet as CoreRestoreTriplet,
+    },
+    edit_session::CoreEditSession,
+    models::ScheduleMapping,
 };
 
 use crate::error::InvalidSequenceError;
 
 pub enum Session {
     Dispatch(Box<CoreDispatchSession>),
-    Edit(),
+    Edit(Box<CoreEditSession>),
 }
 
 // コンストラクタ系impl
 impl Session {
-    pub(crate) fn new_dispatch(schedule: RawSchedule) -> Result<Self, CoreError> {
+    pub(crate) fn new_dispatch(schedule: ScheduleMapping) -> Result<Self, CoreDispatchError> {
         let session = CoreDispatchSession::new(schedule)?;
         Ok(Session::Dispatch(Box::new(session)))
     }
 
-    pub(crate) fn restore_dispatch(triplet: CoreRestoreTriplet) -> Result<Self, CoreError> {
+    pub(crate) fn restore_dispatch(triplet: CoreRestoreTriplet) -> Result<Self, CoreDispatchError> {
         let session = CoreDispatchSession::restore(triplet)?;
         Ok(Session::Dispatch(Box::new(session)))
     }
@@ -45,10 +48,20 @@ impl Session {
         }
     }
 
+    pub(crate) fn into_edit_core(self) -> Result<CoreEditSession, InvalidSequenceError> {
+        match self {
+            Session::Edit(core) => Ok(*core),
+            _ => Err(InvalidSequenceError::UnexpectedSession {
+                expected: "Edit",
+                found: self.current_session_kind(),
+            }),
+        }
+    }
+
     fn current_session_kind(&self) -> &'static str {
         match self {
             Session::Dispatch(_) => "Dispatch",
-            Session::Edit() => "Edit",
+            Session::Edit(_) => "Edit",
         }
     }
 }

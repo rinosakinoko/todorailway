@@ -14,8 +14,9 @@ serde = { workspace=true}
 thiserror = {workspace=true}
 uuid = { workspace=true}
 serde_json= {workspace=true}
-nonempty = "0.12.0"
 ts-rs = {version="12.0.1",features = ["chrono-impl", "uuid-impl"]}
+validated = "1.0.0"
+nonempty-collections = {workspace = true}
 
 
 [dev-dependencies]

@@ -21,7 +21,11 @@ export default defineConfig(async ({ mode }) => {
           if (mode === "development") {
             return html.replace(
               "</head>",
-              `  <script src="http://localhost:8097"></script>\n</head>`,
+              `
+              <script src="http://localhost:8097"></script>
+              <link rel="stylesheet" href="./src/dev.css" />
+              </head>
+              `,
             );
           }
           return html;

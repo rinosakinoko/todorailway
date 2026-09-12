@@ -7,16 +7,16 @@
 //! - 何を持たない？
 //!   - 実装の詳細
 //!   - ファイル実装、DB実装、HTTP実装
+#[doc(hidden)]
+pub use paste::paste as __paste;
 
 mod error;
 mod models;
 
 mod store;
-pub use error::IoError;
+pub use error::{IntoIoError, IoError, IoErrorKind, IoOp, IoOpTarget};
 pub use models::*;
 
 pub use store::{DispatchSessionInitData, TodorailwayStore};
-
-pub mod tentative;
 
 pub mod test_materials;

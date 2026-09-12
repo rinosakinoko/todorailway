@@ -1,23 +1,26 @@
-use chrono::Utc;
 use rusqlite::Connection;
 use rusqlite_migration::{Migrations, M};
-use todorailway_io::IoError;
-use tokio::sync::mpsc;
+use todorailway_io::{IoError, IoOp};
+use tokio::sync::{mpsc, oneshot};
 
-use crate::engine::store::{
-    actor::{
-        apply_persistence_request::apply_persistence_request,
-        archive_instance_schedule::archive_instance_schedule,
-        load_next_available_dispatch_session_init::load_next_available_dispatch_session_init,
-        save_instance_schedule::save_instance_schedule,
-    },
-    message::StoreRequest,
-    StoreCfg,
-};
-mod apply_persistence_request;
-mod archive_instance_schedule;
-mod load_next_available_dispatch_session_init;
-mod save_instance_schedule;
+use crate::engine::store::{message::StoreRequest, StoreCfg};
+
+mod apply_dispatch_persistence_request;
+mod archive_schedule;
+mod delete;
+mod helper;
+mod load;
+mod save;
+mod schedule_is_editing;
+mod upsert;
+use apply_dispatch_persistence_request::*;
+use archive_schedule::*;
+use delete::*;
+use helper::*;
+use load::*;
+use save::*;
+use schedule_is_editing::*;
+use upsert::*;
 
 pub(crate) struct StoreActor;
 impl StoreActor {
@@ -39,36 +42,118 @@ impl StoreActor {
         while let Some(request) = rx.recv().await {
             match request {
                 StoreRequest::LoadNextAvailableDispatchSessionInit { res_tx } => {
-                    let result = load_next_available_dispatch_session_init(&conn);
-                    let _ = res_tx.send(result);
+                    execute(|| load_next_available_dispatch_session_init(&conn), res_tx);
                 }
-                StoreRequest::ApplyPersistenceRequest {
+                StoreRequest::ApplyDispatchPersistenceRequest {
                     persistence_request,
                     res_tx,
                 } => {
-                    let result = apply_persistence_request(
-                        &mut conn,
-                        persistence_request,
-                        now_timestamp_millis(),
+                    execute(
+                        || {
+                            apply_dispatch_persistence_request(
+                                &mut conn,
+                                persistence_request,
+                                now_timestamp_millis(),
+                            )
+                        },
+                        res_tx,
                     );
-                    let _ = res_tx.send(result);
                 }
-                StoreRequest::SaveInstanceSchedule { schedule, res_tx } => {
-                    let result = save_instance_schedule(&mut conn, schedule);
-                    let _ = res_tx.send(result);
-                }
-                StoreRequest::ArchiveInstanceSchedule {
+                StoreRequest::ArchiveSchedule {
                     schedule_id,
                     schedule_version,
                     res_tx,
                 } => {
-                    let result = archive_instance_schedule(
-                        &mut conn,
-                        &schedule_id,
-                        schedule_version,
-                        now_timestamp_millis(),
+                    execute(
+                        || {
+                            archive_schedule(
+                                &mut conn,
+                                &schedule_id,
+                                schedule_version,
+                                now_timestamp_millis(),
+                            )
+                        },
+                        res_tx,
                     );
-                    let _ = res_tx.send(result);
+                }
+                StoreRequest::ScheduleIsEditing {
+                    schedule_id,
+                    res_tx,
+                } => {
+                    execute(|| schedule_is_editing(&conn, &schedule_id), res_tx);
+                }
+                StoreRequest::Save { op_type, res_tx } => {
+                    execute(|| save(&mut conn, op_type), res_tx);
+                }
+                StoreRequest::Upsert { op_type, res_tx } => {
+                    execute(|| upsert(&mut conn, op_type), res_tx);
+                }
+                StoreRequest::Delete { op_type, res_tx } => {
+                    execute(|| delete(&mut conn, op_type), res_tx);
+                }
+                StoreRequest::LoadSchedule {
+                    schedule_id,
+                    res_tx,
+                } => {
+                    execute(|| load_schedule(&conn, &schedule_id), res_tx);
+                }
+                StoreRequest::LoadScheduleForce {
+                    schedule_id,
+                    version,
+                    res_tx,
+                } => {
+                    execute(|| load_schedule_force(&conn, &schedule_id, version), res_tx);
+                }
+                StoreRequest::LoadDraftSchedule {
+                    draft_schedule_id: schedule_id,
+                    res_tx,
+                } => {
+                    execute(|| load_draft_schedule(&conn, &schedule_id), res_tx);
+                }
+                StoreRequest::LoadTemplateSchedule {
+                    template_schedule_id: schedule_id,
+                    res_tx,
+                } => {
+                    execute(|| load_template_schedule(&mut conn, &schedule_id), res_tx);
+                }
+                StoreRequest::LoadDraftTemplateSchedule {
+                    draft_template_schedule_id: schedule_id,
+                    res_tx,
+                } => {
+                    execute(
+                        || load_draft_template_schedule(&mut conn, &schedule_id),
+                        res_tx,
+                    );
+                }
+                StoreRequest::LoadTemplateTrainPath {
+                    template_train_path_id: path_id,
+                    res_tx,
+                } => {
+                    execute(|| load_template_train_path(&conn, &path_id), res_tx);
+                }
+                StoreRequest::LoadDraftTemplateTrainPath {
+                    draft_template_train_path_id: path_id,
+                    res_tx,
+                } => {
+                    execute(|| load_draft_template_train_path(&conn, &path_id), res_tx);
+                }
+                StoreRequest::LoadScheduleList { res_tx } => {
+                    execute(|| load_schedule_list(&conn), res_tx);
+                }
+                StoreRequest::LoadTemplateScheduleList { res_tx } => {
+                    execute(|| load_template_schedule_list(&conn), res_tx);
+                }
+                StoreRequest::LoadTemplateTrainPathList { res_tx } => {
+                    execute(|| load_template_train_path_list(&conn), res_tx);
+                }
+                StoreRequest::LoadDraftScheduleList { res_tx } => {
+                    execute(|| load_draft_schedule_list(&conn), res_tx);
+                }
+                StoreRequest::LoadDraftTemplateScheduleList { res_tx } => {
+                    execute(|| load_draft_template_schedule_list(&conn), res_tx);
+                }
+                StoreRequest::LoadDraftTemplateTrainPathList { res_tx } => {
+                    execute(|| load_draft_template_train_path_list(&conn), res_tx);
                 }
             };
         }
@@ -79,6 +164,7 @@ impl StoreActor {
 
 fn get_connection(cfg: &StoreCfg) -> Result<Connection, IoError> {
     let conn = match cfg {
+        #[cfg(test)]
         StoreCfg::InMemory => Connection::open_in_memory(),
         StoreCfg::OnDisk {
             app_dir_path,
@@ -88,10 +174,10 @@ fn get_connection(cfg: &StoreCfg) -> Result<Connection, IoError> {
             Connection::open(&db_file_path)
         }
     }
-    .map_err(|e| IoError::Internal(Box::new(e)))?;
+    .map_err(|e| internal_io_error(e, IoOp::Setup))?;
 
     conn.execute("PRAGMA foreign_keys = ON;", [])
-        .map_err(|e| IoError::Internal(Box::new(e)))?;
+        .map_err(|e| internal_io_error(e, IoOp::Setup))?;
 
     Ok(conn)
 }
@@ -100,15 +186,20 @@ fn migrate_database(conn: &mut Connection) -> Result<(), IoError> {
     let migrations = Migrations::new(vec![M::up(include_str!("./../store/sql/migration/v1.sql"))]);
 
     conn.execute("PRAGMA foreign_keys = ON;", [])
-        .map_err(|e| IoError::Internal(Box::new(e)))?;
+        .map_err(|e| internal_io_error(e, IoOp::Setup))?;
 
     migrations
         .to_latest(conn)
-        .map_err(|e| IoError::Internal(Box::new(e)))?;
+        .map_err(|e| internal_io_error(e, IoOp::Setup))?;
 
     Ok(())
 }
 
-fn now_timestamp_millis() -> i64 {
-    Utc::now().timestamp_millis()
+fn execute<F, T, E>(f: F, res_tx: oneshot::Sender<E>)
+where
+    F: FnOnce() -> E,
+    E: From<Result<T, IoError>>,
+{
+    let result = f();
+    let _ = res_tx.send(result);
 }

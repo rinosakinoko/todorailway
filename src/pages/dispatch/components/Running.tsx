@@ -3,7 +3,7 @@ import Modal from "react-modal";
 import { useState } from "react";
 import { AvailableCommands, RunningView } from "..";
 import { DispatchMutation } from "../../../backend/useToDoRailway";
-import { nowISOString } from "../../../utils/nowISOString";
+import { nowISOString } from "../../../utils/time";
 import { findByKind, hasKind } from "../../../utils/commands";
 
 export default function Running({
@@ -15,9 +15,8 @@ export default function Running({
   availableCommands: AvailableCommands;
   mutation: DispatchMutation;
 }) {
-  Modal.setAppElement("#root");
   const trainPath = view.trainPath;
-  const isSegment = view.timelineElement.type === "segment";
+  const isSegment = false;
   const isLastElement = view.followingTimelineElements.length === 0;
   const [closeModalIsOpen, setCloseModalIsOpen] = useState(false);
 
@@ -110,7 +109,7 @@ export default function Running({
                             onClick={() => {
                               mutation.mutate({
                                 kind: "completeTask",
-                                taskId: task.id,
+                                task_id: task.id,
                                 now: nowISOString(),
                               });
                             }}

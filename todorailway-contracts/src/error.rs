@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::fmt::Display;
 use ts_rs::TS;
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, PartialEq, Eq)]
 #[serde(tag = "tdr_api_error_type", rename_all = "SCREAMING_SNAKE_CASE")]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 pub enum ApiError {

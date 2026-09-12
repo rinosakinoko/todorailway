@@ -1,12 +1,14 @@
 //! 境界DTOを持たない純粋型だけのクレート。coreやcontracts,app,フロントの複数階層が依存する。
 //!
 
-use std::fmt::Display;
-use uuid::Uuid;
+use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+mod id;
+
+pub use id::*;
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq, Hash, TS)]
 #[ts(export, export_to = "../../src/bindings/type.ts")]
@@ -19,6 +21,38 @@ pub enum TrainType {
     Local,
     Extra,
 }
+const TRAIN_TYPE_LIMITED_EXPRESS: &str = "limitedExpress";
+const TRAIN_TYPE_RAPID_EXPRESS: &str = "rapidExpress";
+const TRAIN_TYPE_EXPRESS: &str = "express";
+const TRAIN_TYPE_SEMI_EXPRESS: &str = "semiExpress";
+const TRAIN_TYPE_LOCAL: &str = "local";
+const TRAIN_TYPE_EXTRA: &str = "extra";
+impl TrainType {
+    pub fn to_str(&self) -> &'static str {
+        match self {
+            TrainType::LimitedExpress => TRAIN_TYPE_LIMITED_EXPRESS,
+            TrainType::RapidExpress => TRAIN_TYPE_RAPID_EXPRESS,
+            TrainType::Express => TRAIN_TYPE_EXPRESS,
+            TrainType::SemiExpress => TRAIN_TYPE_SEMI_EXPRESS,
+            TrainType::Local => TRAIN_TYPE_LOCAL,
+            TrainType::Extra => TRAIN_TYPE_EXTRA,
+        }
+    }
+}
+impl FromStr for TrainType {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            TRAIN_TYPE_LIMITED_EXPRESS => Ok(TrainType::LimitedExpress),
+            TRAIN_TYPE_RAPID_EXPRESS => Ok(TrainType::RapidExpress),
+            TRAIN_TYPE_EXPRESS => Ok(TrainType::Express),
+            TRAIN_TYPE_SEMI_EXPRESS => Ok(TrainType::SemiExpress),
+            TRAIN_TYPE_LOCAL => Ok(TrainType::Local),
+            TRAIN_TYPE_EXTRA => Ok(TrainType::Extra),
+            _ => Err(format!("Invalid TrainType: {}", s)),
+        }
+    }
+}
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq, Hash, TS)]
 #[ts(export, export_to = "../../src/bindings/type.ts")]
@@ -29,146 +63,6 @@ pub enum TaskStatus {
     Canceled { canceled_at: DateTime<Utc> },
 }
 
-// 学習メモ：値オブジェクトにはなるべくderiveでEq, PartialEq, Hashなどを実装しておくと、テストコードやエラーコードの実装が楽になる。
-
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/id.ts")]
-pub struct ScheduleId(Uuid);
-impl ScheduleId {
-    pub fn new(id: Uuid) -> Self {
-        Self(id)
-    }
-
-    pub fn as_uuid(&self) -> &Uuid {
-        &self.0
-    }
-}
-impl Display for ScheduleId {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/id.ts")]
-pub struct ScheduleVersionId(i64);
-impl ScheduleVersionId {
-    pub fn new(id: i64) -> Self {
-        Self(id)
-    }
-
-    pub fn value(&self) -> i64 {
-        self.0
-    }
-}
-impl Display for ScheduleVersionId {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/id.ts")]
-pub struct ScheduleKey {
-    schedule_id: ScheduleId,
-    version: ScheduleVersionId,
-}
-impl ScheduleKey {
-    pub fn new(schedule_id: ScheduleId, version: ScheduleVersionId) -> Self {
-        Self {
-            schedule_id,
-            version,
-        }
-    }
-
-    pub fn from_raw_parts(schedule_id: Uuid, version: i64) -> Self {
-        Self {
-            schedule_id: ScheduleId::new(schedule_id),
-            version: ScheduleVersionId::new(version),
-        }
-    }
-
-    pub fn id(&self) -> &ScheduleId {
-        &self.schedule_id
-    }
-    pub fn uuid(&self) -> &Uuid {
-        self.schedule_id.as_uuid()
-    }
-
-    pub fn version(&self) -> &ScheduleVersionId {
-        &self.version
-    }
-    pub fn version_value(&self) -> i64 {
-        self.version.value()
-    }
-}
-impl Display for ScheduleKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "ScheduleKey {{ schedule_id: {}, version: {} }}",
-            self.schedule_id.0, self.version.0
-        )
-    }
-}
-
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/id.ts")]
-pub struct TrainPathId(Uuid);
-impl TrainPathId {
-    pub fn new(id: Uuid) -> Self {
-        Self(id)
-    }
-
-    pub fn as_uuid(&self) -> &Uuid {
-        &self.0
-    }
-}
-
-impl Display for TrainPathId {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/id.ts")]
-pub struct TimelineElementId(Uuid);
-impl TimelineElementId {
-    pub fn new(id: Uuid) -> Self {
-        Self(id)
-    }
-
-    pub fn as_uuid(&self) -> &Uuid {
-        &self.0
-    }
-}
-
-impl Display for TimelineElementId {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/id.ts")]
-pub struct TaskId(Uuid);
-impl TaskId {
-    pub fn new(id: Uuid) -> Self {
-        Self(id)
-    }
-
-    pub fn as_uuid(&self) -> &Uuid {
-        &self.0
-    }
-}
-
-impl Display for TaskId {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
 #[test]
 fn export_bindings() {
     let conf = ts_rs::Config::new();
@@ -176,10 +70,4 @@ fn export_bindings() {
     // 依存関係にある型も含めて一気に bindings/ フォルダへ出力されるよ
     TrainType::export_all(&conf).expect("TS bindings export failed");
     TaskStatus::export_all(&conf).expect("TS bindings export failed");
-    ScheduleId::export_all(&conf).expect("TS bindings export failed");
-    ScheduleVersionId::export_all(&conf).expect("TS bindings export failed");
-    ScheduleKey::export_all(&conf).expect("TS bindings export failed");
-    TrainPathId::export_all(&conf).expect("TS bindings export failed");
-    TimelineElementId::export_all(&conf).expect("TS bindings export failed");
-    TaskId::export_all(&conf).expect("TS bindings export failed");
 }

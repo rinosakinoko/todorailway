@@ -1,22 +1,79 @@
 use async_trait::async_trait;
 
-use crate::{IoError, IoSchedule, PersistenceRequest, RestoreTriplet};
+use crate::{
+    DeleteOpType, DispatchPersistenceRequest, IoDraftSchedule, IoDraftScheduleList,
+    IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList, IoDraftTemplateTrainPath,
+    IoDraftTemplateTrainPathList, IoError, IoSchedule, IoScheduleList,
+    IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
+    IoTemplateTrainPathList, RestoreTriplet, SaveOpType, UpsertOpType,
+};
 
 #[async_trait]
 pub trait TodorailwayStore: Send + Sync + 'static {
-    async fn apply_persistence_request(&self, request: PersistenceRequest) -> Result<(), IoError>;
+    async fn apply_dispatch_persistence_request(
+        &self,
+        request: DispatchPersistenceRequest,
+    ) -> Result<(), IoError>;
+
+    async fn save(&self, op_type: SaveOpType) -> Result<(), IoError>;
+
+    async fn upsert(&self, op_type: UpsertOpType) -> Result<(), IoError>;
+
+    async fn delete(&self, op_type: DeleteOpType) -> Result<(), IoError>;
+
+    async fn archive_schedule(
+        &self,
+        schedule_id: &str,
+        schedule_version: Option<u64>,
+    ) -> Result<(), IoError>;
+
+    async fn schedule_is_editing(&self, schedule_id: &str) -> Result<bool, IoError>;
 
     async fn load_next_available_dispatch_session_init(
         &self,
     ) -> Result<DispatchSessionInitData, IoError>;
 
-    async fn save_instance_schedule(&self, schedule: IoSchedule) -> Result<(), IoError>;
+    async fn load_schedule(&self, schedule_id: &str) -> Result<IoSchedule, IoError>;
 
-    async fn archive_instance_schedule(
+    async fn load_schedule_force(
         &self,
         schedule_id: &str,
-        schedule_version: i64,
-    ) -> Result<(), IoError>;
+        version: Option<u64>,
+    ) -> Result<IoSchedule, IoError>;
+
+    async fn load_template_schedule(
+        &self,
+        template_schedule_id: &str,
+    ) -> Result<IoTemplateScheduleForRestore, IoError>;
+
+    async fn load_template_train_path(
+        &self,
+        template_train_path_id: &str,
+    ) -> Result<IoTemplateTrainPath, IoError>;
+
+    async fn load_draft_schedule(&self, schedule_id: &str) -> Result<IoDraftSchedule, IoError>;
+
+    async fn load_draft_template_schedule(
+        &self,
+        draft_template_schedule_id: &str,
+    ) -> Result<IoDraftTemplateScheduleForRestore, IoError>;
+
+    async fn load_draft_template_train_path(
+        &self,
+        draft_template_train_path_id: &str,
+    ) -> Result<IoDraftTemplateTrainPath, IoError>;
+
+    async fn load_schedule_list(&self) -> Result<IoScheduleList, IoError>;
+    async fn load_template_schedule_list(&self) -> Result<IoTemplateScheduleList, IoError>;
+    async fn load_template_train_path_list(&self) -> Result<IoTemplateTrainPathList, IoError>;
+
+    async fn load_draft_schedule_list(&self) -> Result<IoDraftScheduleList, IoError>;
+    async fn load_draft_template_schedule_list(
+        &self,
+    ) -> Result<IoDraftTemplateScheduleList, IoError>;
+    async fn load_draft_template_train_path_list(
+        &self,
+    ) -> Result<IoDraftTemplateTrainPathList, IoError>;
 }
 
 pub enum DispatchSessionInitData {

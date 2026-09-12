@@ -1,7 +1,7 @@
 use todorailway_contracts::{DispatchCommand, OperationCommand, OperationInfo};
 use todorailway_core::{
-    CoreError,
-    dispatch_session::{CoreDispatchSession, CoreDispatchSessionResponse},
+    dispatch_session::{CoreDispatchError, DispatchSession, DispatchSessionResponse},
+    edit_session::EditSessionInitOption,
 };
 use todorailway_io::{DispatchSessionInitData, TodorailwayStore};
 use todorailway_types::TaskId;
@@ -10,26 +10,32 @@ use tracing::instrument;
 use crate::{
     EngineError,
     adapter::{
-        core_to_io::try_core_persistence_request_into_io,
-        io_to_core::{try_io_restore_triplet_into_core, try_io_schedule_into_raw},
+        prepare_draft_schedule_from_id, prepare_draft_template_schedule_from_id,
+        prepare_draft_template_train_path_from_id, prepare_schedule_from_id,
+        prepare_template_schedule_from_id, try_core_persistence_request_into_io,
+        try_io_restore_triplet_into_core, try_io_schedule_into_mapping,
     },
     engine::session::Session,
     error::{EngineOp, InvalidSequenceError, MapErrIntoEngine, UnimplementedError},
     info::{
-        dispatch_session_info_from_core, operation_info_with_dispatch_session,
+        dispatch_session_info_from_core, edit_session_info_from_inspection,
+        operation_info_with_dispatch_session, operation_info_with_edit_session,
         operation_info_with_no_session,
     },
 };
 
+mod impl_database;
+mod impl_dispatch;
+mod impl_edit;
 mod session;
 
 pub struct TodorailwayEngine {
     session: Option<Session>,
-    store: Box<dyn TodorailwayStore>,
+    store: Box<dyn TodorailwayStore + Send + Sync + 'static>,
 }
 
 impl TodorailwayEngine {
-    pub fn new(store: Box<dyn TodorailwayStore>) -> Self {
+    pub fn new(store: Box<dyn TodorailwayStore + Send + Sync + 'static>) -> Self {
         Self {
             session: None,
             store,
@@ -50,158 +56,95 @@ impl TodorailwayEngine {
                 let disp_info = dispatch_session_info_from_core(view);
                 Ok(operation_info_with_dispatch_session(disp_info))
             }
-            _ => unimplemented!(),
+            Session::Edit(core) => {
+                let inspection = core.inspect();
+                let edit_info = edit_session_info_from_inspection(inspection);
+                Ok(operation_info_with_edit_session(edit_info))
+            }
         }
     }
 
-    #[instrument(level = tracing::Level::INFO, name = "engine.apply_operation_command.requested", skip(self), fields(command = %command.kind(), layer = "engine"))]
+    #[instrument(level = tracing::Level::INFO, name = "engine.apply_operation_command.requested", skip(self), fields(command = %command.kind_str(), layer = "engine"))]
     pub async fn apply_operation_command(
         &mut self,
         command: OperationCommand,
     ) -> Result<OperationInfo, EngineError> {
+        type C = OperationCommand;
+        type EditInit = EditSessionInitOption;
+
         match command {
-            OperationCommand::InitDispatchSessionNextAvailable => {
+            C::InitDispatchSessionNextAvailable => {
                 self.init_dispatch_session_next_available().await
             }
-        }
-    }
-
-    async fn init_dispatch_session_next_available(&mut self) -> Result<OperationInfo, EngineError> {
-        let op = EngineOp::DispatchInit;
-        if self.session.is_some() {
-            return Err(InvalidSequenceError::AnotherSessionAlreadyExists.into_engine_error(op));
-        }
-
-        let init_data = self
-            .store
-            .load_next_available_dispatch_session_init()
-            .await
-            .map_err_into_engine(op)?;
-
-        let session = match init_data {
-            // todo: これは仮実装
-            DispatchSessionInitData::NoSchedule => {
-                return Err(UnimplementedError {
-                    details: "スケジュールが見つからない場合の処理は未実装です。".to_string(),
-                }
-                .into_engine_error(op));
+            C::EditNewSchedule { name, start_time } => {
+                self.init_edit_session(EditInit::NewSchedule {
+                    name,
+                    start_time: *start_time,
+                })
             }
-            DispatchSessionInitData::ScheduleWithoutRestoration(schedule) => {
-                tracing::info!(
-                    event = "engine.init_dispatch_session_next_available.completed",
-                    status = "new_session_started"
-                );
-                let schedule = try_io_schedule_into_raw(schedule)?;
-                Session::new_dispatch(schedule).map_err_into_engine(op)?
+            C::EditNewTemplateSchedule { name, start_time } => {
+                self.init_edit_session(EditInit::NewTemplateSchedule { name, start_time })
             }
-            DispatchSessionInitData::Restorable(triplet) => {
-                tracing::info!(
-                    event = "engine.init_dispatch_session_next_available.completed",
-                    status = "restored_session_started"
-                );
-                // todo: 復元の整合性が取れないときは、警告を返すとともに、rawscheduleから新規セッションを開始するようにする。
-                let triplet = try_io_restore_triplet_into_core(triplet)?;
-                Session::restore_dispatch(triplet).map_err_into_engine(op)?
+            C::EditNewTemplateTrainPath { name, train_type } => {
+                self.init_edit_session(EditInit::NewTemplateTrainPath { name, train_type })
             }
-        };
-        let session_info = match &session {
-            Session::Dispatch(core) => {
-                let view = core.view().map_err_into_engine(op)?;
-                dispatch_session_info_from_core(view)
-            }
-            _ => unreachable!(),
-        };
+            C::EditRestoreSchedule(schedule_id) => {
+                let map =
+                    prepare_draft_schedule_from_id(&*self.store, schedule_id, EngineOp::EditInit)
+                        .await?;
 
-        self.session = Some(session);
-
-        Ok(operation_info_with_dispatch_session(session_info))
-    }
-
-    #[instrument(level = tracing::Level::INFO, name = "engine.apply_dispatch_command.requested", skip(self), fields( command = %command.kind(), layer = "engine"))]
-    pub async fn apply_dispatch_command(
-        &mut self,
-        command: DispatchCommand,
-    ) -> Result<OperationInfo, EngineError> {
-        let op = EngineOp::DispatchCommand;
-        match command {
-            DispatchCommand::Start { now } => {
-                self.apply_dispatch_mutation(|core| core.start(now)).await
+                self.init_edit_session(EditInit::RestoreSchedule(map))
             }
-            DispatchCommand::Next { now } => {
-                self.apply_dispatch_mutation(|core| core.next(now)).await
+            C::EditRestoreTemplateSchedule(template_schedule_id) => {
+                let map = prepare_draft_template_schedule_from_id(
+                    &*self.store,
+                    template_schedule_id,
+                    EngineOp::EditInit,
+                )
+                .await?;
+                self.init_edit_session(EditInit::RestoreTemplateSchedule(map))
             }
-            DispatchCommand::CompleteTask { task_id, now } => {
-                self.apply_dispatch_mutation(|core| core.complete_task(TaskId::new(task_id), now))
+            C::EditRestoreTemplateTrainPath(template_train_path_id) => {
+                let map = prepare_draft_template_train_path_from_id(
+                    &*self.store,
+                    template_train_path_id,
+                    EngineOp::EditInit,
+                )
+                .await?;
+                self.init_edit_session(EditInit::RestoreTemplateTrainPath(map))
+            }
+            C::EditNewScheduleFromTemplate(template_schedule_id, start) => {
+                let map = prepare_template_schedule_from_id(
+                    &*self.store,
+                    template_schedule_id,
+                    EngineOp::EditInit,
+                )
+                .await?;
+                self.init_edit_session(EditInit::NewScheduleFromTemplate(map, start))
+            }
+            C::ReEditSchedule(schedule_id) => {
+                let draft_exists = self
+                    .store
+                    .schedule_is_editing(&schedule_id.to_string())
                     .await
-            }
-            DispatchCommand::TemporarilyClose => self.close_dispatch_session().await,
+                    .map_err_into_engine(EngineOp::EditInit)?;
 
-            DispatchCommand::Terminate => {
-                let session = self.close_session().map_err_into_engine(op)?;
-
-                let disp_core = session.into_dispatch_core().map_err_into_engine(op)?;
-
-                let schedule_key = disp_core.schedule_key();
-
-                let req = disp_core.close();
-
-                let req = try_core_persistence_request_into_io(req)?;
-
-                self.store
-                    .apply_persistence_request(req)
-                    .await
-                    .map_err_into_engine(op)?;
-                self.store
-                    .archive_instance_schedule(
-                        &schedule_key.id().to_string(),
-                        schedule_key.version_value(),
+                if draft_exists {
+                    let draft = prepare_draft_schedule_from_id(
+                        &*self.store,
+                        schedule_id,
+                        EngineOp::EditInit,
                     )
-                    .await
-                    .map_err_into_engine(op)?;
-
-                Ok(operation_info_with_no_session())
+                    .await?;
+                    self.init_edit_session(EditInit::RestoreSchedule(draft))
+                } else {
+                    let map =
+                        prepare_schedule_from_id(&*self.store, schedule_id, EngineOp::EditInit)
+                            .await?;
+                    self.init_edit_session(EditInit::ReEditSchedule(map))
+                }
             }
         }
-    }
-
-    async fn apply_dispatch_mutation(
-        &mut self,
-        f: impl FnOnce(&mut CoreDispatchSession) -> Result<CoreDispatchSessionResponse, CoreError>,
-    ) -> Result<OperationInfo, EngineError> {
-        let op = EngineOp::DispatchCommand;
-
-        let disp_core = self
-            .session_mut()
-            .map_err_into_engine(op)?
-            .dispatch_core_mut()
-            .map_err_into_engine(op)?;
-
-        let (view, req) = f(disp_core).map_err_into_engine(op)?;
-
-        let req = try_core_persistence_request_into_io(req)?;
-
-        self.store
-            .apply_persistence_request(req)
-            .await
-            .map_err_into_engine(op)?;
-
-        let session_info = dispatch_session_info_from_core(view);
-        Ok(operation_info_with_dispatch_session(session_info))
-    }
-
-    async fn close_dispatch_session(&mut self) -> Result<OperationInfo, EngineError> {
-        let op = EngineOp::DispatchCommand;
-        let session = self.close_session().map_err_into_engine(op)?;
-        let disp_core = session.into_dispatch_core().map_err_into_engine(op)?;
-
-        let req = disp_core.close();
-        let req = try_core_persistence_request_into_io(req)?;
-        self.store
-            .apply_persistence_request(req)
-            .await
-            .map_err_into_engine(op)?;
-
-        Ok(operation_info_with_no_session())
     }
 
     fn session_mut(&mut self) -> Result<&mut Session, InvalidSequenceError> {
@@ -210,7 +153,7 @@ impl TodorailwayEngine {
             .ok_or(InvalidSequenceError::SessionDoesNotExist)
     }
 
-    fn close_session(&mut self) -> Result<Session, InvalidSequenceError> {
+    fn take_session(&mut self) -> Result<Session, InvalidSequenceError> {
         std::mem::take(&mut self.session).ok_or(InvalidSequenceError::SessionDoesNotExist)
     }
 }

@@ -1,0 +1,124 @@
+{
+  "mainMenu": {
+    "initDispatchSessionNextAvailable": "次回の運行情報を取得する",
+    "editNewSchedule": "スケジュール新規作成",
+    "editNewTemplateTrainPath": "トレパステンプレート新規作成"
+  },
+  "edit": {
+    "close": "編集を中断",
+    "closeConfirm": "編集を中断しますか？",
+    "finalize": "編集を完了して保存",
+    "finalizeConfirm": "編集内容を確定して保存しますか？",
+    "schedule": {
+      "warning": {
+        "notNamed": "スケジュール名を入力してください",
+        "withoutStartTime": "開始時刻を設定してください",
+        "taskHasInvalidElementId": "タスクの所属先が無効です",
+        "emptySchedule": "トレパスを1つ以上追加してください",
+        "invalidScheduleDuration": "24時間以内で指定してください"
+      },
+      "namePlaceholder": "スケジュール名を入力してください",
+      "startTime": "出発時刻",
+      "notePlaceholder": "メモ(任意)",
+      "newTrainPath": "新規トレパス",
+      "newSpaceTime": "乗り継ぎ時間を追加",
+      "newTask": "新規タスク",
+      "delete": "削除",
+      "trainPath": {
+        "warning": {
+          "notNamed": "トレインパス名を入力してください",
+          "withoutTrainType": "種別を選択してください",
+          "invalidTotalDuration": "24時間以内で指定してください",
+          "emptyTrainPath": "区間を1つ以上追加してください",
+          "timelineElement": "区間にエラーがあります"
+        },
+        "namePlaceholder": "トレパス名を入力",
+        "typeNewTrainPathTitleHere": "トレパス名を入力して新規作成",
+        "newTrainPathFromTemplate": "テンプレート",
+        "thereIsNoTemplateTrainPathAvailable": "テンプレートがありません",
+        "failedToLoadTemplateTrainPathList": "テンプレートの読み込みに失敗しました",
+        "trainType": "種別",
+        "newTimelineElement": "新規TL",
+        "delete": "削除",
+        "deleteConfirm": "このトレパス（{{pathName}}）を削除しますか？",
+        "deleteConfirmButton": "削除する",
+        "deleteCancelButton": "キャンセル",
+        "timelineElement": {
+          "warning": {
+            "notNamed": "TL名を入力してください",
+            "invalidSegmentDuration": "24時間以内で指定してください",
+            "invalidBufferDuration": "24時間以内で指定してください"
+          },
+          "namePlaceholder": "区間名を入力",
+          "typeNewTimelineElementTitleHere": "TL名を入力して新規作成",
+          "showAllTasks": "すべて表示",
+          "showOnlyTasksInThisTimelineElement": "関連のみ表示",
+          "delete": "削除",
+          "deleteConfirm": "{{elementName}} \n を削除しますか？",
+          "deleteConfirmButton": "削除する",
+          "deleteCancelButton": "キャンセル"
+        }
+      },
+      "spaceTime": {
+        "deleteConfirm": "乗り継ぎ時間を削除しますか？",
+        "deleteConfirmButton": "削除する",
+        "deleteCancelButton": "キャンセル"
+      },
+      "task": {
+        "warning": {
+          "notTitled": "タスク名を入力してください"
+        },
+        "titlePlaceholder": "無題のタスク",
+        "typeNewTaskTitleHere": "タスク名を入力して新規作成",
+        "linkChangeConfirm": "タスクの所属先を変更しますか？",
+        "linkChangeConfirmButton": "変更する",
+        "linkChangeCancelButton": "キャンセル",
+        "delete": "削除",
+        "deleteConfirm": "{{taskTitle}} \n を削除しますか？",
+        "deleteConfirmButton": "削除する",
+        "deleteCancelButton": "キャンセル"
+      }
+    },
+    "templateTrainPath": {
+      "namePlaceholder": "トレパステンプレート名を入力してください",
+      "finalize": "編集を完了して保存",
+      "close": "編集を中断",
+      "timelineElement": {
+        "typeNewTimelineElementTitleHere": "TL名を入力して新規作成",
+        "namePlaceholder": "区間名を入力",
+        "deleteConfirm": "{{elementName}} \n を削除しますか？",
+        "deleteConfirmButton": "削除する",
+        "deleteCancelButton": "キャンセル",
+        "warning": {
+          "notNamed": "TL名を入力してください",
+          "invalidSegmentDuration": "24時間以内で指定してください",
+          "invalidBufferDuration": "24時間以内で指定してください"
+        }
+      },
+      "warning": {
+        "invalidTotalDuration": "24時間以内で指定してください",
+        "emptyTrainPath": "区間を1つ以上追加してください",
+        "timelineElement": "区間にエラーがあります"
+      }
+    }
+  },
+  "trainType": {
+    "title": "列車種別",
+    "local": "普通",
+    "semiExpress": "準急",
+    "express": "急行",
+    "rapidExpress": "快速急行",
+    "limitedExpress": "特急",
+    "extra": "臨時"
+  },
+  "loading": "読み込み中...",
+  "minutes": "分",
+  "hours": "時間",
+  "dateTime": "{{year}}年{{month}}月{{day}}日 {{hour}}:{{minute}}",
+  "cannotBeUndone": "この操作は元に戻せません",
+  "canBeResumed": "（後から再開できます）",
+  "yes": "はい",
+  "no": "いいえ",
+  "cancel": "キャンセル",
+  "back": "戻る"
+}

@@ -15,4 +15,4 @@ uuid = { workspace=true}
 tracing = { workspace=true }
 tokio = { version = "1.50", features = ["time","rt","sync"] }
 serde_json = { workspace=true  }
-
+paste = "1.0.15"

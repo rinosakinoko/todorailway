@@ -1,16 +1,20 @@
 use crate::{
-    dispatch_session::{CoreDispatchSession, CoreRestoreTriplet},
-    models::RawSchedule,
-    CoreError,
+    dispatch_session::{CoreDispatchError, DispatchSession, RestoreTriplet},
+    models::ScheduleMapping,
 };
 
-fn setup_session(schedule: RawSchedule) -> CoreDispatchSession {
-    CoreDispatchSession::new(schedule).unwrap()
+fn setup_session(schedule: ScheduleMapping) -> DispatchSession {
+    match DispatchSession::new(schedule) {
+        Ok(s) => s,
+        Err(e) => {
+            panic!("failed to setup session: {:?}", e);
+        }
+    }
 }
 
-pub fn triplet_after<F, T>(schedule: RawSchedule, operations: F) -> CoreRestoreTriplet
+pub fn triplet_after<F, T>(schedule: ScheduleMapping, operations: F) -> RestoreTriplet
 where
-    F: FnOnce(&mut CoreDispatchSession) -> Result<T, CoreError>,
+    F: FnOnce(&mut DispatchSession) -> Result<T, CoreDispatchError>,
 {
     let mut session = setup_session(schedule.clone());
     operations(&mut session).unwrap();

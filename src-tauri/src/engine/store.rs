@@ -6,7 +6,7 @@ use todorailway_io::IoError;
 use tokio::sync::mpsc;
 
 use crate::{
-    engine::store::{actor::StoreActor, fixture::seed_dev_data, handler::StoreHandler},
+    engine::store::{actor::StoreActor, handler::StoreHandler},
     error::BackendError,
 };
 
@@ -19,6 +19,7 @@ mod message;
 mod fixture;
 
 pub(crate) enum StoreCfg {
+    #[cfg(test)]
     InMemory,
     OnDisk {
         app_dir_path: PathBuf,
@@ -37,9 +38,9 @@ pub(crate) fn setup_store(
 
     let join_handle = async_runtime::spawn(async move { actor.run_loop(cfg, rx).await });
 
-    if allow_seed_injection && should_seed_dev_data() {
-        seed_dev_data(handler.clone());
-    }
+    // if allow_seed_injection && should_seed_dev_data() {
+    //     seed_dev_data(handler.clone());
+    // }
 
     Ok((handler, join_handle))
 }

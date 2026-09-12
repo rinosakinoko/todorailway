@@ -2,49 +2,69 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use todorailway_types::{TimelineElementId, TrainPathId};
 
-use crate::dispatch_session::dto::CoreDispatcherSnapshot;
+use crate::dispatch_session::dto::DispatcherSnapshot;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum DispatcherInternalStatus {
     BeforeDeparture {
         prev_path_id: Option<TrainPathId>,
+        next_path_id: TrainPathId,
     },
-    Running {
+    SegmentRunning {
         path_id: TrainPathId,
         elem_id: TimelineElementId,
-        elem_start: DateTime<Utc>,
+        started_at: DateTime<Utc>,
+    },
+    BufferRunning {
+        path_id: TrainPathId,
+        elem_id: TimelineElementId,
+        segment_started_at: DateTime<Utc>,
+        started_at: DateTime<Utc>,
     },
     Finished,
 }
 
 impl DispatcherInternalStatus {
-    /// 初期状態を生成するためのコンストラクタ。BeforeDeparture状態で、prev_pathはNoneに初期化される。
-    pub(crate) fn new() -> Self {
-        Self::BeforeDeparture { prev_path_id: None }
-    }
-
-    pub(crate) fn restore(snapshot: CoreDispatcherSnapshot) -> Self {
-        match snapshot {
-            CoreDispatcherSnapshot::BeforeDeparture { prev_path_id, .. } => {
-                Self::BeforeDeparture { prev_path_id }
-            }
-            CoreDispatcherSnapshot::Running {
-                path_id,
-                elem_id,
-                elem_start,
-                ..
-            } => Self::Running {
-                path_id,
-                elem_id,
-                elem_start,
-            },
-            CoreDispatcherSnapshot::Finished { .. } => Self::Finished,
+    pub(crate) fn new(next_path_id: TrainPathId) -> Self {
+        Self::BeforeDeparture {
+            prev_path_id: None,
+            next_path_id,
         }
     }
-}
-
-impl Default for DispatcherInternalStatus {
-    fn default() -> Self {
-        Self::new()
+    pub(crate) fn restore(snapshot: DispatcherSnapshot) -> Self {
+        type S = DispatcherSnapshot;
+        match snapshot {
+            S::BeforeDeparture {
+                prev_path_id,
+                next_path_id,
+                ..
+            } => Self::BeforeDeparture {
+                prev_path_id,
+                next_path_id,
+            },
+            S::SegmentRunning {
+                path_id,
+                elem_id,
+                started_at,
+                ..
+            } => Self::SegmentRunning {
+                path_id,
+                elem_id,
+                started_at,
+            },
+            S::BufferRunning {
+                path_id,
+                elem_id,
+                segment_started_at,
+                started_at,
+                ..
+            } => Self::BufferRunning {
+                path_id,
+                elem_id,
+                segment_started_at,
+                started_at,
+            },
+            S::Finished { .. } => Self::Finished,
+        }
     }
 }

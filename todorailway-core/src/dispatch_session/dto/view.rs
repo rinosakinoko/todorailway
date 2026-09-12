@@ -1,167 +1,185 @@
+use std::vec;
+
 use chrono::{DateTime, Utc};
+
 use todorailway_types::{
     ScheduleKey, TaskId, TaskStatus, TimelineElementId, TrainPathId, TrainType,
 };
 
 use crate::{
     dispatch_session::{
-        dto::{CoreActualData, CoreDispatcherSnapshot},
+        dto::dispatcher_snapshot::DispatcherSnapshot,
         error::InvariantViolatedError,
-        DispatchError,
+        inspector::{
+            calc_timeline_element_start_time, find_following_timeline_elements_after_id,
+            find_following_train_paths_after_id, find_timeline_element_from_id_in_schedule,
+            find_train_path_from_id,
+        },
+        session::ActualData,
+        CoreDispatchError,
     },
-    models::validated::{
-        ValidatedSchedule, ValidatedTask, ValidatedTimelineElement, ValidatedTrainPath,
-    },
+    models::{Schedule, Task, TimelineElement, TrainPath},
 };
 
 /// App側にもDTOとして露出させる。Dispatcherの状態をUIに表示する際に必要となりそうな情報をまとめておく。
 #[derive(Debug, Clone)]
-pub enum CoreDispatcherView {
+pub enum DispatcherView {
     BeforeDeparture {
-        schedule: CoreSchedueleView,
-        next_train_path: CoreTrainPathView,
-        following_train_paths: Vec<CoreTrainPathView>,
+        schedule: SchedueleView,
+        next_train_path: TrainPathView,
+        following_train_paths: Vec<TrainPathView>,
     },
     Running {
-        schedule: CoreSchedueleView,
-        train_path: CoreTrainPathView,
-        following_train_paths: Vec<CoreTrainPathView>,
-        timeline_element: CoreActivatedTimelineElementView,
-        following_timeline_elements: Vec<CoreTimelineElementView>,
-        tasks: Vec<CoreTaskView>,
+        schedule: SchedueleView,
+        train_path: TrainPathView,
+        following_train_paths: Vec<TrainPathView>,
+        timeline_element: ActivatedTimelineElementView,
+        following_timeline_elements: Vec<TimelineElementView>,
+        tasks: Vec<TaskView>,
     },
     Finished {
-        schedule: CoreSchedueleView,
+        schedule: SchedueleView,
     },
 }
 
-impl CoreDispatcherView {
+impl DispatcherView {
     ///
     /// ## Errors
     /// - BeforeDepartureなのにNextPathがない状態では`DispatcherError::InvariantViolated`
     /// - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、`ScheduleError::TrainPathRefBroken`や`ScheduleError::TimelineElementRefBroken`
     pub(crate) fn from(
-        snapshot: &CoreDispatcherSnapshot,
-        schedule: &ValidatedSchedule,
-        actual: &CoreActualData,
-    ) -> Result<Self, DispatchError> {
+        snapshot: &DispatcherSnapshot,
+        schedule: &Schedule,
+        actual: &ActualData,
+    ) -> Result<Self, CoreDispatchError> {
+        type S = DispatcherSnapshot;
         match snapshot {
-            CoreDispatcherSnapshot::BeforeDeparture {
-                prev_path_id: Some(prev_path_id),
-                ..
-            } => {
-                let Some(next_train_path) = schedule
-                    .find_next_train_path_based_on_id(*prev_path_id)
-                    .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
-                        path_id: *prev_path_id,
-                    })?
-                else {
-                    return Err(InvariantViolatedError::InvalidDispatcherState {
-                        details: "next pathがないにもかかわらず、Finishedに遷移できていません。"
-                            .to_string(),
-                    }
-                    .into());
-                };
+            S::BeforeDeparture { next_path_id, .. } => {
+                let next_train_path = find_train_path_from_id(schedule, *next_path_id).ok_or(
+                    InvariantViolatedError::TrainPathRefBroken {
+                        path_id: *next_path_id,
+                    },
+                )?;
 
                 Ok(Self::BeforeDeparture {
-                    schedule: CoreSchedueleView::from(schedule),
-                    next_train_path: CoreTrainPathView::from(next_train_path),
-                    following_train_paths: schedule
-                        .find_following_train_paths_after_id(*next_train_path.id())
-                        .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
-                            path_id: *next_train_path.id(),
-                        })?
-                        .map(CoreTrainPathView::from)
-                        .collect(),
+                    schedule: SchedueleView::from(schedule),
+                    next_train_path: TrainPathView::from(next_train_path),
+                    following_train_paths: following_train_path_views(
+                        schedule,
+                        *next_train_path.id(),
+                    )?,
                 })
             }
-            CoreDispatcherSnapshot::BeforeDeparture {
-                prev_path_id: None, ..
-            } => {
-                let next_train_path = schedule.find_first_train_path();
-
-                Ok(Self::BeforeDeparture {
-                    schedule: CoreSchedueleView::from(schedule),
-                    next_train_path: CoreTrainPathView::from(next_train_path),
-                    following_train_paths: schedule
-                        .find_following_train_paths_after_id(*next_train_path.id())
-                        .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
-                            path_id: *next_train_path.id(),
-                        })?
-                        .map(CoreTrainPathView::from)
-                        .collect(),
-                })
-            }
-            CoreDispatcherSnapshot::Running {
+            S::SegmentRunning {
                 path_id,
                 elem_id,
-                elem_start,
+                started_at,
                 ..
-            } => {
-                let Some(train_path) = schedule.find_train_path_from_id(*path_id) else {
-                    return Err(
-                        InvariantViolatedError::TrainPathRefBroken { path_id: *path_id }.into(),
-                    );
-                };
-
-                let Some(timeline_element) = train_path.find_timeline_element_from_id(*elem_id)
-                else {
-                    return Err(InvariantViolatedError::TimelineElementRefBroken {
-                        element_id: *elem_id,
-                    }
-                    .into());
-                };
-
-                Ok(Self::Running {
-                    schedule: CoreSchedueleView::from(schedule),
-                    train_path: CoreTrainPathView::from(train_path),
-                    following_train_paths: schedule
-                        .find_following_train_paths_after_id(*train_path.id())
-                        .map_err(|_| InvariantViolatedError::TrainPathRefBroken {
-                            path_id: *train_path.id(),
-                        })?
-                        .map(CoreTrainPathView::from)
-                        .collect(),
-                    timeline_element: CoreActivatedTimelineElementView::from(
-                        timeline_element,
-                        *elem_start,
-                    ),
-                    following_timeline_elements: train_path
-                        .find_following_timeline_elements_after_id(*elem_id)
-                        .map_err(|_| InvariantViolatedError::TimelineElementRefBroken {
-                            element_id: *elem_id,
-                        })?
-                        .map(CoreTimelineElementView::from)
-                        .collect(),
-                    tasks: schedule
-                        .tasks()
-                        .map(|t| CoreTaskView::from(t, actual))
-                        .collect(),
-                })
-            }
-            CoreDispatcherSnapshot::Finished { .. } => Ok(Self::Finished {
-                schedule: CoreSchedueleView::from(schedule),
+            } => running_view(schedule, *path_id, *elem_id, *started_at, None, actual),
+            S::BufferRunning {
+                path_id,
+                elem_id,
+                segment_started_at,
+                started_at,
+                ..
+            } => running_view(
+                schedule,
+                *path_id,
+                *elem_id,
+                *segment_started_at,
+                Some(*started_at),
+                actual,
+            ),
+            S::Finished { .. } => Ok(Self::Finished {
+                schedule: SchedueleView::from(schedule),
             }),
         }
     }
 
-    pub fn schedule(&self) -> &CoreSchedueleView {
+    pub fn schedule(&self) -> &SchedueleView {
+        type V = DispatcherView;
         match self {
-            CoreDispatcherView::BeforeDeparture { schedule, .. } => schedule,
-            CoreDispatcherView::Running { schedule, .. } => schedule,
-            CoreDispatcherView::Finished { schedule } => schedule,
+            V::BeforeDeparture { schedule, .. } => schedule,
+            V::Running { schedule, .. } => schedule,
+            V::Finished { schedule } => schedule,
         }
     }
+}
+fn running_view(
+    schedule: &Schedule,
+    path_id: TrainPathId,
+    elem_id: TimelineElementId,
+    segment_started_at: DateTime<Utc>,
+    buffer_started_at: Option<DateTime<Utc>>,
+    actual: &ActualData,
+) -> Result<DispatcherView, CoreDispatchError> {
+    let train_path = find_train_path_from_id(schedule, path_id)
+        .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id })?;
+
+    let timeline_element = find_timeline_element_from_id_in_schedule(schedule, elem_id).ok_or(
+        InvariantViolatedError::TimelineElementRefBroken {
+            element_id: elem_id,
+        },
+    )?;
+
+    Ok(DispatcherView::Running {
+        schedule: SchedueleView::from(schedule),
+        train_path: TrainPathView::from(train_path),
+        following_train_paths: following_train_path_views(schedule, *train_path.id())?,
+        timeline_element: ActivatedTimelineElementView::from(
+            timeline_element,
+            calc_timeline_element_start_time(train_path, elem_id)?,
+            segment_started_at,
+            buffer_started_at,
+        ),
+        following_timeline_elements: following_timeline_element_views(train_path, elem_id)?,
+        tasks: schedule
+            .tasks()
+            .map(|t| TaskView::from(t, actual))
+            .collect(),
+    })
+}
+fn following_train_path_views(
+    schedule: &Schedule,
+    path_id: TrainPathId,
+) -> Result<Vec<TrainPathView>, InvariantViolatedError> {
+    Ok(find_following_train_paths_after_id(schedule, path_id)
+        .map_err(|_| InvariantViolatedError::TrainPathRefBroken { path_id })?
+        .map(TrainPathView::from)
+        .collect())
+}
+fn following_timeline_element_views(
+    train_path: &TrainPath,
+    elem_id: TimelineElementId,
+) -> Result<Vec<TimelineElementView>, InvariantViolatedError> {
+    let elems = find_following_timeline_elements_after_id(train_path, elem_id).map_err(|_| {
+        InvariantViolatedError::TimelineElementRefBroken {
+            element_id: elem_id,
+        }
+    })?;
+
+    let mut views = vec![];
+    for e in elems {
+        views.push(TimelineElementView::from(
+            e,
+            calc_timeline_element_start_time(train_path, *e.id()).map_err(|_| {
+                InvariantViolatedError::TimelineElementRefBroken {
+                    element_id: elem_id,
+                }
+            })?,
+        ));
+    }
+    Ok(views)
 }
 
 /// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
-pub struct CoreSchedueleView {
+pub struct SchedueleView {
     pub key: ScheduleKey,
     pub name: String,
 }
-impl From<&ValidatedSchedule> for CoreSchedueleView {
-    fn from(validated: &ValidatedSchedule) -> Self {
+impl From<&Schedule> for SchedueleView {
+    fn from(validated: &Schedule) -> Self {
         Self {
             key: *validated.key(),
             name: validated.name().into(),
@@ -170,7 +188,7 @@ impl From<&ValidatedSchedule> for CoreSchedueleView {
 }
 /// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
-pub struct CoreTrainPathView {
+pub struct TrainPathView {
     pub id: TrainPathId,
     pub name: String,
     pub train_type: TrainType,
@@ -178,128 +196,95 @@ pub struct CoreTrainPathView {
     pub end: DateTime<Utc>,
 }
 
-impl From<&ValidatedTrainPath> for CoreTrainPathView {
-    fn from(valdated: &ValidatedTrainPath) -> Self {
+impl From<&TrainPath> for TrainPathView {
+    fn from(path: &TrainPath) -> Self {
         Self {
-            id: *valdated.id(),
-            name: valdated.name().into(),
-            train_type: valdated.train_type().clone(),
-            start: valdated.time_range().start(),
-            end: valdated.time_range().end(),
+            id: *path.id(),
+            name: path.name().into(),
+            train_type: path.train_type().clone(),
+            start: path.cached_start_time(),
+            end: path.cached_start_time() + path.cached_duration().as_time_delta(),
         }
     }
 }
 /// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
-pub enum CoreActivatedTimelineElementView {
-    Segment {
-        id: TimelineElementId,
-        name: String,
-        started: DateTime<Utc>,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
-    Buffer {
-        id: TimelineElementId,
-        name: Option<String>,
-        started: DateTime<Utc>,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
+pub struct ActivatedTimelineElementView {
+    pub id: TimelineElementId,
+    pub name: String,
+    pub note: Option<String>,
+    pub segment_start: DateTime<Utc>,
+    pub segment_started: DateTime<Utc>,
+    pub buffer_start: DateTime<Utc>,
+    pub buffer_started: Option<DateTime<Utc>>,
+    pub end: DateTime<Utc>,
 }
-
-impl CoreActivatedTimelineElementView {
-    pub fn id(&self) -> TimelineElementId {
-        match self {
-            CoreActivatedTimelineElementView::Segment { id, .. } => *id,
-            CoreActivatedTimelineElementView::Buffer { id, .. } => *id,
-        }
-    }
-
-    pub fn start(&self) -> DateTime<Utc> {
-        match self {
-            CoreActivatedTimelineElementView::Segment { started, .. } => *started,
-            CoreActivatedTimelineElementView::Buffer { started, .. } => *started,
-        }
-    }
-
-    pub(crate) fn from(validated: &ValidatedTimelineElement, started: DateTime<Utc>) -> Self {
-        match validated {
-            ValidatedTimelineElement::Segment(s) => CoreActivatedTimelineElementView::Segment {
-                id: *s.id(),
-                name: s.name().into(),
-                started,
-                start: s.time_range().start(),
-                end: s.time_range().end(),
-            },
-            ValidatedTimelineElement::Buffer(b) => CoreActivatedTimelineElementView::Buffer {
-                id: *b.id(),
-                name: b.name().map(Into::into),
-                started,
-                start: b.time_range().start(),
-                end: b.time_range().end(),
-            },
+impl ActivatedTimelineElementView {
+    fn from(
+        elem: &TimelineElement,
+        start_time: DateTime<Utc>,
+        segment_started: DateTime<Utc>,
+        buffer_started: Option<DateTime<Utc>>,
+    ) -> Self {
+        Self {
+            id: *elem.id(),
+            name: elem.name().to_string(),
+            note: elem.note().map(|n| n.to_string()),
+            segment_start: start_time,
+            segment_started,
+            buffer_start: start_time + elem.segment().as_time_delta(),
+            buffer_started,
+            end: start_time + elem.segment().as_time_delta() + elem.buffer().as_time_delta(),
         }
     }
 }
+
 /// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
-pub enum CoreTimelineElementView {
-    Segment {
-        id: TimelineElementId,
-        name: String,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
-    Buffer {
-        id: TimelineElementId,
-        name: Option<String>,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
+pub struct TimelineElementView {
+    pub id: TimelineElementId,
+    pub name: String,
+    pub note: Option<String>,
+    pub segment_start: DateTime<Utc>,
+    pub buffer_start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
 }
-
-impl From<&ValidatedTimelineElement> for CoreTimelineElementView {
-    fn from(validated: &ValidatedTimelineElement) -> Self {
-        match validated {
-            ValidatedTimelineElement::Segment(s) => Self::Segment {
-                id: *s.id(),
-                name: s.name().into(),
-                start: s.time_range().start(),
-                end: s.time_range().end(),
-            },
-            ValidatedTimelineElement::Buffer(b) => Self::Buffer {
-                id: *b.id(),
-                name: b.name().map(Into::into),
-                start: b.time_range().start(),
-                end: b.time_range().end(),
-            },
+impl TimelineElementView {
+    fn from(elem: &TimelineElement, start_time: DateTime<Utc>) -> Self {
+        Self {
+            id: *elem.id(),
+            name: elem.name().to_string(),
+            note: elem.note().map(|n| n.to_string()),
+            segment_start: start_time,
+            buffer_start: start_time + elem.segment().as_time_delta(),
+            end: start_time + elem.segment().as_time_delta() + elem.buffer().as_time_delta(),
         }
     }
 }
+
 /// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
-pub struct CoreTaskView {
+pub struct TaskView {
     pub id: TaskId,
     pub title: String,
     pub note: Option<String>,
-    pub segment_id: Option<TimelineElementId>,
+    pub element_id: Option<TimelineElementId>,
     pub status: TaskStatus,
 }
 
-impl CoreTaskView {
-    fn from(validated: &ValidatedTask, actual: &CoreActualData) -> Self {
+impl TaskView {
+    fn from(task: &Task, actual: &ActualData) -> Self {
         let status = actual
             .tasks_completed_at()
-            .find(|t| t.0 == validated.id())
+            .find(|t| t.0 == task.id())
             .map(|t| TaskStatus::Completed { completed_at: *t.1 })
             .unwrap_or(TaskStatus::Pending);
 
         Self {
-            id: *validated.id(),
-            title: validated.title().into(),
-            note: validated.note().map(Into::into),
-            segment_id: validated.segment_id().copied(),
+            id: *task.id(),
+            title: task.title().into(),
+            note: task.note().map(Into::into),
+            element_id: task.element_id(),
             status,
         }
     }

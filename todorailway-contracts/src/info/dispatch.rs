@@ -1,13 +1,13 @@
-use chrono::{DateTime, Utc};
+use crate::SerializableUtc;
 use serde::{Deserialize, Serialize};
 use todorailway_types::{
     ScheduleKey, TaskId, TaskStatus, TimelineElementId, TrainPathId, TrainType,
 };
 use ts_rs::TS;
 
-use crate::{ApiError, DispatchCommandCandidate};
+use crate::DispatchCommandCandidate;
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct DispatchSessionInfo {
@@ -15,7 +15,7 @@ pub struct DispatchSessionInfo {
     pub available_commands: Vec<DispatchCommandCandidate>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum DispatcherView {
@@ -47,7 +47,7 @@ impl DispatcherView {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct ScheduleView {
@@ -55,99 +55,60 @@ pub struct ScheduleView {
     pub name: String,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct TrainPathView {
     pub id: TrainPathId,
     pub name: String,
     pub train_type: TrainType,
-    pub start: DateTime<Utc>,
-    pub end: DateTime<Utc>,
+    pub start: SerializableUtc,
+    pub end: SerializableUtc,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
-pub enum ActivatedTimelineElementView {
-    #[serde(rename_all = "camelCase")]
-    Segment {
-        id: TimelineElementId,
-        name: String,
-        started: DateTime<Utc>,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
-    #[serde(rename_all = "camelCase")]
-    Buffer {
-        id: TimelineElementId,
-        name: Option<String>,
-        started: DateTime<Utc>,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
+pub struct ActivatedTimelineElementView {
+    pub id: TimelineElementId,
+    pub name: String,
+    pub note: Option<String>,
+    pub segment_start: SerializableUtc,
+    pub segment_started: SerializableUtc,
+    pub buffer_start: SerializableUtc,
+    pub buffer_started: Option<SerializableUtc>,
+    pub end: SerializableUtc,
 }
 
-impl ActivatedTimelineElementView {
-    pub fn id(&self) -> TimelineElementId {
-        match self {
-            ActivatedTimelineElementView::Segment { id, .. } => *id,
-            ActivatedTimelineElementView::Buffer { id, .. } => *id,
-        }
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
-pub enum TimelineElementView {
-    #[serde(rename_all = "camelCase")]
-    Segment {
-        id: TimelineElementId,
-        name: String,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
-    #[serde(rename_all = "camelCase")]
-    Buffer {
-        id: TimelineElementId,
-        name: Option<String>,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    },
+pub struct TimelineElementView {
+    pub id: TimelineElementId,
+    pub name: String,
+    pub note: Option<String>,
+    pub segment_start: SerializableUtc,
+    pub buffer_start: SerializableUtc,
+    pub end: SerializableUtc,
 }
 
-impl TimelineElementView {
-    pub fn id(&self) -> TimelineElementId {
-        match self {
-            TimelineElementView::Segment { id, .. } => *id,
-            TimelineElementView::Buffer { id, .. } => *id,
-        }
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct TaskView {
     pub id: TaskId,
     pub title: String,
     pub note: Option<String>,
-    pub segment_id: Option<TimelineElementId>,
+    pub element_id: Option<TimelineElementId>,
     pub status: TaskStatus,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
-#[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(tag = "status", rename_all = "camelCase")]
-pub enum DatabaseInitStatus {
-    Initializing,
-    Ready,
-    Failed { error: ApiError },
-}
-
-#[test]
-fn export_bindings() {
-    let conf = ts_rs::Config::new();
-    DispatchSessionInfo::export_all(&conf).expect("TS bindings export failed");
+#[cfg(test)]
+mod test {
+    use super::*;
+    #[test]
+    fn export_bindings() {
+        let conf = ts_rs::Config::new();
+        DispatchSessionInfo::export_all(&conf).expect("TS bindings export failed");
+    }
 }
