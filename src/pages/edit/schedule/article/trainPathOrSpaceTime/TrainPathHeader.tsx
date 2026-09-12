@@ -58,7 +58,7 @@ export default function TrainPathHeader({
             placeholder={t("edit.schedule.trainPath.namePlaceholder")}
           />
           {w.warningsCount > 0 && (
-            <span className="text-sm text-red-700">
+            <span className="text-sm text-red-500">
               <TriangleAlert size={20} />
             </span>
           )}

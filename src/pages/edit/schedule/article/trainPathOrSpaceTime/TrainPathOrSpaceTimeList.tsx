@@ -275,7 +275,7 @@ function TemplateTrainPaths({ onConfirm }: { onConfirm?: () => void }) {
             });
             onConfirm?.();
           }}
-          className="flex min-w-80 flex-row items-center justify-start gap-3 rounded-lg bg-gray-700 p-3 text-white transition-transform hover:scale-105 hover:border-2 hover:border-gray-600 active:scale-95"
+          className="flex min-w-80 flex-row items-center justify-start gap-5 rounded-lg bg-gray-700 p-3 text-white transition-transform hover:scale-105 hover:border-2 hover:border-gray-600 active:scale-95"
         >
           <span
             className={`inline-block w-20 rounded-sm p-1 font-bold ${deriveTrainTypeColor(t.trainType)}`}
