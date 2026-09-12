@@ -118,7 +118,10 @@ function TimelineElementTasksList() {
             </button>
           </div>
 
-          <TasksList taskOwnerElemId={view.id} belongsOnly={isFiltered} />
+          {/*条件レンダリングじゃないとソート時に再レンダリングされて激重になる*/}
+          {isOpen && (
+            <TasksList taskOwnerElemId={view.id} belongsOnly={isFiltered} />
+          )}
         </div>
       </Modal>
     </>
