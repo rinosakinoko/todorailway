@@ -17,7 +17,12 @@ body,
 }
 
 body {
-  background-color: #353535;
+  @apply bg-gray-800;
+}
+
+body::-webkit-scrollbar,
+body *::-webkit-scrollbar {
+  @apply hidden md:block;
 }
 
 /* モーダルが開いている間、背面のスクロールを完全に防ぐ */

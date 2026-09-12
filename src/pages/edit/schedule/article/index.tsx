@@ -1,15 +1,14 @@
 import React from "react";
 import { TasksList } from "./task";
 import { TrainPathOrSpaceTimeList } from "./trainPathOrSpaceTime";
-import GlassCard from "../../../../components/GlassCard";
 
 const ScheduleArticle = React.memo(() => {
   return (
     <article className="flex flex-col gap-4">
       <TrainPathOrSpaceTimeList />
-      <GlassCard radius={20}>
+      <div className="flex flex-col items-start gap-2 rounded-xl border-2 border-gray-600 p-5">
         <TasksList />
-      </GlassCard>
+      </div>
     </article>
   );
 });

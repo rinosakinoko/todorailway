@@ -73,7 +73,7 @@ export default function TrainPathOrSpaceTimeList() {
         }
         sortController={sortController}
       >
-        <GlassCard className="flex flex-col gap-2 p-5" radius={20}>
+        <div className="flex h-full flex-col items-center gap-2 rounded-xl border-2 border-gray-600 p-3">
           <WarningMessage
             isVisible={warnings.some(
               (w) => w.kind === "invalidScheduleDuration",
@@ -83,7 +83,7 @@ export default function TrainPathOrSpaceTimeList() {
           {itemsWithSortId.map(({ item, sortId }) => {
             return (
               <div
-                className="flex flex-col gap-2"
+                className="flex w-full flex-col gap-2"
                 key={
                   item.kind === "trainPath"
                     ? item.view.trainPathId
@@ -125,7 +125,7 @@ export default function TrainPathOrSpaceTimeList() {
             isVisible={warnings.some((w) => w.kind === "emptySchedule")}
             message={t("edit.schedule.warning.emptySchedule")}
           />
-        </GlassCard>
+        </div>
       </SortableList>
     </>
   );
@@ -170,8 +170,10 @@ function NewPathOrSpaceButton({ className }: { className?: string }) {
     minToSec(30),
   );
   return (
-    <nav className={`flex flex-col justify-between gap-2 ${className || ""}`}>
-      <div className="flex flex-row items-center justify-start gap-2.5 rounded-xl bg-white/50 p-3">
+    <nav
+      className={`flex w-full flex-col justify-between gap-2 ${className || ""}`}
+    >
+      <div className="flex flex-row items-center justify-start gap-2.5 rounded-xl bg-gray-700 p-3">
         <Plus size={20} />
         <TextInputWithAction
           onConfirm={(name) => {
@@ -185,7 +187,7 @@ function NewPathOrSpaceButton({ className }: { className?: string }) {
         />
       </div>
       <div className="flex flex-row items-center justify-start gap-2.5">
-        <div className="flex w-6/12 flex-row items-center justify-around gap-2.5 rounded-xl bg-white/50 p-3">
+        <div className="flex w-6/12 flex-row items-center justify-around gap-2.5 rounded-xl bg-gray-700 p-3">
           <WithTip description={t("edit.schedule.newSpaceTime")}>
             <button
               onClick={() => {

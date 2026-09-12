@@ -5,6 +5,7 @@ import { ErrorBoundary, FallbackProps } from "react-error-boundary";
 import Modal from "react-modal";
 
 Modal.setAppElement("#root");
+
 export default function App() {
   return (
     <>

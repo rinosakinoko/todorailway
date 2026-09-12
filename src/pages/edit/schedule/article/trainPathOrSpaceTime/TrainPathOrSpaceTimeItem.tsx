@@ -1,6 +1,5 @@
 import React, { useCallback } from "react";
 import { useScheduleEditInfo } from "../../infoStore";
-import GlassCard from "../../../../../components/GlassCard";
 import TrainPath from "./TrainPath";
 import SpaceTime from "./SpaceTime";
 import { AnimatePresence, motion } from "motion/react";
@@ -50,7 +49,7 @@ const TrainPathOrTimeSpace = React.memo(
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.9 }}
         >
-          <GlassCard className="p-3" radius={15}>
+          <div className="flex flex-col gap-2 rounded-xl bg-gray-700 p-3">
             {itemKind === "trainPath" && (
               <TrainPath
                 pathId={idOrIdKey}
@@ -62,7 +61,7 @@ const TrainPathOrTimeSpace = React.memo(
             {itemKind === "spaceTime" && (
               <SpaceTime dragHandle={dragHandle} idKey={idOrIdKey}></SpaceTime>
             )}
-          </GlassCard>
+          </div>
         </motion.section>
       </AnimatePresence>
     );

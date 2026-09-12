@@ -60,10 +60,7 @@ export default function Schedule({
     <>
       <section className="flex flex-col gap-3 p-1 pb-10">
         <nav className="[padding-bottom: env(safe-area-inset-bottom)] fixed bottom-0 z-100 w-full px-5 py-3">
-          <GlassCard
-            className="flex flex-row items-center justify-around gap-5 p-2"
-            radius={10}
-          >
+          <div className="flex flex-row items-center justify-around gap-5 p-2">
             <WithTip description={t("edit.schedule.close")}>
               <button
                 onClick={() => {
@@ -90,7 +87,7 @@ export default function Schedule({
                 />
               </button>
             </WithTip>
-          </GlassCard>
+          </div>
         </nav>
         <ScheduleHeader />
         <ScheduleArticle />

@@ -65,7 +65,7 @@ export function InlineTextEditor({
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
-          className={`${className} border-none outline-none focus:bg-white/50`}
+          className={`${className} border-none outline-none focus:bg-white/20`}
           autoFocus // クリックされた瞬間、自動でテキストボックスにフォーカスを当てる
         />
       ) : (
@@ -76,7 +76,7 @@ export function InlineTextEditor({
         >
           {text || <span className="text-gray-600/60">{placeholder}</span>}
 
-          <PencilLine className="text-gray-500" size={15} />
+          <PencilLine className="text-white/50" size={15} />
         </span>
       )}
     </>
