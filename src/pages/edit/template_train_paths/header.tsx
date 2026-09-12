@@ -13,7 +13,7 @@ export function TemplateTrainPathHeader() {
   }
   return (
     <>
-      <header className="flex max-w-full flex-row items-center justify-between gap-2">
+      <header className="flex w-full flex-row items-center justify-between gap-2">
         <h2 className="flex flex-row items-center justify-start gap-2">
           <InlineTrainTypeEditor
             exclude={["extra"]}

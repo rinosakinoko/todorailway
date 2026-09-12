@@ -15,7 +15,6 @@ import {
   useLocalizedSort,
 } from "../../../components/sortable";
 import { useShallow } from "zustand/shallow";
-import GlassCard from "../../../../../components/GlassCard";
 import { ClockPlus, Plus, TextSearch } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
@@ -27,6 +26,11 @@ import {
 import { useToDoRailway } from "../../../../../backend/useToDoRailway";
 import { TemplateTrainPathList } from "../../../../../bindings/contracts";
 import { ModalWindow } from "../../../../../components/ModalWindow";
+import {
+  adjustedTrainTypeForDisplay,
+  deriveTrainTypeColor,
+} from "../../../../../utils/trainTypes";
+import { FrameButton } from "../../../../../components/Button";
 
 export default function TrainPathOrSpaceTimeList() {
   const {
@@ -229,21 +233,25 @@ function NewPathFromTemplate() {
       </button>
 
       <ModalWindow isOpen={isOpen} onRequestClose={() => setIsOpen(false)}>
-        <div className="py-10">
-          <GlassCard className="flex flex-col gap-2.5" radius={20}>
-            <div className="flex flex-row content-around gap-10">
-              <TemplateTrainPaths onItemClick={() => setIsOpen(false)} />
-            </div>
-          </GlassCard>
+        <div className="flex flex-col items-center justify-center gap-10 py-10">
+          <div className="flex w-full items-center justify-center">
+            <FrameButton color="white" onClick={() => setIsOpen(false)}>
+              {t("cancel")}
+            </FrameButton>
+          </div>
+          <div className="flex flex-col content-around gap-2">
+            <TemplateTrainPaths onConfirm={() => setIsOpen(false)} />
+          </div>
         </div>
       </ModalWindow>
     </>
   );
 }
 
-function TemplateTrainPaths({ onItemClick }: { onItemClick?: () => void }) {
+function TemplateTrainPaths({ onConfirm }: { onConfirm?: () => void }) {
   const { templateList } = useTemplateTrainPathList();
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
+
   if (templateList === "loading") return <p>Loading...</p>;
   if (templateList === "error") return <p>Error loading templates</p>;
 
@@ -260,10 +268,16 @@ function TemplateTrainPaths({ onItemClick }: { onItemClick?: () => void }) {
               kind: "pushTrainPathFromTemplate",
               template_path_id: t.templateTrainPathId,
             });
-            onItemClick?.();
+            onConfirm?.();
           }}
-          className="rounded-lg bg-cyan-400 p-3 text-white transition-transform hover:scale-110 active:scale-95"
+          className="flex flex-row items-center justify-start gap-3 rounded-lg bg-gray-700 p-3 text-white transition-transform hover:scale-105 hover:border-2 hover:border-gray-600 active:scale-95"
         >
+          <span
+            className={`inline-block w-20 rounded-sm p-1 font-bold ${deriveTrainTypeColor(t.trainType)}`}
+          >
+            {adjustedTrainTypeForDisplay(t.trainType)}
+          </span>
+
           {t.name}
         </button>
       ))}

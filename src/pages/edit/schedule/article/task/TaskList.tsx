@@ -81,7 +81,7 @@ export default function TasksList({
   return (
     <>
       <div className="flex w-full flex-col gap-2.5">
-        <div className="flex flex-row items-center justify-start gap-2.5 rounded-xl bg-gray-700 p-3">
+        <div className="flex flex-row items-center justify-start gap-2.5 rounded-lg bg-gray-700 p-3">
           <Plus size={20} />
           <TextInputWithAction
             onConfirm={(title) => {

@@ -74,14 +74,14 @@ export function TemplateTimelineElementList() {
           >
             {/* --- 路線図風のライン --- */}
             <div
-              className={`absolute bottom-2 left-10 z-10 w-5 rounded-b-full bg-cyan-400 ${elemsAreEmpty ? "hidden" : "-top-2 rounded-t-full"}`}
+              className={`absolute bottom-2 left-10 z-10 w-5 rounded-b-full bg-sky-500 ${elemsAreEmpty ? "hidden" : "-top-2 rounded-t-full"}`}
             />
             {/* --- 追加ボタン --- */}
-            <div className="absolute top-2 bottom-5.5 left-8.5 z-20 flex h-8 w-8 flex-row items-center justify-center rounded-full border-4 border-cyan-400 bg-white">
-              <Plus size={20} className="font-bold text-cyan-400" />
+            <div className="absolute top-2 bottom-5.5 left-8.5 z-20 flex h-8 w-8 flex-row items-center justify-center rounded-full border-4 border-sky-500 bg-white">
+              <Plus size={20} className="font-bold text-sky-500" />
             </div>
             {/* --- 入力フィールド --- */}
-            <div className="relative z-0 flex w-full flex-col gap-3 rounded-lg bg-white/60 p-2 pl-20">
+            <div className="relative z-0 flex w-full flex-col gap-3 rounded-lg bg-gray-600 p-2 pl-20">
               <TextInputWithAction
                 onConfirm={(name) => {
                   mutateTrainPath({

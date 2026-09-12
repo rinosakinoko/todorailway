@@ -19,7 +19,7 @@ export function ModalWindow({
         "max-h-full max-w-10/12 min-w-80 overflow-visible bg-none pb-10 outline-none"
       }
       overlayClassName={
-        "bg-gray-800/50 backdrop-blur-xs fixed inset-0 flex items-center justify-center overflow-y-auto z-999999"
+        "bg-gray-800/10 backdrop-blur-xs fixed inset-0 flex items-center justify-center overflow-y-auto z-999999"
       }
     >
       {children}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import {
+  adjustedTrainTypeForDisplay,
   convertTrainTypeForDisplay,
   deriveTrainTypeColor,
 } from "../../../../utils/trainTypes";
@@ -44,7 +45,7 @@ export function InlineTrainTypeEditor({
     setIsEditing(false); // 通常モードに戻す
   };
 
-  const trainTypeStyles = `${deriveTrainTypeColor(trainType)} inline-block w-20 flex-none rounded-sm px-2 pt-0.5 pb-1 align-middle  font-bold text-white [text-justify:inter-character] [text-align-last:justify]
+  const trainTypeStyles = `${deriveTrainTypeColor(trainType)} inline-block w-20 flex-none rounded-sm px-1 pt-0.5 pb-1 align-middle  font-bold text-white [text-justify:inter-character] [text-align-last:justify]
 `;
   return (
     <>
@@ -76,7 +77,7 @@ export function InlineTrainTypeEditor({
           onClick={() => setIsEditing(true)}
           className={`${trainTypeStyles} ${isError ? "rounded-2xs rounded-md border-2 border-red-600/50 p-1 shadow-md shadow-red-600/30" : ""}`}
         >
-          {convertTrainTypeForDisplay(trainType)}
+          {adjustedTrainTypeForDisplay(trainType)}
         </span>
       )}
     </>

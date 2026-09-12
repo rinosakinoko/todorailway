@@ -15,7 +15,7 @@ export function TemplateTimelineElementHeader() {
 
   return (
     <>
-      <header className="flex flex-row items-center justify-between gap-2">
+      <header className="flex w-full flex-row items-center justify-between">
         <h3>
           <InlineTextEditor
             defaultValue={view.name || undefined}
@@ -45,6 +45,7 @@ export function TemplateTimelineElementHeader() {
           cancelButtonLabel={t(
             "edit.templateTrainPath.timelineElement.deleteCancelButton",
           )}
+          confirmButtonColor="red"
         >
           <Trash2 size={20} />
         </GuardedButton>

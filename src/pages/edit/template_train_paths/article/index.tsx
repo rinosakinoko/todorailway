@@ -12,7 +12,7 @@ export function TemplateTrainPathArticle() {
     return <></>;
   }
   return (
-    <article className="gap2 flex flex-col">
+    <article className="flex w-full flex-col gap-2">
       <TemplateTimelineElementList />
 
       <WarningMessage

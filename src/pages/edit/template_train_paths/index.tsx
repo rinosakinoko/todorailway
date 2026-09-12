@@ -9,14 +9,10 @@ import {
 } from "../../../bindings/contracts";
 
 import { useMutation } from "@tanstack/react-query";
-
 import { useCallback, useEffect } from "react";
-import { t } from "i18next";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
 import { toastSuccess } from "../../../utils/toast";
-import GlassCard from "../../../components/GlassCard";
-import WithTip from "../../../components/WithTip";
-import { ArrowLeft, Rocket } from "lucide-react";
+
 import {
   initTemplateTrainPathEditInfoStore,
   resetTemplateTrainPathEditInfoStore,
@@ -24,6 +20,7 @@ import {
 } from "./infoStore";
 import { TemplateTrainPathHeader } from "./header";
 import { TemplateTrainPathArticle } from "./article";
+import { EditNavBar } from "../components/EditNavBar";
 
 export default function TemplateTrainPath({
   view,
@@ -62,43 +59,22 @@ export default function TemplateTrainPath({
   return (
     <>
       <section className="flex flex-col gap-3 p-1 pb-10">
-        <nav className="[padding-bottom: env(safe-area-inset-bottom)] fixed bottom-0 z-100 w-full px-5 py-3">
-          <GlassCard
-            className="flex flex-row items-center justify-around gap-5 p-2"
-            radius={10}
-          >
-            <WithTip description={t("edit.templateTrainPath.close")}>
-              <button
-                onClick={() => {
-                  mutation.mutate({ kind: "close" });
-                }}
-              >
-                <ArrowLeft />
-              </button>
-            </WithTip>
-            <WithTip description={t("edit.templateTrainPath.finalize")}>
-              <button
-                disabled={finalizeDisabled}
-                onClick={async () => {
-                  try {
-                    await mutation.mutateAsync({ kind: "finalize" });
-                    toastSuccess("");
-                  } catch (error) {
-                    toastSuccess("Error : " + String(error));
-                  }
-                }}
-              >
-                <Rocket
-                  className={`${finalizeDisabled ? "text-gray-500/50" : "text-cyan-500"}`}
-                />
-              </button>
-            </WithTip>
-          </GlassCard>
-        </nav>
-        <GlassCard className="flex flex-col gap-2 p-5" radius={20}>
+        <EditNavBar
+          close={() => mutation.mutate({ kind: "close" })}
+          finalize={async () => {
+            try {
+              await mutation.mutateAsync({ kind: "finalize" });
+              toastSuccess("");
+            } catch (error) {
+              toastSuccess("Error : " + String(error));
+            }
+          }}
+          finalizeDisabled={finalizeDisabled}
+        />
+        <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-gray-600 p-3">
           <TemplateTrainPathHeader />
           <TemplateTrainPathArticle />
-        </GlassCard>
+        </div>
       </section>
     </>
   );

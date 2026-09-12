@@ -70,11 +70,11 @@ export function TemplateTimelineElement({
             </div>
             {/* --- 路線図風のライン --- */}
             <div
-              className={`absolute -bottom-8 left-10 z-10 w-5 rounded-b-full bg-cyan-400 ${isFirst ? "top-4 rounded-t-full" : "-top-2 rounded-t-full"}`}
+              className={`absolute -bottom-8 left-10 z-10 w-5 rounded-b-full bg-sky-500 ${isFirst ? "top-4 rounded-t-full" : "-top-2 rounded-t-full"}`}
             />
-            <div className="absolute bottom-5.5 left-10 z-20 h-5 w-5 rounded-full border-4 border-cyan-400 bg-white" />
+            <div className="absolute bottom-5.5 left-10 z-20 h-5 w-5 rounded-full border-4 border-sky-500 bg-white" />
             {/* --- ここから下は、TimelineElementの中身 --- */}
-            <div className="relative z-0 flex w-full flex-col gap-3 rounded-lg bg-white/60 p-5 pl-20">
+            <div className="relative z-0 flex w-full flex-col gap-3 rounded-lg bg-gray-600 p-5 pl-20">
               <TemplateTimelineElementHeader />
               <TemplateTimelineElementArticle />
             </div>

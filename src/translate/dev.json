@@ -5,6 +5,10 @@
     "editNewTemplateTrainPath": "トレパステンプレート新規作成"
   },
   "edit": {
+    "close": "編集を中断",
+    "closeConfirm": "編集を中断しますか？",
+    "finalize": "編集を完了して保存",
+    "finalizeConfirm": "編集内容を確定して保存しますか？",
     "schedule": {
       "warning": {
         "notNamed": "スケジュール名を入力してください",
@@ -20,10 +24,6 @@
       "newSpaceTime": "乗り継ぎ時間を追加",
       "newTask": "新規タスク",
       "delete": "削除",
-      "close": "編集を中断",
-      "closeConfirm": "編集を中断しますか？",
-      "finalize": "編集を完了して保存",
-      "finalizeConfirm": "編集内容を確定して保存しますか？",
       "trainPath": {
         "warning": {
           "notNamed": "トレインパス名を入力してください",
@@ -49,6 +49,8 @@
           },
           "namePlaceholder": "区間名を入力",
           "typeNewTimelineElementTitleHere": "TL名を入力して新規作成",
+          "showAllTasks": "すべて表示",
+          "showOnlyTasksInThisTimelineElement": "関連のみ表示",
           "delete": "削除",
           "deleteConfirm": "{{elementName}} \n を削除しますか？",
           "deleteConfirmButton": "削除する",
@@ -115,5 +117,6 @@
   "canBeResumed": "（後から再開できます）",
   "yes": "はい",
   "no": "いいえ",
-  "cancel": "キャンセル"
+  "cancel": "キャンセル",
+  "back": "戻る"
 }

@@ -11,6 +11,7 @@ import { t } from "i18next";
 
 import { ModalWindow } from "../../../../../components/ModalWindow";
 import { InlineTimeDeltaMinutesEditor } from "../../../components/inlineEditor";
+import { FrameButton } from "../../../../../components/Button";
 
 export default function TimelineElementArticle() {
   const { view, warnings } = useTimelineElement();
@@ -26,7 +27,7 @@ export default function TimelineElementArticle() {
   return (
     <article className="flex flex-row content-start justify-between gap-2">
       <div className="flex w-2/3 flex-col gap-2">
-        <div className="flex- flex items-center gap-2 rounded-lg bg-sky-500/20">
+        <div className="flex flex-row items-center gap-2 rounded-lg bg-sky-500/20">
           <span className="rounded-lg bg-sky-500 p-1">
             <TrainFront size={20} />
           </span>
@@ -93,20 +94,19 @@ function TimelineElementTasksList() {
       </button>
 
       <ModalWindow isOpen={isOpen} onRequestClose={() => setIsOpen(false)}>
-        <div className="py-10">
-          <div className="flex flex-row content-around gap-10">
-            <button
-              className="w-2/5 rounded bg-blue-500 px-4 py-2 font-bold text-white hover:bg-blue-700"
-              onClick={() => setIsFiltered(!isFiltered)}
-            >
-              {isFiltered ? "Show All" : "Show Filtered"}
-            </button>
-            <button
-              className="w-2/5 rounded bg-blue-500 px-4 py-2 font-bold text-white hover:bg-blue-700"
-              onClick={() => setIsOpen(false)}
-            >
-              Close
-            </button>
+        <div className="flex flex-col items-center justify-center gap-10 py-10">
+          <div className="flex w-full flex-row content-around gap-10">
+            <FrameButton color="sky" onClick={() => setIsFiltered(!isFiltered)}>
+              {isFiltered
+                ? t("edit.schedule.trainPath.timelineElement.showAllTasks")
+                : t(
+                    "edit.schedule.trainPath.timelineElement.showOnlyTasksInThisTimelineElement",
+                  )}
+            </FrameButton>
+
+            <FrameButton onClick={() => setIsOpen(false)} color="white">
+              {t("back")}
+            </FrameButton>
           </div>
 
           {/*条件レンダリングじゃないとソート時に再レンダリングされて激重になる*/}
