@@ -12,6 +12,7 @@ export default function GuardedButton({
   cancelButtonLabel,
   disabled,
   confirmButtonColor,
+  id,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -21,6 +22,7 @@ export default function GuardedButton({
   cancelButtonLabel?: React.ReactNode;
   disabled?: boolean;
   confirmButtonColor: ButtonColor;
+  id?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -30,6 +32,7 @@ export default function GuardedButton({
         className={className}
         onClick={() => setIsOpen(true)}
         disabled={disabled}
+        id={id}
       >
         {children}
       </button>
