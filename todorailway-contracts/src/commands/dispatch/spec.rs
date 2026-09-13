@@ -9,8 +9,7 @@ use crate::TaskView;
 pub enum DispatchCommandCandidate {
     TemporarilyClose,
     // 運行中
-    Start,
-    Next,
+    Progress,
     Terminate,
     #[serde(rename_all = "camelCase")]
     CompleteTask {

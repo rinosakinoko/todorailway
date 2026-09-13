@@ -10,9 +10,9 @@ export type DatabaseCommandCandidate = { "kind": "fetchScheduleList" } | { "kind
 
 export type DatabaseInitStatus = { "status": "initializing" } | { "status": "ready" } | { "status": "failed", error: ApiError, };
 
-export type DispatchCommandCandidate = { "kind": "temporarilyClose" } | { "kind": "start" } | { "kind": "next" } | { "kind": "terminate" } | { "kind": "completeTask", tasks: Array<TaskView>, };
+export type DispatchCommandCandidate = { "kind": "temporarilyClose" } | { "kind": "progress" } | { "kind": "terminate" } | { "kind": "completeTask", tasks: Array<TaskView>, };
 
-export type DispatchCommandForm = { "kind": "temporarilyClose", } | { "kind": "start", now: UtcString, } | { "kind": "next", now: UtcString, } | { "kind": "terminate", } | { "kind": "completeTask", task_id: string, now: UtcString, };
+export type DispatchCommandForm = { "kind": "progress", now: UtcString, } | { "kind": "temporarilyClose", } | { "kind": "terminate", } | { "kind": "completeTask", task_id: string, now: UtcString, };
 
 export type DispatchSessionInfo = { dispatcherView: DispatcherView, availableCommands: Array<DispatchCommandCandidate>, };
 

@@ -6,8 +6,7 @@ use crate::SerializableUtc;
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum DispatchCommand {
-    Start { now: SerializableUtc },
-    Next { now: SerializableUtc },
+    Progress { now: SerializableUtc },
     CompleteTask { task_id: Uuid, now: SerializableUtc },
     Terminate,
     TemporarilyClose,
@@ -16,11 +15,10 @@ pub enum DispatchCommand {
 impl DispatchCommand {
     pub fn kind_str(&self) -> &'static str {
         match self {
-            DispatchCommand::Start { .. } => "start",
-            DispatchCommand::Next { .. } => "next",
-            DispatchCommand::CompleteTask { .. } => "completeTask",
-            DispatchCommand::Terminate => "terminate",
-            DispatchCommand::TemporarilyClose => "temporarilyClose",
+            Self::Progress { .. } => "progress",
+            Self::CompleteTask { .. } => "completeTask",
+            Self::Terminate => "terminate",
+            Self::TemporarilyClose => "temporarilyClose",
         }
     }
 }

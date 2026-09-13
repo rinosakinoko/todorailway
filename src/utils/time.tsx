@@ -41,6 +41,7 @@ export function localStringIntoObj(isoString: LocalDateTimeStr) {
     day: obj.date(),
     hour: obj.hour(),
     minute: obj.minute(),
+    second: obj.second(),
   };
 }
 
@@ -53,11 +54,24 @@ export function minToSec(min: number): number {
 export function secToMin(sec: number): number {
   return sec / 60;
 }
-export function secToHourMin(sec: number): { hour: number; min: number } {
+export function secToHourMinSec(sec: number): {
+  hour: number;
+  min: number;
+  sec: number;
+} {
   const hour = Math.floor(sec / SECOND_1_HOUR);
   const min = Math.floor((sec % SECOND_1_HOUR) / 60);
-  return { hour, min };
+  const second = Math.floor(sec % 60);
+  return { hour, min, sec: second };
 }
+export function secToHourMinSecString(sec: number): string {
+  const { hour, min, sec: second } = secToHourMinSec(sec);
+  const hourStr = hour > 0 ? `${hour}:` : "";
+  const minStr = min < 10 ? `0${min}:` : `${min}:`;
+  const secStr = second < 10 ? `0${second}` : `${second}`;
+  return `${hourStr}${minStr}${secStr}`;
+}
+
 export function hourToMin(hour: number): number {
   return hour * 60;
 }
@@ -71,7 +85,8 @@ export function DurationInput({
 }) {
   const MAX_MINUTES = 59;
   const MAX_HOURS = 23;
-  const { hour: defaultHour, min: defaultMin } = secToHourMin(defaultValueSec);
+  const { hour: defaultHour, min: defaultMin } =
+    secToHourMinSec(defaultValueSec);
   const handleHour = (newHour: number) => {
     blurHandler(minToSec(hourToMin(newHour) + defaultMin));
   };

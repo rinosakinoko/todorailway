@@ -60,11 +60,7 @@ impl TodorailwayEngine {
     ) -> Result<OperationInfo, EngineError> {
         let op = EngineOp::DispatchCommand;
         match command {
-            DispatchCommand::Start { now } => {
-                self.apply_dispatch_mutation(|core| core.progress(*now))
-                    .await
-            }
-            DispatchCommand::Next { now } => {
+            DispatchCommand::Progress { now } => {
                 self.apply_dispatch_mutation(|core| core.progress(*now))
                     .await
             }

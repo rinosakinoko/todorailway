@@ -17,9 +17,9 @@ export default function Running({
   const isLastElement = view.followingTimelineElements.length === 0;
 
   return (
-    <section className="run-section flex min-h-full flex-col gap-20">
+    <section className="run-section flex h-screen min-h-full flex-col">
       <RunningHeader view={trainPath} mutation={mutation} />
-      <div className="md:hidden">
+      <div className="flex h-full flex-col items-center p-2 md:hidden">
         <MobileRunningArticle
           view={view}
           availableCommands={availableCommands}

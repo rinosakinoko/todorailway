@@ -127,7 +127,7 @@ pub(crate) fn derive_available_commands(
     match dispatcher_view {
         DispatcherView::BeforeDeparture { .. } => vec![
             DispatchCommandCandidate::TemporarilyClose,
-            DispatchCommandCandidate::Start,
+            DispatchCommandCandidate::Progress,
         ],
 
         DispatcherView::Running {
@@ -136,7 +136,7 @@ pub(crate) fn derive_available_commands(
             ..
         } => vec![
             DispatchCommandCandidate::TemporarilyClose,
-            DispatchCommandCandidate::Next,
+            DispatchCommandCandidate::Progress,
             DispatchCommandCandidate::CompleteTask {
                 tasks: tasks
                     .iter()

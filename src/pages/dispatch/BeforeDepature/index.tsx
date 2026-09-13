@@ -81,9 +81,9 @@ export default function BeforeDeparture({
 
         <div className="buttons flex flex-row justify-center gap-4">
           <button
-            disabled={!hasKind(availableCommands, "start")}
+            disabled={!hasKind(availableCommands, "progress")}
             onClick={() =>
-              mutation.mutate({ kind: "start", now: nowISOString() })
+              mutation.mutate({ kind: "progress", now: nowISOString() })
             }
           >
             出発！

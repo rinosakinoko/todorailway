@@ -20,21 +20,23 @@ function deriveConfirmButtonStyle(color: ButtonColor) {
   }
 }
 
-const frameButtonBaseStyle =
-  "w-1/2 rounded-lg border-2 p-2 font-bold text-gray-300 shadow-md transition-transform ";
+const buttonBaseStyle =
+  "w-1/2 rounded-lg p-2 font-bold text-gray-300 shadow-md transition-transform ";
 
 export function FrameButton({
   onClick,
   children,
   color,
+  omitFrame,
 }: React.PropsWithChildren<{
   onClick: () => void;
   color: ButtonColor;
+  omitFrame?: boolean;
 }>) {
   const colorStyle = deriveConfirmButtonStyle(color);
   return (
     <button
-      className={`${frameButtonBaseStyle} ${colorStyle} hover:scale-105 active:scale-90`}
+      className={`${buttonBaseStyle} ${colorStyle} ${omitFrame ? "" : "border-2"} hover:scale-105 active:scale-90`}
       onClick={onClick}
     >
       {children}
@@ -46,14 +48,16 @@ export function FrameConfirmButton({
   onClick,
   children,
   color,
+  omitFrame,
 }: React.PropsWithChildren<{
   onClick: () => void;
   color: ButtonColor;
+  omitFrame?: boolean;
 }>) {
   const colorStyle = deriveConfirmButtonStyle(color);
   return (
     <button
-      className={`${frameButtonBaseStyle} ${colorStyle} hover:translate-y-1 hover:rotate-2 active:scale-90`}
+      className={`${buttonBaseStyle} ${colorStyle} ${omitFrame ? "" : "border-2"} hover:translate-y-1 hover:rotate-2 active:scale-90`}
       onClick={onClick}
     >
       {children}

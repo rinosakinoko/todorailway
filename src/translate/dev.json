@@ -6,7 +6,12 @@
   },
   "dispatch": {
     "close": "閉じる",
-    "closeConfirm": "ホーム画面に戻りますか？"
+    "closeConfirm": "ホーム画面に戻りますか？",
+    "delay": "遅延",
+    "done": "完了",
+    "trainPath": "トレパス",
+    "tasks": "チェックリスト",
+    "takingBreak": "休憩中"
   },
   "edit": {
     "close": "編集を中断",
