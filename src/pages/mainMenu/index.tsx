@@ -2,6 +2,7 @@ import { OperationInfo } from "../../bindings/contracts";
 import { OperationMutation } from "../../backend/useToDoRailway";
 import { nowISOString } from "../../utils/time";
 import { t } from "i18next";
+import i18n from "../../i18n";
 
 export default function MainMenu({
   info,
@@ -10,8 +11,16 @@ export default function MainMenu({
   info: OperationInfo;
   mutation: OperationMutation;
 }) {
+  const toggleLanguage = () => {
+    const newLang = i18n.language === "ja" ? "dev" : "ja";
+    i18n.changeLanguage(newLang);
+  };
   return (
     <>
+      {" "}
+      <button onClick={toggleLanguage}>
+        {i18n.language === "ja" ? "Switch to dev" : "Switch to ja"}
+      </button>
       {info.sessionInfo.status}
       {mutation.isPaused}
       <button

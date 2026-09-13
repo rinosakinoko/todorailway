@@ -1,0 +1,43 @@
+import { t } from "i18next";
+import { TrainPathView } from "../../../bindings/contracts";
+import GuardedButton from "../../../components/GuardedButton";
+import {
+  adjustedTrainTypeForDisplay,
+  deriveTrainTypeColor,
+} from "../../../utils/trainTypes";
+import { DispatchMutation } from "../../../backend/useToDoRailway";
+
+export function RunningHeader({
+  view,
+  mutation,
+}: {
+  view: TrainPathView;
+  mutation: DispatchMutation;
+}) {
+  return (
+    <header className="flex w-full flex-col items-center justify-between gap-2 border-b-2 border-gray-500 bg-gray-700 p-2 text-center">
+      <div className="flex w-full flex-row items-center justify-between gap-4">
+        <p
+          className={`min-w-20 rounded-sm font-bold ${deriveTrainTypeColor(view.trainType)}`}
+        >
+          {adjustedTrainTypeForDisplay(view.trainType)}
+        </p>
+        <h2 className="hidden text-center font-bold md:block">{view.name}</h2>
+        <GuardedButton
+          confirmButtonColor="sky"
+          onClick={() => mutation.mutate({ kind: "temporarilyClose" })}
+          confirmMessage={t("dispatch.closeConfirm")}
+          confirmButtonLabel={t("back")}
+          cancelButtonLabel={t("cancel")}
+        >
+          {t("dispatch.close")}
+        </GuardedButton>
+      </div>
+      <div className="flex w-full flex-row items-center justify-center md:hidden">
+        <h2 className="w-full rounded-sm bg-gray-600 p-1 text-center font-bold">
+          {view.name}
+        </h2>
+      </div>
+    </header>
+  );
+}

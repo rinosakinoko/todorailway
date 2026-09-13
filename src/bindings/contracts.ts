@@ -16,7 +16,7 @@ export type DispatchCommandForm = { "kind": "temporarilyClose", } | { "kind": "s
 
 export type DispatchSessionInfo = { dispatcherView: DispatcherView, availableCommands: Array<DispatchCommandCandidate>, };
 
-export type DispatcherView = { "status": "beforeDeparture", schedule: ScheduleView, nextTrainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, } | { "status": "running", schedule: ScheduleView, trainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, timelineElement: ActivatedTimelineElementView, followingTimelineElements: Array<TimelineElementView>, tasks: Array<TaskView>, } | { "status": "finished", schedule: ScheduleView, };
+export type DispatcherView = { "status": "beforeDeparture", schedule: ScheduleView, nextTrainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, } | { "status": "running", schedule: ScheduleView, trainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, activatedTimelineElement: ActivatedTimelineElementView, followingTimelineElements: Array<TimelineElementView>, tasks: Array<TaskView>, } | { "status": "finished", schedule: ScheduleView, };
 
 export type DraftScheduleDatabaseCommandForm = { "kind": "fetchAll", } | { "kind": "delete", draft_schedule_id: string, };
 

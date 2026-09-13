@@ -1,8 +1,8 @@
 import { DispatcherView, DispatchSessionInfo } from "../../bindings/contracts";
 import { DispatchMutation } from "../../backend/useToDoRailway";
-import BeforeDeparture from "./components/BeforeDeparture";
-import Finished from "./components/Finished";
-import Running from "./components/Running";
+import Running from "./Running";
+import Finished from "./Finished";
+import BeforeDeparture from "./BeforeDepature";
 
 export default function Dispatch({
   sessionInfo,

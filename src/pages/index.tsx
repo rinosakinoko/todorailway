@@ -16,12 +16,7 @@ export default function Pages() {
     fetchOpInfoFailed,
     opInfoFetchError,
   } = useToDoRailway();
-  const { t, i18n } = useTranslation();
-
-  const toggleLanguage = () => {
-    const newLang = i18n.language === "ja" ? "dev" : "ja";
-    i18n.changeLanguage(newLang);
-  };
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (isLoading) {
@@ -47,11 +42,6 @@ export default function Pages() {
   if (isLoading || !opInfo) return <p>{t("loading")}</p>;
   return (
     <>
-      <header>
-        <button onClick={toggleLanguage}>
-          {i18n.language === "ja" ? "Switch to dev" : "Switch to ja"}
-        </button>
-      </header>
       <main>
         <AnimatePresence mode="wait">
           {opInfo.sessionInfo.status === "notInitialized" && (

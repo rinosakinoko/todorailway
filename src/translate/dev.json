@@ -4,6 +4,10 @@
     "editNewSchedule": "スケジュール新規作成",
     "editNewTemplateTrainPath": "トレパステンプレート新規作成"
   },
+  "dispatch": {
+    "close": "閉じる",
+    "closeConfirm": "ホーム画面に戻りますか？"
+  },
   "edit": {
     "close": "編集を中断",
     "closeConfirm": "編集を中断しますか？",
