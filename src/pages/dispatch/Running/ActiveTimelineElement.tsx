@@ -109,8 +109,13 @@ function SegmentRestTimeDisplay({
   }
 
   return (
-    <span className="font-bold text-yellow-500">
-      {secToHourMinSecString(timeInfo.bufRestSec)}
+    <span className="inline-block text-center font-bold text-yellow-500">
+      <span className="text-sm">
+        {t("dispatch.inBuffer")}
+        {"  "}
+      </span>
+      <br />
+      <span>{secToHourMinSecString(timeInfo.bufRestSec)}</span>
     </span>
   );
 }

@@ -15,10 +15,10 @@ export function RunningHeader({
   mutation: DispatchMutation;
 }) {
   return (
-    <header className="flex w-full flex-col items-center justify-between gap-2 border-b-2 border-gray-500 bg-gray-700 p-2 text-center">
+    <header className="flex w-full flex-col items-center justify-between gap-2 border-b-2 border-gray-500 bg-gray-700 p-2 text-center text-xl">
       <div className="flex w-full flex-row items-center justify-between gap-4">
         <p
-          className={`min-w-20 rounded-sm font-bold ${deriveTrainTypeColor(view.trainType)}`}
+          className={`min-w-25 rounded-sm px-2 py-0.5 font-bold ${deriveTrainTypeColor(view.trainType)}`}
         >
           {adjustedTrainTypeForDisplay(view.trainType)}
         </p>

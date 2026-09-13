@@ -11,6 +11,7 @@
     "done": "完了",
     "trainPath": "トレパス",
     "tasks": "チェックリスト",
+    "inBuffer": "バッファ消費中",
     "takingBreak": "休憩中"
   },
   "edit": {
