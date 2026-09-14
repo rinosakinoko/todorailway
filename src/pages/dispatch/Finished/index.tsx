@@ -1,10 +1,9 @@
+import { t } from "i18next";
 import { AvailableCommands, FinishedView } from "..";
 import { DispatchMutation } from "../../../backend/useToDoRailway";
-import { hasKind } from "../../../utils/commands";
+import { FrameButton } from "../../../components/Button";
 
 export default function Finished({
-  view,
-  availableCommands,
   mutation,
 }: {
   view: FinishedView;
@@ -13,25 +12,12 @@ export default function Finished({
 }) {
   return (
     <section className="after-departure-section">
-      <header className="run-display-header">
-        <button
-          disabled={!hasKind(availableCommands, "terminate")}
-          onClick={() => mutation.mutate({ kind: "terminate" })}
-        >
-          終了する
-        </button>
-      </header>
-      <div className="run-display-main-section">
-        <h2>ふぃにっしゅ</h2>
-        <p>おつかれさん</p>
-        <p>{view.status}</p>
-        <button
-          disabled={!hasKind(availableCommands, "terminate")}
-          onClick={() => mutation.mutate({ kind: "terminate" })}
-        >
-          終了する
-        </button>
-      </div>
+      <FrameButton
+        onClick={() => mutation.mutate({ kind: "terminate" })}
+        color="white"
+      >
+        {t("dispatch.exit")}
+      </FrameButton>
     </section>
   );
 }

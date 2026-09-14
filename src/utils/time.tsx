@@ -33,7 +33,17 @@ export function toLocalDateTimeString(utcStr: UtcString): LocalDateTimeStr {
 
   return localDateTime;
 }
-export function localStringIntoObj(isoString: LocalDateTimeStr) {
+export type LocalDateTimeObj = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+};
+export function localStringIntoObj(
+  isoString: LocalDateTimeStr,
+): LocalDateTimeObj {
   const obj = dayjs(isoString);
   return {
     year: obj.year(),
@@ -43,6 +53,17 @@ export function localStringIntoObj(isoString: LocalDateTimeStr) {
     minute: obj.minute(),
     second: obj.second(),
   };
+}
+export function utcStringIntoLocalObj(utcString: UtcString): LocalDateTimeObj {
+  dayjs.extend(utc);
+  dayjs.extend(timezone);
+
+  const localDateTime = dayjs
+    .utc(utcString)
+    .tz("Asia/Tokyo")
+    .format("YYYY-MM-DDTHH:mm") as LocalDateTimeStr;
+
+  return localStringIntoObj(localDateTime);
 }
 
 export const SECOND_1_HOUR = 60 * 60;
@@ -67,11 +88,13 @@ export function secToHourMinSec(sec: number): {
 export function secToHourMinSecString(sec: number): string {
   const { hour, min, sec: second } = secToHourMinSec(sec);
   const hourStr = hour > 0 ? `${hour}:` : "";
-  const minStr = min < 10 ? `0${min}:` : `${min}:`;
-  const secStr = second < 10 ? `0${second}` : `${second}`;
+  const minStr = to2DigitString(min) + ":";
+  const secStr = to2DigitString(second);
   return `${hourStr}${minStr}${secStr}`;
 }
-
+export function to2DigitString(num: number): string {
+  return num < 10 ? `0${num}` : `${num}`;
+}
 export function hourToMin(hour: number): number {
   return hour * 60;
 }

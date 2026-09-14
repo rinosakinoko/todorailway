@@ -12,7 +12,16 @@
     "trainPath": "トレパス",
     "tasks": "チェックリスト",
     "inBuffer": "バッファ消費中",
-    "takingBreak": "休憩中"
+    "takingBreak": "休憩中",
+    "startTime": "出発時刻",
+    "depatureOrder": {
+      "title": "出発順",
+      "1st": "先発",
+      "2nd": "次発",
+      "3rd": "次々発",
+      "nth": "{{order}}番目"
+    },
+    "exit": "終了する"
   },
   "edit": {
     "close": "編集を中断",
@@ -113,7 +122,7 @@
     }
   },
   "trainType": {
-    "title": "列車種別",
+    "title": "種別",
     "local": "普通",
     "semiExpress": "準急",
     "express": "急行",
@@ -127,6 +136,7 @@
   "dateTime": "{{year}}年{{month}}月{{day}}日 {{hour}}:{{minute}}",
   "cannotBeUndone": "この操作は元に戻せません",
   "canBeResumed": "（後から再開できます）",
+  "name": "名前",
   "yes": "はい",
   "no": "いいえ",
   "cancel": "キャンセル",

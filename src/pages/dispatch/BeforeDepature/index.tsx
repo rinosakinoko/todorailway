@@ -1,16 +1,20 @@
+import { t } from "i18next";
 import { AvailableCommands, BeforeDepartureView } from "..";
-import { TrainType } from "../../../bindings/type";
 import { DispatchMutation } from "../../../backend/useToDoRailway";
-import { hasKind } from "../../../utils/commands";
-import { nowISOString } from "../../../utils/time";
 import {
-  convertTrainTypeForDisplay,
+  nowISOString,
+  to2DigitString,
+  utcStringIntoLocalObj,
+} from "../../../utils/time";
+import {
+  adjustedTrainTypeForDisplay,
   deriveTrainTypeColor,
 } from "../../../utils/trainTypes";
+import { FrameButton } from "../../../components/Button";
 
 export default function BeforeDeparture({
   view,
-  availableCommands,
+
   mutation,
 }: {
   view: BeforeDepartureView;
@@ -21,7 +25,7 @@ export default function BeforeDeparture({
     const now = new Date();
     const plannedStart = new Date(plannedStartISOString);
     const delay = Math.floor((now.getTime() - plannedStart.getTime()) / 60000);
-    return delay > 0 ? `+${delay}分` : "";
+    return delay > 0 ? `+${delay}${t("minutes")}` : "";
   };
 
   /*
@@ -31,47 +35,57 @@ export default function BeforeDeparture({
   
   */
   return (
-    <section className="after-departure-section flex min-h-full flex-col items-center justify-center gap-20 p-10">
-      <div className="before-main glass flex flex-col gap-4 p-8">
-        <div className="table-round-frame overflow-hidden rounded-xl">
-          <table className="">
-            <thead className="text-center">
-              <tr className="bg-white/50 [&>th]:p-0.5">
-                <th className=""></th>
-                <th>種別</th>
-                <th>列車名</th>
-                <th>開始時刻</th>
-                <th className="">遅延</th>
+    <section className="before-departure-section flex h-screen">
+      <div className="before-main flex w-full flex-col gap-4 p-3">
+        <div className="flex flex-col items-center gap-2 rounded-lg border-2 border-gray-600 p-3">
+          <table className="w-full text-center">
+            <thead>
+              <tr className="p-0.5">
+                <th className="hidden md:block"></th>
+                <th>{t("dispatch.startTime")}</th>
+                <th>{t("trainType.title")}</th>
+                <th>{t("name")}</th>
+                <th>{t("dispatch.delay")}</th>
               </tr>
             </thead>
-            <tbody className="text-center">
+            <tbody className="[&>tr]:hover:bg-gray-100/10">
               {[view.nextTrainPath, ...view.followingTrainPaths].map(
-                (trainPath, index) => (
+                (path, idx) => (
+                  // [&>td]は、現在の要素(&)の直下(>)のtd要素を指定
+
                   <tr
-                    key={trainPath.id}
-                    className="border-collapse odd:bg-white/40 even:bg-white/60 [&>td]:p-2 first:[&>td:first-child]:font-bold"
+                    className="border-t border-gray-600 [&>td]:p-1"
+                    key={path.id}
                   >
-                    {/* border-collaspeは隣接するセルの境界線を1本の線に結合して、見た目を整える */}
-                    <td>
+                    <td className="hidden md:block">
                       {(() => {
-                        switch (index) {
+                        switch (idx) {
                           case 0:
-                            return "先発";
+                            return t("dispatch.depatureOrder.1st");
                           case 1:
-                            return "次発";
+                            return t("dispatch.depatureOrder.2nd");
                           case 2:
-                            return "次々発";
+                            return t("dispatch.depatureOrder.3rd");
                           default:
-                            return `${index + 1}th`;
+                            return t("dispatch.depatureOrder.nth", {
+                              order: idx + 1,
+                            });
                         }
                       })()}
                     </td>
                     <td>
-                      <TrainTypeDisplay trainType={trainPath.trainType} />
+                      {utcStringIntoLocalObj(path.start).hour}:
+                      {to2DigitString(utcStringIntoLocalObj(path.start).minute)}
                     </td>
-                    <td>{trainPath.name}</td>
-                    <td>{trainPath.start}</td>
-                    <td>{calcDelay(trainPath.start)}</td>
+                    <td>
+                      <span
+                        className={`inline-block min-w-16 rounded-sm p-0.5 text-sm font-bold ${deriveTrainTypeColor(path.trainType)}`}
+                      >
+                        {adjustedTrainTypeForDisplay(path.trainType)}
+                      </span>
+                    </td>
+                    <td>{path.name}</td>
+                    <td className="text-red-500">{calcDelay(path.start)}</td>
                   </tr>
                 ),
               )}
@@ -80,38 +94,26 @@ export default function BeforeDeparture({
         </div>
 
         <div className="buttons flex flex-row justify-center gap-4">
-          <button
-            disabled={!hasKind(availableCommands, "progress")}
+          <FrameButton
             onClick={() =>
               mutation.mutate({ kind: "progress", now: nowISOString() })
             }
+            color="sky"
           >
             出発！
-          </button>
-          <button
-            disabled={!hasKind(availableCommands, "temporarilyClose")}
+          </FrameButton>
+          <FrameButton
             onClick={() =>
               mutation.mutate({
                 kind: "temporarilyClose",
               })
             }
+            color="white"
           >
             一時停止
-          </button>
+          </FrameButton>
         </div>
       </div>
     </section>
-  );
-}
-
-function TrainTypeDisplay({ trainType }: { trainType: TrainType }) {
-  const trainTypeForDisplay = convertTrainTypeForDisplay(trainType);
-  const colorClass = deriveTrainTypeColor(trainType);
-  return (
-    <span
-      className={`inline-block w-28 flex-none rounded-sm px-4 pt-0.5 pb-1 text-justify align-middle text-xl font-bold text-white [text-align-last:justify] ${colorClass}`}
-    >
-      {trainTypeForDisplay}
-    </span>
   );
 }
