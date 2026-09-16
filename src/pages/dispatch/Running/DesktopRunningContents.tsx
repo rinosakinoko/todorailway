@@ -23,7 +23,7 @@ export function DesktopRunningContents({
   return (
     <>
       <RunningHeader view={view.trainPath} mutation={mutation} />
-      <div className="relative flex h-full w-full shrink-0 flex-row items-center justify-around gap-2 p-5 pt-10">
+      <div className="relative flex h-full w-full shrink-0 flex-row items-center justify-around gap-2">
         <DesktopProgressBar
           segStartedSec={view.activatedTimelineElement.segmentStarted}
           segEndSec={view.activatedTimelineElement.bufferStart}

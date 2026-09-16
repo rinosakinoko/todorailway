@@ -100,7 +100,7 @@ export default function BeforeDeparture({
             }
             color="sky"
           >
-            出発！
+            {t("dispatch.start")}
           </FrameButton>
           <FrameButton
             onClick={() =>
@@ -110,7 +110,7 @@ export default function BeforeDeparture({
             }
             color="white"
           >
-            一時停止
+            {t("dispatch.close")}
           </FrameButton>
         </div>
       </div>

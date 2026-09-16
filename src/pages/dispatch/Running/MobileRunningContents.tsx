@@ -53,9 +53,9 @@ export function MobileRunningContents({
               {page === "trainPath" && (
                 <motion.div
                   className="flex h-full shrink-0 flex-col items-center justify-end"
-                  initial={{ opacity: 0, x: -50 }}
+                  initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -50 }}
+                  exit={{ opacity: 0, x: -20 }}
                   key={"trainPath"}
                 >
                   <FollowingTimelineElement
@@ -66,9 +66,9 @@ export function MobileRunningContents({
               {page === "tasks" && (
                 <motion.div
                   className="flex h-full shrink-0 flex-col items-center justify-end"
-                  initial={{ opacity: 0, x: 50 }}
+                  initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 50 }}
+                  exit={{ opacity: 0, x: 20 }}
                   key={"tasks"}
                 >
                   <TaskList

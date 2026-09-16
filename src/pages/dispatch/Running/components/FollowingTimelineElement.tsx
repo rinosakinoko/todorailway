@@ -6,7 +6,7 @@ export function FollowingTimelineElement({
 }: {
   elems: RunningView["followingTimelineElements"];
 }) {
-  const elemScaleStyles = ["scale-100", "scale-90", "scale-80"];
+  const perspectiveStyles = ["scale-100", "scale-90", "scale-80"];
 
   return (
     <div className={`flex w-full items-center`}>
@@ -20,14 +20,15 @@ export function FollowingTimelineElement({
         >
           {elems.slice(0, 2).map((element, index) => (
             <div
-              className={`w-5/6 rounded-lg bg-gray-700 p-4 font-bold text-white/70 ${elemScaleStyles[index]}`}
+              key={element.id}
+              className={`w-5/6 rounded-lg bg-gray-700 p-4 font-bold text-white/70 ${perspectiveStyles[index]}`}
             >
               {element.name}
             </div>
           ))}
           {elems.length > 2 && (
             <div
-              className={`w-5/6 rounded-lg bg-gray-700 p-4 font-bold text-white/70 ${elemScaleStyles[2]}`}
+              className={`w-5/6 rounded-lg bg-gray-700 p-4 font-bold text-white/70 ${perspectiveStyles[2]}`}
             />
           )}
         </motion.div>

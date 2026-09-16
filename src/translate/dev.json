@@ -15,6 +15,7 @@
     "inBuffer": "バッファ消費中",
     "takingBreak": "休憩中",
     "startTime": "出発時刻",
+    "start": "出発",
     "noTasksForThisTimelineElement": "この区間のタスクはありません",
 
     "depatureOrder": {

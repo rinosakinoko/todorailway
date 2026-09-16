@@ -16,8 +16,7 @@ export default function MainMenu({
     i18n.changeLanguage(newLang);
   };
   return (
-    <>
-      {" "}
+    <section className="main-menu-section">
       <button onClick={toggleLanguage}>
         {i18n.language === "ja" ? "Switch to dev" : "Switch to ja"}
       </button>
@@ -54,6 +53,6 @@ export default function MainMenu({
       >
         {t("mainMenu.editNewTemplateTrainPath")}
       </button>
-    </>
+    </section>
   );
 }
