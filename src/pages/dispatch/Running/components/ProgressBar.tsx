@@ -25,21 +25,17 @@ export function MobileProgressBar({
     <div
       className={`relative right-1/2 left-1/2 -ml-[50vw] h-7 w-screen overflow-hidden bg-gray-500/60 mask-[linear-gradient(to_right,transparent_0%,black_5%,black_95%,transparent_100%)]`}
     >
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         <motion.div
-          className="absolute bottom-[0.3rem] left-[12%] z-20 h-4 w-4 rounded-full bg-white"
+          className="absolute inset-0"
           initial={{ opacity: 0, x: 30 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -30 }}
-          key={`${segId}-start`}
-        />
-        <motion.div
-          className="absolute right-[12%] bottom-[0.3rem] z-20 h-4 w-4 rounded-full bg-white"
-          initial={{ opacity: 0, x: 30 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -30 }}
-          key={`${segId}-end`}
-        />
+          key={`${segId}`}
+        >
+          <div className="absolute bottom-[0.3rem] left-[12%] z-20 h-4 w-4 rounded-full bg-white" />
+          <div className="absolute right-[12%] bottom-[0.3rem] z-20 h-4 w-4 rounded-full bg-white" />
+        </motion.div>
       </AnimatePresence>
       <div
         className="h-full rounded-r-full bg-sky-600 transition-all duration-300 ease-out"
