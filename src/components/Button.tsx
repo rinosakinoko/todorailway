@@ -64,3 +64,8 @@ export function FrameConfirmButton({
     </button>
   );
 }
+
+export function frameButtonStyle(color: ButtonColor, omitFrame?: boolean) {
+  const colorStyle = deriveConfirmButtonStyle(color);
+  return `${buttonBaseStyle} ${colorStyle} ${omitFrame ? "" : "border-2"} hover:scale-105 active:scale-90`;
+}
