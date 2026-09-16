@@ -3,10 +3,12 @@ import { DispatchMutation } from "../../../backend/useToDoRailway";
 import { BottomNavBar } from "../../../components/BottomNavBar";
 import { ActiveTimelineElement } from "./ActiveTimelineElement";
 import { motion, AnimatePresence } from "framer-motion";
+import { MobileProgressBar } from "./ProgressBar";
+import { vi } from "vitest";
 
 export function MobileRunningArticle({
   view,
-  availableCommands,
+
   mutation,
 }: {
   view: RunningView;
@@ -64,8 +66,13 @@ export function MobileRunningArticle({
           mutation={mutation}
           mode={mode}
         />
-        <div className="h-20 border-2 border-gray-500">
-          ここにプログレスバーが来るイメージ
+        <div className="h-20">
+          <MobileProgressBar
+            segStartSec={view.activatedTimelineElement.segmentStart}
+            segEndSec={view.activatedTimelineElement.bufferStart}
+            segId={view.activatedTimelineElement.id}
+            done={!!view.activatedTimelineElement.bufferStarted}
+          />
         </div>
       </div>
       <BottomNavBar>

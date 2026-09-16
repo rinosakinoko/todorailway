@@ -13,9 +13,6 @@ export default function Running({
   mutation: DispatchMutation;
 }) {
   const trainPath = view.trainPath;
-  const isSegment = false;
-  const isLastElement = view.followingTimelineElements.length === 0;
-
   return (
     <section className="run-section flex h-screen min-h-full flex-col">
       <RunningHeader view={trainPath} mutation={mutation} />
