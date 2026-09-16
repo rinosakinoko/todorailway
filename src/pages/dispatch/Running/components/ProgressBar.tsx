@@ -72,8 +72,8 @@ export function DesktopProgressBar({
           exit={{ opacity: 0, y: 60 }}
           key={`${segId}`}
         >
-          <div className="absolute top-20 left-1.5 z-20 h-4 w-4 rounded-full bg-white" />
-          <div className="absolute bottom-28 left-1.5 z-20 h-4 w-4 rounded-full bg-white" />
+          <div className="absolute top-[12%] left-1.5 z-20 h-4 w-4 rounded-full bg-white" />
+          <div className="absolute bottom-[16%] left-1.5 z-20 h-4 w-4 rounded-full bg-white" />
         </motion.div>
       </AnimatePresence>
       <div

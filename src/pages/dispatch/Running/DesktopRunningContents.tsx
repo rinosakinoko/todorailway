@@ -26,7 +26,7 @@ export function DesktopRunningContents({
       <div className="relative flex h-full w-full shrink-0 flex-row items-center justify-around gap-2 p-5 pt-10">
         <DesktopProgressBar
           segStartedSec={view.activatedTimelineElement.segmentStarted}
-          segEndSec={view.activatedTimelineElement.end}
+          segEndSec={view.activatedTimelineElement.bufferStart}
           segId={view.activatedTimelineElement.id}
           done={!!view.activatedTimelineElement.bufferStarted}
         />
