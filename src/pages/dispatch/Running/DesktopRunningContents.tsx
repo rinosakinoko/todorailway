@@ -52,7 +52,7 @@ export function DesktopRunningContents({
             />
           </div>
         </div>
-        <div className="w-2/6 overflow-auto">
+        <div className="max-h-full w-2/6 overflow-auto pb-10">
           <TaskList
             tasks={view.tasks}
             elemId={view.activatedTimelineElement.id}

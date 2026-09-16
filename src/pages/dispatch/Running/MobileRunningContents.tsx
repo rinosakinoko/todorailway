@@ -25,6 +25,12 @@ export function MobileRunningContents({
     ? "buffer"
     : "segment";
 
+  const uncompletedTaskCount = view.tasks.filter(
+    (t) =>
+      t.elementId === view.activatedTimelineElement.id &&
+      t.status.status !== "completed",
+  ).length;
+
   return (
     <>
       <RunningHeader view={view.trainPath} mutation={mutation} />
@@ -100,9 +106,16 @@ export function MobileRunningContents({
           </button>
           <button
             onClick={() => setPage("tasks")}
-            className={`${page === "tasks" ? "bg-sky-500/50" : "text-white/50"} w-full rounded-md p-2 text-center font-bold transition-colors`}
+            className={`${page === "tasks" ? "bg-sky-500/50" : "text-white/50"} flex w-full flex-row items-center justify-center gap-2 rounded-md p-2 text-center font-bold transition-colors`}
           >
             {t("dispatch.tasks")}
+            {uncompletedTaskCount > 0 && page !== "tasks" && (
+              <span
+                className={`inline-block h-6 w-6 rounded-full bg-sky-500 text-white`}
+              >
+                {uncompletedTaskCount > 9 ? "9+" : uncompletedTaskCount}
+              </span>
+            )}
           </button>
         </div>
       </BottomNavBar>

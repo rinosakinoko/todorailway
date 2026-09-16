@@ -16,9 +16,11 @@ export function TaskList({
   return (
     <div className="flex h-full w-[90%] flex-col items-center justify-start gap-3 p-1">
       <p className="text-center text-lg text-white/50">
-        {tasks.filter((t) => t.elementId === elemId).length === 0
-          ? t("dispatch.noTasksForThisTimelineElement")
-          : t("scrollable")}
+        {tasks.filter((t) => t.elementId === elemId).length === 0 ? (
+          <span>{t("dispatch.noTasksForThisTimelineElement")}</span>
+        ) : (
+          <span className="md:hidden">{t("scrollable")}</span>
+        )}
       </p>
       {tasks
         .filter((t) => t.elementId === elemId)

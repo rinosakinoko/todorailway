@@ -30,7 +30,7 @@ body *::-webkit-scrollbar-thumb {
   @apply rounded-full bg-sky-500/50 hover:bg-sky-500/80;
 }
 body *::-webkit-scrollbar-track {
-  @apply bg-gray-500/50;
+  @apply rounded-full bg-gray-500/50;
 }
 
 /* モーダルが開いている間、背面のスクロールを完全に防ぐ */
