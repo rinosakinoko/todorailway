@@ -1,7 +1,6 @@
 import { AvailableCommands, RunningView } from "..";
 import { DispatchMutation } from "../../../backend/useToDoRailway";
-import { MobileRunningArticle } from "./MobileRunningArticle";
-import { RunningHeader } from "./RunningHeader";
+import { MobileRunningContents } from "./MobileRunningContents";
 
 export default function Running({
   view,
@@ -12,12 +11,10 @@ export default function Running({
   availableCommands: AvailableCommands;
   mutation: DispatchMutation;
 }) {
-  const trainPath = view.trainPath;
   return (
-    <section className="run-section flex h-screen min-h-full flex-col">
-      <RunningHeader view={trainPath} mutation={mutation} />
+    <section className="run-section flex h-auto max-h-full min-h-full flex-col overflow-hidden [@media(min-height:550px)]:h-dvh">
       <div className="flex h-full flex-col items-center p-2 md:hidden">
-        <MobileRunningArticle
+        <MobileRunningContents
           view={view}
           availableCommands={availableCommands}
           mutation={mutation}

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { RunningView } from "..";
+import { RunningView } from "../..";
 
 export function FollowingTimelineElement({
   elems,
@@ -9,7 +9,9 @@ export function FollowingTimelineElement({
   const elemScaleStyles = ["scale-100", "scale-90", "scale-80"];
 
   return (
-    <div className="flex flex-col-reverse items-center gap-8 p-1">
+    <div
+      className={`flex w-full flex-col-reverse items-center gap-3 pb-3 [@media(min-height:750px)]:gap-12 [@media(min-height:750px)]:pb-12`}
+    >
       <AnimatePresence mode="wait">
         {elems.slice(0, 2).map((element, index) => (
           <motion.div

@@ -1,4 +1,4 @@
-import { ActivatedTimelineElementView } from "../../../bindings/contracts";
+import { ActivatedTimelineElementView } from "../../../../bindings/contracts";
 
 export type RunningTimeInfo = {
   segRestSec: number;

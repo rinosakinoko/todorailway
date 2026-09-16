@@ -1,23 +1,33 @@
 import { useEffect, useMemo, useState } from "react";
-import { DispatchMutation } from "../../../backend/useToDoRailway";
-import { ActivatedTimelineElementView } from "../../../bindings/contracts";
+import { DispatchMutation } from "../../../../backend/useToDoRailway";
+import { ActivatedTimelineElementView } from "../../../../bindings/contracts";
 
-import { nowISOString, secToHourMinSecString } from "../../../utils/time";
+import { nowISOString, secToHourMinSecString } from "../../../../utils/time";
 
 import { t } from "i18next";
 import { CircleCheck } from "lucide-react";
 import { deriveTimerInfo } from "./deriveTimerInfo";
 import { AnimatePresence, motion } from "framer-motion";
+import { RunningView } from "../..";
+import GuardedButton from "../../../../components/GuardedButton";
 
 export function ActiveTimelineElement({
   view,
+  tasks,
   mutation,
   mode,
 }: {
   view: ActivatedTimelineElementView;
+  tasks: RunningView["tasks"];
   mutation: DispatchMutation;
   mode: "segment" | "buffer";
 }) {
+  const tasksAllCompleted = useMemo(() => {
+    return tasks
+      .filter((t) => t.elementId === view.id)
+      .every((t) => t.status.status === "completed");
+  }, [tasks, view.id]);
+
   return (
     <AnimatePresence mode="wait">
       <motion.div
@@ -28,7 +38,7 @@ export function ActiveTimelineElement({
         key={view.id}
       >
         <p
-          className={`flex flex-row items-center justify-center gap-2 rounded-lg bg-gray-700 p-1 text-center text-2xl font-bold ${mode === "segment" ? "" : "text-white/50"}`}
+          className={`flex flex-row items-center justify-center gap-2 rounded-lg bg-gray-700 p-1 text-center text-xl font-bold ${mode === "segment" ? "" : "text-white/50"}`}
         >
           {mode === "buffer" && (
             <motion.span
@@ -50,14 +60,29 @@ export function ActiveTimelineElement({
               <BufferRestTimeDisplay view={view} />
             )}
           </p>
-          <button
-            onClick={() =>
-              mutation.mutate({ kind: "progress", now: nowISOString() })
-            }
-            className="w-1/3 rounded-lg bg-sky-500/70 p-2 text-center font-bold transition-transform hover:scale-105 active:scale-90"
-          >
-            {t("dispatch.done")}
-          </button>
+          {mode === "segment" && !tasksAllCompleted ? (
+            <GuardedButton
+              className="w-1/3 rounded-lg bg-sky-500/70 p-2 text-center font-bold transition-transform hover:scale-105 active:scale-90"
+              confirmButtonColor="sky"
+              onClick={() =>
+                mutation.mutate({ kind: "progress", now: nowISOString() })
+              }
+              confirmMessage={t("dispatch.doneWithUncompletedTasksConfirm")}
+              confirmButtonLabel={t("dispatch.done")}
+              cancelButtonLabel={t("cancel")}
+            >
+              {t("dispatch.done")}
+            </GuardedButton>
+          ) : (
+            <button
+              onClick={() =>
+                mutation.mutate({ kind: "progress", now: nowISOString() })
+              }
+              className="w-1/3 rounded-lg bg-sky-500/70 p-2 text-center font-bold transition-transform hover:scale-105 active:scale-90"
+            >
+              {t("dispatch.done")}
+            </button>
+          )}
         </div>
       </motion.div>
     </AnimatePresence>

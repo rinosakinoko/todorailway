@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { UtcString } from "../../../bindings/contracts";
+import { UtcString } from "../../../../bindings/contracts";
 import { AnimatePresence, motion } from "motion/react";
 
 interface ProgressBarProps {
@@ -25,20 +25,20 @@ export function MobileProgressBar({
     <div
       className={`relative right-1/2 left-1/2 -ml-[50vw] h-7 w-screen overflow-hidden bg-gray-500/60 mask-[linear-gradient(to_right,transparent_0%,black_5%,black_95%,transparent_100%)]`}
     >
-      <AnimatePresence mode="wait">
+      <AnimatePresence>
         <motion.div
           className="absolute bottom-[0.3rem] left-[12%] z-20 h-4 w-4 rounded-full bg-white"
           initial={{ opacity: 0, x: 30 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -30 }}
-          key={segId + "-start"}
+          key={`${segId}-start`}
         />
         <motion.div
           className="absolute right-[12%] bottom-[0.3rem] z-20 h-4 w-4 rounded-full bg-white"
           initial={{ opacity: 0, x: 30 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -30 }}
-          key={segId + "-end"}
+          key={`${segId}-end`}
         />
       </AnimatePresence>
       <div

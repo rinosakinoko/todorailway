@@ -1,11 +1,11 @@
 import { t } from "i18next";
-import { TrainPathView } from "../../../bindings/contracts";
-import GuardedButton from "../../../components/GuardedButton";
+import { TrainPathView } from "../../../../bindings/contracts";
+import GuardedButton from "../../../../components/GuardedButton";
 import {
   adjustedTrainTypeForDisplay,
   deriveTrainTypeColor,
-} from "../../../utils/trainTypes";
-import { DispatchMutation } from "../../../backend/useToDoRailway";
+} from "../../../../utils/trainTypes";
+import { DispatchMutation } from "../../../../backend/useToDoRailway";
 
 export function RunningHeader({
   view,

@@ -32,7 +32,7 @@ export const adjustedTrainTypeForDisplay = (trainType: TrainType) => {
   const displayName = convertTrainTypeForDisplay(trainType);
   return (
     <span className="flex flex-row items-center justify-around">
-      {displayName[Symbol.iterator]().map((char, index) => (
+      {Array.from(displayName).map((char, index) => (
         <span key={index}>{char}</span>
       ))}
     </span>

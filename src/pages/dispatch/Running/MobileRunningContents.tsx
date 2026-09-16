@@ -1,0 +1,108 @@
+import { AvailableCommands, RunningView } from "..";
+import { DispatchMutation } from "../../../backend/useToDoRailway";
+import { BottomNavBar } from "../../../components/BottomNavBar";
+import { ActiveTimelineElement } from "./components/ActiveTimelineElement";
+
+import { MobileProgressBar } from "./components/ProgressBar";
+import { t } from "i18next";
+import { useState } from "react";
+import { FollowingTimelineElement } from "./components/FollowingTimelineElement";
+import { TaskList } from "./components/TaskList";
+import { AnimatePresence, motion } from "motion/react";
+import { RunningHeader } from "./components/Header";
+
+export function MobileRunningContents({
+  view,
+  mutation,
+}: {
+  view: RunningView;
+  availableCommands: AvailableCommands;
+  mutation: DispatchMutation;
+}) {
+  const [page, setPage] = useState<"trainPath" | "tasks">("trainPath");
+
+  const mode = view.activatedTimelineElement.bufferStarted
+    ? "buffer"
+    : "segment";
+
+  return (
+    <div className="relative flex h-full w-full max-w-md flex-col justify-start gap-2 pb-20">
+      <div
+        className={`absolute -z-999 min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
+      >
+        <div className="yabane-container">
+          <div className="yabane" />
+          <div className="yabane" />
+          <div className="yabane" />
+          <div className="yabane" />
+          <div className="yabane" />
+        </div>
+      </div>
+      <RunningHeader view={view.trainPath} mutation={mutation} />
+      <div className="flex h-full w-full max-w-md shrink-0 flex-col justify-start gap-3 p-3">
+        <div className="h-6/12 overflow-auto">
+          <AnimatePresence mode="wait">
+            {page === "trainPath" && (
+              <motion.div
+                className="flex h-full shrink-0 flex-col items-center justify-end"
+                initial={{ opacity: 0, x: -50 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -50 }}
+                key={"trainPath"}
+              >
+                <FollowingTimelineElement
+                  elems={view.followingTimelineElements}
+                />
+              </motion.div>
+            )}
+            {page === "tasks" && (
+              <motion.div
+                className="flex h-full shrink-0 flex-col items-center justify-end"
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 50 }}
+                key={"tasks"}
+              >
+                <TaskList
+                  tasks={view.tasks}
+                  elemId={view.activatedTimelineElement.id}
+                  mutation={mutation}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <ActiveTimelineElement
+          view={view.activatedTimelineElement}
+          tasks={view.tasks}
+          mutation={mutation}
+          mode={mode}
+        />
+
+        <MobileProgressBar
+          segStartedSec={view.activatedTimelineElement.segmentStarted}
+          segEndSec={view.activatedTimelineElement.bufferStart}
+          segId={view.activatedTimelineElement.id}
+          done={!!view.activatedTimelineElement.bufferStarted}
+        />
+      </div>
+      <BottomNavBar>
+        <div className="flex h-10 w-full flex-row items-center justify-around gap-4">
+          <button
+            onClick={() => setPage("trainPath")}
+            className={`${page === "trainPath" ? "bg-sky-500/50" : "text-white/50"} w-full rounded-md p-2 text-center font-bold transition-colors`}
+          >
+            {t("dispatch.trainPath")}
+          </button>
+          <button
+            onClick={() => setPage("tasks")}
+            className={`${page === "tasks" ? "bg-sky-500/50" : "text-white/50"} w-full rounded-md p-2 text-center font-bold transition-colors`}
+          >
+            {t("dispatch.tasks")}
+          </button>
+        </div>
+      </BottomNavBar>
+    </div>
+  );
+}

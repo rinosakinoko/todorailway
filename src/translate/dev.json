@@ -9,11 +9,14 @@
     "closeConfirm": "ホーム画面に戻りますか？",
     "delay": "遅延",
     "done": "完了",
+    "doneWithUncompletedTasksConfirm": "未完了のタスクがありますが、完了しますか？",
     "trainPath": "トレパス",
     "tasks": "チェックリスト",
     "inBuffer": "バッファ消費中",
     "takingBreak": "休憩中",
     "startTime": "出発時刻",
+    "noTasksForThisTimelineElement": "この区間のタスクはありません",
+
     "depatureOrder": {
       "title": "出発順",
       "1st": "先発",
@@ -140,5 +143,6 @@
   "yes": "はい",
   "no": "いいえ",
   "cancel": "キャンセル",
-  "back": "戻る"
+  "back": "戻る",
+  "scrollable": "スクロールできます"
 }
