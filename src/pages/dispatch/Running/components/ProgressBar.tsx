@@ -48,6 +48,41 @@ export function MobileProgressBar({
     </div>
   );
 }
+export function DesktopProgressBar({
+  segEndSec,
+  segStartedSec,
+  segId,
+  done,
+}: ProgressBarProps) {
+  const progress = useCurrentProgress(segStartedSec, segEndSec);
+  const clampedProgress = Math.min(Math.max(progress, 0), 100);
+
+  const style = done
+    ? { height: "90%" }
+    : { height: `${20 + 65 * 0.01 * clampedProgress}%` };
+  return (
+    <div
+      className={`relative flex h-full w-7 flex-col items-center justify-end overflow-hidden bg-gray-500/60 mask-[linear-gradient(to_bottom,transparent_0%,black_5%,black_95%,transparent_100%)]`}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          className="absolute inset-0"
+          initial={{ opacity: 0, y: -60 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 60 }}
+          key={`${segId}`}
+        >
+          <div className="absolute top-20 left-1.5 z-20 h-4 w-4 rounded-full bg-white" />
+          <div className="absolute bottom-28 left-1.5 z-20 h-4 w-4 rounded-full bg-white" />
+        </motion.div>
+      </AnimatePresence>
+      <div
+        className="w-full rounded-t-full bg-sky-600 transition-all duration-300 ease-out"
+        style={style}
+      />
+    </div>
+  );
+}
 
 function useCurrentProgress(
   segStartedSec: UtcString,

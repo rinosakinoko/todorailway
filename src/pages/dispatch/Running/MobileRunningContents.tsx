@@ -26,66 +26,69 @@ export function MobileRunningContents({
     : "segment";
 
   return (
-    <div className="relative flex h-full w-full max-w-md flex-col justify-start gap-2 pb-20">
-      <div
-        className={`absolute -z-999 min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
-      >
-        <div className="yabane-container">
-          <div className="yabane" />
-          <div className="yabane" />
-          <div className="yabane" />
-          <div className="yabane" />
-          <div className="yabane" />
-        </div>
-      </div>
+    <>
       <RunningHeader view={view.trainPath} mutation={mutation} />
-      <div className="flex h-full w-full max-w-md shrink-0 flex-col justify-start gap-3 p-3">
-        <div className="h-6/12 overflow-auto">
-          <AnimatePresence mode="wait">
-            {page === "trainPath" && (
-              <motion.div
-                className="flex h-full shrink-0 flex-col items-center justify-end"
-                initial={{ opacity: 0, x: -50 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -50 }}
-                key={"trainPath"}
-              >
-                <FollowingTimelineElement
-                  elems={view.followingTimelineElements}
-                />
-              </motion.div>
-            )}
-            {page === "tasks" && (
-              <motion.div
-                className="flex h-full shrink-0 flex-col items-center justify-end"
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 50 }}
-                key={"tasks"}
-              >
-                <TaskList
-                  tasks={view.tasks}
-                  elemId={view.activatedTimelineElement.id}
-                  mutation={mutation}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+      <div className="relative flex h-full w-full max-w-md flex-col justify-start gap-2 pt-4 pb-20">
+        <div
+          className={`absolute -z-999 min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
+        >
+          <div className="yabane-container">
+            <div className="yabane" />
+            <div className="yabane" />
+            <div className="yabane" />
+            <div className="yabane" />
+            <div className="yabane" />
+          </div>
         </div>
 
-        <ActiveTimelineElement
-          view={view.activatedTimelineElement}
-          tasks={view.tasks}
-          mutation={mutation}
-          mode={mode}
-        />
+        <div className="flex h-full w-full max-w-md shrink-0 flex-col justify-start gap-3 p-3">
+          <div className="h-6/12 overflow-auto">
+            <AnimatePresence mode="wait">
+              {page === "trainPath" && (
+                <motion.div
+                  className="flex h-full shrink-0 flex-col items-center justify-end"
+                  initial={{ opacity: 0, x: -50 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -50 }}
+                  key={"trainPath"}
+                >
+                  <FollowingTimelineElement
+                    elems={view.followingTimelineElements}
+                  />
+                </motion.div>
+              )}
+              {page === "tasks" && (
+                <motion.div
+                  className="flex h-full shrink-0 flex-col items-center justify-end"
+                  initial={{ opacity: 0, x: 50 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 50 }}
+                  key={"tasks"}
+                >
+                  <TaskList
+                    tasks={view.tasks}
+                    elemId={view.activatedTimelineElement.id}
+                    mutation={mutation}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
-        <MobileProgressBar
-          segStartedSec={view.activatedTimelineElement.segmentStarted}
-          segEndSec={view.activatedTimelineElement.bufferStart}
-          segId={view.activatedTimelineElement.id}
-          done={!!view.activatedTimelineElement.bufferStarted}
-        />
+          <ActiveTimelineElement
+            view={view.activatedTimelineElement}
+            tasks={view.tasks}
+            mutation={mutation}
+            mode={mode}
+          />
+
+          <MobileProgressBar
+            segStartedSec={view.activatedTimelineElement.segmentStarted}
+            segEndSec={view.activatedTimelineElement.bufferStart}
+            segId={view.activatedTimelineElement.id}
+            done={!!view.activatedTimelineElement.bufferStarted}
+          />
+        </div>
       </div>
       <BottomNavBar>
         <div className="flex h-10 w-full flex-row items-center justify-around gap-4">
@@ -103,6 +106,6 @@ export function MobileRunningContents({
           </button>
         </div>
       </BottomNavBar>
-    </div>
+    </>
   );
 }

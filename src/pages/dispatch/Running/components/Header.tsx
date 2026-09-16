@@ -16,13 +16,15 @@ export function RunningHeader({
 }) {
   return (
     <header className="flex w-full flex-col items-center justify-between gap-2 border-b-2 border-gray-500 bg-gray-700 p-2 text-center text-xl">
-      <div className="flex w-full flex-row items-center justify-between gap-4">
+      <div className="flex w-full flex-row items-center justify-between gap-4 md:px-10">
         <p
           className={`min-w-25 rounded-sm px-2 py-0.5 font-bold ${deriveTrainTypeColor(view.trainType)}`}
         >
           {adjustedTrainTypeForDisplay(view.trainType)}
         </p>
-        <h2 className="hidden text-center font-bold md:block">{view.name}</h2>
+        <div className="hidden w-8/12 flex-row items-center justify-center gap-2 md:flex">
+          <TrainNameH2 name={view.name} />
+        </div>
         <GuardedButton
           confirmButtonColor="sky"
           onClick={() => mutation.mutate({ kind: "temporarilyClose" })}
@@ -34,10 +36,16 @@ export function RunningHeader({
         </GuardedButton>
       </div>
       <div className="flex w-full flex-row items-center justify-center md:hidden">
-        <h2 className="w-full rounded-sm bg-gray-600 p-1 text-center font-bold">
-          {view.name}
-        </h2>
+        <TrainNameH2 name={view.name} />
       </div>
     </header>
+  );
+}
+
+function TrainNameH2({ name }: { name: string }) {
+  return (
+    <h2 className="w-full rounded-sm bg-gray-600 p-1 text-center font-bold">
+      {name}
+    </h2>
   );
 }

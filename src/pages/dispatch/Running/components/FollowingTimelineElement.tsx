@@ -12,7 +12,7 @@ export function FollowingTimelineElement({
     <div
       className={`flex w-full flex-col-reverse items-center gap-3 pb-3 [@media(min-height:750px)]:gap-12 [@media(min-height:750px)]:pb-12`}
     >
-      <AnimatePresence mode="wait">
+      <AnimatePresence>
         {elems.slice(0, 2).map((element, index) => (
           <motion.div
             className={`w-5/6 rounded-lg bg-gray-700 p-4 font-bold text-white/70 ${elemScaleStyles[index]}`}
