@@ -3,7 +3,7 @@ import { UtcString } from "../../../bindings/contracts";
 import { AnimatePresence, motion } from "motion/react";
 
 interface ProgressBarProps {
-  segStartSec: UtcString; // セグメントの開始時刻（秒）
+  segStartedSec: UtcString; // セグメントの開始時刻（秒）
   segEndSec: UtcString; // セグメントの終了時刻（秒）
   segId: string; // セグメントのID
   done: boolean; // セグメントが完了しているかどうか
@@ -11,18 +11,20 @@ interface ProgressBarProps {
 
 export function MobileProgressBar({
   segEndSec,
-  segStartSec,
+  segStartedSec,
   segId,
   done,
 }: ProgressBarProps) {
-  const progress = useCurrentProgress(segStartSec, segEndSec);
+  const progress = useCurrentProgress(segStartedSec, segEndSec);
   const clampedProgress = Math.min(Math.max(progress, 0), 100);
 
   const style = done
     ? { width: "90%" }
     : { width: `${20 + 65 * 0.01 * clampedProgress}%` };
   return (
-    <div className="relative right-1/2 left-1/2 -ml-[50vw] h-7 w-screen overflow-hidden border border-gray-500 bg-gray-500/50 mask-[linear-gradient(to_right,transparent_0%,black_5%,black_95%,transparent_100%)] drop-shadow-sm drop-shadow-sky-500">
+    <div
+      className={`relative right-1/2 left-1/2 -ml-[50vw] h-7 w-screen overflow-hidden bg-gray-500/60 mask-[linear-gradient(to_right,transparent_0%,black_5%,black_95%,transparent_100%)]`}
+    >
       <AnimatePresence mode="wait">
         <motion.div
           className="absolute bottom-[0.3rem] left-[12%] z-20 h-4 w-4 rounded-full bg-white"
@@ -48,7 +50,7 @@ export function MobileProgressBar({
 }
 
 function useCurrentProgress(
-  segStartSec: UtcString,
+  segStartedSec: UtcString,
   segEndSec: UtcString,
 ): number {
   const [now, setNow] = useState(new Date());
@@ -71,11 +73,11 @@ function useCurrentProgress(
 
   //  秒が変わった時だけ計算が走るように useMemo で最適化
   const progress = useMemo(() => {
-    const segStartTime = new Date(segStartSec);
+    const segStartedTime = new Date(segStartedSec);
     const segEndTime = new Date(segEndSec);
 
-    const totalDuration = segEndTime.getTime() - segStartTime.getTime();
-    const elapsedDuration = now.getTime() - segStartTime.getTime();
+    const totalDuration = segEndTime.getTime() - segStartedTime.getTime();
+    const elapsedDuration = now.getTime() - segStartedTime.getTime();
     const progressValue =
       totalDuration > 0 ? (elapsedDuration / totalDuration) * 100 : 100;
     return Math.min(Math.max(progressValue, 0), 100);

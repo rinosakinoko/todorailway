@@ -2,24 +2,27 @@ import { AvailableCommands, RunningView } from "..";
 import { DispatchMutation } from "../../../backend/useToDoRailway";
 import { BottomNavBar } from "../../../components/BottomNavBar";
 import { ActiveTimelineElement } from "./ActiveTimelineElement";
-import { motion, AnimatePresence } from "framer-motion";
+
 import { MobileProgressBar } from "./ProgressBar";
-import { vi } from "vitest";
+import { t } from "i18next";
+import { useState } from "react";
+import { FollowingTimelineElement } from "./FollowingTimelineElement";
+import { TaskList } from "./TaskList";
+import { AnimatePresence, motion } from "motion/react";
 
 export function MobileRunningArticle({
   view,
-
   mutation,
 }: {
   view: RunningView;
   availableCommands: AvailableCommands;
   mutation: DispatchMutation;
 }) {
+  const [page, setPage] = useState<"trainPath" | "tasks">("trainPath");
+
   const mode = view.activatedTimelineElement.bufferStarted
     ? "buffer"
     : "segment";
-
-  const elemScaleStyles = ["scale-100", "scale-90", "scale-80"];
 
   return (
     <div className="relative flex h-full w-full max-w-md flex-col justify-start gap-2 pb-20">
@@ -35,48 +38,57 @@ export function MobileRunningArticle({
         </div>
       </div>
       <div className="flex h-full w-full max-w-md flex-col justify-end gap-8 p-3">
-        <div className="flex flex-col-reverse items-center gap-8 p-1">
-          <AnimatePresence mode="wait">
-            {view.followingTimelineElements
-              .slice(0, 2)
-              .map((element, index) => (
-                <motion.div
-                  className={`w-5/6 rounded-lg bg-gray-700 p-4 font-bold text-white/70 ${elemScaleStyles[index]}`}
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 20 }}
-                  key={element.id}
-                >
-                  {element.name}
-                </motion.div>
-              ))}
-            {view.followingTimelineElements.length > 2 && (
-              <motion.div
-                className={`w-5/6 rounded-lg bg-gray-700 p-4 font-bold text-white/70 ${elemScaleStyles[2]}`}
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 20 }}
-                key="third-element"
+        <AnimatePresence mode="wait">
+          {page === "trainPath" && (
+            <motion.div
+              initial={{ opacity: 0, x: -50 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -50 }}
+              key={"trainPath"}
+            >
+              <FollowingTimelineElement
+                elems={view.followingTimelineElements}
               />
-            )}
-          </AnimatePresence>
-        </div>
+            </motion.div>
+          )}
+
+          {page === "tasks" && (
+            <motion.div
+              initial={{ opacity: 0, x: 50 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 50 }}
+              key={"tasks"}
+            >
+              <TaskList
+                tasks={view.tasks}
+                elemId={view.activatedTimelineElement.id}
+                mutation={mutation}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <ActiveTimelineElement
           view={view.activatedTimelineElement}
           mutation={mutation}
           mode={mode}
         />
-        <div className="h-20">
-          <MobileProgressBar
-            segStartSec={view.activatedTimelineElement.segmentStart}
-            segEndSec={view.activatedTimelineElement.bufferStart}
-            segId={view.activatedTimelineElement.id}
-            done={!!view.activatedTimelineElement.bufferStarted}
-          />
-        </div>
+        <MobileProgressBar
+          segStartedSec={view.activatedTimelineElement.segmentStarted}
+          segEndSec={view.activatedTimelineElement.bufferStart}
+          segId={view.activatedTimelineElement.id}
+          done={!!view.activatedTimelineElement.bufferStarted}
+        />
       </div>
       <BottomNavBar>
-        <div className="h-10"></div>
+        <div className="flex h-10 flex-row items-center justify-around gap-4">
+          <button onClick={() => setPage("trainPath")}>
+            {t("dispatch.trainPath")}
+          </button>
+          <button onClick={() => setPage("tasks")}>
+            {t("dispatch.tasks")}
+          </button>
+        </div>
       </BottomNavBar>
     </div>
   );
