@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useToDoRailway } from "./useToDoRailway";
 
 export function useScheduleList() {
@@ -29,20 +29,20 @@ function useList<T extends ListType>(
   const { todorailwayDatabase } = useToDoRailway();
   const [list, setList] = useState<T | "loading" | "error">("loading");
 
+  // 学習メモ：useEffectの第一引数に直接asyncは使えないため、一旦切り出す
+  const fetchList = useCallback(async () => {
+    try {
+      const list = await f(todorailwayDatabase);
+      setList(list);
+    } catch (error) {
+      console.error("データ取得失敗:", error);
+      setList("error");
+    }
+  }, [f, todorailwayDatabase]);
+
   useEffect(() => {
-    // 学習メモ：useEffectの第一引数に直接asyncは使えないため、中で関数を定義する
-    const fetchList = async () => {
-      try {
-        const list = await f(todorailwayDatabase);
-        setList(list);
-      } catch (error) {
-        console.error("データ取得失敗:", error);
-        setList("error");
-      }
-    };
-
     fetchList();
-  }, []); // 学習メモ：空の配列を指定すると初回マウント時のみ実行される
+  }, [fetchList]);
 
-  return { list };
+  return { list, refetch: fetchList };
 }

@@ -6,6 +6,8 @@ import { useState } from "react";
 import { TemplateTrainPath } from "./TemplateTrainPath";
 import { Schedule } from "./Schedule";
 import { Home } from "./Home";
+import { BottomNavBar } from "../../components/BottomNavBar";
+import { AnimatePresence, motion } from "motion/react";
 
 export default function MainMenu({
   mutation,
@@ -19,38 +21,62 @@ export default function MainMenu({
   const [currentMenu, setCurrentMenu] = useState<
     "home" | "schedule" | "templateTrainPaths"
   >("home");
+
+  const navBarButtonStyle =
+    "w-full rounded-md p-2 text-center font-bold transition-colors";
+
+  const pageAnimationProps = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: { opacity: 0 },
+    transition: { duration: 0.2 },
+  };
+
   return (
     <article>
       <h1 className="sr-only">{t("mainMenu.pageTitle")}</h1>
       <button onClick={toggleLanguage}>
         {i18n.language === "ja" ? "Switch to dev" : "Switch to ja"}
       </button>
-      <nav>
-        <button
-          onClick={() => setCurrentMenu("home")}
-          className={currentMenu === "home" ? "active" : ""}
-        >
-          {t("mainMenu.home")}
-        </button>
-
-        <button
-          onClick={() => setCurrentMenu("schedule")}
-          className={currentMenu === "schedule" ? "active" : ""}
-        >
-          {t("mainMenu.schedule")}
-        </button>
-        <button
-          onClick={() => setCurrentMenu("templateTrainPaths")}
-          className={currentMenu === "templateTrainPaths" ? "active" : ""}
-        >
-          {t("mainMenu.templateTrainPaths")}
-        </button>
-      </nav>
-      {currentMenu === "home" && <Home mutation={mutation} />}
-      {currentMenu === "schedule" && <Schedule mutation={mutation} />}
-      {currentMenu === "templateTrainPaths" && (
-        <TemplateTrainPath mutation={mutation} />
-      )}
+      <BottomNavBar>
+        <div className="flex h-10 w-full flex-row items-center justify-around gap-4 overflow-hidden">
+          <button
+            onClick={() => setCurrentMenu("home")}
+            className={`${currentMenu === "home" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle}`}
+          >
+            {t("mainMenu.home")}
+          </button>
+          <button
+            onClick={() => setCurrentMenu("schedule")}
+            className={`${currentMenu === "schedule" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle}`}
+          >
+            {t("mainMenu.schedule")}
+          </button>
+          <button
+            onClick={() => setCurrentMenu("templateTrainPaths")}
+            className={`${currentMenu === "templateTrainPaths" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle}`}
+          >
+            {t("mainMenu.templateTrainPaths")}
+          </button>
+        </div>
+      </BottomNavBar>
+      <AnimatePresence mode="wait">
+        {currentMenu === "home" && (
+          <motion.div {...pageAnimationProps} key={"home"}>
+            <Home mutation={mutation} />
+          </motion.div>
+        )}
+        {currentMenu === "schedule" && (
+          <motion.div {...pageAnimationProps} key={"schedule"}>
+            <Schedule mutation={mutation} />
+          </motion.div>
+        )}
+        {currentMenu === "templateTrainPaths" && (
+          <motion.div {...pageAnimationProps} key={"templateTrainPaths"}>
+            <TemplateTrainPath mutation={mutation} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </article>
   );
 }

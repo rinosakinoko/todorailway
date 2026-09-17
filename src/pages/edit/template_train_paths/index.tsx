@@ -72,6 +72,7 @@ export default function TemplateTrainPath({
             }
           }}
           finalizeDisabled={finalizeDisabled}
+          notReEditable
         />
         <div className="flex w-full max-w-2xl flex-col gap-2 rounded-xl border-2 border-gray-600 p-3">
           <TemplateTrainPathHeader />

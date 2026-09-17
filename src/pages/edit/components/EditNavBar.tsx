@@ -9,10 +9,12 @@ export function EditNavBar({
   finalizeDisabled,
   close,
   finalize,
+  notReEditable = false,
 }: {
   finalizeDisabled: boolean;
   close: () => void;
   finalize: () => Promise<void>;
+  notReEditable?: boolean;
 }) {
   return (
     <BottomNavBar>
@@ -58,9 +60,13 @@ export function EditNavBar({
               <span className="text-center">
                 {t("edit.finalizeConfirm")}
                 <br />
-                <span className="font-bold text-red-500">
-                  {t("cannotBeUndone")}
-                </span>
+                {notReEditable ? (
+                  <span className="text-xl font-bold text-red-500">
+                    {t("edit.notReEditable")}
+                  </span>
+                ) : (
+                  <span>{t("edit.reEditable")}</span>
+                )}
               </span>
             }
             confirmButtonLabel={t("yes")}

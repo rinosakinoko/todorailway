@@ -33,6 +33,8 @@
     "exit": "終了する"
   },
   "edit": {
+    "reEditable": "（後から再編集できます）",
+    "notReEditable": "（再編集できません）",
     "close": "編集を中断",
     "closeConfirm": "編集を中断しますか？",
     "finalize": "編集を完了して保存",
@@ -112,6 +114,7 @@
       "pageTitle": "トレパステンプレート編集",
       "namePlaceholder": "トレパステンプレート名を入力してください",
       "finalize": "編集を完了して保存",
+
       "close": "編集を中断",
       "timelineElement": {
         "typeNewTimelineElementTitleHere": "TL名を入力して新規作成",

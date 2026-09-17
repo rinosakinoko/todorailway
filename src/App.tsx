@@ -13,7 +13,7 @@ export default function App() {
         <Pages />
         <ToastContainer />
       </ErrorBoundary>
-      <ReactQueryDevtools initialIsOpen={false} />
+      {/* <ReactQueryDevtools initialIsOpen={false} /> */}
     </>
   );
 }

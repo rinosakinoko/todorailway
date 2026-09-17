@@ -110,12 +110,50 @@ export const useToDoRailway = () => {
     };
   }, [backend]);
 
+  const mutTodorailwayDatabase = useMemo(() => {
+    return {
+      deleteTemplateSchedule: async (templateScheduleId: string) => {
+        return backend.applyTemplateScheduleDatabaseCommand({
+          kind: "delete",
+          template_schedule_id: templateScheduleId,
+        });
+      },
+      deleteTemplateTrainPath: async (templateTrainPathId: string) => {
+        return backend.applyTemplateTrainPathDatabaseCommand({
+          kind: "delete",
+          template_train_path_id: templateTrainPathId,
+        });
+      },
+      deleteDraftSchedule: async (draftScheduleId: string) => {
+        return backend.applyDraftScheduleDatabaseCommand({
+          kind: "delete",
+          draft_schedule_id: draftScheduleId,
+        });
+      },
+      deleteDraftTemplateSchedule: async (draftTemplateScheduleId: string) => {
+        return backend.applyDraftTemplateScheduleDatabaseCommand({
+          kind: "delete",
+          draft_template_schedule_id: draftTemplateScheduleId,
+        });
+      },
+      deleteDraftTemplateTrainPath: async (
+        draftTemplateTrainPathId: string,
+      ) => {
+        return backend.applyDraftTemplateTrainPathDatabaseCommand({
+          kind: "delete",
+          draft_template_train_path_id: draftTemplateTrainPathId,
+        });
+      },
+    };
+  }, [backend]);
+
   return {
     opInfo: opInfoQuery.data,
     operationMutation,
     dispatchMutation,
     editMutation,
     todorailwayDatabase,
+    mutTodorailwayDatabase,
 
     isLoading: opInfoQuery.isPending,
     fetchOpInfoFailed: opInfoQuery.isError,

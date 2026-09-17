@@ -68,6 +68,7 @@ export default function Schedule({
           finalize={async () => {
             await mutation.mutateAsync({ kind: "finalize" });
           }}
+          notReEditable
         />
         <ScheduleHeader />
         <ScheduleMain />
