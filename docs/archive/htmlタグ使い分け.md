@@ -218,9 +218,10 @@
       <header><h2>key co**ee</h2></header>
       <!-- 兄弟section同士は同じ文脈を共有している -->
       <!-- sectionは「話題の区切り」であるから文脈を明示するため、必ず見出しをつけること。無理ならdivを使う -->
-      <!-- articleは「独立したコンテンツの塊」であるから、見出しがなくてもよい。それ自体がmini mainとして独立しているから -->
+      <!-- articleも原則、最初に見出し（h2など）を配置して独立したコンテンツであることを明示する -->
       <!-- articleは「作品のパッケージ」、sectionは「章のパッケージ」と考えるとわかりやすい。  -->
       <!-- aside は、文脈とは関係ないけど、関連情報として読者に伝えたいことを補足するための要素。コラムなど   -->
+      <!-- headerは「それが所属するセクション（親要素）の導入部分や見出しのグループを表す」ものなので、 article section asideに使っても良い-->
       <section><h3>総論</h3></section>
       <section><h3>詳細</h3></section>
       <footer>
@@ -267,10 +268,14 @@
               写真撮影の際は事前に<strong>お店の方に許可</strong>を取りましょう。
             </p>
           </section>
-          <section>
-            <div><h5>お店の外観</h5></div>
-            <aside>関連情報としてkey co**ee の店内写真も貼っとくわ</aside>
-          </section>
+          <div>
+            <section>
+              <div><h5>お店の外観</h5></div>
+              <aside>改装工事前の以前の外観</aside>
+            </section>
+            <aside>参考までに key co**eeの外観も</aside>
+            <!-- asideは「周囲のコンテンツと緩やかに関連する」要素。ネストによって文脈との関連性を持つことを意識しよう -->
+          </div>
           <footer>
             <!-- 参考情報とか -->
           </footer>
