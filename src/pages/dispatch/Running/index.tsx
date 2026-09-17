@@ -13,7 +13,7 @@ export default function Running({
   mutation: DispatchMutation;
 }) {
   return (
-    <section className="run-section flex h-auto max-h-full min-h-full flex-col overflow-hidden md:h-auto [@media(min-height:550px)]:h-dvh">
+    <article className="run-section flex h-auto max-h-full min-h-full flex-col overflow-hidden md:h-auto [@media(min-height:550px)]:h-dvh">
       <div className="flex h-full flex-col items-center md:hidden">
         <MobileRunningContents
           view={view}
@@ -28,7 +28,7 @@ export default function Running({
           mutation={mutation}
         />
       </div>
-    </section>
+    </article>
   );
 }
 

@@ -34,7 +34,7 @@ export function MobileRunningContents({
   return (
     <>
       <RunningHeader view={view.trainPath} mutation={mutation} />
-      <div className="relative flex h-full w-full max-w-md flex-col justify-start gap-2 pt-4 pb-20">
+      <section className="relative flex h-full w-full max-w-md flex-col justify-start gap-2 pt-4 pb-20">
         <div
           className={`absolute -z-999 min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
         >
@@ -47,11 +47,11 @@ export function MobileRunningContents({
           </div>
         </div>
 
-        <div className="flex h-full w-full max-w-md shrink-0 flex-col justify-start gap-3 p-3">
+        <article className="flex h-full w-full max-w-md shrink-0 flex-col justify-start gap-3 p-3">
           <div className="h-6/12 overflow-auto">
             <AnimatePresence mode="wait">
               {page === "trainPath" && (
-                <motion.div
+                <motion.section
                   className="flex h-full shrink-0 flex-col items-center justify-end"
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -61,10 +61,10 @@ export function MobileRunningContents({
                   <FollowingTimelineElement
                     elems={view.followingTimelineElements}
                   />
-                </motion.div>
+                </motion.section>
               )}
               {page === "tasks" && (
-                <motion.div
+                <motion.section
                   className="flex h-full shrink-0 flex-col items-center justify-end"
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -76,7 +76,7 @@ export function MobileRunningContents({
                     elemId={view.activatedTimelineElement.id}
                     mutation={mutation}
                   />
-                </motion.div>
+                </motion.section>
               )}
             </AnimatePresence>
           </div>
@@ -94,8 +94,8 @@ export function MobileRunningContents({
             segId={view.activatedTimelineElement.id}
             done={!!view.activatedTimelineElement.bufferStarted}
           />
-        </div>
-      </div>
+        </article>
+      </section>
       <BottomNavBar>
         <div className="flex h-10 w-full flex-row items-center justify-around gap-4">
           <button

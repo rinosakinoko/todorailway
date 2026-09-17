@@ -44,7 +44,9 @@ const TrainPathOrTimeSpace = React.memo(
 
     return (
       <AnimatePresence>
-        <motion.section
+        <motion.article
+          key={itemKind + idOrIdKey}
+          className="flex w-full flex-col gap-2"
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.9 }}
@@ -62,7 +64,7 @@ const TrainPathOrTimeSpace = React.memo(
               <SpaceTime dragHandle={dragHandle} idKey={idOrIdKey}></SpaceTime>
             )}
           </div>
-        </motion.section>
+        </motion.article>
       </AnimatePresence>
     );
   },

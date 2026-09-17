@@ -3,7 +3,7 @@ import { WarningMessage } from "../../components";
 import { useTemplateTrainPathEditInfo } from "../infoStore";
 import { TemplateTimelineElementList } from "./TemplateTimelineElementList";
 
-export function TemplateTrainPathArticle() {
+export function TemplateTrainPathMain() {
   const view = useTemplateTrainPathEditInfo((s) => s.view);
 
   const warnings = useTemplateTrainPathEditInfo((s) => s.warnings);
@@ -12,7 +12,10 @@ export function TemplateTrainPathArticle() {
     return <></>;
   }
   return (
-    <article className="flex w-full flex-col gap-2">
+    <section
+      id="template-train-path-main"
+      className="flex w-full flex-col gap-2"
+    >
       <TemplateTimelineElementList />
 
       <WarningMessage
@@ -23,6 +26,6 @@ export function TemplateTrainPathArticle() {
         message={t("edit.templateTrainPath.warning.emptyTrainPath")}
         isVisible={warnings.some((w) => w.kind === "emptyTrainPath")}
       />
-    </article>
+    </section>
   );
 }

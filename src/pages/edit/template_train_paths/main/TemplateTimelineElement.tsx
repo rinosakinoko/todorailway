@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
 
 import { AnimatePresence, motion } from "motion/react";
 import { TemplateTimelineElementHeader } from "./TemplateTimelineElementHeader";
-import { TemplateTimelineElementArticle } from "./TemplateTimelineElementArticle";
+import { TemplateTimelineElementMain } from "./TemplateTimelineElementMain";
 import { useTemplateTrainPathEditInfo } from "../infoStore";
 import { Mutator } from "..";
 import { TemplateTimelineElementEditCommandForm } from "../../../../bindings/contracts";
@@ -63,7 +63,7 @@ export function TemplateTimelineElement({
           mutateTimeElem={mutateTimeElem}
           deleteTimeElem={deleteTimeElem}
         >
-          <section className="relative">
+          <article className="relative">
             {/* --- ドラッグハンドル --- */}
             <div className="absolute z-30 flex h-full flex-col items-center justify-center pl-1">
               {dragHandle}
@@ -76,9 +76,9 @@ export function TemplateTimelineElement({
             {/* --- ここから下は、TimelineElementの中身 --- */}
             <div className="relative z-0 flex w-full flex-col gap-3 rounded-lg bg-gray-600 p-5 pl-20">
               <TemplateTimelineElementHeader />
-              <TemplateTimelineElementArticle />
+              <TemplateTimelineElementMain />
             </div>
-          </section>
+          </article>
         </TemplateTimelineElementProvider>
       </motion.div>
     </AnimatePresence>

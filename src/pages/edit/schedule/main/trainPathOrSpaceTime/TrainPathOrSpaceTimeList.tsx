@@ -58,7 +58,7 @@ export default function TrainPathOrSpaceTimeList() {
   }, [draggingItemSortId, itemsWithSortId]);
 
   return (
-    <>
+    <article>
       <SortableList
         itemsWithSortId={itemsWithSortId}
         sortFn={sortFn}
@@ -84,54 +84,57 @@ export default function TrainPathOrSpaceTimeList() {
             )}
             message={t("edit.schedule.warning.invalidScheduleDuration")}
           />
-          {itemsWithSortId.map(({ item, sortId }) => {
-            return (
-              <div
-                className="flex w-full flex-col gap-2"
-                key={
-                  item.kind === "trainPath"
-                    ? item.view.trainPathId
-                    : item.id_key
-                }
-                // 学習メモ：keyにsortIdを使うと、まいど新規作成されてしまう
-              >
-                <SortableItem id={sortId}>
-                  {(dragHandle) => (
-                    <TrainPathOrTimeSpace
-                      itemKind={item.kind}
-                      idOrIdKey={
-                        item.kind === "trainPath"
-                          ? item.view.trainPathId
-                          : item.id_key
-                      }
-                      dragHandle={dragHandle}
-                      isOpen={
-                        isAnyoneDragging
-                          ? false
-                          : foldData.isOpen(
-                              item.kind === "trainPath"
-                                ? item.view.trainPathId
-                                : "",
-                            )
-                      }
-                      toggleFoldState={toggleFoldState}
-                    />
-                  )}
-                </SortableItem>
-              </div>
-            );
-          })}
-
-          <NewPathOrSpaceButton
-            className={`pt-2 ${isAnyoneDragging ? "opacity-20" : ""}`}
-          />
-          <WarningMessage
-            isVisible={warnings.some((w) => w.kind === "emptySchedule")}
-            message={t("edit.schedule.warning.emptySchedule")}
-          />
+          <section className="flex w-full flex-col gap-2">
+            {itemsWithSortId.map(({ item, sortId }) => {
+              return (
+                <div
+                  className="flex w-full flex-col gap-2"
+                  key={
+                    item.kind === "trainPath"
+                      ? item.view.trainPathId
+                      : item.id_key
+                  }
+                  // 学習メモ：keyにsortIdを使うと、まいど新規作成されてしまう
+                >
+                  <SortableItem id={sortId}>
+                    {(dragHandle) => (
+                      <TrainPathOrTimeSpace
+                        itemKind={item.kind}
+                        idOrIdKey={
+                          item.kind === "trainPath"
+                            ? item.view.trainPathId
+                            : item.id_key
+                        }
+                        dragHandle={dragHandle}
+                        isOpen={
+                          isAnyoneDragging
+                            ? false
+                            : foldData.isOpen(
+                                item.kind === "trainPath"
+                                  ? item.view.trainPathId
+                                  : "",
+                              )
+                        }
+                        toggleFoldState={toggleFoldState}
+                      />
+                    )}
+                  </SortableItem>
+                </div>
+              );
+            })}
+          </section>
+          <nav className="flex w-full flex-col gap-2">
+            <NewPathOrSpaceButton
+              className={`pt-2 ${isAnyoneDragging ? "opacity-20" : ""}`}
+            />
+            <WarningMessage
+              isVisible={warnings.some((w) => w.kind === "emptySchedule")}
+              message={t("edit.schedule.warning.emptySchedule")}
+            />
+          </nav>
         </div>
       </SortableList>
-    </>
+    </article>
   );
 }
 

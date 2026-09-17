@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import TrainPathHeader from "./TrainPathHeader";
-import TrainPathArticle from "./TrainPathArticle";
+import TrainPathMain from "./TrainPathMain";
 import { AnimatePresence, motion } from "motion/react";
 
 export default function TrainPath({
@@ -46,7 +46,7 @@ export default function TrainPath({
             animate={{ opacity: 1, y: 0, height: "auto" }}
             exit={{ opacity: 0, y: 20, height: 0 }}
           >
-            <TrainPathArticle pathId={pathId} />{" "}
+            <TrainPathMain pathId={pathId} />{" "}
           </motion.div>
         )}
       </AnimatePresence>

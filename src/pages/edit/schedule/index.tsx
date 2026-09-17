@@ -11,7 +11,7 @@ import {
 } from "../../../bindings/contracts";
 
 import { useMutation } from "@tanstack/react-query";
-import ScheduleArticle from "./article";
+import ScheduleMain from "./main";
 import ScheduleHeader from "./header";
 import {
   initScheduleEditInfoStore,
@@ -56,8 +56,8 @@ export default function Schedule({
   const finalizeDisabled = !(view.warnings.length === 0);
   return (
     <>
-      {/*sectionのpbはnavの高さ分だけ確保*/}
-      <section className="flex flex-col gap-3 p-1 pb-20">
+      {/*articleのpbはnavの高さ分だけ確保*/}
+      <article className="flex flex-col gap-3 p-1 pb-20">
         <EditNavBar
           finalizeDisabled={finalizeDisabled}
           close={async () => {
@@ -68,8 +68,8 @@ export default function Schedule({
           }}
         />
         <ScheduleHeader />
-        <ScheduleArticle />
-      </section>
+        <ScheduleMain />
+      </article>
     </>
   );
 }

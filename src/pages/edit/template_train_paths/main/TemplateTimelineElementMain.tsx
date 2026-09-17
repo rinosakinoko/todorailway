@@ -8,7 +8,7 @@ import {
 } from "./TemplateTimelineElementContext";
 import { InlineTimeDeltaMinutesEditor } from "../../components/inlineEditor";
 
-export function TemplateTimelineElementArticle() {
+export function TemplateTimelineElementMain() {
   const { view, warnings } = useTemplateTimelineElement();
   const { setBufferDuration, setSegmentDuration } =
     useTemplateTimelineElementActions();
@@ -21,7 +21,7 @@ export function TemplateTimelineElementArticle() {
   );
 
   return (
-    <article className="flex flex-row content-between gap-2">
+    <section className="flex flex-row content-between gap-2">
       <div className="flex w-full flex-col gap-2">
         <div className="flex flex-row items-center gap-2 rounded-lg bg-sky-500/20">
           <span className="rounded-lg bg-sky-500 p-1">
@@ -60,6 +60,6 @@ export function TemplateTimelineElementArticle() {
           isVisible={hasInvalidBufferDuration}
         />
       </div>
-    </article>
+    </section>
   );
 }

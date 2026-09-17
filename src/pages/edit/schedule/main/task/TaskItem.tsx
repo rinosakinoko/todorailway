@@ -52,13 +52,13 @@ export default function Task({
 
   return (
     <AnimatePresence>
-      <motion.section
+      <motion.article
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.9 }}
       >
-        <div className="rounded-lg bg-gray-700 p-3">
-          <header className="flex flex-row items-center justify-between gap-2">
+        <section className="rounded-lg bg-gray-700 p-3">
+          <div className="flex flex-row items-center justify-between gap-2">
             <div className="flex flex-row items-center justify-start gap-3">
               {dragHandle}
               <ElementIdButton
@@ -87,14 +87,14 @@ export default function Task({
             >
               <Trash2 size={20} />
             </GuardedButton>
-          </header>
+          </div>
 
           <WarningMessage
             message={t("edit.schedule.warning.taskHasInvalidElementId")}
             isVisible={warnings.some((w) => w.kind === "hasInvalidElementId")}
           />
-        </div>
-      </motion.section>
+        </section>
+      </motion.article>
     </AnimatePresence>
   );
 }

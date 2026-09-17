@@ -8,7 +8,7 @@ import { useTrainPath } from "./useTrainPath";
 import { useScheduleEditInfo } from "../../infoStore";
 import { useMemo } from "react";
 
-export default function TrainPathArticle({ pathId }: { pathId: string }) {
+export default function TrainPathMain({ pathId }: { pathId: string }) {
   const { view, deleteTrainPath, mutateTrainPath, warningsFilter } =
     useTrainPath(pathId);
 
@@ -30,7 +30,7 @@ export default function TrainPathArticle({ pathId }: { pathId: string }) {
     return <></>;
   }
   return (
-    <article className="gap2 flex flex-col">
+    <section className="gap2 flex flex-col">
       <ElementsList
         pathId={pathId}
         views={view.view.timelineElements}
@@ -61,6 +61,6 @@ export default function TrainPathArticle({ pathId }: { pathId: string }) {
         message={t("edit.schedule.trainPath.warning.emptyTrainPath")}
         isVisible={w.hasEmptyTrainPathWarning}
       />
-    </article>
+    </section>
   );
 }

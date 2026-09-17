@@ -1,21 +1,32 @@
 import { Plus } from "lucide-react";
-
-import { t } from "i18next";
-import { useTemplateTrainPathEditInfo } from "../infoStore";
-import { SortableList } from "../../components";
+import TimelineElement from "./TimelineElement";
+import { Mutator } from "../..";
+import {
+  DraftTimelineElementView,
+  DraftTrainPathWarning,
+  TrainPathEditCommandForm,
+} from "../../../../../bindings/contracts";
+import { DeepReadonly } from "../../../../../utils/customUtilityTypes";
+import { SortableList } from "../../../components";
 import {
   DummyDragHandle,
   SortableItem,
   useLocalizedSort,
-} from "../../components/sortable";
-import { TextInputWithAction } from "../../components/inlineEditor";
-import { minToSec } from "../../../../utils/time";
-import { TemplateTimelineElement } from "./TemplateTimelineElement";
+} from "../../../components/sortable";
+import { minToSec } from "../../../../../utils/time";
+import { TextInputWithAction } from "../../../components/inlineEditor";
+import { t } from "i18next";
 
-export function TemplateTimelineElementList() {
-  const elems = useTemplateTrainPathEditInfo((s) => s.view.timelineElements);
-  const mutateTrainPath = useTemplateTrainPathEditInfo((_, m) => m);
-
+export default function ElementsList({
+  pathId,
+  views,
+  mutateTrainPath,
+}: DeepReadonly<{
+  pathId: string;
+  views: DraftTimelineElementView[];
+  mutateTrainPath: Mutator<TrainPathEditCommandForm>;
+  warnings: DraftTrainPathWarning[];
+}>) {
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
   const sortFn: SortFn = async ({ from, to }, options) => {
     await mutateTrainPath(
@@ -33,43 +44,47 @@ export function TemplateTimelineElementList() {
     draggingItemSortId,
     isAnyoneDragging,
     sortableLocalItems: itemsWithSortId,
-  } = useLocalizedSort(elems);
-  const elemsAreEmpty = elems.length === 0;
+  } = useLocalizedSort(views);
+  const elemsAreEmpty = views.length === 0;
   return (
-    <div className="pt-3">
+    <article className="pt-3">
       <SortableList
         itemsWithSortId={itemsWithSortId}
         sortFn={sortFn}
         sortController={sortController}
         draggingOverlayChildren={
-          <TemplateTimelineElement
-            elemIdKey={
+          <TimelineElement
+            elemId={
               itemsWithSortId.find((i) => i.sortId === draggingItemSortId)?.item
-                .idKey ?? "nobody being dragged"
+                .id ?? "nobody being dragged"
             }
+            pathId={pathId}
             dragHandle={<DummyDragHandle />}
           />
         }
       >
         <div className="flex flex-col gap-2.5 pb-3">
-          {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
-            return (
-              <SortableItem id={sortId} key={item.idKey}>
-                {(dragHandle) => {
-                  return (
-                    <TemplateTimelineElement
-                      elemIdKey={item.idKey}
-                      dragHandle={dragHandle}
-                      isFirst={originalIndex === 0}
-                    />
-                  );
-                }}
-              </SortableItem>
-            );
-          })}
+          <section className="flex flex-col gap-2.5">
+            {itemsWithSortId.map(({ item, sortId, originalIndex }) => {
+              return (
+                <SortableItem id={sortId} key={item.id}>
+                  {(dragHandle) => {
+                    return (
+                      <TimelineElement
+                        elemId={item.id}
+                        pathId={pathId}
+                        dragHandle={dragHandle}
+                        isFirst={originalIndex === 0}
+                      />
+                    );
+                  }}
+                </SortableItem>
+              );
+            })}
+          </section>
           {/* --- 追加ボタンエリア --- */}
           {/* gap-2.5 のフローにそのまま乗せて配置。少し高さを確保する */}
-          <div
+          <nav
             className={`relative h-12 transition-opacity duration-150 ${isAnyoneDragging ? "opacity-0" : ""}`}
           >
             {/* --- 路線図風のライン --- */}
@@ -93,13 +108,13 @@ export function TemplateTimelineElementList() {
                 }}
                 className={`flex w-full items-center justify-center transition-transform`}
                 placeholder={t(
-                  "edit.templateTrainPath.timelineElement.typeNewTimelineElementTitleHere",
+                  "edit.schedule.trainPath.timelineElement.typeNewTimelineElementTitleHere",
                 )}
               />
             </div>
-          </div>
+          </nav>
         </div>
       </SortableList>
-    </div>
+    </article>
   );
 }

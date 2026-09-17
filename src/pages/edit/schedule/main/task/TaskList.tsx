@@ -80,8 +80,8 @@ export default function TasksList({
 
   return (
     <>
-      <div className="flex w-full flex-col gap-2.5">
-        <div className="flex flex-row items-center justify-start gap-2.5 rounded-lg bg-gray-700 p-3">
+      <article className="flex w-full flex-col gap-2.5">
+        <nav className="flex flex-row items-center justify-start gap-2.5 rounded-lg bg-gray-700 p-3">
           <Plus size={20} />
           <TextInputWithAction
             onConfirm={(title) => {
@@ -94,8 +94,8 @@ export default function TasksList({
             }}
             placeholder={t("edit.schedule.task.typeNewTaskTitleHere")}
           />
-        </div>
-        <div className="flex max-h-full flex-col gap-2.5">
+        </nav>
+        <section className="flex max-h-full flex-col gap-2.5">
           <SortableList
             itemsWithSortId={itemsWithSortId}
             itemFilter={(item) => isVisible(item.originalIndex)}
@@ -128,8 +128,8 @@ export default function TasksList({
               );
             })}
           </SortableList>
-        </div>
-      </div>
+        </section>
+      </article>
     </>
   );
 }

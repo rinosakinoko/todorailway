@@ -35,9 +35,9 @@ export default function BeforeDeparture({
   
   */
   return (
-    <section className="before-departure-section flex h-screen">
+    <article className="before-departure-section flex h-screen">
       <div className="before-main flex w-full flex-col gap-4 p-3">
-        <div className="flex flex-col items-center gap-2 rounded-lg border-2 border-gray-600 p-3">
+        <section className="flex flex-col items-center gap-2 rounded-lg border-2 border-gray-600 p-3">
           <table className="w-full text-center">
             <thead>
               <tr className="p-0.5">
@@ -91,9 +91,9 @@ export default function BeforeDeparture({
               )}
             </tbody>
           </table>
-        </div>
+        </section>
 
-        <div className="buttons flex flex-row justify-center gap-4">
+        <nav className="flex flex-row justify-center gap-4">
           <FrameButton
             onClick={() =>
               mutation.mutate({ kind: "progress", now: nowISOString() })
@@ -112,8 +112,8 @@ export default function BeforeDeparture({
           >
             {t("dispatch.close")}
           </FrameButton>
-        </div>
+        </nav>
       </div>
-    </section>
+    </article>
   );
 }

@@ -1,7 +1,7 @@
 import { TimelineElementEditCommandForm } from "../../../../../bindings/contracts";
 
 import TimelineElementHeader from "./TimelineElementHeader";
-import TimelineElementArticle from "./TimelineElementArticle";
+import TimelineElementMain from "./TimelineElementMain";
 import { TimelineElementProvider } from "./TimelineElementContext";
 
 import { useMemo } from "react";
@@ -75,7 +75,7 @@ export default function TimelineElement({
           mutateTimeElem={mutateTimeElem}
           deleteTimeElem={deleteTimeElem}
         >
-          <section className="flex flex-row">
+          <article className="flex flex-row">
             <div className="relative">
               {/* --- ドラッグハンドル --- */}
               <div className="absolute z-30 flex h-full flex-col items-center justify-center pl-1">
@@ -90,9 +90,9 @@ export default function TimelineElement({
             {/* --- ここから下は、TimelineElementの中身 --- */}
             <div className="flex w-full flex-col gap-3 rounded-lg bg-gray-600 p-5 pl-20">
               <TimelineElementHeader />
-              <TimelineElementArticle />
+              <TimelineElementMain />
             </div>
-          </section>
+          </article>
         </TimelineElementProvider>
       </motion.div>
     </AnimatePresence>

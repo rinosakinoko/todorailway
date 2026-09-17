@@ -13,7 +13,7 @@ import { ModalWindow } from "../../../../../components/ModalWindow";
 import { InlineTimeDeltaMinutesEditor } from "../../../components/inlineEditor";
 import { FrameButton } from "../../../../../components/Button";
 
-export default function TimelineElementArticle() {
+export default function TimelineElementMain() {
   const { view, warnings } = useTimelineElement();
   const { setBufferDuration, setSegmentDuration } = useTimelineElementActions();
 
@@ -25,7 +25,7 @@ export default function TimelineElementArticle() {
   );
 
   return (
-    <article className="flex flex-row content-start justify-between gap-2">
+    <section className="flex flex-row content-start justify-between gap-2">
       <div className="flex w-2/3 flex-col gap-2">
         <div className="flex flex-row items-center gap-2 rounded-lg bg-sky-500/20">
           <span className="rounded-lg bg-sky-500 p-1">
@@ -67,7 +67,7 @@ export default function TimelineElementArticle() {
       <div className="w-1/3">
         <TimelineElementTasksList />
       </div>
-    </article>
+    </section>
   );
 }
 

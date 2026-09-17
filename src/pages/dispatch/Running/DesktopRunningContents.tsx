@@ -23,14 +23,14 @@ export function DesktopRunningContents({
   return (
     <>
       <RunningHeader view={view.trainPath} mutation={mutation} />
-      <div className="relative flex h-full w-full shrink-0 flex-row items-center justify-around gap-2">
+      <section className="relative flex h-full w-full shrink-0 flex-row items-center justify-around gap-2">
         <DesktopProgressBar
           segStartedSec={view.activatedTimelineElement.segmentStarted}
           segEndSec={view.activatedTimelineElement.bufferStart}
           segId={view.activatedTimelineElement.id}
           done={!!view.activatedTimelineElement.bufferStarted}
         />
-        <div className="relative flex h-full w-3/6 flex-row items-center justify-center gap-3 p-3">
+        <article className="relative flex h-full w-3/6 flex-row items-center justify-center gap-3 p-3">
           <div
             className={`absolute -z-999 min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
           >
@@ -51,15 +51,15 @@ export function DesktopRunningContents({
               mode={mode}
             />
           </div>
-        </div>
-        <div className="max-h-full w-2/6 overflow-auto pb-10">
+        </article>
+        <article className="max-h-full w-2/6 overflow-auto pb-10">
           <TaskList
             tasks={view.tasks}
             elemId={view.activatedTimelineElement.id}
             mutation={mutation}
           />
-        </div>
-      </div>
+        </article>
+      </section>
     </>
   );
 }
