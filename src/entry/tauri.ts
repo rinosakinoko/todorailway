@@ -1,6 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import {
   DispatchCommandForm,
+  DraftScheduleDatabaseCommandForm,
+  DraftScheduleList,
+  DraftTemplateScheduleDatabaseCommandForm,
+  DraftTemplateScheduleList,
+  DraftTemplateTrainPathDatabaseCommandForm,
+  DraftTemplateTrainPathList,
   EditCommandForm,
   OperationCommandForm,
   OperationInfo,
@@ -86,6 +92,45 @@ class TauriBackend implements TodorailwayBackend {
   ): Promise<TemplateTrainPathList> {
     return invokeWithApiErrorHandling<TemplateTrainPathList>(
       "apply_template_train_path_database_command",
+      {
+        command: cmd,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
+  }
+
+  async applyDraftScheduleDatabaseCommand(
+    cmd: DraftScheduleDatabaseCommandForm,
+  ): Promise<DraftScheduleList> {
+    return invokeWithApiErrorHandling<DraftScheduleList>(
+      "apply_draft_schedule_database_command",
+      {
+        command: cmd,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
+  }
+
+  async applyDraftTemplateScheduleDatabaseCommand(
+    cmd: DraftTemplateScheduleDatabaseCommandForm,
+  ): Promise<DraftTemplateScheduleList> {
+    return invokeWithApiErrorHandling<DraftTemplateScheduleList>(
+      "apply_draft_template_schedule_database_command",
+      {
+        command: cmd,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
+  }
+
+  async applyDraftTemplateTrainPathDatabaseCommand(
+    cmd: DraftTemplateTrainPathDatabaseCommandForm,
+  ): Promise<DraftTemplateTrainPathList> {
+    return invokeWithApiErrorHandling<DraftTemplateTrainPathList>(
+      "apply_draft_template_train_path_database_command",
       {
         command: cmd,
         commandId: crypto.randomUUID(),

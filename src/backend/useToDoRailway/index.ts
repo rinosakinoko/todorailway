@@ -92,6 +92,21 @@ export const useToDoRailway = () => {
           kind: "fetchAll",
         });
       },
+      fetchDraftScheduleList: async () => {
+        return backend.applyDraftScheduleDatabaseCommand({
+          kind: "fetchAll",
+        });
+      },
+      fetchDraftTemplateScheduleList: async () => {
+        return backend.applyDraftTemplateScheduleDatabaseCommand({
+          kind: "fetchAll",
+        });
+      },
+      fetchDraftTemplateTrainPathList: async () => {
+        return backend.applyDraftTemplateTrainPathDatabaseCommand({
+          kind: "fetchAll",
+        });
+      },
     };
   }, [backend]);
 

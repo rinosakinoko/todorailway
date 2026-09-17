@@ -18,19 +18,19 @@ import { useShallow } from "zustand/shallow";
 import { ClockPlus, Plus, TextSearch } from "lucide-react";
 import WithTip from "../../../../../components/WithTip";
 import TrainPathOrTimeSpace from "./TrainPathOrSpaceTimeItem";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   InlineTimeDeltaMinutesEditor,
   TextInputWithAction,
 } from "../../../components/inlineEditor";
-import { useToDoRailway } from "../../../../../backend/useToDoRailway";
-import { TemplateTrainPathList } from "../../../../../bindings/contracts";
+
 import { ModalWindow } from "../../../../../components/ModalWindow";
 import {
   adjustedTrainTypeForDisplay,
   deriveTrainTypeColor,
 } from "../../../../../utils/trainTypes";
 import { FrameButton } from "../../../../../components/Button";
+import { useTemplateTrainPathList } from "../../../../../backend";
 
 export default function TrainPathOrSpaceTimeList() {
   const {
@@ -252,23 +252,23 @@ function NewPathFromTemplate() {
 }
 
 function TemplateTrainPaths({ onConfirm }: { onConfirm?: () => void }) {
-  const { templateList } = useTemplateTrainPathList();
+  const { list } = useTemplateTrainPathList();
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
-  if (templateList === "loading") return <p>{t("loading")}</p>;
-  if (templateList === "error")
+  if (list === "loading") return <p>{t("loading")}</p>;
+  if (list === "error")
     return (
       <p>{t("edit.schedule.trainPath.failedToLoadTemplateTrainPathList")}</p>
     );
 
   return (
     <>
-      {templateList.templateTrainPaths.length === 0 && (
+      {list.templateTrainPaths.length === 0 && (
         <p>
           {t("edit.schedule.trainPath.thereIsNoTemplateTrainPathAvailable")}
         </p>
       )}
-      {templateList.templateTrainPaths.map((t) => (
+      {list.templateTrainPaths.map((t) => (
         <button
           key={t.templateTrainPathId}
           onClick={() => {
@@ -291,29 +291,4 @@ function TemplateTrainPaths({ onConfirm }: { onConfirm?: () => void }) {
       ))}
     </>
   );
-}
-
-function useTemplateTrainPathList() {
-  const { todorailwayDatabase } = useToDoRailway();
-
-  const [templateList, setTemplateList] = useState<
-    TemplateTrainPathList | "loading" | "error"
-  >("loading");
-
-  useEffect(() => {
-    // 学習メモ：useEffectの第一引数に直接asyncは使えないため、中で関数を定義する
-    const fetchTemplateList = async () => {
-      try {
-        const list = await todorailwayDatabase.fetchTemplateTrainPathList();
-        setTemplateList(list);
-      } catch (error) {
-        console.error("データ取得失敗:", error);
-        setTemplateList("error");
-      }
-    };
-
-    fetchTemplateList();
-  }, []); // 学習メモ：空の配列を指定すると初回マウント時のみ実行される
-
-  return { templateList };
 }

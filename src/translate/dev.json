@@ -3,7 +3,10 @@
     "pageTitle": "メインメニュー",
     "initDispatchSessionNextAvailable": "次回の運行情報を取得する",
     "editNewSchedule": "スケジュール新規作成",
-    "editNewTemplateTrainPath": "トレパステンプレート新規作成"
+    "editNewTemplateTrainPath": "トレパステンプレート新規作成",
+    "home": "ホーム",
+    "schedule": "スケジュール",
+    "templateTrainPaths": "トレパステンプレート"
   },
   "dispatch": {
     "pageTitle": "運行情報",

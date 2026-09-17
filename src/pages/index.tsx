@@ -26,10 +26,16 @@ export default function Pages() {
     }
   }, [isLoading]);
 
+  const mainPageAnimationProps = {
+    initial: { opacity: 0, x: -40 },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: -40 },
+    transition: { duration: 0.2 },
+  };
   const pageAnimationProps = {
-    initial: { opacity: 0 },
-    animate: { opacity: 1 },
-    exit: { opacity: 0 },
+    initial: { opacity: 0, x: 40 },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: 40 },
     transition: { duration: 0.2 },
   };
 
@@ -45,8 +51,8 @@ export default function Pages() {
       <main>
         <AnimatePresence mode="wait">
           {opInfo.sessionInfo.status === "notInitialized" && (
-            <motion.div key={"notInitialized"} {...pageAnimationProps}>
-              <MainMenu info={opInfo} mutation={operationMutation} />
+            <motion.div key={"notInitialized"} {...mainPageAnimationProps}>
+              <MainMenu mutation={operationMutation} />
             </motion.div>
           )}
           {opInfo.sessionInfo.status === "dispatch" && (
