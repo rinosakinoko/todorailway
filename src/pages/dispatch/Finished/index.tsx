@@ -11,7 +11,7 @@ export default function Finished({
   mutation: DispatchMutation;
 }) {
   return (
-    <section className="after-departure-section">
+    <section>
       <FrameButton
         onClick={() => mutation.mutate({ kind: "terminate" })}
         color="white"

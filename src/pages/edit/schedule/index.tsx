@@ -23,6 +23,7 @@ import { useCallback, useEffect } from "react";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
 
 import { EditNavBar } from "../components/EditNavBar";
+import { t } from "i18next";
 
 export default function Schedule({
   view,
@@ -58,6 +59,7 @@ export default function Schedule({
     <>
       {/*articleのpbはnavの高さ分だけ確保*/}
       <article className="flex flex-col gap-3 p-1 pb-20">
+        <h1 className="sr-only">{t("edit.schedule.pageTitle")}</h1>
         <EditNavBar
           finalizeDisabled={finalizeDisabled}
           close={async () => {

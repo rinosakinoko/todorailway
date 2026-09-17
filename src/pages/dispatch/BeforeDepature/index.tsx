@@ -35,9 +35,9 @@ export default function BeforeDeparture({
   
   */
   return (
-    <article className="before-departure-section flex h-screen">
+    <section className="before-departure-section flex h-screen">
       <div className="before-main flex w-full flex-col gap-4 p-3">
-        <section className="flex flex-col items-center gap-2 rounded-lg border-2 border-gray-600 p-3">
+        <article className="flex flex-col items-center gap-2 rounded-lg border-2 border-gray-600 p-3">
           <table className="w-full text-center">
             <thead>
               <tr className="p-0.5">
@@ -91,7 +91,7 @@ export default function BeforeDeparture({
               )}
             </tbody>
           </table>
-        </section>
+        </article>
 
         <nav className="flex flex-row justify-center gap-4">
           <FrameButton
@@ -114,6 +114,6 @@ export default function BeforeDeparture({
           </FrameButton>
         </nav>
       </div>
-    </article>
+    </section>
   );
 }

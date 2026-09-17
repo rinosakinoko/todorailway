@@ -1,10 +1,12 @@
 {
   "mainMenu": {
+    "pageTitle": "メインメニュー",
     "initDispatchSessionNextAvailable": "次回の運行情報を取得する",
     "editNewSchedule": "スケジュール新規作成",
     "editNewTemplateTrainPath": "トレパステンプレート新規作成"
   },
   "dispatch": {
+    "pageTitle": "運行情報",
     "close": "閉じる",
     "closeConfirm": "ホーム画面に戻りますか？",
     "delay": "遅延",
@@ -33,6 +35,7 @@
     "finalize": "編集を完了して保存",
     "finalizeConfirm": "編集内容を確定して保存しますか？",
     "schedule": {
+      "pageTitle": "スケジュール編集",
       "warning": {
         "notNamed": "スケジュール名を入力してください",
         "withoutStartTime": "開始時刻を設定してください",
@@ -103,6 +106,7 @@
       }
     },
     "templateTrainPath": {
+      "pageTitle": "トレパステンプレート編集",
       "namePlaceholder": "トレパステンプレート名を入力してください",
       "finalize": "編集を完了して保存",
       "close": "編集を中断",

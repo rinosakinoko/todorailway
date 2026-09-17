@@ -3,6 +3,7 @@ import { DispatchMutation } from "../../backend/useToDoRailway";
 import Running from "./Running";
 import Finished from "./Finished";
 import BeforeDeparture from "./BeforeDepature";
+import { t } from "i18next";
 
 export default function Dispatch({
   sessionInfo,
@@ -14,7 +15,8 @@ export default function Dispatch({
   const availableCommands = sessionInfo.availableCommands;
   const dispatcherView = sessionInfo.dispatcherView;
   return (
-    <>
+    <article>
+      <h1 className="sr-only">{t("dispatch.pageTitle")}</h1>
       {(() => {
         switch (dispatcherView.status) {
           case "beforeDeparture":
@@ -43,7 +45,7 @@ export default function Dispatch({
             );
         }
       })()}
-    </>
+    </article>
   );
 }
 

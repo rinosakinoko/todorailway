@@ -21,6 +21,7 @@ import {
 import { TemplateTrainPathHeader } from "./header";
 import { TemplateTrainPathMain } from "./main";
 import { EditNavBar } from "../components/EditNavBar";
+import { t } from "i18next";
 
 export default function TemplateTrainPath({
   view,
@@ -59,6 +60,7 @@ export default function TemplateTrainPath({
   return (
     <>
       <article className="flex flex-col items-center justify-center gap-3 p-1 pb-20">
+        <h1 className="sr-only">{t("edit.templateTrainPath.pageTitle")}</h1>
         <EditNavBar
           close={() => mutation.mutate({ kind: "close" })}
           finalize={async () => {
