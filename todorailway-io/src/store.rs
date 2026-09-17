@@ -29,6 +29,11 @@ pub trait TodorailwayStore: Send + Sync + 'static {
 
     async fn schedule_is_editing(&self, schedule_id: &str) -> Result<bool, IoError>;
 
+    async fn template_train_path_is_editing(
+        &self,
+        template_train_path_id: &str,
+    ) -> Result<bool, IoError>;
+
     async fn load_next_available_dispatch_session_init(
         &self,
     ) -> Result<DispatchSessionInitData, IoError>;

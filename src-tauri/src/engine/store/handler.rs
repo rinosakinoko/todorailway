@@ -75,6 +75,19 @@ impl TodorailwayStore for StoreHandler {
 
         request_store_actor(self.tx.clone(), req_gen, io_op).await
     }
+    async fn template_train_path_is_editing(
+        &self,
+        template_train_path_id: &str,
+    ) -> Result<bool, IoError> {
+        let req_gen = |res_tx| StoreRequest::TemplateTrainPathIsEditing {
+            template_train_path_id: template_train_path_id.to_string(),
+            res_tx,
+        };
+
+        let io_op = IoOp::Inspect;
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
 
     async fn load_next_available_dispatch_session_init(
         &self,

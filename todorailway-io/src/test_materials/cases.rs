@@ -5,6 +5,7 @@ pub mod load;
 pub mod load_dispatch_session_init_latest;
 pub mod save;
 pub mod schedule_is_editing;
+pub mod template_train_path_is_editing;
 pub mod upsert;
 // 学習メモ：マクロの内部で、マクロが定義されている元のクレートのパスを使う場合は、$crateを使う必要がある。$crateは、マクロが定義されているクレートを指す特別な変数。マクロが定義されている元のクレートに定義されている型や関数を使用するためには、$crateを使って正しいパスを指定する必要がある。
 
@@ -214,6 +215,21 @@ macro_rules! test_todorailway_store {
                 $setup_store,
                 true_when_draft_schedule_with_specified_id_is_existing,
                 false_when_draft_schedule_with_specified_id_is_not_existing,
+
+            );
+        }
+
+                #[cfg(test)]
+        mod test_template_train_path_is_editing{
+
+            use super::*;
+             use
+            $crate::test_materials::cases::template_train_path_is_editing::*;
+
+            $crate::__test_cases!(
+                $setup_store,
+                true_when_draft_template_train_path_with_specified_id_is_existing,
+                false_when_draft_template_train_path_with_specified_id_is_not_existing,
 
             );
         }

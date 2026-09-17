@@ -47,31 +47,27 @@ pub struct CoreEditSession {
 // 編集ロジックは、Draftの型ごとに分けて子モジュール内に実装しています
 impl CoreEditSession {
     pub fn new(option: EditSessionInitOption) -> Result<Self, CoreEditError> {
+        type Op = EditSessionInitOption;
         let draft = match option {
-            EditSessionInitOption::NewTemplateSchedule { name, start_time } => {
+            Op::NewTemplateSchedule { name, start_time } => {
                 Draft::new_template_schedule(start_time, name)
             }
-            EditSessionInitOption::RestoreTemplateSchedule(mapping) => {
-                Draft::from_template_schedule_mapping(mapping)?
-            }
+            Op::DraftTemplateSchedule(mapping) => Draft::from_template_schedule_mapping(mapping)?,
 
-            EditSessionInitOption::NewTemplateTrainPath { name, train_type } => {
+            Op::NewTemplateTrainPath { name, train_type } => {
                 Draft::new_template_train_path(name, train_type)
             }
-            EditSessionInitOption::RestoreTemplateTrainPath(mapping) => {
-                Draft::from_template_train_path_mapping(mapping)
+            Op::DraftTemplateTrainPath(mapping) => Draft::from_template_train_path_mapping(mapping),
+            Op::ReEditTemplateTrainPath(mapping) => {
+                Draft::from_template_train_path_mapping(mapping.into())
             }
 
-            EditSessionInitOption::NewSchedule { name, start_time } => {
-                Draft::new_schedule(start_time, name)
-            }
-            EditSessionInitOption::NewScheduleFromTemplate(template, date) => {
+            Op::NewSchedule { name, start_time } => Draft::new_schedule(start_time, name),
+            Op::NewScheduleFromTemplate(template, date) => {
                 Draft::new_schedule_from_template(template, date)?
             }
-            EditSessionInitOption::RestoreSchedule(mapping) => {
-                Draft::from_schedule_mapping(mapping)
-            }
-            EditSessionInitOption::ReEditSchedule(schedule) => Draft::from_schedule_mapping(
+            Op::DraftSchedule(mapping) => Draft::from_schedule_mapping(mapping),
+            Op::ReEditSchedule(schedule) => Draft::from_schedule_mapping(
                 DraftScheduleMapping::from_domain_with_version_incremention(schedule),
             ),
         };

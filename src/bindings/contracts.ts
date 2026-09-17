@@ -74,7 +74,7 @@ export type EditSessionInfo = { "editTarget": "schedule", view: DraftScheduleVie
 
 export type OperationCommandCandidate = { "kind": "initDispatchSessionNextAvailable" };
 
-export type OperationCommandForm = { "kind": "initDispatchSessionNextAvailable" } | { "kind": "editNewTemplateSchedule", name: string, start_time: string, } | { "kind": "editRestoreTemplateSchedule", template_id: string, } | { "kind": "editNewTemplateTrainPath", name: string, train_type: TrainType, } | { "kind": "editRestoreTemplateTrainPath", template_id: string, } | { "kind": "editNewSchedule", name: string, start_time: UtcString, } | { "kind": "editNewScheduleFromTemplate", template_id: string, date: string, } | { "kind": "editRestoreSchedule", schedule_id: string, } | { "kind": "reEditSchedule", schedule_id: string, };
+export type OperationCommandForm = { "kind": "initDispatchSessionNextAvailable" } | { "kind": "editNewTemplateSchedule", name: string, start_time: string, } | { "kind": "editDraftTemplateSchedule", draft_id: string, } | { "kind": "editNewTemplateTrainPath", name: string, train_type: TrainType, } | { "kind": "editDraftTemplateTrainPath", draft_id: string, } | { "kind": "reEditTemplateTrainPath", template_id: string, } | { "kind": "editNewSchedule", name: string, start_time: UtcString, } | { "kind": "editNewScheduleFromTemplate", template_id: string, date: string, } | { "kind": "editDraftSchedule", draft_id: string, } | { "kind": "reEditSchedule", schedule_id: string, };
 
 export type OperationInfo = { sessionInfo: SessionInfo, availableCommands: Array<OperationCommandCandidate>, };
 

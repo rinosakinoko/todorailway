@@ -12,6 +12,7 @@ mod helper;
 mod load;
 mod save;
 mod schedule_is_editing;
+mod template_train_path_is_editing;
 mod upsert;
 use apply_dispatch_persistence_request::*;
 use archive_schedule::*;
@@ -20,6 +21,7 @@ use helper::*;
 use load::*;
 use save::*;
 use schedule_is_editing::*;
+use template_train_path_is_editing::*;
 use upsert::*;
 
 pub(crate) struct StoreActor;
@@ -90,6 +92,15 @@ impl StoreActor {
                 }
                 StoreRequest::Delete { op_type, res_tx } => {
                     execute(|| delete(&mut conn, op_type), res_tx);
+                }
+                StoreRequest::TemplateTrainPathIsEditing {
+                    template_train_path_id,
+                    res_tx,
+                } => {
+                    execute(
+                        || template_train_path_is_editing(&conn, &template_train_path_id),
+                        res_tx,
+                    );
                 }
                 StoreRequest::LoadSchedule {
                     schedule_id,

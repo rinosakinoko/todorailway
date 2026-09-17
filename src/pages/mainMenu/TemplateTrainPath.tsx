@@ -66,18 +66,18 @@ function TemplateTrainPathListDisplay({
                   {adjustedTrainTypeForDisplay(path.trainType)}
                 </span>
                 {path.name}
-                {/* <GuardedButton
+                <GuardedButton
                   className="rounded-lg bg-gray-600 p-2 transition-transform hover:scale-110 active:scale-95"
                   confirmButtonColor="red"
                   onClick={() =>
                     mutation.mutate({
-                      kind: "editRestoreTemplateTrainPath",
+                      kind: "reEditTemplateTrainPath",
                       template_id: path.templateTrainPathId,
                     })
                   }
                 >
                   <Pencil size={20} className="text-white/50" />
-                </GuardedButton> */}
+                </GuardedButton>
                 <GuardedButton
                   className="rounded-lg bg-gray-600 p-2 transition-transform hover:scale-110 active:scale-95"
                   confirmButtonColor="red"

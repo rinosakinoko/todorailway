@@ -125,6 +125,15 @@ impl TodorailwayStore for MockStoreInMemory {
         Ok(is_editing)
     }
 
+    async fn template_train_path_is_editing(
+        &self,
+        template_train_path_id: &str,
+    ) -> Result<bool, IoError> {
+        let lock = self.draft_template_train_paths.lock().await;
+        let is_editing = lock.iter().any(|s| s.id_source == template_train_path_id);
+        Ok(is_editing)
+    }
+
     async fn save(&self, op: SaveOpType) -> Result<(), IoError> {
         type O = SaveOpType;
         match op {

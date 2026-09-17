@@ -25,20 +25,20 @@ pub enum EditSessionInitOption {
         name: String,
         start_time: NaiveTime,
     },
-    RestoreTemplateSchedule(DraftTemplateScheduleRestoreMap),
+    DraftTemplateSchedule(DraftTemplateScheduleRestoreMap),
     // ReEditTemplateSchedule(TemplateScheduleRestoreMap),
     NewTemplateTrainPath {
         name: String,
         train_type: TrainType,
     },
-    RestoreTemplateTrainPath(DraftTemplateTrainPathMapping),
-    // ReEditTemplateTrainPath(TemplateTrainPathRestoreMap),
+    DraftTemplateTrainPath(DraftTemplateTrainPathMapping),
+    ReEditTemplateTrainPath(TemplateTrainPathRestoreMap),
     NewSchedule {
         name: String,
         start_time: DateTime<Utc>,
     },
     NewScheduleFromTemplate(TemplateScheduleRestoreMap, NaiveDate),
-    RestoreSchedule(DraftScheduleMapping),
+    DraftSchedule(DraftScheduleMapping),
     ReEditSchedule(ScheduleMapping),
 }
 

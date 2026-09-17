@@ -34,6 +34,10 @@ pub enum StoreRequest {
         schedule_id: String,
         res_tx: StoreResTx<bool>,
     },
+    TemplateTrainPathIsEditing {
+        template_train_path_id: String,
+        res_tx: StoreResTx<bool>,
+    },
     LoadNextAvailableDispatchSessionInit {
         res_tx: StoreResTx<DispatchSessionInitData>,
     },
