@@ -8,6 +8,7 @@ mod persistence;
 mod warning;
 pub(crate) use draft_view::*;
 pub(crate) use edit_command::*;
+pub(crate) use helper::*;
 pub(crate) use list::*;
 pub(crate) use load_from_id::*;
 pub(crate) use mapping::*;

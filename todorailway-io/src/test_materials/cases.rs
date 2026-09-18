@@ -213,8 +213,8 @@ macro_rules! test_todorailway_store {
 
             $crate::__test_cases!(
                 $setup_store,
-                true_when_draft_schedule_with_specified_id_is_existing,
-                false_when_draft_schedule_with_specified_id_is_not_existing,
+                return_draft_id_when_draft_schedule_with_specified_id_is_existing,
+                return_none_when_draft_schedule_with_specified_id_is_not_existing,
 
             );
         }
@@ -228,8 +228,8 @@ macro_rules! test_todorailway_store {
 
             $crate::__test_cases!(
                 $setup_store,
-                true_when_draft_template_train_path_with_specified_id_is_existing,
-                false_when_draft_template_train_path_with_specified_id_is_not_existing,
+                return_draft_id_when_draft_template_train_path_with_specified_id_is_existing,
+                return_none_when_draft_template_train_path_with_specified_id_is_not_existing,
 
             );
         }

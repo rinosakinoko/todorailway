@@ -119,19 +119,28 @@ impl TodorailwayStore for MockStoreInMemory {
         Ok(())
     }
 
-    async fn schedule_is_editing(&self, schedule_id: &str) -> Result<bool, IoError> {
+    async fn find_draft_id_by_schedule_id(
+        &self,
+        schedule_id: &str,
+    ) -> Result<Option<String>, IoError> {
         let lock = self.draft_schedules.lock().await;
-        let is_editing = lock.iter().any(|s| s.id_source == schedule_id);
-        Ok(is_editing)
+        let draft_id = lock
+            .iter()
+            .find(|s| s.id_source == schedule_id)
+            .map(|s| s.draft_id.clone());
+        Ok(draft_id)
     }
 
-    async fn template_train_path_is_editing(
+    async fn find_draft_id_by_template_train_path_id(
         &self,
         template_train_path_id: &str,
-    ) -> Result<bool, IoError> {
+    ) -> Result<Option<String>, IoError> {
         let lock = self.draft_template_train_paths.lock().await;
-        let is_editing = lock.iter().any(|s| s.id_source == template_train_path_id);
-        Ok(is_editing)
+        let draft_id = lock
+            .iter()
+            .find(|s| s.id_source == template_train_path_id)
+            .map(|s| s.draft_id.clone());
+        Ok(draft_id)
     }
 
     async fn save(&self, op: SaveOpType) -> Result<(), IoError> {

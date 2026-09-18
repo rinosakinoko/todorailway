@@ -3,7 +3,7 @@ use crate::{
     test_materials::{IoTestError, TestDataFactory},
 };
 
-pub async fn true_when_draft_schedule_with_specified_id_is_existing(
+pub async fn return_draft_id_when_draft_schedule_with_specified_id_is_existing(
     store: &impl TodorailwayStore,
 ) -> Result<(), IoTestError> {
     // given
@@ -14,20 +14,30 @@ pub async fn true_when_draft_schedule_with_specified_id_is_existing(
     store.upsert(UpsertOpType::DraftSchedule(schedule)).await?;
 
     // when
-    let is_editing = store.schedule_is_editing(&id_source).await?;
+    let draft_id = store.find_draft_id_by_schedule_id(&id_source).await?;
 
     // then
-    if !is_editing {
+    if let Some(draft_id) = draft_id {
+        if draft_id != "test_schedule_id" {
+            return Err(IoTestError::AssertionFailed {
+                details: format!(
+                    "Expected to return specific draft id for schedule id, but got {}.",
+                    draft_id
+                ),
+                source: None,
+            });
+        }
+        Ok(())
+    } else {
         Err(IoTestError::AssertionFailed {
-            details: "Expected schedule_is_editing to return true for existing draft schedule, but got false.".to_string(),
+            details: "Expected  to return specific draft id for schedule id, but got None."
+                .to_string(),
             source: None,
         })
-    } else {
-        Ok(())
     }
 }
 
-pub async fn false_when_draft_schedule_with_specified_id_is_not_existing(
+pub async fn return_none_when_draft_schedule_with_specified_id_is_not_existing(
     store: &impl TodorailwayStore,
 ) -> Result<(), IoTestError> {
     // given
@@ -37,14 +47,17 @@ pub async fn false_when_draft_schedule_with_specified_id_is_not_existing(
     store.upsert(UpsertOpType::DraftSchedule(schedule)).await?;
 
     // when
-    let is_editing = store
-        .schedule_is_editing("non_existing_schedule_id")
+    let draft_id = store
+        .find_draft_id_by_schedule_id("non_existing_schedule_id")
         .await?;
 
     // then
-    if is_editing {
+    if let Some(draft_id) = draft_id {
         Err(IoTestError::AssertionFailed {
-            details: "Expected schedule_is_editing to return false for non-existing draft schedule, but got true.".to_string(),
+            details: format!(
+                "Expected to return None for non-existing schedule id, but got {}.",
+                draft_id
+            ),
             source: None,
         })
     } else {

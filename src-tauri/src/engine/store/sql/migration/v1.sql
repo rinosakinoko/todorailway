@@ -43,6 +43,8 @@ CREATE TABLE
         PRIMARY KEY (draft_id)
     );
 
+CREATE UNIQUE INDEX draft_instance_schedule_schedule_id_uq ON draft_instance_schedule (schedule_id);
+
 -- -- -- -- -- -- -- -- -- 
 -- TemplateScheduleテーブルの追加
 -- -- -- -- -- -- -- -- --
@@ -93,6 +95,8 @@ CREATE TABLE
         PRIMARY KEY (draft_id)
     );
 
+CREATE UNIQUE INDEX draft_template_schedule_template_id_uq ON draft_template_schedule (template_id);
+
 CREATE TABLE
     draft_template_schedule_and_train_path_mapping (
         template_schedule_draft_id TEXT NOT NULL,
@@ -141,6 +145,8 @@ CREATE TABLE
         updated_at_unix_ms INTEGER NOT NULL, -- Unixタイムスタンプ
         PRIMARY KEY (draft_id)
     );
+
+CREATE UNIQUE INDEX draft_template_train_path_template_id_uq ON draft_template_train_path (template_id);
 
 -- -- -- -- -- -- -- -- --
 -- 実績テーブルの追加

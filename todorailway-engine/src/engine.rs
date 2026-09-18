@@ -14,7 +14,7 @@ use crate::{
         prepare_draft_template_train_path_from_id, prepare_schedule_from_id,
         prepare_template_schedule_from_id, prepare_template_train_path_from_id,
         try_core_persistence_request_into_io, try_io_restore_triplet_into_core,
-        try_io_schedule_into_mapping,
+        try_io_schedule_into_mapping, try_string_into_uuid,
     },
     engine::session::Session,
     error::{EngineOp, InvalidSequenceError, MapErrIntoEngine, UnimplementedError},
@@ -124,19 +124,17 @@ impl TodorailwayEngine {
                 self.init_edit_session(EditInit::NewScheduleFromTemplate(map, start))
             }
             C::ReEditSchedule(schedule_id) => {
-                let draft_exists = self
+                let draft_id = self
                     .store
-                    .schedule_is_editing(&schedule_id.to_string())
+                    .find_draft_id_by_schedule_id(&schedule_id.to_string())
                     .await
                     .map_err_into_engine(EngineOp::EditInit)?;
 
-                if draft_exists {
-                    let draft = prepare_draft_schedule_from_id(
-                        &*self.store,
-                        schedule_id,
-                        EngineOp::EditInit,
-                    )
-                    .await?;
+                if let Some(draft_id) = draft_id {
+                    let draft_id = try_string_into_uuid(draft_id, "draft_id")?;
+                    let draft =
+                        prepare_draft_schedule_from_id(&*self.store, draft_id, EngineOp::EditInit)
+                            .await?;
                     self.init_edit_session(EditInit::DraftSchedule(draft))
                 } else {
                     let map =
@@ -146,16 +144,17 @@ impl TodorailwayEngine {
                 }
             }
             C::ReEditTemplateTrainPath(template_path_id) => {
-                let draft_exists = self
+                let draft_id = self
                     .store
-                    .template_train_path_is_editing(&template_path_id.to_string())
+                    .find_draft_id_by_template_train_path_id(&template_path_id.to_string())
                     .await
                     .map_err_into_engine(EngineOp::EditInit)?;
 
-                if draft_exists {
+                if let Some(draft_id) = draft_id {
+                    let draft_id = try_string_into_uuid(draft_id, "draft_id")?;
                     let draft = prepare_draft_template_train_path_from_id(
                         &*self.store,
-                        template_path_id,
+                        draft_id,
                         EngineOp::EditInit,
                     )
                     .await?;
