@@ -14,8 +14,8 @@ mod template_train_path;
 mod template_train_path_list;
 
 pub use schedule::{
-    does_not_load_archived_schedule, error_when_load_not_existing_schedule, load_latest_schedule,
-    load_schedule_success,
+    does_not_load_archived_schedule, error_when_load_not_existing_schedule,
+    load_latest_version_schedule, load_schedule_success,
 };
 
 pub use schedule_force::{

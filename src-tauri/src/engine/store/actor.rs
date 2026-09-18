@@ -43,8 +43,11 @@ impl StoreActor {
 
         while let Some(request) = rx.recv().await {
             match request {
-                StoreRequest::LoadNextAvailableDispatchSessionInit { res_tx } => {
-                    execute(|| load_next_available_dispatch_session_init(&conn), res_tx);
+                StoreRequest::LoadDispatchSessionInit {
+                    schedule_id,
+                    res_tx,
+                } => {
+                    execute(|| load_dispatch_session_init(&conn, &schedule_id), res_tx);
                 }
                 StoreRequest::ApplyDispatchPersistenceRequest {
                     persistence_request,

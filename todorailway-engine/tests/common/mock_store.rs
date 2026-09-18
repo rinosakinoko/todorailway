@@ -306,18 +306,30 @@ impl TodorailwayStore for MockStoreInMemory {
         }
     }
 
-    async fn load_next_available_dispatch_session_init(
+    async fn load_dispatch_session_init(
         &self,
+        schedule_id: &str,
     ) -> Result<DispatchSessionInitData, IoError> {
         let Some(schedule) = clone_amvec(&self.instance_schedules)
             .await
             .iter()
-            .filter(|s| !s.is_archived)
-            .min_by_key(|s| s.start_time)
+            .filter(|s| s.id == schedule_id)
+            .max_by_key(|s| s.version)
             .cloned()
         else {
-            return Ok(DispatchSessionInitData::NoSchedule);
+            return Err(IoErrorKind::NotFound {
+                source: None,
+                details: Some("Schedule not found".to_string()),
+            }
+            .into_error(IoOp::Load(IoOpTarget::Schedule)));
         };
+        if schedule.is_archived {
+            return Err(IoErrorKind::AlreadyArchived {
+                source: None,
+                details: Some("Schedule is archived".to_string()),
+            }
+            .into_error(IoOp::Load(IoOpTarget::Schedule)));
+        }
 
         let (s_id, s_ver) = (&schedule.id, schedule.version);
 

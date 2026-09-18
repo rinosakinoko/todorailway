@@ -17,7 +17,7 @@ use crate::{
         try_io_schedule_into_mapping, try_string_into_uuid,
     },
     engine::session::Session,
-    error::{EngineOp, InvalidSequenceError, MapErrIntoEngine, UnimplementedError},
+    error::{EngineOp, InvalidSequenceError, MapErrIntoEngine},
     info::{
         dispatch_session_info_from_core, edit_session_info_from_inspection,
         operation_info_with_dispatch_session, operation_info_with_edit_session,
@@ -74,9 +74,7 @@ impl TodorailwayEngine {
         type EditInit = EditSessionInitOption;
 
         match command {
-            C::InitDispatchSessionNextAvailable => {
-                self.init_dispatch_session_next_available().await
-            }
+            C::InitDispatchSession { schedule_id } => self.init_dispatch_session(schedule_id).await,
             C::EditNewSchedule { name, start_time } => {
                 self.init_edit_session(EditInit::NewSchedule {
                     name,

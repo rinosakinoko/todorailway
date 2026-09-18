@@ -11,7 +11,9 @@ use uuid::Uuid;
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum OperationCommandForm {
-    InitDispatchSessionNextAvailable,
+    InitDispatchSession {
+        schedule_id: Uuid,
+    },
 
     EditNewTemplateSchedule {
         name: String,
@@ -57,7 +59,7 @@ impl From<OperationCommandForm> for OperationCommand {
     fn from(form: OperationCommandForm) -> Self {
         type F = OperationCommandForm;
         match form {
-            F::InitDispatchSessionNextAvailable => Self::InitDispatchSessionNextAvailable,
+            F::InitDispatchSession { schedule_id } => Self::InitDispatchSession { schedule_id },
             F::EditNewTemplateSchedule { name, start_time } => {
                 Self::EditNewTemplateSchedule { name, start_time }
             }

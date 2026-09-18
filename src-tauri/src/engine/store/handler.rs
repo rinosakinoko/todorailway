@@ -92,10 +92,14 @@ impl TodorailwayStore for StoreHandler {
         request_store_actor(self.tx.clone(), req_gen, io_op).await
     }
 
-    async fn load_next_available_dispatch_session_init(
+    async fn load_dispatch_session_init(
         &self,
+        schedule_id: &str,
     ) -> Result<DispatchSessionInitData, IoError> {
-        let req_gen = |res_tx| StoreRequest::LoadNextAvailableDispatchSessionInit { res_tx };
+        let req_gen = |res_tx| StoreRequest::LoadDispatchSessionInit {
+            schedule_id: schedule_id.to_string(),
+            res_tx,
+        };
 
         let io_op = IoOp::Load(IoOpTarget::Schedule);
 

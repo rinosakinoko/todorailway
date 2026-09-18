@@ -20,7 +20,7 @@ pub async fn persist_snapshot(store: &impl TodorailwayStore) -> Result<(), IoTes
     store.apply_dispatch_persistence_request(req.into()).await?;
 
     // then
-    let result = store.load_next_available_dispatch_session_init().await?;
+    let result = store.load_dispatch_session_init(TEST_SCHEDULE_ID).await?;
     match result {
         DispatchSessionInitData::Restorable(t) if t.actual.actuals.is_empty() => Ok(()),
         _ => Err(IoTestError::AssertionFailed {
@@ -42,7 +42,7 @@ pub async fn persist_full(store: &impl TodorailwayStore) -> Result<(), IoTestErr
     store.apply_dispatch_persistence_request(req.into()).await?;
 
     // then
-    let result = store.load_next_available_dispatch_session_init().await?;
+    let result = store.load_dispatch_session_init(TEST_SCHEDULE_ID).await?;
     match result {
    DispatchSessionInitData::Restorable(_)=> Ok(()),
         _ => Err(IoTestError::AssertionFailed {
@@ -65,7 +65,7 @@ pub async fn persist_elem_actual(store: &impl TodorailwayStore) -> Result<(), Io
     store.apply_dispatch_persistence_request(req.into()).await?;
 
     // then
-    let result = store.load_next_available_dispatch_session_init().await;
+    let result = store.load_dispatch_session_init(TEST_SCHEDULE_ID).await;
     match result {
         Err(e) if matches!(e.kind, IoErrorKind::BrokenDataDetected { .. }) => Ok(()),
         _ => Err(IoTestError::AssertionFailed {
@@ -87,7 +87,7 @@ pub async fn persist_task_actual(store: &impl TodorailwayStore) -> Result<(), Io
     store.apply_dispatch_persistence_request(req.into()).await?;
 
     // then
-    let result = store.load_next_available_dispatch_session_init().await;
+    let result = store.load_dispatch_session_init(TEST_SCHEDULE_ID).await;
     match result {
         Err(e) if matches!(e.kind, IoErrorKind::BrokenDataDetected { .. }) => Ok(()),
         _ => Err(IoTestError::AssertionFailed {

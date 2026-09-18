@@ -7,7 +7,9 @@ use uuid::Uuid;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 pub enum OperationCommand {
-    InitDispatchSessionNextAvailable,
+    InitDispatchSession {
+        schedule_id: Uuid,
+    },
 
     EditNewTemplateSchedule {
         name: String,
@@ -34,7 +36,7 @@ impl OperationCommand {
     pub fn kind_str(&self) -> &'static str {
         type C = OperationCommand;
         match self {
-            C::InitDispatchSessionNextAvailable => "initDispatchSessionNextAvailable",
+            C::InitDispatchSession { .. } => "initDispatchSession",
             C::EditNewTemplateSchedule { .. } => "editNewTemplateSchedule",
             C::EditDraftTemplateSchedule(_) => "editDraftTemplateSchedule",
             C::EditNewTemplateTrainPath { .. } => "editNewTemplateTrainPath",

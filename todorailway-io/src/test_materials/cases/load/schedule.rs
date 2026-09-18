@@ -20,7 +20,9 @@ pub async fn load_schedule_success(store: &impl TodorailwayStore) -> Result<(), 
     load_assert(schedule, loaded)
 }
 
-pub async fn load_latest_schedule(store: &impl TodorailwayStore) -> Result<(), IoTestError> {
+pub async fn load_latest_version_schedule(
+    store: &impl TodorailwayStore,
+) -> Result<(), IoTestError> {
     // given
     let schedule_v1 = TestDataFactory::new().create_schedule("test_1", 1);
     let save_type = SaveOpType::Schedule(schedule_v1.clone());

@@ -7,7 +7,6 @@ pub(in super::super) fn load_draft_template_train_path(
     conn: &Connection,
     draft_id: &str,
 ) -> Result<IoDraftTemplateTrainPath, IoError> {
-    eprintln!("⚠Loading draft_template_train_path with id: {}", draft_id);
     let path = conn
         .query_row(
             "

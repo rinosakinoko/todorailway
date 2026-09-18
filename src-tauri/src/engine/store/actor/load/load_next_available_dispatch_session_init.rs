@@ -5,12 +5,25 @@ use todorailway_io::{
     IoSchedule, RestoreTriplet,
 };
 
-pub(in super::super) fn load_next_available_dispatch_session_init(
+pub(in super::super) fn load_dispatch_session_init(
     conn: &Connection,
+    schedule_id: &str,
 ) -> Result<DispatchSessionInitData, IoError> {
-    let Some(io_schedule) = load_next_available_schedule(conn)? else {
-        return Ok(DispatchSessionInitData::NoSchedule);
+    let op = IoOp::Load(IoOpTarget::DispatchSessionInitData);
+    let Some(io_schedule) = load_schedule(conn, schedule_id)? else {
+        return Err(IoErrorKind::NotFound {
+            source: None,
+            details: Some("Schedule not found".to_string()),
+        }
+        .into_error(op));
     };
+    if io_schedule.is_archived {
+        return Err(IoErrorKind::AlreadyArchived {
+            source: None,
+            details: Some("Schedule is archived".to_string()),
+        }
+        .into_error(op));
+    }
 
     let actual = load_actual_data(conn, &io_schedule.id, io_schedule.version)?;
 
@@ -44,7 +57,7 @@ pub(in super::super) fn load_next_available_dispatch_session_init(
     }
 }
 
-fn load_next_available_schedule(conn: &Connection) -> Result<Option<IoSchedule>, IoError> {
+fn load_schedule(conn: &Connection, schedule_id: &str) -> Result<Option<IoSchedule>, IoError> {
     conn.query_row(
         "
             SELECT 
@@ -60,13 +73,12 @@ fn load_next_available_schedule(conn: &Connection) -> Result<Option<IoSchedule>,
             FROM
               instance_schedule
             WHERE 
-              is_archived = 0
+              schedule_id = ?
             ORDER BY
-              start_time ASC,
               schedule_version DESC
             LIMIT 1
             ",
-        [],
+        [schedule_id],
         |row| {
             Ok(IoSchedule {
                 id: row.get(0)?,
