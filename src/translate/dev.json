@@ -1,12 +1,31 @@
 {
   "mainMenu": {
     "pageTitle": "メインメニュー",
-    "initDispatchSessionNextAvailable": "次回の運行情報を取得する",
     "editNewSchedule": "スケジュール新規作成",
-    "editNewTemplateTrainPath": "トレパステンプレート新規作成",
-    "home": "ホーム",
-    "schedule": "スケジュール",
-    "templateTrainPaths": "トレパステンプレート"
+    "editNewTemplateTrainPath": "新規作成",
+    "home": {
+      "pageTitle": "ホーム",
+      "dispatchConfilm": "出発しますか？",
+      "dispatchConfirmButton": "出発する"
+    },
+    "schedule": {
+      "pageTitle": "スケジュール",
+      "newScheduleNameIsNullwarning": "スケジュール名を入力してください",
+      "typeNewScheduleNameHere": "スケジュール名を入力",
+      "startTime": "出発時刻",
+      "schedules": "スケジュール",
+      "draftSchedules": "編集中のスケジュール"
+    },
+    "templateTrainPaths": {
+      "pageTitle": "トレパステンプレート",
+      "typeNewTemplateTrainPathNameHere": "トレパステンプレート名を入力",
+      "newTrainPathNameIsNullwarning": "トレパス名を入力してください",
+      "templateTrainPaths": "トレパステンプレート",
+      "draftTemplateTrainPaths": "編集中のトレパステンプレート"
+    },
+    "deleteParmanentConfirm": "完全に削除しますか？",
+    "editConfirm": "編集を開始しますか？",
+    "editConfirmButton": "編集する"
   },
   "dispatch": {
     "pageTitle": "運行情報",
@@ -153,6 +172,7 @@
   "name": "名前",
   "yes": "はい",
   "no": "いいえ",
+  "delete": "削除",
   "cancel": "キャンセル",
   "back": "戻る",
   "scrollable": "スクロールできます"

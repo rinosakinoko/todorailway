@@ -33,7 +33,7 @@ export default function MainMenu({
   };
 
   return (
-    <article>
+    <article className="pb-20">
       <h1 className="sr-only">{t("mainMenu.pageTitle")}</h1>
       <button onClick={toggleLanguage}>
         {i18n.language === "ja" ? "Switch to dev" : "Switch to ja"}
@@ -44,19 +44,19 @@ export default function MainMenu({
             onClick={() => setCurrentMenu("home")}
             className={`${currentMenu === "home" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle}`}
           >
-            {t("mainMenu.home")}
+            {t("mainMenu.home.pageTitle")}
           </button>
           <button
             onClick={() => setCurrentMenu("schedule")}
             className={`${currentMenu === "schedule" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle}`}
           >
-            {t("mainMenu.schedule")}
+            {t("mainMenu.schedule.pageTitle")}
           </button>
           <button
             onClick={() => setCurrentMenu("templateTrainPaths")}
             className={`${currentMenu === "templateTrainPaths" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle}`}
           >
-            {t("mainMenu.templateTrainPaths")}
+            {t("mainMenu.templateTrainPaths.pageTitle")}
           </button>
         </div>
       </BottomNavBar>
