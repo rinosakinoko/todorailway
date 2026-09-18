@@ -32,6 +32,7 @@ export default function TrainPathMain({ pathId }: { pathId: string }) {
   return (
     <section className="gap2 flex flex-col">
       <ElementsList
+        trainType={view.view.trainType}
         pathId={pathId}
         views={view.view.timelineElements}
         mutateTrainPath={mutateTrainPath}

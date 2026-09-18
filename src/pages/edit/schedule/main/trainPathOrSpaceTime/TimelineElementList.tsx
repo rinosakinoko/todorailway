@@ -13,15 +13,18 @@ import {
   SortableItem,
   useLocalizedSort,
 } from "../../../components/sortable";
-import { minToSec } from "../../../../../utils/time";
 import { TextInputWithAction } from "../../../components/inlineEditor";
 import { t } from "i18next";
+import { TrainType } from "../../../../../bindings/type";
+import { deriveSegmentAndBufferDurationSecFromTrainType } from "../../../../../utils/trainTypes";
 
 export default function ElementsList({
+  trainType,
   pathId,
   views,
   mutateTrainPath,
 }: DeepReadonly<{
+  trainType: TrainType;
   pathId: string;
   views: DraftTimelineElementView[];
   mutateTrainPath: Mutator<TrainPathEditCommandForm>;
@@ -38,6 +41,8 @@ export default function ElementsList({
       options,
     );
   };
+
+  const durations = deriveSegmentAndBufferDurationSecFromTrainType(trainType);
 
   const {
     sortController,
@@ -102,8 +107,8 @@ export default function ElementsList({
                   mutateTrainPath({
                     kind: "pushTimelineElement",
                     name,
-                    segment_duration_sec: minToSec(25),
-                    buffer_duration_sec: minToSec(5),
+                    segment_duration_sec: durations.segment,
+                    buffer_duration_sec: durations.buffer,
                   });
                 }}
                 className={`flex w-full items-center justify-center transition-transform`}

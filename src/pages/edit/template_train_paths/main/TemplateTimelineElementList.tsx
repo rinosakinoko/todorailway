@@ -9,12 +9,16 @@ import {
   useLocalizedSort,
 } from "../../components/sortable";
 import { TextInputWithAction } from "../../components/inlineEditor";
-import { minToSec } from "../../../../utils/time";
+
 import { TemplateTimelineElement } from "./TemplateTimelineElement";
+import { deriveSegmentAndBufferDurationSecFromTrainType } from "../../../../utils/trainTypes";
 
 export function TemplateTimelineElementList() {
+  const trainType = useTemplateTrainPathEditInfo((s) => s.view.trainType);
   const elems = useTemplateTrainPathEditInfo((s) => s.view.timelineElements);
   const mutateTrainPath = useTemplateTrainPathEditInfo((_, m) => m);
+
+  const durations = deriveSegmentAndBufferDurationSecFromTrainType(trainType);
 
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
   const sortFn: SortFn = async ({ from, to }, options) => {
@@ -89,8 +93,8 @@ export function TemplateTimelineElementList() {
                   mutateTrainPath({
                     kind: "pushTimelineElement",
                     name,
-                    segment_duration_sec: minToSec(25),
-                    buffer_duration_sec: minToSec(5),
+                    segment_duration_sec: durations.segment,
+                    buffer_duration_sec: durations.buffer,
                   });
                 }}
                 className={`flex w-full items-center justify-center transition-transform`}
