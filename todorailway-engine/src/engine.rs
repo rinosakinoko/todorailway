@@ -80,19 +80,22 @@ impl TodorailwayEngine {
                     name,
                     start_time: *start_time,
                 })
+                .await
             }
             C::EditNewTemplateSchedule { name, start_time } => {
                 self.init_edit_session(EditInit::NewTemplateSchedule { name, start_time })
+                    .await
             }
             C::EditNewTemplateTrainPath { name, train_type } => {
                 self.init_edit_session(EditInit::NewTemplateTrainPath { name, train_type })
+                    .await
             }
             C::EditDraftSchedule(draft_id) => {
                 let map =
                     prepare_draft_schedule_from_id(&*self.store, draft_id, EngineOp::EditInit)
                         .await?;
 
-                self.init_edit_session(EditInit::DraftSchedule(map))
+                self.init_edit_session(EditInit::DraftSchedule(map)).await
             }
             C::EditDraftTemplateSchedule(draft_id) => {
                 let map = prepare_draft_template_schedule_from_id(
@@ -102,6 +105,7 @@ impl TodorailwayEngine {
                 )
                 .await?;
                 self.init_edit_session(EditInit::DraftTemplateSchedule(map))
+                    .await
             }
             C::EditDraftTemplateTrainPath(draft_id) => {
                 let map = prepare_draft_template_train_path_from_id(
@@ -111,6 +115,7 @@ impl TodorailwayEngine {
                 )
                 .await?;
                 self.init_edit_session(EditInit::DraftTemplateTrainPath(map))
+                    .await
             }
             C::EditNewScheduleFromTemplate(template_schedule_id, start) => {
                 let map = prepare_template_schedule_from_id(
@@ -120,6 +125,7 @@ impl TodorailwayEngine {
                 )
                 .await?;
                 self.init_edit_session(EditInit::NewScheduleFromTemplate(map, start))
+                    .await
             }
             C::ReEditSchedule(schedule_id) => {
                 let draft_id = self
@@ -133,12 +139,12 @@ impl TodorailwayEngine {
                     let draft =
                         prepare_draft_schedule_from_id(&*self.store, draft_id, EngineOp::EditInit)
                             .await?;
-                    self.init_edit_session(EditInit::DraftSchedule(draft))
+                    self.init_edit_session(EditInit::DraftSchedule(draft)).await
                 } else {
                     let map =
                         prepare_schedule_from_id(&*self.store, schedule_id, EngineOp::EditInit)
                             .await?;
-                    self.init_edit_session(EditInit::ReEditSchedule(map))
+                    self.init_edit_session(EditInit::ReEditSchedule(map)).await
                 }
             }
             C::ReEditTemplateTrainPath(template_path_id) => {
@@ -157,6 +163,7 @@ impl TodorailwayEngine {
                     )
                     .await?;
                     self.init_edit_session(EditInit::DraftTemplateTrainPath(draft))
+                        .await
                 } else {
                     let map = prepare_template_train_path_from_id(
                         &*self.store,
@@ -165,6 +172,7 @@ impl TodorailwayEngine {
                     )
                     .await?;
                     self.init_edit_session(EditInit::ReEditTemplateTrainPath(map))
+                        .await
                 }
             }
         }

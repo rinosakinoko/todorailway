@@ -46,7 +46,9 @@ pub struct CoreEditSession {
 }
 // 編集ロジックは、Draftの型ごとに分けて子モジュール内に実装しています
 impl CoreEditSession {
-    pub fn new(option: EditSessionInitOption) -> Result<Self, CoreEditError> {
+    pub fn new(
+        option: EditSessionInitOption,
+    ) -> Result<(Self, EditPersistenceRequest), CoreEditError> {
         type Op = EditSessionInitOption;
         let draft = match option {
             Op::NewTemplateSchedule { name, start_time } => {
@@ -71,10 +73,16 @@ impl CoreEditSession {
                 DraftScheduleMapping::from_domain_with_version_incremention(schedule),
             ),
         };
-        Ok(Self {
-            session_id: EditSessionId::new_v4(),
-            draft,
-        })
+
+        let req = persist_current_draft(&draft);
+
+        Ok((
+            Self {
+                session_id: EditSessionId::new_v4(),
+                draft,
+            },
+            req,
+        ))
     }
 
     pub fn session_id(&self) -> &EditSessionId {
@@ -161,6 +169,21 @@ fn gen_finalized_template_train_path_persist_op(
         .map_err(Into::<ValidationError>::into)?;
 
     Ok(EditPersistOp::UpsertTemplateTrainPath { train_path })
+}
+fn persist_current_draft(draft: &Draft) -> EditPersistenceRequest {
+    let persist_op = match draft {
+        Draft::Schedule(ref d) => EditPersistOp::UpsertDraftSchedule { draft: d.into() },
+        Draft::TemplateSchedule(ref d) => {
+            EditPersistOp::UpsertDraftTemplateSchedule { draft: d.into() }
+        }
+        Draft::TemplateTrainPath(ref d) => {
+            EditPersistOp::UpsertDraftTemplateTrainPath { draft: d.into() }
+        }
+    };
+
+    let mut b = PersistenceRequestBuilder::new();
+    b.add_op(persist_op);
+    b.build()
 }
 
 pub struct EditResponse {
