@@ -30,7 +30,7 @@
       "forUser": {
         "categoryName": "ユーザー向け",
         "userSurvey": "ユーザーアンケート",
-        "surveyLink": "リンク（Googleフォーム）"
+        "surveyLink": "Googleフォーム"
       },
       "openSourceLicense": {
         "categoryName": "オープンソースライセンス",
@@ -40,7 +40,10 @@
       "appInfo": {
         "categoryName": "アプリ情報",
         "appName": "アプリ名",
-        "appVersion": "アプリバージョン"
+        "appVersion": "バージョン",
+        "appWebsite": "公式サイト",
+        "privacyPolicy": "プライバシーポリシー",
+        "termsOfService": "利用規約"
       }
     },
     "settings": {
@@ -199,5 +202,6 @@
   "cancel": "キャンセル",
   "back": "戻る",
   "scrollable": "スクロールできます",
-  "implementationInProgress": "実装中の機能です。今後をお楽しみに！"
+  "implementationInProgress": "準備中の機能です。今後をお楽しみに！",
+  "preparing": "準備中"
 }

@@ -76,6 +76,18 @@ function InfoTop({
           title: t("mainMenu.information.appInfo.appVersion"),
           content: <span>{version}</span>,
         },
+        {
+          title: t("mainMenu.information.appInfo.appWebsite"),
+          content: <span>{t("preparing")}</span>,
+        },
+        {
+          title: t("mainMenu.information.appInfo.termsOfService"),
+          content: <span>{t("preparing")}</span>,
+        },
+        {
+          title: t("mainMenu.information.appInfo.privacyPolicy"),
+          content: <span>{t("preparing")}</span>,
+        },
       ],
     },
   ];
