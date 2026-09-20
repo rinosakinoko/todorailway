@@ -8,7 +8,7 @@ import {
   useLocalizedSort,
 } from "../../../components/sortable";
 
-import Task from "./TaskItem";
+import { Task } from "./TaskItem";
 import { Plus } from "lucide-react";
 import { TextInputWithAction } from "../../../components/inlineEditor";
 import { t } from "i18next";

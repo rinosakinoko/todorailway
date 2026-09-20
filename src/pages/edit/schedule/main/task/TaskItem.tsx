@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { useScheduleEditInfo } from "../../infoStore";
 import { TaskEditCommandForm } from "../../../../../bindings/contracts";
 import { InlineTextEditor, WarningMessage } from "../../../components";
@@ -9,95 +9,97 @@ import { useShallow } from "zustand/shallow";
 import { Mutator } from "../..";
 import { AnimatePresence, motion } from "motion/react";
 
-export default function Task({
-  taskId,
-  dragHandle,
-  belongsToElementId,
-}: {
-  taskId: string;
-  dragHandle: React.ReactNode;
-  belongsToElementId?: string;
-}) {
-  const view = useScheduleEditInfo(
-    useShallow(({ view }) => view.tasks.find((t) => t.id === taskId)),
-  );
-  const scheduleWarnings = useScheduleEditInfo(useShallow((i) => i.warnings));
-  const mutateSchedule = useScheduleEditInfo((_, m) => m);
+export const Task = React.memo(
+  ({
+    taskId,
+    dragHandle,
+    belongsToElementId,
+  }: {
+    taskId: string;
+    dragHandle: React.ReactNode;
+    belongsToElementId?: string;
+  }) => {
+    const view = useScheduleEditInfo(
+      useShallow(({ view }) => view.tasks.find((t) => t.id === taskId)),
+    );
+    const scheduleWarnings = useScheduleEditInfo(useShallow((i) => i.warnings));
+    const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
-  const warnings = useMemo(() => {
-    return scheduleWarnings
-      .filter((w) => w.kind === "task")
-      .filter((w) => w.id === taskId)
-      .flatMap((w) => w.details);
-  }, [scheduleWarnings, view]);
+    const warnings = useMemo(() => {
+      return scheduleWarnings
+        .filter((w) => w.kind === "task")
+        .filter((w) => w.id === taskId)
+        .flatMap((w) => w.details);
+    }, [scheduleWarnings, view]);
 
-  const mutate = useCallback(
-    async (command: TaskEditCommandForm) => {
-      await mutateSchedule({
-        kind: "editTask",
-        id: taskId,
-        command,
-      });
-    },
-    [mutateSchedule, view],
-  );
+    const mutate = useCallback(
+      async (command: TaskEditCommandForm) => {
+        await mutateSchedule({
+          kind: "editTask",
+          id: taskId,
+          command,
+        });
+      },
+      [mutateSchedule, view],
+    );
 
-  const deleteTask = useCallback(() => {
-    mutateSchedule({ kind: "removeTask", id: taskId });
-  }, [mutateSchedule, taskId]);
+    const deleteTask = useCallback(() => {
+      mutateSchedule({ kind: "removeTask", id: taskId });
+    }, [mutateSchedule, taskId]);
 
-  if (!view) {
-    return <></>;
-  }
+    if (!view) {
+      return <></>;
+    }
 
-  return (
-    <AnimatePresence>
-      <motion.article
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.9 }}
-      >
-        <section className="rounded-lg bg-gray-700 p-3">
-          <div className="flex flex-row items-center justify-between gap-2">
-            <div className="flex flex-row items-center justify-start gap-3">
-              {dragHandle}
-              <ElementIdButton
-                ownerElemId={belongsToElementId}
-                taskId={taskId}
-                mutate={mutate}
-              />
-              <InlineTextEditor
-                defaultValue={view.title || undefined}
-                onConfirm={(title) => {
-                  mutate({ kind: "setTitle", title });
-                }}
-                placeholder={t("edit.schedule.task.titlePlaceholder")}
-              />
+    return (
+      <AnimatePresence>
+        <motion.article
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.9 }}
+        >
+          <section className="rounded-lg bg-gray-700 p-3">
+            <div className="flex flex-row items-center justify-between gap-2">
+              <div className="flex flex-row items-center justify-start gap-3">
+                {dragHandle}
+                <ElementIdButton
+                  ownerElemId={belongsToElementId}
+                  taskId={taskId}
+                  mutate={mutate}
+                />
+                <InlineTextEditor
+                  defaultValue={view.title || undefined}
+                  onConfirm={(title) => {
+                    mutate({ kind: "setTitle", title });
+                  }}
+                  placeholder={t("edit.schedule.task.titlePlaceholder")}
+                />
+              </div>
+              <GuardedButton
+                className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 transition-transform hover:scale-105 active:scale-95"
+                onClick={deleteTask}
+                confirmMessage={t("edit.schedule.task.deleteConfirm", {
+                  taskTitle:
+                    view.title || t("edit.schedule.task.titlePlaceholder"),
+                })}
+                confirmButtonLabel={t("edit.schedule.task.deleteConfirmButton")}
+                cancelButtonLabel={t("edit.schedule.task.deleteCancelButton")}
+                confirmButtonColor="red"
+              >
+                <Trash2 size={20} />
+              </GuardedButton>
             </div>
-            <GuardedButton
-              className="flex h-8 w-8 flex-row items-center justify-center gap-1 rounded-md p-1 transition-transform hover:scale-105 active:scale-95"
-              onClick={deleteTask}
-              confirmMessage={t("edit.schedule.task.deleteConfirm", {
-                taskTitle:
-                  view.title || t("edit.schedule.task.titlePlaceholder"),
-              })}
-              confirmButtonLabel={t("edit.schedule.task.deleteConfirmButton")}
-              cancelButtonLabel={t("edit.schedule.task.deleteCancelButton")}
-              confirmButtonColor="red"
-            >
-              <Trash2 size={20} />
-            </GuardedButton>
-          </div>
 
-          <WarningMessage
-            message={t("edit.schedule.warning.taskHasInvalidElementId")}
-            isVisible={warnings.some((w) => w.kind === "hasInvalidElementId")}
-          />
-        </section>
-      </motion.article>
-    </AnimatePresence>
-  );
-}
+            <WarningMessage
+              message={t("edit.schedule.warning.taskHasInvalidElementId")}
+              isVisible={warnings.some((w) => w.kind === "hasInvalidElementId")}
+            />
+          </section>
+        </motion.article>
+      </AnimatePresence>
+    );
+  },
+);
 
 function ElementIdButton({
   ownerElemId,
