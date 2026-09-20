@@ -1,0 +1,118 @@
+import { t } from "i18next";
+import { ChevronRight } from "lucide-react";
+import React from "react";
+import { BackLicense } from "./BackLicense";
+import { FrontLicense } from "./FrontLicense";
+import { version, name } from "../../../../package.json";
+
+type InfoList = {
+  category: string;
+  list: InfoItem[];
+}[];
+type InfoItem = {
+  title: string;
+  content?: React.ReactNode;
+  page?: React.ReactNode;
+};
+
+export function Information() {
+  const [page, setPage] = React.useState<React.ReactNode | null>(null);
+  return (
+    <article className="p-5 md:p-20">
+      <h2 className="sr-only">{t("mainMenu.information.pageTitle")}</h2>
+      {page || <InfoTop setPage={setPage} />}
+    </article>
+  );
+}
+
+function InfoTop({
+  setPage,
+}: {
+  setPage: React.Dispatch<React.SetStateAction<React.ReactNode | null>>;
+}) {
+  const goBackToInfoTop = () => {
+    setPage(null);
+  };
+  const infoList: InfoList = [
+    {
+      category: t("mainMenu.information.forUser.categoryName"),
+      list: [
+        {
+          title: t("mainMenu.information.forUser.userSurvey"),
+          content: (
+            <a
+              href="https://docs.google.com/forms/d/e/1FAIpQLSf-y9x8M7fSOktHdiXmW1Io5rRQuYnkP0DqdzHJvbtfiw_0ag/viewform?usp=header"
+              target="_blank"
+              className="text-sky-400 hover:text-sky-300"
+              rel="noopener noreferrer" // 学習メモ：タブジャッキング対策
+            >
+              {t("mainMenu.information.forUser.surveyLink")}
+            </a>
+          ),
+        },
+      ],
+    },
+    {
+      category: t("mainMenu.information.openSourceLicense.categoryName"),
+      list: [
+        {
+          title: t("mainMenu.information.openSourceLicense.frontEnd"),
+          page: <FrontLicense goBackToInfoTop={goBackToInfoTop} />,
+        },
+        {
+          title: t("mainMenu.information.openSourceLicense.backEnd"),
+          page: <BackLicense goBackToInfoTop={goBackToInfoTop} />,
+        },
+      ],
+    },
+    {
+      category: t("mainMenu.information.appInfo.categoryName"),
+      list: [
+        {
+          title: t("mainMenu.information.appInfo.appName"),
+          content: <span>{name}</span>,
+        },
+        {
+          title: t("mainMenu.information.appInfo.appVersion"),
+          content: <span>{version}</span>,
+        },
+      ],
+    },
+  ];
+  return (
+    <section>
+      <h3 className="sr-only">{t("mainMenu.information.infoTop")}</h3>
+      <ul className="flex flex-col gap-5">
+        {infoList.map((info) => (
+          <li
+            key={info.category}
+            className="flex flex-col gap-3 rounded-lg border-2 border-gray-600 p-3"
+          >
+            <h3 className="font-bold">{info.category}</h3>
+            <ul className="flex flex-col px-3">
+              {info.list.map((item) => (
+                <li
+                  className={`border-gray-700 not-last:border-b-2`}
+                  key={item.title}
+                >
+                  <button
+                    className={`${item.page ? "hover:bg-gray-700" : ""} flex h-full w-full flex-row items-center justify-between p-3 text-left`}
+                    onClick={() => {
+                      if (item.page) {
+                        setPage(item.page);
+                      }
+                    }}
+                  >
+                    {item.title}
+                    {item.page && <ChevronRight />}
+                    {item.content}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

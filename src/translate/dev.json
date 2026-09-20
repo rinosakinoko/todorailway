@@ -17,11 +17,34 @@
       "draftSchedules": "編集中のスケジュール"
     },
     "templateTrainPaths": {
-      "pageTitle": "トレパステンプレート",
-      "typeNewTemplateTrainPathNameHere": "トレパステンプレート名を入力",
+      "pageTitle": "テンプレート",
+      "typeNewTemplateTrainPathNameHere": "テンプレート名を入力",
       "newTrainPathNameIsNullwarning": "トレパス名を入力してください",
-      "templateTrainPaths": "トレパステンプレート",
-      "draftTemplateTrainPaths": "編集中のトレパステンプレート"
+      "templateTrainPaths": "テンプレート",
+      "draftTemplateTrainPaths": "編集中のテンプレート"
+    },
+    "information": {
+      "pageTitle": "情報",
+      "version": "バージョン",
+      "infoTop": "情報トップ",
+      "forUser": {
+        "categoryName": "ユーザー向け",
+        "userSurvey": "ユーザーアンケート",
+        "surveyLink": "リンク（Googleフォーム）"
+      },
+      "openSourceLicense": {
+        "categoryName": "オープンソースライセンス",
+        "frontEnd": "フロントエンド",
+        "backEnd": "バックエンド"
+      },
+      "appInfo": {
+        "categoryName": "アプリ情報",
+        "appName": "アプリ名",
+        "appVersion": "アプリバージョン"
+      }
+    },
+    "settings": {
+      "pageTitle": "設定"
     },
     "deleteParmanentConfirm": "完全に削除しますか？",
     "editConfirm": "編集を開始しますか？",
@@ -130,8 +153,8 @@
       }
     },
     "templateTrainPath": {
-      "pageTitle": "トレパステンプレート編集",
-      "namePlaceholder": "トレパステンプレート名を入力してください",
+      "pageTitle": "テンプレート編集",
+      "namePlaceholder": "テンプレート名を入力してください",
       "finalize": "編集を完了して保存",
 
       "close": "編集を中断",
@@ -175,5 +198,6 @@
   "delete": "削除",
   "cancel": "キャンセル",
   "back": "戻る",
-  "scrollable": "スクロールできます"
+  "scrollable": "スクロールできます",
+  "implementationInProgress": "実装中の機能です。今後をお楽しみに！"
 }
