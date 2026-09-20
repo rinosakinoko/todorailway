@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "dev:tauri": "cross-env VITE_TARGET_PLATFORM=tauri vite",
@@ -26,8 +27,10 @@
     "@tauri-apps/plugin-opener": "^2",
     "dayjs": "^1.11.21",
     "dnd-kit": "^0.0.2",
+    "generate-license-file": "^4.2.5",
     "i18next": "^26.3.6",
     "i18next-browser-languagedetector": "^8.2.1",
+    "license-checker-rseidelsohn": "^5.0.1",
     "lucide-react": "^1.31.0",
     "motion": "^13.2.0",
     "react": "^19.1.0",

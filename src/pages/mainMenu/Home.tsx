@@ -4,7 +4,8 @@ import { useScheduleList } from "../../backend";
 import { AnimatePresence, motion } from "motion/react";
 import { UtcString } from "../../bindings/contracts";
 import GuardedButton from "../../components/GuardedButton";
-import { Pencil } from "lucide-react";
+import { TrainFront } from "lucide-react";
+import { to2DigitString, utcStringIntoLocalObj } from "../../utils/time";
 
 export function Home({ mutation }: { mutation: OperationMutation }) {
   return (
@@ -67,10 +68,12 @@ function ScheduleListItem({
   startTime: UtcString;
   dispatchFn: () => void;
 }) {
+  const isPast = new Date().getTime() - new Date(startTime).getTime() > 0;
   return (
     <div className="flex min-w-80 flex-row items-center justify-between gap-3 rounded-sm bg-gray-700 p-2 text-white transition-transform">
       <p className="flex flex-row items-center justify-center gap-2">
-        {name}-{startTime}
+        {name}- {utcStringIntoLocalObj(startTime).hour}:
+        {to2DigitString(utcStringIntoLocalObj(startTime).minute)}
       </p>
       <div className="flex flex-row items-center justify-center gap-4">
         <GuardedButton
@@ -81,7 +84,10 @@ function ScheduleListItem({
           cancelButtonLabel={t("cancel")}
           confirmButtonLabel={t("mainMenu.home.dispatchConfirmButton")}
         >
-          <Pencil size={20} className="text-white/50" />
+          <TrainFront
+            size={20}
+            className={isPast ? "text-sky-500" : "text-white/50"}
+          />
         </GuardedButton>
       </div>
     </div>
