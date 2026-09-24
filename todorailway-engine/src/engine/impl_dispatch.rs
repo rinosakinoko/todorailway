@@ -20,7 +20,7 @@ impl TodorailwayEngine {
         let session = match init_data {
             DispatchSessionInitData::ScheduleWithoutRestoration(schedule) => {
                 tracing::info!(
-                    event = "engine.init_dispatch_session_next_available.completed",
+                    event = "engine.init_dispatch_session.completed",
                     status = "new_session_started"
                 );
                 let schedule = try_io_schedule_into_mapping(schedule)?;
@@ -28,7 +28,7 @@ impl TodorailwayEngine {
             }
             DispatchSessionInitData::Restorable(triplet) => {
                 tracing::info!(
-                    event = "engine.init_dispatch_session_next_available.completed",
+                    event = "engine.init_dispatch_session.completed",
                     status = "restored_session_started"
                 );
                 // todo: 復元の整合性が取れないときは、警告を返すとともに、rawscheduleから新規セッションを開始するようにする。

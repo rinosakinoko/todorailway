@@ -25,6 +25,7 @@ impl TodorailwayEngine {
             return Err(InvalidSequenceError::AnotherSessionAlreadyExists.into_engine_error(op));
         };
 
+        let init_opt_kind = init_opt.kind_str();
         let (session, inspection, persist_req) = {
             let (s, req) = CoreEditSession::new(init_opt).map_err_into_engine(op)?;
             let inspection = s.inspect();
@@ -38,6 +39,11 @@ impl TodorailwayEngine {
         };
 
         apply_persist_request(&*self.store, persist_req, op).await?;
+
+        tracing::info!(
+            event = "engine.init_edit_session.completed",
+            status = %init_opt_kind,
+        );
 
         Ok(info)
     }

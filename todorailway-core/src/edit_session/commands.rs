@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 use crate::{
     edit_session::{
         models::DraftTemplateTrainPathMapping, DraftScheduleMapping,
@@ -40,6 +42,26 @@ pub enum EditSessionInitOption {
     NewScheduleFromTemplate(TemplateScheduleRestoreMap, NaiveDate),
     DraftSchedule(DraftScheduleMapping),
     ReEditSchedule(ScheduleMapping),
+}
+impl EditSessionInitOption {
+    pub fn kind_str(&self) -> &'static str {
+        match self {
+            Self::NewTemplateSchedule { .. } => "NewTemplateSchedule",
+            Self::DraftTemplateSchedule(_) => "DraftTemplateSchedule",
+            Self::NewTemplateTrainPath { .. } => "NewTemplateTrainPath",
+            Self::DraftTemplateTrainPath(_) => "DraftTemplateTrainPath",
+            Self::ReEditTemplateTrainPath(_) => "ReEditTemplateTrainPath",
+            Self::NewSchedule { .. } => "NewSchedule",
+            Self::NewScheduleFromTemplate(_, _) => "NewScheduleFromTemplate",
+            Self::DraftSchedule(_) => "DraftSchedule",
+            Self::ReEditSchedule(_) => "ReEditSchedule",
+        }
+    }
+}
+impl Display for EditSessionInitOption {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.kind_str())
+    }
 }
 
 mod domain {

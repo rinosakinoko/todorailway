@@ -14,9 +14,11 @@ pub(crate) fn init_log_to_dir(log_dir: PathBuf, log_file_name: String) -> Worker
     let init_res = tracing_subscriber::fmt()
         .json()
         .with_writer(non_blocking)
-        .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
-        )
+        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| {
+            EnvFilter::new(
+                "warn,todorailway_tauri_lib=info,todorailway_engine=info,todorailway_core=info",
+            )
+        }))
         .flatten_event(true)
         .with_current_span(true)
         .with_span_list(true)

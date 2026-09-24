@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    todo_railway_lib::run()
+    todorailway_tauri_lib::run()
 }
