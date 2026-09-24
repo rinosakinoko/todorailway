@@ -98,6 +98,7 @@ export function ScheduleListDisplay() {
 
   if (list === "loading") return <p>Loading...</p>;
   if (list === "error") return <p>Error loading schedule list.</p>;
+  if (list.schedules.length === 0) return null;
   return (
     <section className="w-full rounded-lg border-2 border-gray-700 p-3">
       <h3 className="p-2 text-center text-sm font-bold text-white/50">
@@ -130,6 +131,7 @@ function DraftScheduleListDisplay({
   const { mutTodorailwayDatabase: mutDB } = useToDoRailway();
   if (list === "loading") return <p>Loading...</p>;
   if (list === "error") return <p>Error loading draft schedule list.</p>;
+  if (list.draftSchedules.length === 0) return null;
   return (
     <section className="w-full rounded-lg border-2 border-gray-700 p-3">
       <h3 className="p-2 text-center text-sm font-bold text-white/50">

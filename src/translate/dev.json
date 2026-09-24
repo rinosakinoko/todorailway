@@ -5,6 +5,9 @@
     "editNewTemplateTrainPath": "新規作成",
     "home": {
       "pageTitle": "ホーム",
+      "schedule": "スケジュール",
+      "noSchedules": "スケジュールがありません",
+      "tryToCreateNewSchedule": "スケジュールタブから新規作成してみよう！",
       "dispatchConfilm": "出発しますか？",
       "dispatchConfirmButton": "出発する"
     },

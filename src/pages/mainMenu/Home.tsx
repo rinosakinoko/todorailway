@@ -27,10 +27,24 @@ export function ScheduleListDisplay({
 
   if (list === "loading") return <p>Loading...</p>;
   if (list === "error") return <p>Error loading schedule list.</p>;
+  if (list.schedules.length === 0)
+    return (
+      <section className="w-full rounded-lg border-2 border-gray-700 p-3">
+        <h3 className="p-2 text-center text-sm font-bold text-white/50">
+          {t("mainMenu.home.schedule")}
+        </h3>
+        <p className="text-center text-sm text-white/50">
+          {t("mainMenu.home.noSchedules")}
+        </p>
+        <p className="text-center text-sm text-white/50">
+          {t("mainMenu.home.tryToCreateNewSchedule")}
+        </p>
+      </section>
+    );
   return (
     <section className="w-full rounded-lg border-2 border-gray-700 p-3">
       <h3 className="p-2 text-center text-sm font-bold text-white/50">
-        {t("mainMenu.schedule.schedules")}
+        {t("mainMenu.home.schedule")}
       </h3>
       <ul className="flex flex-col gap-2">
         <AnimatePresence>

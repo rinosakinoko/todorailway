@@ -11,7 +11,6 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
-import { toastSuccess } from "../../../utils/toast";
 
 import {
   initTemplateTrainPathEditInfoStore,
@@ -66,9 +65,8 @@ export default function TemplateTrainPath({
           finalize={async () => {
             try {
               await mutation.mutateAsync({ kind: "finalize" });
-              toastSuccess("");
-            } catch (error) {
-              toastSuccess("Error : " + String(error));
+            } catch (_) {
+              console.error("Error finalizing edit");
             }
           }}
           finalizeDisabled={finalizeDisabled}

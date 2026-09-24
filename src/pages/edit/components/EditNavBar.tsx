@@ -2,7 +2,6 @@ import { t } from "i18next";
 import WithTip from "../../../components/WithTip";
 import GuardedButton from "../../../components/GuardedButton";
 import { ArrowLeft, Rocket } from "lucide-react";
-import { toastSuccess } from "../../../utils/toast";
 import { BottomNavBar } from "../../../components/BottomNavBar";
 
 export function EditNavBar({
@@ -51,9 +50,8 @@ export function EditNavBar({
             onClick={async () => {
               try {
                 await finalize();
-                toastSuccess("");
-              } catch (error) {
-                toastSuccess("Error : " + String(error));
+              } catch (_) {
+                console.error("Error finalizing edit");
               }
             }}
             confirmMessage={
