@@ -1,7 +1,7 @@
 {
   "$schema": "gen/schemas/desktop-schema.json",
   "productName": "ToDoRailway Preview",
-  "version": "0.1.0-beta",
+  "version": "0.1.0",
   "identifier": "com.rinos.todorailway.preview",
   "build": {
     "beforeDevCommand": "npm run dev:tauri",
@@ -24,7 +24,16 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["msi", "nsis", "msix"],
+    "windows": {
+      "msix": {
+        "identity": {
+          "name": "ToDoRailway Preview",
+          "publisher": "CN=rinosakinoko"
+        },
+        "publisherDisplayName": "rinosakinoko"
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
