@@ -14,7 +14,9 @@
     "schedule": {
       "pageTitle": "スケジュール",
       "newScheduleNameIsNullwarning": "スケジュール名を入力してください",
+      "scheduleName": "名前",
       "typeNewScheduleNameHere": "スケジュール名を入力",
+      "createNewOne": "新規作成",
       "startTime": "出発時刻",
       "schedules": "スケジュール",
       "draftSchedules": "編集中のスケジュール"
@@ -24,7 +26,8 @@
       "typeNewTemplateTrainPathNameHere": "テンプレート名を入力",
       "newTrainPathNameIsNullwarning": "トレパス名を入力してください",
       "templateTrainPaths": "テンプレート",
-      "draftTemplateTrainPaths": "編集中のテンプレート"
+      "draftTemplateTrainPaths": "編集中のテンプレート",
+      "createNewOne": "新規作成"
     },
     "information": {
       "pageTitle": "情報",

@@ -11,7 +11,7 @@ export default function Finished({
   mutation: DispatchMutation;
 }) {
   return (
-    <section>
+    <section className="flex h-full flex-col items-center justify-center gap-5 p-5">
       <FrameButton
         onClick={() => mutation.mutate({ kind: "terminate" })}
         color="white"

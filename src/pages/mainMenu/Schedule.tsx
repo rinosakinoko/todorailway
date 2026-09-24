@@ -3,12 +3,17 @@ import {
   OperationMutation,
   useToDoRailway,
 } from "../../backend/useToDoRailway";
-import { nowISOString, withTimeZone } from "../../utils/time";
+import {
+  nowISOString,
+  to2DigitString,
+  utcStringIntoLocalObj,
+  withTimeZone,
+} from "../../utils/time";
 import { useDraftScheduleList, useScheduleList } from "../../backend";
 
 import { useState } from "react";
 import { InlineDateTimeEditor, InlineTextEditor } from "../edit/components";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { UtcString } from "../../bindings/contracts";
 import GuardedButton from "../../components/GuardedButton";
 import { AnimatePresence, motion } from "motion/react";
@@ -21,8 +26,10 @@ export function Schedule({ mutation }: { mutation: OperationMutation }) {
 
         <div className="flex max-w-150 flex-col items-center justify-center gap-3">
           <NewScheduleInput mutation={mutation} />
-          <ScheduleListDisplay />
-          <DraftScheduleListDisplay mutation={mutation} />
+          <div className="flex w-full flex-col items-start justify-center gap-3 md:flex-row">
+            <ScheduleListDisplay />
+            <DraftScheduleListDisplay mutation={mutation} />
+          </div>
         </div>
       </article>
     </>
@@ -37,36 +44,42 @@ function NewScheduleInput({ mutation }: { mutation: OperationMutation }) {
   const [newNameIsValid, setNewNameIsValid] = useState(true);
   return (
     <div className="w-full rounded-lg border-2 border-gray-700 p-3">
-      <div className="flex flex-row gap-2">
-        <p className="flex flex-row gap-2">
-          <span className="flex flex-col justify-center">
-            <InlineTextEditor
-              onConfirm={(name) =>
-                setNewScheduleInfo({ ...newScheduleInfo, name })
-              }
-              placeholder={t("mainMenu.schedule.typeNewScheduleNameHere")}
-              placeholderStyle="text-white/80"
-              isError={!newNameIsValid}
-            />
-            {!newNameIsValid && (
-              <span className="text-sm text-red-500">
-                {t("mainMenu.schedule.newScheduleNameIsNullwarning")}
+      <div className="flex flex-col items-center justify-center gap-8">
+        <div className="flex flex-col justify-center gap-4">
+          <p className="flex flex-col">
+            <span className="font-bold">{`${t("mainMenu.schedule.scheduleName")}`}</span>
+            <span className="flex flex-col">
+              <span className="inline-block">
+                <InlineTextEditor
+                  onConfirm={(name) =>
+                    setNewScheduleInfo({ ...newScheduleInfo, name })
+                  }
+                  placeholder={t("mainMenu.schedule.typeNewScheduleNameHere")}
+                  placeholderStyle="text-white/80"
+                  isError={!newNameIsValid}
+                />
               </span>
-            )}
-            <span>
-              {`${t("mainMenu.schedule.startTime")}: `}
-              <InlineDateTimeEditor
-                onConfirm={(startTime) =>
-                  setNewScheduleInfo({
-                    ...newScheduleInfo,
-                    startTime: withTimeZone(startTime),
-                  })
-                }
-                defaultLocalISO={newScheduleInfo.startTime}
-              />
+              {!newNameIsValid && (
+                <span className="inline-block text-sm text-red-500">
+                  {t("mainMenu.schedule.newScheduleNameIsNullwarning")}
+                </span>
+              )}
             </span>
-          </span>
-        </p>
+          </p>
+          <p className="flex flex-col">
+            <span className="font-bold">{`${t("mainMenu.schedule.startTime")}`}</span>
+            <InlineDateTimeEditor
+              onConfirm={(startTime) =>
+                setNewScheduleInfo({
+                  ...newScheduleInfo,
+                  startTime: withTimeZone(startTime),
+                })
+              }
+              defaultLocalISO={newScheduleInfo.startTime}
+            />
+          </p>
+        </div>
+
         <div>
           <button
             onClick={() => {
@@ -82,10 +95,10 @@ function NewScheduleInput({ mutation }: { mutation: OperationMutation }) {
                 name: newScheduleInfo.name,
               });
             }}
-            className="rounded-md bg-sky-500/50 p-1 transition-transform hover:scale-110 active:scale-95"
+            className="rounded-md bg-sky-500/50 p-1 px-5 transition-transform hover:scale-110 active:scale-95"
             color="sky"
           >
-            <Plus size={20} className="text-white/80" />
+            {t("mainMenu.schedule.createNewOne")}
           </button>
         </div>
       </div>
@@ -106,16 +119,22 @@ export function ScheduleListDisplay() {
       </h3>
       <ul className="flex flex-col gap-2">
         <AnimatePresence>
-          {list.schedules.map((s) => (
-            <motion.li
-              key={s.scheduleId}
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 10 }}
-            >
-              <ScheduleListItem name={s.name} startTime={s.startTime} />
-            </motion.li>
-          ))}
+          {list.schedules
+            .sort(
+              (a, b) =>
+                new Date(a.startTime).getTime() -
+                new Date(b.startTime).getTime(),
+            )
+            .map((s) => (
+              <motion.li
+                key={s.scheduleId}
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 10 }}
+              >
+                <ScheduleListItem name={s.name} startTime={s.startTime} />
+              </motion.li>
+            ))}
         </AnimatePresence>
       </ul>
     </section>
@@ -139,29 +158,35 @@ function DraftScheduleListDisplay({
       </h3>
       <ul className="flex flex-col gap-2">
         <AnimatePresence>
-          {list.draftSchedules.map((s) => (
-            <motion.li
-              key={s.draftScheduleId}
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 10 }}
-            >
-              <ScheduleListItem
-                name={s.name}
-                startTime={s.startTime}
-                deleteFn={async () => {
-                  await mutDB.deleteDraftSchedule(s.draftScheduleId);
-                  await refetch();
-                }}
-                editFn={() =>
-                  mutation.mutate({
-                    kind: "editDraftSchedule",
-                    draft_id: s.draftScheduleId,
-                  })
-                }
-              />
-            </motion.li>
-          ))}
+          {list.draftSchedules
+            .sort(
+              (a, b) =>
+                new Date(a.startTime).getTime() -
+                new Date(b.startTime).getTime(),
+            )
+            .map((s) => (
+              <motion.li
+                key={s.draftScheduleId}
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 10 }}
+              >
+                <ScheduleListItem
+                  name={s.name}
+                  startTime={s.startTime}
+                  deleteFn={async () => {
+                    await mutDB.deleteDraftSchedule(s.draftScheduleId);
+                    await refetch();
+                  }}
+                  editFn={() =>
+                    mutation.mutate({
+                      kind: "editDraftSchedule",
+                      draft_id: s.draftScheduleId,
+                    })
+                  }
+                />
+              </motion.li>
+            ))}
         </AnimatePresence>
       </ul>
     </section>
@@ -181,10 +206,14 @@ function ScheduleListItem({
 }) {
   return (
     <div className="flex min-w-80 flex-row items-center justify-between gap-3 rounded-sm bg-gray-700 p-2 text-white transition-transform">
-      <p className="flex flex-row items-center justify-center gap-2">
-        {name}-{startTime}
+      <p className="flex w-full flex-row items-center justify-between gap-2 p-1">
+        <span>{name}</span>
+        <span>
+          {utcStringIntoLocalObj(startTime).hour}:
+          {to2DigitString(utcStringIntoLocalObj(startTime).minute)}
+        </span>
       </p>
-      <div className="flex flex-row items-center justify-center gap-4">
+      <div className="flex flex-row items-center justify-center gap-3">
         {editFn && (
           <GuardedButton
             className="rounded-lg bg-gray-600 p-2 transition-transform hover:scale-110 active:scale-95"

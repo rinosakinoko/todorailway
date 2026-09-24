@@ -10,6 +10,13 @@ import { BottomNavBar } from "../../components/BottomNavBar";
 import { AnimatePresence, motion } from "motion/react";
 import { Information } from "./information";
 import { Settings } from "./Settings";
+import {
+  CalendarCheck,
+  HomeIcon,
+  Info,
+  SettingsIcon,
+  TrainFront,
+} from "lucide-react";
 
 export default function MainMenu({
   mutation,
@@ -33,7 +40,7 @@ export default function MainMenu({
   };
 
   return (
-    <article className="pb-20">
+    <article className="h-screen pb-20 md:pb-0">
       <h1 className="sr-only">{t("mainMenu.pageTitle")}</h1>
 
       <div className="md:hidden">
@@ -41,27 +48,33 @@ export default function MainMenu({
           <div className="flex h-10 w-full flex-row items-center justify-around gap-4 overflow-hidden font-bold">
             <button
               onClick={() => setCurrentMenu("home")}
-              className={`${currentMenu === "home" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle}`}
+              className={`${currentMenu === "home" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle} flex items-center justify-center`}
             >
-              {t("mainMenu.home.pageTitle")}
+              <HomeIcon />
             </button>
             <button
               onClick={() => setCurrentMenu("schedule")}
-              className={`${currentMenu === "schedule" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle}`}
+              className={`${currentMenu === "schedule" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle} flex items-center justify-center`}
             >
-              {t("mainMenu.schedule.pageTitle")}
+              <CalendarCheck />
             </button>
             <button
               onClick={() => setCurrentMenu("templateTrainPaths")}
-              className={`${currentMenu === "templateTrainPaths" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle}`}
+              className={`${currentMenu === "templateTrainPaths" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle} flex items-center justify-center`}
             >
-              {t("mainMenu.templateTrainPaths.pageTitle")}
+              <TrainFront />
+            </button>
+            <button
+              onClick={() => setCurrentMenu("settings")}
+              className={`${currentMenu === "settings" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle} flex items-center justify-center`}
+            >
+              <SettingsIcon />
             </button>
             <button
               onClick={() => setCurrentMenu("information")}
-              className={`${currentMenu === "information" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle}`}
+              className={`${currentMenu === "information" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle} flex items-center justify-center`}
             >
-              {t("mainMenu.information.pageTitle")}
+              <Info />
             </button>
           </div>
         </BottomNavBar>
@@ -100,7 +113,7 @@ export default function MainMenu({
           </button>
         </nav>
       </div>
-      <div className="md:pl-40">
+      <div className="flex h-full shrink-0 items-center justify-center *:w-full md:pl-40">
         <AnimatePresence mode="wait">
           {currentMenu === "home" && (
             <motion.div {...pageAnimationProps} key={"home"}>

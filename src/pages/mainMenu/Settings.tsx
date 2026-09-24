@@ -6,8 +6,8 @@ export function Settings() {
   //   i18n.changeLanguage(newLang);
   // };
   return (
-    <article className="flex w-full flex-col items-center justify-center gap-5 p-3">
-      <div className="fixed top-1/2 left-1/2">
+    <article className="flex h-full w-full flex-col items-center justify-center gap-5 p-3">
+      <div className="">
         <h3 className="font-bold text-white/70">
           {t("implementationInProgress")}
         </h3>

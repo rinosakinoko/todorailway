@@ -35,7 +35,7 @@ export default function BeforeDeparture({
   
   */
   return (
-    <section className="before-departure-section flex h-screen">
+    <section className="before-departure-section flex h-screen p-5">
       <div className="before-main flex w-full flex-col gap-4 p-3">
         <article className="flex flex-col items-center gap-2 rounded-lg border-2 border-gray-600 p-3">
           <table className="w-full text-center">

@@ -15,7 +15,7 @@ export default function Dispatch({
   const availableCommands = sessionInfo.availableCommands;
   const dispatcherView = sessionInfo.dispatcherView;
   return (
-    <article>
+    <article className="flex h-full flex-col items-center justify-center gap-5 *:h-full *:w-full">
       <h1 className="sr-only">{t("dispatch.pageTitle")}</h1>
       {(() => {
         switch (dispatcherView.status) {

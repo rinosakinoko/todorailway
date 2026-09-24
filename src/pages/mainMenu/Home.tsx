@@ -48,25 +48,31 @@ export function ScheduleListDisplay({
       </h3>
       <ul className="flex flex-col gap-2">
         <AnimatePresence>
-          {list.schedules.map((s) => (
-            <motion.li
-              key={s.scheduleId}
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 10 }}
-            >
-              <ScheduleListItem
-                name={s.name}
-                startTime={s.startTime}
-                dispatchFn={() =>
-                  mutation.mutate({
-                    kind: "initDispatchSession",
-                    schedule_id: s.scheduleId,
-                  })
-                }
-              />
-            </motion.li>
-          ))}
+          {list.schedules
+            .sort(
+              (a, b) =>
+                new Date(a.startTime).getTime() -
+                new Date(b.startTime).getTime(),
+            )
+            .map((s) => (
+              <motion.li
+                key={s.scheduleId}
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 10 }}
+              >
+                <ScheduleListItem
+                  name={s.name}
+                  startTime={s.startTime}
+                  dispatchFn={() =>
+                    mutation.mutate({
+                      kind: "initDispatchSession",
+                      schedule_id: s.scheduleId,
+                    })
+                  }
+                />
+              </motion.li>
+            ))}
         </AnimatePresence>
       </ul>
     </section>
@@ -85,9 +91,12 @@ function ScheduleListItem({
   const isPast = new Date().getTime() - new Date(startTime).getTime() > 0;
   return (
     <div className="flex min-w-80 flex-row items-center justify-between gap-3 rounded-sm bg-gray-700 p-2 text-white transition-transform">
-      <p className="flex flex-row items-center justify-center gap-2">
-        {name}- {utcStringIntoLocalObj(startTime).hour}:
-        {to2DigitString(utcStringIntoLocalObj(startTime).minute)}
+      <p className="flex w-full flex-row items-center justify-between gap-2 p-1">
+        <span>{name}</span>
+        <span>
+          {utcStringIntoLocalObj(startTime).hour}:
+          {to2DigitString(utcStringIntoLocalObj(startTime).minute)}
+        </span>
       </p>
       <div className="flex flex-row items-center justify-center gap-4">
         <GuardedButton

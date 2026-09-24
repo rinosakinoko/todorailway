@@ -11,7 +11,7 @@ import {
   adjustedTrainTypeForDisplay,
   deriveTrainTypeColor,
 } from "../../utils/trainTypes";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import GuardedButton from "../../components/GuardedButton";
 import { AnimatePresence, motion } from "motion/react";
 
@@ -30,8 +30,10 @@ export function TemplateTrainPath({
 
       <div className="flex max-w-150 flex-col items-center justify-center gap-3">
         <NewTemplateTrainPathInput mutation={mutation} />
-        <TemplateTrainPathListDisplay mutation={mutation} />
-        <DraftTemplateTrainPathListDisplay mutation={mutation} />
+        <div className="flex w-full flex-col items-start justify-center gap-3 md:flex-row">
+          <TemplateTrainPathListDisplay mutation={mutation} />
+          <DraftTemplateTrainPathListDisplay mutation={mutation} />
+        </div>
       </div>
     </article>
   );
@@ -49,7 +51,7 @@ function NewTemplateTrainPathInput({
   const [newNameIsValid, setNewNameIsValid] = useState(true);
   return (
     <div className="w-full rounded-lg border-2 border-gray-700 p-3">
-      <div className="flex flex-row gap-2">
+      <div className="flex flex-col items-center justify-center gap-2">
         <p className="flex flex-row gap-2">
           <span>
             <InlineTrainTypeEditor
@@ -93,7 +95,7 @@ function NewTemplateTrainPathInput({
             className="rounded-md bg-sky-500/50 p-1 transition-transform hover:scale-110 active:scale-95"
             color="sky"
           >
-            <Plus size={20} className="text-white/80" />
+            {t("mainMenu.templateTrainPaths.createNewOne")}
           </button>
         </div>
       </div>
