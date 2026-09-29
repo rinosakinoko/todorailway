@@ -4,7 +4,7 @@ import { ModalWindow } from "../components/ModalWindow";
 import { PrivacyPolicy, TermsOfService } from "./mainMenu/information/Terms";
 
 // これを書き換えるごとに同意が必要になる
-const TERMS_VERSION = "2026-08-20";
+const TERMS_VERSION = "2026-09-20";
 
 function useTermsAgreement() {
   // 現状はLocalStorageに保存しているけど、アーキテクチャ的にはSQLiteなり、AppDataなりに保存するほうがきれいだと思ふ
@@ -63,6 +63,7 @@ export function TermsAgreement() {
           </div>
         </div>
       </div>
+      {/* todo: 現状mainManuのコンポーネントをひっぱてきているけど、将来的には独立したコンポーネントに分離する予定 */}
       <ModalWindow
         isOpen={termsModalOpen}
         onRequestClose={() => setTermsModalOpen(false)}
