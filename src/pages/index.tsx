@@ -5,6 +5,7 @@ import Edit from "./edit";
 import MainMenu from "./mainMenu";
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { TermsAgreement } from "./TermsAgreement";
 
 export default function Pages() {
   const {
@@ -49,6 +50,7 @@ export default function Pages() {
   return (
     <>
       <main>
+        <TermsAgreement />
         <AnimatePresence mode="wait">
           {opInfo.sessionInfo.status === "notInitialized" && (
             <motion.div key={"notInitialized"} {...mainPageAnimationProps}>

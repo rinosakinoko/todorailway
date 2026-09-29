@@ -1,9 +1,11 @@
 import { t } from "i18next";
 import { ChevronRight } from "lucide-react";
 import React, { useCallback, useMemo } from "react";
-import { BackLicense } from "./BackLicense";
-import { FrontLicense } from "./FrontLicense";
+
 import { version, name } from "../../../../package.json";
+import { FrontLicense } from "./Licenses";
+import { BackLicense } from "./Licenses";
+import { PrivacyPolicy, TermsOfService } from "./Terms";
 
 type InfoList = {
   category: string;
@@ -18,7 +20,7 @@ type InfoItem = {
 export function Information() {
   const [page, setPage] = React.useState<React.ReactNode | null>(null);
   return (
-    <article className="p-5 md:p-20">
+    <article className="max-h-screen p-5 md:p-20">
       <h2 className="sr-only">{t("mainMenu.information.pageTitle")}</h2>
       {page || <InfoTop setPage={setPage} />}
     </article>
@@ -59,11 +61,11 @@ function InfoTop({
         list: [
           {
             title: t("mainMenu.information.openSourceLicense.frontEnd"),
-            page: <FrontLicense goBackToInfoTop={goBackToInfoTop} />,
+            page: <FrontLicense close={goBackToInfoTop} />,
           },
           {
             title: t("mainMenu.information.openSourceLicense.backEnd"),
-            page: <BackLicense goBackToInfoTop={goBackToInfoTop} />,
+            page: <BackLicense close={goBackToInfoTop} />,
           },
         ],
       },
@@ -84,11 +86,11 @@ function InfoTop({
           },
           {
             title: t("mainMenu.information.appInfo.termsOfService"),
-            content: <span>{t("preparing")}</span>,
+            page: <TermsOfService close={goBackToInfoTop} />,
           },
           {
             title: t("mainMenu.information.appInfo.privacyPolicy"),
-            content: <span>{t("preparing")}</span>,
+            page: <PrivacyPolicy close={goBackToInfoTop} />,
           },
         ],
       },

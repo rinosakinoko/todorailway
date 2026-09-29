@@ -1,4 +1,12 @@
 {
+  "termsAgreement": {
+    "title": "利用規約とプライバシーポリシー",
+    "welcome": "ToDoRailwayへようこそ！当アプリをダウンロードいただきありがとうございます。",
+    "termsExplanation": "ご利用にあたり、以下の利用規約とプライバシーポリシーに同意していただく必要があります。恐れ入りますが、内容をよく読み、同意の上でご利用ください。",
+    "termsOfService": "利用規約",
+    "privacyPolicy": "プライバシーポリシー",
+    "agreeButton": "同意してアプリへ進む"
+  },
   "mainMenu": {
     "pageTitle": "メインメニュー",
     "editNewSchedule": "スケジュール新規作成",
