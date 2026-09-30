@@ -48,3 +48,6 @@ rusqlite_migration = "2.5"
 todorailway-engine = { path = "../todorailway-engine", features = ["test_fixture"] }
 todorailway-for-tauri = { path = ".", features = ["dev_fixtures"] }
 
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
+

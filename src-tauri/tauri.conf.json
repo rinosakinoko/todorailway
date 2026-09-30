@@ -2,7 +2,7 @@
   "$schema": "gen/schemas/desktop-schema.json",
   "productName": "ToDoRailway Preview",
   "version": "0.1.0",
-  "identifier": "com.rinos.todorailway.preview",
+  "identifier": "com.rinosakinoko.todorailway.preview",
   "build": {
     "beforeDevCommand": "npm run dev:tauri",
     "devUrl": "http://localhost:5173",
