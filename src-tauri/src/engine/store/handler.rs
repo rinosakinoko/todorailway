@@ -65,8 +65,11 @@ impl TodorailwayStore for StoreHandler {
         request_store_actor(self.tx.clone(), req_gen, io_op).await
     }
 
-    async fn schedule_is_editing(&self, schedule_id: &str) -> Result<bool, IoError> {
-        let req_gen = |res_tx| StoreRequest::ScheduleIsEditing {
+    async fn find_draft_id_by_schedule_id(
+        &self,
+        schedule_id: &str,
+    ) -> Result<Option<String>, IoError> {
+        let req_gen = |res_tx| StoreRequest::FindDraftIdByScheduleId {
             schedule_id: schedule_id.to_string(),
             res_tx,
         };
@@ -75,11 +78,28 @@ impl TodorailwayStore for StoreHandler {
 
         request_store_actor(self.tx.clone(), req_gen, io_op).await
     }
-
-    async fn load_next_available_dispatch_session_init(
+    async fn find_draft_id_by_template_train_path_id(
         &self,
+        template_train_path_id: &str,
+    ) -> Result<Option<String>, IoError> {
+        let req_gen = |res_tx| StoreRequest::FindDraftIdByTemplateTrainPathId {
+            template_train_path_id: template_train_path_id.to_string(),
+            res_tx,
+        };
+
+        let io_op = IoOp::Inspect;
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_dispatch_session_init(
+        &self,
+        schedule_id: &str,
     ) -> Result<DispatchSessionInitData, IoError> {
-        let req_gen = |res_tx| StoreRequest::LoadNextAvailableDispatchSessionInit { res_tx };
+        let req_gen = |res_tx| StoreRequest::LoadDispatchSessionInit {
+            schedule_id: schedule_id.to_string(),
+            res_tx,
+        };
 
         let io_op = IoOp::Load(IoOpTarget::Schedule);
 

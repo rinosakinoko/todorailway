@@ -8,18 +8,20 @@ use crate::engine::store::{message::StoreRequest, StoreCfg};
 mod apply_dispatch_persistence_request;
 mod archive_schedule;
 mod delete;
+mod find_draft_id_by_schedule_id;
+mod find_draft_id_by_template_train_path_id;
 mod helper;
 mod load;
 mod save;
-mod schedule_is_editing;
 mod upsert;
 use apply_dispatch_persistence_request::*;
 use archive_schedule::*;
 use delete::*;
+use find_draft_id_by_schedule_id::*;
+use find_draft_id_by_template_train_path_id::*;
 use helper::*;
 use load::*;
 use save::*;
-use schedule_is_editing::*;
 use upsert::*;
 
 pub(crate) struct StoreActor;
@@ -41,8 +43,11 @@ impl StoreActor {
 
         while let Some(request) = rx.recv().await {
             match request {
-                StoreRequest::LoadNextAvailableDispatchSessionInit { res_tx } => {
-                    execute(|| load_next_available_dispatch_session_init(&conn), res_tx);
+                StoreRequest::LoadDispatchSessionInit {
+                    schedule_id,
+                    res_tx,
+                } => {
+                    execute(|| load_dispatch_session_init(&conn, &schedule_id), res_tx);
                 }
                 StoreRequest::ApplyDispatchPersistenceRequest {
                     persistence_request,
@@ -76,11 +81,20 @@ impl StoreActor {
                         res_tx,
                     );
                 }
-                StoreRequest::ScheduleIsEditing {
+                StoreRequest::FindDraftIdByScheduleId {
                     schedule_id,
                     res_tx,
                 } => {
-                    execute(|| schedule_is_editing(&conn, &schedule_id), res_tx);
+                    execute(|| find_draft_id_by_schedule_id(&conn, &schedule_id), res_tx);
+                }
+                StoreRequest::FindDraftIdByTemplateTrainPathId {
+                    template_train_path_id,
+                    res_tx,
+                } => {
+                    execute(
+                        || find_draft_id_by_template_train_path_id(&conn, &template_train_path_id),
+                        res_tx,
+                    );
                 }
                 StoreRequest::Save { op_type, res_tx } => {
                     execute(|| save(&mut conn, op_type), res_tx);
@@ -91,6 +105,7 @@ impl StoreActor {
                 StoreRequest::Delete { op_type, res_tx } => {
                     execute(|| delete(&mut conn, op_type), res_tx);
                 }
+
                 StoreRequest::LoadSchedule {
                     schedule_id,
                     res_tx,

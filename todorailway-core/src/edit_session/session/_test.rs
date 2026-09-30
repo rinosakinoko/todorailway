@@ -14,7 +14,7 @@ fn session_with_schedule_inspection() {
         name: "test_schedule".to_string(),
         start_time: base_time(),
     };
-    let session = CoreEditSession::new(option).unwrap();
+    let (session, _req) = CoreEditSession::new(option).unwrap();
 
     // when
     let inspection = session.inspect();
@@ -29,7 +29,7 @@ fn session_with_template_schedule_inspection() {
         start_time: NaiveTime::from_hms_opt(0, 0, 0).unwrap(),
         name: "test_template_schedule".to_string(),
     };
-    let session = CoreEditSession::new(option).unwrap();
+    let (session, _req) = CoreEditSession::new(option).unwrap();
 
     // when
     let inspection = session.inspect();
@@ -47,7 +47,7 @@ fn session_with_template_train_path_inspection() {
         name: "test_template_train_path".to_string(),
         train_type: TrainType::LimitedExpress,
     };
-    let session = CoreEditSession::new(option).unwrap();
+    let (session, _req) = CoreEditSession::new(option).unwrap();
 
     // when
     let inspection = session.inspect();

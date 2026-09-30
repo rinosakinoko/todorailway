@@ -7,26 +7,28 @@ use uuid::Uuid;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 pub enum OperationCommand {
-    InitDispatchSessionNextAvailable,
+    InitDispatchSession {
+        schedule_id: Uuid,
+    },
 
     EditNewTemplateSchedule {
         name: String,
         start_time: NaiveTime,
     },
-    EditRestoreTemplateSchedule(Uuid),
+    EditDraftTemplateSchedule(Uuid),
     // ReEditTemplateSchedule(Uuid),
     EditNewTemplateTrainPath {
         name: String,
         train_type: TrainType,
     },
-    EditRestoreTemplateTrainPath(Uuid),
-    // ReEditTemplateTrainPath(Uuid),
+    EditDraftTemplateTrainPath(Uuid),
+    ReEditTemplateTrainPath(Uuid),
     EditNewSchedule {
         name: String,
         start_time: SerializableUtc,
     },
     EditNewScheduleFromTemplate(Uuid, NaiveDate),
-    EditRestoreSchedule(Uuid),
+    EditDraftSchedule(Uuid),
     ReEditSchedule(Uuid),
 }
 
@@ -34,14 +36,15 @@ impl OperationCommand {
     pub fn kind_str(&self) -> &'static str {
         type C = OperationCommand;
         match self {
-            C::InitDispatchSessionNextAvailable => "initDispatchSessionNextAvailable",
+            C::InitDispatchSession { .. } => "initDispatchSession",
             C::EditNewTemplateSchedule { .. } => "editNewTemplateSchedule",
-            C::EditRestoreTemplateSchedule(_) => "editRestoreTemplateSchedule",
+            C::EditDraftTemplateSchedule(_) => "editDraftTemplateSchedule",
             C::EditNewTemplateTrainPath { .. } => "editNewTemplateTrainPath",
-            C::EditRestoreTemplateTrainPath(_) => "editRestoreTemplateTrainPath",
+            C::EditDraftTemplateTrainPath(_) => "editDraftTemplateTrainPath",
+            C::ReEditTemplateTrainPath(_) => "reEditTemplateTrainPath",
             C::EditNewSchedule { .. } => "editNewSchedule",
             C::EditNewScheduleFromTemplate(_, _) => "editNewScheduleFromTemplate",
-            C::EditRestoreSchedule(_) => "editRestoreSchedule",
+            C::EditDraftSchedule(_) => "editDraftSchedule",
             C::ReEditSchedule(_) => "reEditSchedule",
         }
     }

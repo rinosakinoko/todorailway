@@ -92,6 +92,58 @@ export const useToDoRailway = () => {
           kind: "fetchAll",
         });
       },
+      fetchDraftScheduleList: async () => {
+        return backend.applyDraftScheduleDatabaseCommand({
+          kind: "fetchAll",
+        });
+      },
+      fetchDraftTemplateScheduleList: async () => {
+        return backend.applyDraftTemplateScheduleDatabaseCommand({
+          kind: "fetchAll",
+        });
+      },
+      fetchDraftTemplateTrainPathList: async () => {
+        return backend.applyDraftTemplateTrainPathDatabaseCommand({
+          kind: "fetchAll",
+        });
+      },
+    };
+  }, [backend]);
+
+  const mutTodorailwayDatabase = useMemo(() => {
+    return {
+      deleteTemplateSchedule: async (templateScheduleId: string) => {
+        return backend.applyTemplateScheduleDatabaseCommand({
+          kind: "delete",
+          template_schedule_id: templateScheduleId,
+        });
+      },
+      deleteTemplateTrainPath: async (templateTrainPathId: string) => {
+        return backend.applyTemplateTrainPathDatabaseCommand({
+          kind: "delete",
+          template_train_path_id: templateTrainPathId,
+        });
+      },
+      deleteDraftSchedule: async (draftScheduleId: string) => {
+        return backend.applyDraftScheduleDatabaseCommand({
+          kind: "delete",
+          draft_schedule_id: draftScheduleId,
+        });
+      },
+      deleteDraftTemplateSchedule: async (draftTemplateScheduleId: string) => {
+        return backend.applyDraftTemplateScheduleDatabaseCommand({
+          kind: "delete",
+          draft_template_schedule_id: draftTemplateScheduleId,
+        });
+      },
+      deleteDraftTemplateTrainPath: async (
+        draftTemplateTrainPathId: string,
+      ) => {
+        return backend.applyDraftTemplateTrainPathDatabaseCommand({
+          kind: "delete",
+          draft_template_train_path_id: draftTemplateTrainPathId,
+        });
+      },
     };
   }, [backend]);
 
@@ -101,6 +153,7 @@ export const useToDoRailway = () => {
     dispatchMutation,
     editMutation,
     todorailwayDatabase,
+    mutTodorailwayDatabase,
 
     isLoading: opInfoQuery.isPending,
     fetchOpInfoFailed: opInfoQuery.isError,

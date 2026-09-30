@@ -1,4 +1,3 @@
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { ToastContainer } from "react-toastify";
 import Pages from "./pages";
 import { ErrorBoundary, FallbackProps } from "react-error-boundary";
@@ -13,7 +12,7 @@ export default function App() {
         <Pages />
         <ToastContainer />
       </ErrorBoundary>
-      <ReactQueryDevtools initialIsOpen={false} />
+      {/* <ReactQueryDevtools initialIsOpen={false} /> */}
     </>
   );
 }

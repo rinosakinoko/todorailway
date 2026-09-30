@@ -30,7 +30,7 @@ pub enum DispatcherView {
         schedule: ScheduleView,
         train_path: TrainPathView,
         following_train_paths: Vec<TrainPathView>,
-        timeline_element: ActivatedTimelineElementView,
+        activated_timeline_element: ActivatedTimelineElementView,
         following_timeline_elements: Vec<TimelineElementView>,
         tasks: Vec<TaskView>,
     },

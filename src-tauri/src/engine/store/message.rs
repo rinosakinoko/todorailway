@@ -30,11 +30,16 @@ pub enum StoreRequest {
         schedule_version: Option<u64>,
         res_tx: StoreResTx<()>,
     },
-    ScheduleIsEditing {
+    FindDraftIdByScheduleId {
         schedule_id: String,
-        res_tx: StoreResTx<bool>,
+        res_tx: StoreResTx<Option<String>>,
     },
-    LoadNextAvailableDispatchSessionInit {
+    FindDraftIdByTemplateTrainPathId {
+        template_train_path_id: String,
+        res_tx: StoreResTx<Option<String>>,
+    },
+    LoadDispatchSessionInit {
+        schedule_id: String,
         res_tx: StoreResTx<DispatchSessionInitData>,
     },
     LoadSchedule {

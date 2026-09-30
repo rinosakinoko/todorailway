@@ -10,13 +10,13 @@ export type DatabaseCommandCandidate = { "kind": "fetchScheduleList" } | { "kind
 
 export type DatabaseInitStatus = { "status": "initializing" } | { "status": "ready" } | { "status": "failed", error: ApiError, };
 
-export type DispatchCommandCandidate = { "kind": "temporarilyClose" } | { "kind": "start" } | { "kind": "next" } | { "kind": "terminate" } | { "kind": "completeTask", tasks: Array<TaskView>, };
+export type DispatchCommandCandidate = { "kind": "temporarilyClose" } | { "kind": "progress" } | { "kind": "terminate" } | { "kind": "completeTask", tasks: Array<TaskView>, };
 
-export type DispatchCommandForm = { "kind": "temporarilyClose", } | { "kind": "start", now: UtcString, } | { "kind": "next", now: UtcString, } | { "kind": "terminate", } | { "kind": "completeTask", task_id: string, now: UtcString, };
+export type DispatchCommandForm = { "kind": "progress", now: UtcString, } | { "kind": "temporarilyClose", } | { "kind": "terminate", } | { "kind": "completeTask", task_id: string, now: UtcString, };
 
 export type DispatchSessionInfo = { dispatcherView: DispatcherView, availableCommands: Array<DispatchCommandCandidate>, };
 
-export type DispatcherView = { "status": "beforeDeparture", schedule: ScheduleView, nextTrainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, } | { "status": "running", schedule: ScheduleView, trainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, timelineElement: ActivatedTimelineElementView, followingTimelineElements: Array<TimelineElementView>, tasks: Array<TaskView>, } | { "status": "finished", schedule: ScheduleView, };
+export type DispatcherView = { "status": "beforeDeparture", schedule: ScheduleView, nextTrainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, } | { "status": "running", schedule: ScheduleView, trainPath: TrainPathView, followingTrainPaths: Array<TrainPathView>, activatedTimelineElement: ActivatedTimelineElementView, followingTimelineElements: Array<TimelineElementView>, tasks: Array<TaskView>, } | { "status": "finished", schedule: ScheduleView, };
 
 export type DraftScheduleDatabaseCommandForm = { "kind": "fetchAll", } | { "kind": "delete", draft_schedule_id: string, };
 
@@ -74,7 +74,7 @@ export type EditSessionInfo = { "editTarget": "schedule", view: DraftScheduleVie
 
 export type OperationCommandCandidate = { "kind": "initDispatchSessionNextAvailable" };
 
-export type OperationCommandForm = { "kind": "initDispatchSessionNextAvailable" } | { "kind": "editNewTemplateSchedule", name: string, start_time: string, } | { "kind": "editRestoreTemplateSchedule", template_id: string, } | { "kind": "editNewTemplateTrainPath", name: string, train_type: TrainType, } | { "kind": "editRestoreTemplateTrainPath", template_id: string, } | { "kind": "editNewSchedule", name: string, start_time: UtcString, } | { "kind": "editNewScheduleFromTemplate", template_id: string, date: string, } | { "kind": "editRestoreSchedule", schedule_id: string, } | { "kind": "reEditSchedule", schedule_id: string, };
+export type OperationCommandForm = { "kind": "initDispatchSession", schedule_id: string, } | { "kind": "editNewTemplateSchedule", name: string, start_time: string, } | { "kind": "editDraftTemplateSchedule", draft_id: string, } | { "kind": "editNewTemplateTrainPath", name: string, train_type: TrainType, } | { "kind": "editDraftTemplateTrainPath", draft_id: string, } | { "kind": "reEditTemplateTrainPath", template_id: string, } | { "kind": "editNewSchedule", name: string, start_time: UtcString, } | { "kind": "editNewScheduleFromTemplate", template_id: string, date: string, } | { "kind": "editDraftSchedule", draft_id: string, } | { "kind": "reEditSchedule", schedule_id: string, };
 
 export type OperationInfo = { sessionInfo: SessionInfo, availableCommands: Array<OperationCommandCandidate>, };
 

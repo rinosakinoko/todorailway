@@ -12,11 +12,12 @@ use crate::{
     adapter::{
         prepare_draft_schedule_from_id, prepare_draft_template_schedule_from_id,
         prepare_draft_template_train_path_from_id, prepare_schedule_from_id,
-        prepare_template_schedule_from_id, try_core_persistence_request_into_io,
-        try_io_restore_triplet_into_core, try_io_schedule_into_mapping,
+        prepare_template_schedule_from_id, prepare_template_train_path_from_id,
+        try_core_persistence_request_into_io, try_io_restore_triplet_into_core,
+        try_io_schedule_into_mapping, try_string_into_uuid,
     },
     engine::session::Session,
-    error::{EngineOp, InvalidSequenceError, MapErrIntoEngine, UnimplementedError},
+    error::{EngineOp, InvalidSequenceError, MapErrIntoEngine},
     info::{
         dispatch_session_info_from_core, edit_session_info_from_inspection,
         operation_info_with_dispatch_session, operation_info_with_edit_session,
@@ -73,45 +74,48 @@ impl TodorailwayEngine {
         type EditInit = EditSessionInitOption;
 
         match command {
-            C::InitDispatchSessionNextAvailable => {
-                self.init_dispatch_session_next_available().await
-            }
+            C::InitDispatchSession { schedule_id } => self.init_dispatch_session(schedule_id).await,
             C::EditNewSchedule { name, start_time } => {
                 self.init_edit_session(EditInit::NewSchedule {
                     name,
                     start_time: *start_time,
                 })
+                .await
             }
             C::EditNewTemplateSchedule { name, start_time } => {
                 self.init_edit_session(EditInit::NewTemplateSchedule { name, start_time })
+                    .await
             }
             C::EditNewTemplateTrainPath { name, train_type } => {
                 self.init_edit_session(EditInit::NewTemplateTrainPath { name, train_type })
+                    .await
             }
-            C::EditRestoreSchedule(schedule_id) => {
+            C::EditDraftSchedule(draft_id) => {
                 let map =
-                    prepare_draft_schedule_from_id(&*self.store, schedule_id, EngineOp::EditInit)
+                    prepare_draft_schedule_from_id(&*self.store, draft_id, EngineOp::EditInit)
                         .await?;
 
-                self.init_edit_session(EditInit::RestoreSchedule(map))
+                self.init_edit_session(EditInit::DraftSchedule(map)).await
             }
-            C::EditRestoreTemplateSchedule(template_schedule_id) => {
+            C::EditDraftTemplateSchedule(draft_id) => {
                 let map = prepare_draft_template_schedule_from_id(
                     &*self.store,
-                    template_schedule_id,
+                    draft_id,
                     EngineOp::EditInit,
                 )
                 .await?;
-                self.init_edit_session(EditInit::RestoreTemplateSchedule(map))
+                self.init_edit_session(EditInit::DraftTemplateSchedule(map))
+                    .await
             }
-            C::EditRestoreTemplateTrainPath(template_train_path_id) => {
+            C::EditDraftTemplateTrainPath(draft_id) => {
                 let map = prepare_draft_template_train_path_from_id(
                     &*self.store,
-                    template_train_path_id,
+                    draft_id,
                     EngineOp::EditInit,
                 )
                 .await?;
-                self.init_edit_session(EditInit::RestoreTemplateTrainPath(map))
+                self.init_edit_session(EditInit::DraftTemplateTrainPath(map))
+                    .await
             }
             C::EditNewScheduleFromTemplate(template_schedule_id, start) => {
                 let map = prepare_template_schedule_from_id(
@@ -121,27 +125,54 @@ impl TodorailwayEngine {
                 )
                 .await?;
                 self.init_edit_session(EditInit::NewScheduleFromTemplate(map, start))
+                    .await
             }
             C::ReEditSchedule(schedule_id) => {
-                let draft_exists = self
+                let draft_id = self
                     .store
-                    .schedule_is_editing(&schedule_id.to_string())
+                    .find_draft_id_by_schedule_id(&schedule_id.to_string())
                     .await
                     .map_err_into_engine(EngineOp::EditInit)?;
 
-                if draft_exists {
-                    let draft = prepare_draft_schedule_from_id(
-                        &*self.store,
-                        schedule_id,
-                        EngineOp::EditInit,
-                    )
-                    .await?;
-                    self.init_edit_session(EditInit::RestoreSchedule(draft))
+                if let Some(draft_id) = draft_id {
+                    let draft_id = try_string_into_uuid(draft_id, "draft_id")?;
+                    let draft =
+                        prepare_draft_schedule_from_id(&*self.store, draft_id, EngineOp::EditInit)
+                            .await?;
+                    self.init_edit_session(EditInit::DraftSchedule(draft)).await
                 } else {
                     let map =
                         prepare_schedule_from_id(&*self.store, schedule_id, EngineOp::EditInit)
                             .await?;
-                    self.init_edit_session(EditInit::ReEditSchedule(map))
+                    self.init_edit_session(EditInit::ReEditSchedule(map)).await
+                }
+            }
+            C::ReEditTemplateTrainPath(template_path_id) => {
+                let draft_id = self
+                    .store
+                    .find_draft_id_by_template_train_path_id(&template_path_id.to_string())
+                    .await
+                    .map_err_into_engine(EngineOp::EditInit)?;
+
+                if let Some(draft_id) = draft_id {
+                    let draft_id = try_string_into_uuid(draft_id, "draft_id")?;
+                    let draft = prepare_draft_template_train_path_from_id(
+                        &*self.store,
+                        draft_id,
+                        EngineOp::EditInit,
+                    )
+                    .await?;
+                    self.init_edit_session(EditInit::DraftTemplateTrainPath(draft))
+                        .await
+                } else {
+                    let map = prepare_template_train_path_from_id(
+                        &*self.store,
+                        template_path_id,
+                        EngineOp::EditInit,
+                    )
+                    .await?;
+                    self.init_edit_session(EditInit::ReEditTemplateTrainPath(map))
+                        .await
                 }
             }
         }

@@ -5,12 +5,14 @@ import { PencilLine } from "lucide-react";
 export function InlineTextEditor({
   onConfirm,
   placeholder,
+  placeholderStyle,
   className,
   defaultValue,
   isError,
 }: {
   onConfirm: (text: string) => void;
   placeholder?: string;
+  placeholderStyle?: string;
   className?: string;
   defaultValue?: string;
   isError?: boolean;
@@ -72,9 +74,13 @@ export function InlineTextEditor({
         // ─── 通常モード（通常のテキスト要素を表示） ───
         <span
           onClick={startEditing}
-          className={`${className} flex flex-row items-center gap-1.5 ${isError ? "rounded-2xs border-b-2 border-red-600/50 p-1" : ""}`}
+          className={`${className} flex flex-row items-center gap-1.5 ${isError ? "rounded-2xs border-b border-red-500 p-1" : ""}`}
         >
-          {text || <span className="text-gray-600/60">{placeholder}</span>}
+          {text || (
+            <span className={`${placeholderStyle ?? "text-gray-600/60"} `}>
+              {placeholder}
+            </span>
+          )}
 
           <PencilLine className="text-white/50" size={15} />
         </span>

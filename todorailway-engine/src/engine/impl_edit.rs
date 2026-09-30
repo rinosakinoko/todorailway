@@ -16,7 +16,7 @@ use crate::{
 use super::*;
 
 impl TodorailwayEngine {
-    pub(crate) fn init_edit_session(
+    pub(crate) async fn init_edit_session(
         &mut self,
         init_opt: core::EditSessionInitOption,
     ) -> Result<OperationInfo, EngineError> {
@@ -25,10 +25,11 @@ impl TodorailwayEngine {
             return Err(InvalidSequenceError::AnotherSessionAlreadyExists.into_engine_error(op));
         };
 
-        let (session, inspection) = {
-            let s = CoreEditSession::new(init_opt).map_err_into_engine(op)?;
+        let init_opt_kind = init_opt.kind_str();
+        let (session, inspection, persist_req) = {
+            let (s, req) = CoreEditSession::new(init_opt).map_err_into_engine(op)?;
             let inspection = s.inspect();
-            (Session::Edit(s.into()), inspection)
+            (Session::Edit(s.into()), inspection, req)
         };
 
         self.session = Some(session);
@@ -36,6 +37,13 @@ impl TodorailwayEngine {
             let info = edit_session_info_from_inspection(inspection);
             operation_info_with_edit_session(info)
         };
+
+        apply_persist_request(&*self.store, persist_req, op).await?;
+
+        tracing::info!(
+            event = "engine.init_edit_session.completed",
+            status = %init_opt_kind,
+        );
 
         Ok(info)
     }

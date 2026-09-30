@@ -8,22 +8,15 @@ use crate::{DispatchCommand, SerializableUtc};
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum DispatchCommandForm {
+    Progress { now: SerializableUtc },
     TemporarilyClose {},
-    Start { now: SerializableUtc },
-    Next { now: SerializableUtc },
     Terminate {},
     CompleteTask { task_id: Uuid, now: SerializableUtc },
 }
 
 impl DispatchCommandForm {
     pub fn kind_str(&self) -> &'static str {
-        match self {
-            DispatchCommandForm::TemporarilyClose { .. } => "temporarilyClose",
-            DispatchCommandForm::Start { .. } => "start",
-            DispatchCommandForm::Next { .. } => "next",
-            DispatchCommandForm::Terminate { .. } => "terminate",
-            DispatchCommandForm::CompleteTask { .. } => "completeTask",
-        }
+        DispatchCommand::from(self.clone()).kind_str()
     }
 }
 
@@ -31,8 +24,8 @@ impl From<DispatchCommandForm> for DispatchCommand {
     fn from(form: DispatchCommandForm) -> Self {
         match form {
             DispatchCommandForm::TemporarilyClose { .. } => Self::TemporarilyClose,
-            DispatchCommandForm::Start { now } => Self::Start { now },
-            DispatchCommandForm::Next { now } => Self::Next { now },
+            DispatchCommandForm::Progress { now } => Self::Progress { now },
+
             DispatchCommandForm::Terminate { .. } => Self::Terminate,
             DispatchCommandForm::CompleteTask { task_id, now } => {
                 Self::CompleteTask { task_id, now }

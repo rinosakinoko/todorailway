@@ -156,6 +156,7 @@ impl From<&UpsertOpType> for IoOp {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IoOpTarget {
+    DispatchSessionInitData,
     ActualData,
     Schedule,
     TemplateSchedule,
@@ -173,6 +174,7 @@ pub enum IoOpTarget {
 impl IoOpTarget {
     pub fn as_str(&self) -> &'static str {
         match self {
+            Self::DispatchSessionInitData => "DispatchSessionInitData",
             Self::ActualData => "ActualData",
             Self::Schedule => "Schedule",
             Self::TemplateSchedule => "TemplateSchedule",

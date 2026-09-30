@@ -3,6 +3,12 @@ import React, { createContext, useContext } from "react";
 import { DeepReadonly } from "../utils/customUtilityTypes";
 import {
   DispatchCommandForm,
+  DraftScheduleDatabaseCommandForm,
+  DraftScheduleList,
+  DraftTemplateScheduleDatabaseCommandForm,
+  DraftTemplateScheduleList,
+  DraftTemplateTrainPathDatabaseCommandForm,
+  DraftTemplateTrainPathList,
   EditCommandForm,
   OperationCommandForm,
   OperationInfo,
@@ -19,6 +25,18 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { toApiError } from "../utils/error";
+import {
+  useDraftScheduleList,
+  useDraftTemplateTrainPathList,
+  useScheduleList,
+  useTemplateTrainPathList,
+} from "./fetchData";
+export {
+  useScheduleList,
+  useDraftScheduleList,
+  useDraftTemplateTrainPathList,
+  useTemplateTrainPathList,
+};
 
 // backendをReact Contextで提供するためのコード
 const BackendContext = createContext<DeepReadonly<TodorailwayBackend> | null>(
@@ -86,4 +104,13 @@ export type TodorailwayBackend = {
   applyTemplateTrainPathDatabaseCommand: (
     command: TemplateTrainPathDatabaseCommandForm,
   ) => Promise<TemplateTrainPathList>;
+  applyDraftScheduleDatabaseCommand: (
+    command: DraftScheduleDatabaseCommandForm,
+  ) => Promise<DraftScheduleList>;
+  applyDraftTemplateScheduleDatabaseCommand: (
+    command: DraftTemplateScheduleDatabaseCommandForm,
+  ) => Promise<DraftTemplateScheduleList>;
+  applyDraftTemplateTrainPathDatabaseCommand: (
+    command: DraftTemplateTrainPathDatabaseCommandForm,
+  ) => Promise<DraftTemplateTrainPathList>;
 };

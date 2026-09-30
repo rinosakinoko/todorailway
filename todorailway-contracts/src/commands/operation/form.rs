@@ -11,24 +11,28 @@ use uuid::Uuid;
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum OperationCommandForm {
-    InitDispatchSessionNextAvailable,
+    InitDispatchSession {
+        schedule_id: Uuid,
+    },
 
     EditNewTemplateSchedule {
         name: String,
         start_time: NaiveTime,
     },
-    EditRestoreTemplateSchedule {
-        template_id: Uuid,
+    EditDraftTemplateSchedule {
+        draft_id: Uuid,
     },
     // ReEditTemplateSchedule{ template_id: Uuid },
     EditNewTemplateTrainPath {
         name: String,
         train_type: TrainType,
     },
-    EditRestoreTemplateTrainPath {
+    EditDraftTemplateTrainPath {
+        draft_id: Uuid,
+    },
+    ReEditTemplateTrainPath {
         template_id: Uuid,
     },
-    // ReEditTemplateTrainPath{ template_id: Uuid },
     EditNewSchedule {
         name: String,
         start_time: SerializableUtc,
@@ -37,8 +41,8 @@ pub enum OperationCommandForm {
         template_id: Uuid,
         date: NaiveDate,
     },
-    EditRestoreSchedule {
-        schedule_id: Uuid,
+    EditDraftSchedule {
+        draft_id: Uuid,
     },
     ReEditSchedule {
         schedule_id: Uuid,
@@ -47,18 +51,7 @@ pub enum OperationCommandForm {
 
 impl OperationCommandForm {
     pub fn kind_str(&self) -> &'static str {
-        type F = OperationCommandForm;
-        match self {
-            F::InitDispatchSessionNextAvailable => "initDispatchSessionNextAvailable",
-            F::EditNewTemplateSchedule { .. } => "editNewTemplateSchedule",
-            F::EditRestoreTemplateSchedule { .. } => "editRestoreTemplateSchedule",
-            F::EditNewTemplateTrainPath { .. } => "editNewTemplateTrainPath",
-            F::EditRestoreTemplateTrainPath { .. } => "editRestoreTemplateTrainPath",
-            F::EditNewSchedule { .. } => "editNewSchedule",
-            F::EditNewScheduleFromTemplate { .. } => "editNewScheduleFromTemplate",
-            F::EditRestoreSchedule { .. } => "editRestoreSchedule",
-            F::ReEditSchedule { .. } => "reEditSchedule",
-        }
+        OperationCommand::from(self.clone()).kind_str()
     }
 }
 
@@ -66,24 +59,25 @@ impl From<OperationCommandForm> for OperationCommand {
     fn from(form: OperationCommandForm) -> Self {
         type F = OperationCommandForm;
         match form {
-            F::InitDispatchSessionNextAvailable => Self::InitDispatchSessionNextAvailable,
+            F::InitDispatchSession { schedule_id } => Self::InitDispatchSession { schedule_id },
             F::EditNewTemplateSchedule { name, start_time } => {
                 Self::EditNewTemplateSchedule { name, start_time }
             }
-            F::EditRestoreTemplateSchedule { template_id } => {
-                Self::EditRestoreTemplateSchedule(template_id)
-            }
+            F::EditDraftTemplateSchedule { draft_id } => Self::EditDraftTemplateSchedule(draft_id),
             F::EditNewTemplateTrainPath { name, train_type } => {
                 Self::EditNewTemplateTrainPath { name, train_type }
             }
-            F::EditRestoreTemplateTrainPath { template_id } => {
-                Self::EditRestoreTemplateTrainPath(template_id)
+            F::EditDraftTemplateTrainPath { draft_id } => {
+                Self::EditDraftTemplateTrainPath(draft_id)
+            }
+            F::ReEditTemplateTrainPath { template_id } => {
+                Self::ReEditTemplateTrainPath(template_id)
             }
             F::EditNewSchedule { name, start_time } => Self::EditNewSchedule { name, start_time },
             F::EditNewScheduleFromTemplate { template_id, date } => {
                 Self::EditNewScheduleFromTemplate(template_id, date)
             }
-            F::EditRestoreSchedule { schedule_id } => Self::EditRestoreSchedule(schedule_id),
+            F::EditDraftSchedule { draft_id } => Self::EditDraftSchedule(draft_id),
             F::ReEditSchedule { schedule_id } => Self::ReEditSchedule(schedule_id),
         }
     }

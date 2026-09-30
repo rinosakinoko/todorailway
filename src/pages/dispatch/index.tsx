@@ -1,8 +1,9 @@
 import { DispatcherView, DispatchSessionInfo } from "../../bindings/contracts";
 import { DispatchMutation } from "../../backend/useToDoRailway";
-import BeforeDeparture from "./components/BeforeDeparture";
-import Finished from "./components/Finished";
-import Running from "./components/Running";
+import Running from "./Running";
+import Finished from "./Finished";
+import BeforeDeparture from "./BeforeDepature";
+import { t } from "i18next";
 
 export default function Dispatch({
   sessionInfo,
@@ -14,7 +15,8 @@ export default function Dispatch({
   const availableCommands = sessionInfo.availableCommands;
   const dispatcherView = sessionInfo.dispatcherView;
   return (
-    <>
+    <article className="flex h-full flex-col items-center justify-center gap-5 *:h-full *:w-full">
+      <h1 className="sr-only">{t("dispatch.pageTitle")}</h1>
       {(() => {
         switch (dispatcherView.status) {
           case "beforeDeparture":
@@ -43,7 +45,7 @@ export default function Dispatch({
             );
         }
       })()}
-    </>
+    </article>
   );
 }
 

@@ -1,5 +1,6 @@
 import { t } from "i18next";
 import { TrainType } from "../bindings/type";
+import { minToSec } from "./time";
 
 export const deriveTrainTypeColor = (trainType: TrainType) => {
   let className: string;
@@ -32,7 +33,7 @@ export const adjustedTrainTypeForDisplay = (trainType: TrainType) => {
   const displayName = convertTrainTypeForDisplay(trainType);
   return (
     <span className="flex flex-row items-center justify-around">
-      {displayName[Symbol.iterator]().map((char, index) => (
+      {Array.from(displayName).map((char, index) => (
         <span key={index}>{char}</span>
       ))}
     </span>
@@ -108,4 +109,40 @@ function TrainTypeOption({
       {convertTrainTypeForDisplay(trainType)}
     </option>
   );
+}
+export function deriveSegmentAndBufferDurationSecFromTrainType(
+  trainType: TrainType,
+) {
+  switch (trainType) {
+    case "local":
+      return {
+        segment: minToSec(10),
+        buffer: minToSec(5),
+      };
+    case "semiExpress":
+      return {
+        segment: minToSec(20),
+        buffer: minToSec(5),
+      };
+    case "express":
+      return {
+        segment: minToSec(25),
+        buffer: minToSec(5),
+      };
+    case "rapidExpress":
+      return {
+        segment: minToSec(50),
+        buffer: minToSec(5),
+      };
+    case "limitedExpress":
+      return {
+        segment: minToSec(75),
+        buffer: minToSec(5),
+      };
+    default:
+      return {
+        segment: minToSec(25),
+        buffer: minToSec(5),
+      };
+  }
 }

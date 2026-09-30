@@ -11,7 +11,7 @@ import {
 } from "../../../bindings/contracts";
 
 import { useMutation } from "@tanstack/react-query";
-import ScheduleArticle from "./article";
+import ScheduleMain from "./main";
 import ScheduleHeader from "./header";
 import {
   initScheduleEditInfoStore,
@@ -23,6 +23,7 @@ import { useCallback, useEffect } from "react";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
 
 import { EditNavBar } from "../components/EditNavBar";
+import { t } from "i18next";
 
 export default function Schedule({
   view,
@@ -56,20 +57,22 @@ export default function Schedule({
   const finalizeDisabled = !(view.warnings.length === 0);
   return (
     <>
-      <EditNavBar
-        finalizeDisabled={finalizeDisabled}
-        close={async () => {
-          await mutation.mutateAsync({ kind: "close" });
-        }}
-        finalize={async () => {
-          await mutation.mutateAsync({ kind: "finalize" });
-        }}
-      />
-      {/*sectionのpbはnavの高さ分だけ確保*/}
-      <section className="flex flex-col gap-3 p-1 pb-20">
+      {/*articleのpbはnavの高さ分だけ確保*/}
+      <article className="flex flex-col gap-3 p-1 pb-20">
+        <h1 className="sr-only">{t("edit.schedule.pageTitle")}</h1>
+        <EditNavBar
+          finalizeDisabled={finalizeDisabled}
+          close={async () => {
+            await mutation.mutateAsync({ kind: "close" });
+          }}
+          finalize={async () => {
+            await mutation.mutateAsync({ kind: "finalize" });
+          }}
+          notReEditable
+        />
         <ScheduleHeader />
-        <ScheduleArticle />
-      </section>
+        <ScheduleMain />
+      </article>
     </>
   );
 }

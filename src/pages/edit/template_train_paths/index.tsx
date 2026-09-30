@@ -11,7 +11,6 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
-import { toastSuccess } from "../../../utils/toast";
 
 import {
   initTemplateTrainPathEditInfoStore,
@@ -19,8 +18,9 @@ import {
   updateTemplateTrainPathEditInfoStore,
 } from "./infoStore";
 import { TemplateTrainPathHeader } from "./header";
-import { TemplateTrainPathArticle } from "./article";
+import { TemplateTrainPathMain } from "./main";
 import { EditNavBar } from "../components/EditNavBar";
+import { t } from "i18next";
 
 export default function TemplateTrainPath({
   view,
@@ -58,24 +58,24 @@ export default function TemplateTrainPath({
   const finalizeDisabled = !(view.warnings.length === 0);
   return (
     <>
-      <section className="flex flex-col gap-3 p-1 pb-20">
+      <article className="flex flex-col items-center justify-center gap-3 p-1 pb-20">
+        <h1 className="sr-only">{t("edit.templateTrainPath.pageTitle")}</h1>
         <EditNavBar
           close={() => mutation.mutate({ kind: "close" })}
           finalize={async () => {
             try {
               await mutation.mutateAsync({ kind: "finalize" });
-              toastSuccess("");
-            } catch (error) {
-              toastSuccess("Error : " + String(error));
+            } catch (_) {
+              console.error("Error finalizing edit");
             }
           }}
           finalizeDisabled={finalizeDisabled}
         />
-        <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-gray-600 p-3">
+        <div className="flex w-full max-w-2xl flex-col gap-2 rounded-xl border-2 border-gray-600 p-3">
           <TemplateTrainPathHeader />
-          <TemplateTrainPathArticle />
+          <TemplateTrainPathMain />
         </div>
-      </section>
+      </article>
     </>
   );
 }

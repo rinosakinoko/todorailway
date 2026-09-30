@@ -48,7 +48,9 @@ pub(crate) fn core_dispathcer_view_into_contracts(core_view: CoreDispatcherView)
                 .into_iter()
                 .map(core_train_path_view_into_contracts)
                 .collect(),
-            timeline_element: core_activated_timeline_element_view_into_contracts(timeline_element),
+            activated_timeline_element: core_activated_timeline_element_view_into_contracts(
+                timeline_element,
+            ),
             following_timeline_elements: following_timeline_elements
                 .into_iter()
                 .map(core_timeline_element_view_into_contracts)
@@ -125,16 +127,16 @@ pub(crate) fn derive_available_commands(
     match dispatcher_view {
         DispatcherView::BeforeDeparture { .. } => vec![
             DispatchCommandCandidate::TemporarilyClose,
-            DispatchCommandCandidate::Start,
+            DispatchCommandCandidate::Progress,
         ],
 
         DispatcherView::Running {
             tasks,
-            timeline_element,
+            activated_timeline_element: timeline_element,
             ..
         } => vec![
             DispatchCommandCandidate::TemporarilyClose,
-            DispatchCommandCandidate::Next,
+            DispatchCommandCandidate::Progress,
             DispatchCommandCandidate::CompleteTask {
                 tasks: tasks
                     .iter()

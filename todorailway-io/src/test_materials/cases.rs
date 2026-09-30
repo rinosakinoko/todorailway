@@ -2,9 +2,10 @@ pub mod apply_dispatch_persistence_request;
 pub mod archive_schedule;
 pub mod delete;
 pub mod load;
-pub mod load_dispatch_session_init_latest;
+pub mod load_dispatch_session_init;
 pub mod save;
 pub mod schedule_is_editing;
+pub mod template_train_path_is_editing;
 pub mod upsert;
 // 学習メモ：マクロの内部で、マクロが定義されている元のクレートのパスを使う場合は、$crateを使う必要がある。$crateは、マクロが定義されているクレートを指す特別な変数。マクロが定義されている元のクレートに定義されている型や関数を使用するためには、$crateを使って正しいパスを指定する必要がある。
 
@@ -31,36 +32,42 @@ macro_rules! __test_cases {
 
 #[macro_export]
 macro_rules! test_todorailway_store {
-
     (setup: $setup_store:expr) => {
         #[cfg(test)]
         mod test_apply_dispatch_persistence_request {
             use super::*;
             use $crate::test_materials::cases::apply_dispatch_persistence_request::*;
 
-            $crate::__test_cases!($setup_store, persist_snapshot, persist_full, persist_elem_actual, persist_task_actual);
-        }
-
-        #[cfg(test)]
-        mod test_load_dispatch_session_init_latest {
-            use super::*;
-            use $crate::test_materials::cases::load_dispatch_session_init_latest::*;
-
             $crate::__test_cases!(
-                $setup_store, next_available_schedule_means_the_schedule_that_is_not_archived_and_has_the_earliest_start_time,
-                restorable_when_both_actual_and_snapshot_exist,
-                schedule_without_restoration_when_neither_actual_nor_snapshot_exist,
-                schedule_without_restoration_when_only_snapshot_exists,
-                broken_data_detected_when_only_actual_exists,
-                archived_schedule_is_not_loaded_as_next_available_schedule,
+                $setup_store,
+                persist_snapshot,
+                persist_full,
+                persist_elem_actual,
+                persist_task_actual
             );
         }
 
         #[cfg(test)]
-        mod test_archive_schedule{
+        mod test_load_dispatch_session_init {
             use super::*;
-             use
-            $crate::test_materials::cases::archive_schedule::*;
+            use $crate::test_materials::cases::load_dispatch_session_init::*;
+
+            $crate::__test_cases!(
+                $setup_store,
+                archived_schedule_is_not_loadable,
+                return_not_fount_when_schedule_is_not_existing,
+                load_latest_version_schedule,
+                restorable_when_both_actual_and_snapshot_exist,
+                schedule_without_restoration_when_neither_actual_nor_snapshot_exist,
+                schedule_without_restoration_when_only_snapshot_exists,
+                broken_data_detected_when_only_actual_exists,
+            );
+        }
+
+        #[cfg(test)]
+        mod test_archive_schedule {
+            use super::*;
+            use $crate::test_materials::cases::archive_schedule::*;
 
             $crate::__test_cases!(
                 $setup_store,
@@ -70,66 +77,57 @@ macro_rules! test_todorailway_store {
         }
 
         #[cfg(test)]
-        mod test_save{
+        mod test_save {
             use super::*;
-             use
-            $crate::test_materials::cases::save::*;
+            use $crate::test_materials::cases::save::*;
 
             $crate::__test_cases!(
                 $setup_store,
                 old_version_schedule_get_archived_after_new_one_saved,
-                save_schedule_happy_path,    save_schedule_with_same_version_fails,
+                save_schedule_happy_path,
+                save_schedule_with_same_version_fails,
                 save_schedule_with_old_version_fails,
                 already_archived_schedule_is_not_saved_again,
             );
         }
 
         #[cfg(test)]
-        mod test_upsert{
+        mod test_upsert {
             use super::*;
-             use
-            $crate::test_materials::cases::upsert::*;
+            use $crate::test_materials::cases::upsert::*;
 
             $crate::__test_cases!(
                 $setup_store,
-
                 upsert_new_draft_schedule,
                 upsert_existing_draft_schedule,
-
-                upsert_new_draft_template_schedule, upsert_existing_draft_template_schedule,
-
-                upsert_new_draft_template_train_path, upsert_existing_draft_template_train_path,
-
-                upsert_new_template_train_path, upsert_existing_template_train_path,
-
-                upsert_new_template_schedule, upsert_existing_template_schedule,
-
+                upsert_new_draft_template_schedule,
+                upsert_existing_draft_template_schedule,
+                upsert_new_draft_template_train_path,
+                upsert_existing_draft_template_train_path,
+                upsert_new_template_train_path,
+                upsert_existing_template_train_path,
+                upsert_new_template_schedule,
+                upsert_existing_template_schedule,
             );
         }
 
         #[cfg(test)]
-        mod test_delete{
+        mod test_delete {
             use super::*;
-             use
-            $crate::test_materials::cases::delete::*;
+            use $crate::test_materials::cases::delete::*;
 
             $crate::__test_cases!(
                 $setup_store,
                 delete_draft_schedule_success,
                 error_when_delete_not_existing_draft_schedule,
-
                 delete_draft_template_schedule_success,
                 error_when_delete_not_existing_draft_template_schedule,
-
                 delete_draft_template_train_path_success,
                 error_when_delete_not_existing_draft_template_train_path,
-
                 delete_template_schedule_success,
                 error_when_delete_not_existing_template_schedule,
-
                 delete_template_train_path_success,
                 error_when_delete_not_existing_template_train_path,
-
                 delete_schedule_at_every_version,
                 delete_schedule_success,
                 error_when_delete_not_existing_schedule,
@@ -137,66 +135,54 @@ macro_rules! test_todorailway_store {
         }
 
         #[cfg(test)]
-        mod test_load{
-             use super::*;
-             use
-            $crate::test_materials::cases::load::*;
+        mod test_load {
+            use super::*;
+            use $crate::test_materials::cases::load::*;
 
             $crate::__test_cases!(
                 $setup_store,
-
                 // schedule
-                does_not_load_archived_schedule, error_when_load_not_existing_schedule, load_latest_schedule,
+                does_not_load_archived_schedule,
+                error_when_load_not_existing_schedule,
+                load_latest_version_schedule,
                 load_schedule_success,
-
                 // schedule_force
                 error_when_load_schedule_with_not_existing_id,
                 error_when_load_schedule_with_not_existing_version,
                 load_schedule_force_with_version_success,
                 load_schedule_force_without_version_success,
-
                 // template_schedule
                 error_when_load_not_existing_template_schedule,
                 load_template_schedule_success,
-
                 // template_train_path
                 error_when_load_not_existing_template_train_path,
                 load_template_train_path_success,
-
                 // draft_schedule
                 error_when_load_not_existing_draft_schedule,
                 load_draft_schedule_success,
-
                 // draft_template_schedule
                 error_when_load_not_existing_draft_template_schedule,
                 load_draft_template_schedule_success,
-
                 // draft_template_train_path
                 error_when_load_not_existing_draft_template_train_path,
                 load_draft_template_train_path_success,
-
                 // schedule_list
                 load_schedule_list_works,
                 return_empty_list_when_no_schedules,
                 return_latest_version_schedules_only_in_list,
                 return_not_archived_schedules_only_in_list,
-
                 // template_schedule_list
                 load_template_schedule_list_works,
                 return_empty_list_when_no_template_schedules,
-
                 // template_train_path_list
                 load_template_train_path_list_works,
                 return_empty_list_when_no_template_train_paths,
-
                 // draft_schedule_list
                 load_draft_schedule_list_works,
                 return_empty_list_when_no_draft_schedules,
-
                 // draft_template_schedule_list
                 load_draft_template_schedule_list_works,
                 return_empty_list_when_no_draft_template_schedules,
-
                 // draft_template_train_path_list
                 load_draft_template_train_path_list_works,
                 return_empty_list_when_no_draft_template_train_paths,
@@ -204,17 +190,28 @@ macro_rules! test_todorailway_store {
         }
 
         #[cfg(test)]
-        mod test_schedule_is_editing{
+        mod test_schedule_is_editing {
 
             use super::*;
-             use
-            $crate::test_materials::cases::schedule_is_editing::*;
+            use $crate::test_materials::cases::schedule_is_editing::*;
 
             $crate::__test_cases!(
                 $setup_store,
-                true_when_draft_schedule_with_specified_id_is_existing,
-                false_when_draft_schedule_with_specified_id_is_not_existing,
+                return_draft_id_when_draft_schedule_with_specified_id_is_existing,
+                return_none_when_draft_schedule_with_specified_id_is_not_existing,
+            );
+        }
 
+        #[cfg(test)]
+        mod test_template_train_path_is_editing {
+
+            use super::*;
+            use $crate::test_materials::cases::template_train_path_is_editing::*;
+
+            $crate::__test_cases!(
+                $setup_store,
+                return_draft_id_when_draft_template_train_path_with_specified_id_is_existing,
+                return_none_when_draft_template_train_path_with_specified_id_is_not_existing,
             );
         }
     };

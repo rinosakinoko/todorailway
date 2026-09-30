@@ -3,7 +3,7 @@ import { useState } from "react";
 import {
   hourToMin,
   minToSec,
-  secToHourMin,
+  secToHourMinSec,
   secToMin,
 } from "../../../../utils/time";
 
@@ -21,7 +21,8 @@ export function InlineTimeDeltaEditor({
   isError?: boolean;
 }) {
   // 1. テキストの内容を管理するState
-  const { hour: defaultHour, min: defaultMin } = secToHourMin(defaultValueSec);
+  const { hour: defaultHour, min: defaultMin } =
+    secToHourMinSec(defaultValueSec);
 
   const [hour, setHour] = useState(defaultHour);
   const [minute, setMinute] = useState(defaultMin);

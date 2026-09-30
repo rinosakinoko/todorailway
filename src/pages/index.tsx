@@ -5,6 +5,7 @@ import Edit from "./edit";
 import MainMenu from "./mainMenu";
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { TermsAgreement } from "./TermsAgreement";
 
 export default function Pages() {
   const {
@@ -16,12 +17,7 @@ export default function Pages() {
     fetchOpInfoFailed,
     opInfoFetchError,
   } = useToDoRailway();
-  const { t, i18n } = useTranslation();
-
-  const toggleLanguage = () => {
-    const newLang = i18n.language === "ja" ? "dev" : "ja";
-    i18n.changeLanguage(newLang);
-  };
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (isLoading) {
@@ -31,10 +27,16 @@ export default function Pages() {
     }
   }, [isLoading]);
 
+  const mainPageAnimationProps = {
+    initial: { opacity: 0, x: -40 },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: -40 },
+    transition: { duration: 0.2 },
+  };
   const pageAnimationProps = {
-    initial: { opacity: 0 },
-    animate: { opacity: 1 },
-    exit: { opacity: 0 },
+    initial: { opacity: 0, x: 40 },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: 40 },
     transition: { duration: 0.2 },
   };
 
@@ -47,16 +49,12 @@ export default function Pages() {
   if (isLoading || !opInfo) return <p>{t("loading")}</p>;
   return (
     <>
-      <header>
-        <button onClick={toggleLanguage}>
-          {i18n.language === "ja" ? "Switch to dev" : "Switch to ja"}
-        </button>
-      </header>
       <main>
+        <TermsAgreement />
         <AnimatePresence mode="wait">
           {opInfo.sessionInfo.status === "notInitialized" && (
-            <motion.div key={"notInitialized"} {...pageAnimationProps}>
-              <MainMenu info={opInfo} mutation={operationMutation} />
+            <motion.div key={"notInitialized"} {...mainPageAnimationProps}>
+              <MainMenu mutation={operationMutation} />
             </motion.div>
           )}
           {opInfo.sessionInfo.status === "dispatch" && (

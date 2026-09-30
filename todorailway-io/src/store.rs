@@ -27,10 +27,19 @@ pub trait TodorailwayStore: Send + Sync + 'static {
         schedule_version: Option<u64>,
     ) -> Result<(), IoError>;
 
-    async fn schedule_is_editing(&self, schedule_id: &str) -> Result<bool, IoError>;
-
-    async fn load_next_available_dispatch_session_init(
+    async fn find_draft_id_by_schedule_id(
         &self,
+        schedule_id: &str,
+    ) -> Result<Option<String>, IoError>;
+
+    async fn find_draft_id_by_template_train_path_id(
+        &self,
+        template_train_path_id: &str,
+    ) -> Result<Option<String>, IoError>;
+
+    async fn load_dispatch_session_init(
+        &self,
+        schedule_id: &str,
     ) -> Result<DispatchSessionInitData, IoError>;
 
     async fn load_schedule(&self, schedule_id: &str) -> Result<IoSchedule, IoError>;
@@ -77,7 +86,6 @@ pub trait TodorailwayStore: Send + Sync + 'static {
 }
 
 pub enum DispatchSessionInitData {
-    NoSchedule,
     ScheduleWithoutRestoration(IoSchedule),
     Restorable(RestoreTriplet),
 }

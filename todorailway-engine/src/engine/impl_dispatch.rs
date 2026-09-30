@@ -1,7 +1,10 @@
+use uuid::Uuid;
+
 use super::*;
 impl TodorailwayEngine {
-    pub(super) async fn init_dispatch_session_next_available(
+    pub(super) async fn init_dispatch_session(
         &mut self,
+        schedule_id: Uuid,
     ) -> Result<OperationInfo, EngineError> {
         let op = EngineOp::DispatchInit;
         if self.session.is_some() {
@@ -10,21 +13,14 @@ impl TodorailwayEngine {
 
         let init_data = self
             .store
-            .load_next_available_dispatch_session_init()
+            .load_dispatch_session_init(&schedule_id.to_string())
             .await
             .map_err_into_engine(op)?;
 
         let session = match init_data {
-            // todo: これは仮実装
-            DispatchSessionInitData::NoSchedule => {
-                return Err(UnimplementedError {
-                    details: "スケジュールが見つからない場合の処理は未実装です。".to_string(),
-                }
-                .into_engine_error(op));
-            }
             DispatchSessionInitData::ScheduleWithoutRestoration(schedule) => {
                 tracing::info!(
-                    event = "engine.init_dispatch_session_next_available.completed",
+                    event = "engine.init_dispatch_session.completed",
                     status = "new_session_started"
                 );
                 let schedule = try_io_schedule_into_mapping(schedule)?;
@@ -32,7 +28,7 @@ impl TodorailwayEngine {
             }
             DispatchSessionInitData::Restorable(triplet) => {
                 tracing::info!(
-                    event = "engine.init_dispatch_session_next_available.completed",
+                    event = "engine.init_dispatch_session.completed",
                     status = "restored_session_started"
                 );
                 // todo: 復元の整合性が取れないときは、警告を返すとともに、rawscheduleから新規セッションを開始するようにする。
@@ -60,11 +56,7 @@ impl TodorailwayEngine {
     ) -> Result<OperationInfo, EngineError> {
         let op = EngineOp::DispatchCommand;
         match command {
-            DispatchCommand::Start { now } => {
-                self.apply_dispatch_mutation(|core| core.progress(*now))
-                    .await
-            }
-            DispatchCommand::Next { now } => {
+            DispatchCommand::Progress { now } => {
                 self.apply_dispatch_mutation(|core| core.progress(*now))
                     .await
             }
