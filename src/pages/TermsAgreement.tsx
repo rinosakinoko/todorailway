@@ -30,7 +30,7 @@ export function TermsAgreement() {
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="fixed inset-0 z-5000 flex items-center justify-center bg-black/50 p-4">
         <div className="flex flex-col items-center gap-8 rounded-lg bg-gray-800 p-6 text-white">
           <h2 className="text-lg font-bold">{t("termsAgreement.title")}</h2>
           <div className="flex flex-col items-center justify-start">

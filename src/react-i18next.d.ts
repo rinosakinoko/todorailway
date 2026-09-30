@@ -3,6 +3,6 @@ import { resources, defaultNS } from "./i18n";
 declare module "i18next" {
   interface CustomTypeOptions {
     defaultNS: typeof defaultNS;
-    resources: typeof resources.dev; // dev.jsonの型を基準にする
+    resources: typeof resources.ja;
   }
 }
