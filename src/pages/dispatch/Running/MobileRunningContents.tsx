@@ -10,6 +10,7 @@ import { FollowingTimelineElement } from "./components/FollowingTimelineElement"
 import { TaskList } from "./components/TaskList";
 import { AnimatePresence, motion } from "motion/react";
 import { RunningHeader } from "./components/Header";
+import { Yabane } from "./components/Yabane";
 
 export function MobileRunningContents({
   view,
@@ -36,14 +37,14 @@ export function MobileRunningContents({
       <RunningHeader view={view.trainPath} mutation={mutation} />
       <section className="relative flex h-full w-full max-w-md flex-col justify-start gap-2 pt-4 pb-20">
         <div
-          className={`absolute -z-999 min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
+          className={`absolute z-[-999] min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
         >
           <div className="yabane-container">
-            <div className="yabane" />
-            <div className="yabane" />
-            <div className="yabane" />
-            <div className="yabane" />
-            <div className="yabane" />
+            <Yabane />
+            <Yabane />
+            <Yabane />
+            <Yabane />
+            <Yabane />
           </div>
         </div>
 
