@@ -1,18 +1,18 @@
 {
   "$schema": "gen/schemas/desktop-schema.json",
-  "productName": "TodoRailway",
+  "productName": "ToDoRailway Preview",
   "version": "0.1.0",
-  "identifier": "com.rinos.todorailway",
+  "identifier": "com.rinosakinoko.todorailway.preview",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm run dev:tauri",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "cargo test && npm run build",
+    "beforeBuildCommand": "cargo test && npm run build:tauri",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
-        "title": "TodoRailway",
+        "title": "ToDoRailway Preview",
         "width": 1200,
         "height": 900,
         "resizable": true
@@ -31,6 +31,9 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "wix": { "language": ["ja-JP"] }
+    }
   }
 }

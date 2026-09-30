@@ -1,31 +1,28 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { ToastContainer } from "react-toastify";
+import Pages from "./pages";
+import { ErrorBoundary, FallbackProps } from "react-error-boundary";
+import Modal from "react-modal";
 
-import { TodorailwayBackendProvider } from "./api/BackendContext";
-import { Route, Routes } from "react-router";
-import Home from "./pages/Home";
-import Run from "./pages/Run";
-
-/*
-学習メモ：
-QueryClient はアプリ起動時に1回だけ生成
-その 同じインスタンスを QueryClientProvider に渡す
-子孫コンポーネントは useQueryClient() で取得
-*/
-const queryClient = new QueryClient();
+Modal.setAppElement("#root");
 
 export default function App() {
   return (
-    <TodorailwayBackendProvider>
-      <QueryClientProvider client={queryClient}>
-        <Routes>
-          <Route index element={<Home />} />
-          <Route path="run" element={<Run />} />
-          <Route path="edit" element={<p>Not implemented</p>} />
-          <Route path="settings" element={<p>Not implemented</p>} />
-        </Routes>
-        <ReactQueryDevtools initialIsOpen={false} />
-      </QueryClientProvider>
-    </TodorailwayBackendProvider>
+    <>
+      <ErrorBoundary FallbackComponent={ErrorFallback}>
+        <Pages />
+        <ToastContainer />
+      </ErrorBoundary>
+      {/* <ReactQueryDevtools initialIsOpen={false} /> */}
+    </>
+  );
+}
+
+function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
+  return (
+    <div role="alert">
+      <p>Something went wrong:</p>
+      <pre>{JSON.stringify(error)}</pre>
+      <button onClick={resetErrorBoundary}>Click here to try again</button>
+    </div>
   );
 }

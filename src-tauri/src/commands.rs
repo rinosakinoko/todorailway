@@ -1,0 +1,208 @@
+use std::{error::Error, time::Duration};
+
+use crate::{engine::EngineHandler, error::BackendError};
+use serde_json::json;
+use tauri::{AppHandle, Manager};
+use todorailway_contracts::{
+    ApiError, DispatchCommandForm, DraftScheduleDatabaseCommandForm, DraftScheduleList,
+    DraftTemplateScheduleDatabaseCommandForm, DraftTemplateScheduleList,
+    DraftTemplateTrainPathDatabaseCommandForm, DraftTemplateTrainPathList, EditCommandForm,
+    OperationCommandForm, OperationInfo, ScheduleDatabaseCommandForm, ScheduleList,
+    TemplateScheduleDatabaseCommandForm, TemplateScheduleList,
+    TemplateTrainPathDatabaseCommandForm, TemplateTrainPathList,
+};
+use tracing::{instrument, Span};
+
+use uuid::Uuid;
+
+// 学習メモ：データベース系のコマンドだけ構造体ごとに作成しているけれど、これはシグネチャに返り値を明示して型安全性を担保するためなので大丈夫。
+// 「返り値を型のシグネチャ（型定義）で明確に表現する」ための今回の設計は、Rustにおけるベストプラクティスなのでそこまで不安にならなくても大丈夫。コードの重複が気になってきたらマクロにまとめるとかすればよいです。
+// 学習メモ：「シグネチャが同じならenumでコマンドにまとめる」「シグネチャが異なるなら別々に作成する」戦場の鉄則ゥ★
+
+// trace_id: 1つのフロー全体（UI→コマンド→store→core）
+// command_id: 1回のコマンド呼び出し単位
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_dispatch_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_dispatch_command(
+    app_handle: AppHandle,
+    command: DispatchCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<OperationInfo, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_dispatch_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_edit_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_edit_command(
+    app_handle: AppHandle,
+    command: EditCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<OperationInfo, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_edit_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_operation_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_operation_command(
+    app_handle: AppHandle,
+    command: OperationCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<OperationInfo, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_operation_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_schedule_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_schedule_database_command(
+    app_handle: AppHandle,
+    command: ScheduleDatabaseCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<ScheduleList, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_schedule_database_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_template_schedule_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_template_schedule_database_command(
+    app_handle: AppHandle,
+    command: TemplateScheduleDatabaseCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<TemplateScheduleList, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_template_schedule_database_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_template_train_path_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_template_train_path_database_command(
+    app_handle: AppHandle,
+    command: TemplateTrainPathDatabaseCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<TemplateTrainPathList, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_template_train_path_database_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_draft_schedule_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_draft_schedule_database_command(
+    app_handle: AppHandle,
+    command: DraftScheduleDatabaseCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<DraftScheduleList, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_draft_schedule_database_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_draft_template_schedule_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_draft_template_schedule_database_command(
+    app_handle: AppHandle,
+    command: DraftTemplateScheduleDatabaseCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<DraftTemplateScheduleList, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_draft_template_schedule_database_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.apply_draft_template_train_path_database_command", skip_all, fields(%trace_id,%command_id, command = %command.kind_str(),layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn apply_draft_template_train_path_database_command(
+    app_handle: AppHandle,
+    command: DraftTemplateTrainPathDatabaseCommandForm,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<DraftTemplateTrainPathList, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .apply_draft_template_train_path_database_command(command.into(), Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.get_operation_info", skip_all, fields(%trace_id, layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn get_operation_info(
+    app_handle: AppHandle,
+    trace_id: Uuid,
+) -> Result<OperationInfo, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .get_operation_info(Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+fn get_engine_handler(app_handle: &AppHandle) -> &EngineHandler {
+    app_handle.state::<EngineHandler>().inner()
+}
+
+fn output_error_log(e: &BackendError) {
+    tracing::error!(
+        event = "request.failed",
+        error_op = e.op(),
+        error_kind = e.kind(),
+        error_message = %e,
+        error_chain_json = %json!(error_chain_strings(e.source())),
+    )
+}
+
+pub fn error_chain_strings(e: Option<&dyn std::error::Error>) -> Vec<String> {
+    let mut chain_strings = vec![e.map(|e| e.to_string()).unwrap_or_default()];
+    let mut cur_err = e;
+
+    while let Some(err) = cur_err {
+        cur_err = err.source();
+        if let Some(src) = cur_err {
+            chain_strings.push(src.to_string());
+        }
+    }
+    chain_strings
+}

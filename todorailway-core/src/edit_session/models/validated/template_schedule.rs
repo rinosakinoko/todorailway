@@ -1,0 +1,140 @@
+use chrono::NaiveTime;
+use nonempty_collections::{IntoNonEmptyIterator, NEVec, NonEmptyIterator};
+use todorailway_types::{TemplateScheduleId, TemplateTrainPathId};
+use uuid::Uuid;
+use validated::Validated::{self, Fail, Good};
+
+use crate::edit_session::{
+    models::{validated::time::ValidatedTimeDelta, TemplateScheduleValidationError},
+    CheckedTemplateScheduleMapping, CheckedTemplateTrainPathOrSpaceTimeMapping,
+    DraftTemplateSchedule, FromMEReult, TemplateSchedule, TemplateTrainPath,
+    TemplateTrainPathOrSpaceTime,
+};
+
+use super::rules::schedule::template as rules;
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub(crate) struct ValidatedTemplateSchedule {
+    id: TemplateScheduleId,
+    name: String,
+    note: Option<String>,
+    start_time: NaiveTime,
+    train_paths: NEVec<ValidatedTemplateTrainPathOrSpaceTime>,
+    cached_duration: ValidatedTimeDelta,
+}
+
+impl ValidatedTemplateSchedule {
+    pub(crate) fn from_draft(
+        draft: &DraftTemplateSchedule,
+    ) -> Validated<Self, TemplateScheduleValidationError> {
+        let train_paths = Validated::from_meresult(rules::parse_train_paths(draft.train_paths()));
+
+        let duration = Validated::from(rules::duration_is_invalid(draft.train_paths()));
+
+        Validated::map2(train_paths, duration, |train_paths, duration| Self {
+            id: draft.id_source(),
+            name: draft.name().to_string(),
+            note: draft.note().map(|n| n.to_string()),
+            start_time: draft.start_time(),
+            train_paths,
+            cached_duration: duration,
+        })
+    }
+}
+
+impl From<ValidatedTemplateSchedule> for CheckedTemplateScheduleMapping {
+    fn from(value: ValidatedTemplateSchedule) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            note: value.note,
+            start_time: value.start_time,
+            train_paths: value
+                .train_paths
+                .into_nonempty_iter()
+                .map(Into::into)
+                .collect(),
+            cached_duration: value.cached_duration.into(),
+        }
+    }
+}
+impl From<ValidatedTemplateSchedule> for TemplateSchedule {
+    fn from(value: ValidatedTemplateSchedule) -> Self {
+        let map = CheckedTemplateScheduleMapping::from(value);
+        map.into()
+    }
+}
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub(crate) enum ValidatedTemplateTrainPathOrSpaceTime {
+    TrainPath(TemplateTrainPath),
+    SpaceTime(ValidatedTimeDelta),
+}
+
+impl From<ValidatedTemplateTrainPathOrSpaceTime> for CheckedTemplateTrainPathOrSpaceTimeMapping {
+    fn from(validated: ValidatedTemplateTrainPathOrSpaceTime) -> Self {
+        match validated {
+            ValidatedTemplateTrainPathOrSpaceTime::TrainPath(train_path) => {
+                Self::TrainPath(train_path)
+            }
+            ValidatedTemplateTrainPathOrSpaceTime::SpaceTime(duration) => {
+                Self::SpaceTime(duration.into())
+            }
+        }
+    }
+}
+impl From<ValidatedTemplateTrainPathOrSpaceTime> for TemplateTrainPathOrSpaceTime {
+    fn from(validated: ValidatedTemplateTrainPathOrSpaceTime) -> Self {
+        let map = CheckedTemplateTrainPathOrSpaceTimeMapping::from(validated);
+        map.into()
+    }
+}
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub enum DraftTemplateScheduleWarning {
+    EmptySchedule,
+    DeletedTrainPath {
+        index: usize,
+        id: TemplateTrainPathId,
+    },
+    InvalidScheduleDuration,
+    InvalidSpaceTime {
+        id_key: Uuid,
+    },
+}
+impl From<TemplateScheduleValidationError> for DraftTemplateScheduleWarning {
+    fn from(err: TemplateScheduleValidationError) -> Self {
+        match err {
+            TemplateScheduleValidationError::EmptySchedule => Self::EmptySchedule,
+            TemplateScheduleValidationError::DeletedTrainPath {
+                index,
+                train_path_id,
+            } => Self::DeletedTrainPath {
+                index,
+                id: train_path_id,
+            },
+            TemplateScheduleValidationError::InvalidScheduleDuration(_) => {
+                Self::InvalidScheduleDuration
+            }
+            TemplateScheduleValidationError::InvalidSpaceTime { id_key, .. } => {
+                Self::InvalidSpaceTime { id_key }
+            }
+        }
+    }
+}
+
+pub(crate) fn warnings_for_template_schedule(
+    draft: &DraftTemplateSchedule,
+) -> Vec<DraftTemplateScheduleWarning> {
+    let result = ValidatedTemplateSchedule::from_draft(draft);
+    match result {
+        Good(_) => Vec::new(),
+        Fail(errors) => errors
+            .into_iter()
+            .map(DraftTemplateScheduleWarning::from)
+            .collect(),
+    }
+}
+
+#[cfg(test)]
+mod _test_schedule;

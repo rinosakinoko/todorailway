@@ -4,3 +4,10 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+todorailway-engine = { path = "../todorailway-engine" }
+todorailway-io = { path = "../todorailway-io" }
+todorailway-core = { path = "../todorailway-core" }
+todorailway-types = { path = "../todorailway-types" }
+todorailway-contracts = { path = "../todorailway-contracts" }
+
+wasm-bindgen = "0.2"

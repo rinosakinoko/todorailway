@@ -7,36 +7,16 @@
 //! - 何を持たない？
 //!   - 実装の詳細
 //!   - ファイル実装、DB実装、HTTP実装
+#[doc(hidden)]
+pub use paste::paste as __paste;
 
-use async_trait::async_trait;
-use chrono::{DateTime, Utc};
-use todorailway_contracts::{ApiError, DispatcherInfo, RawSchedule, RawTrainPath};
-use uuid::Uuid;
+mod error;
+mod models;
 
-/// トレイトだけ定義しておく
-#[async_trait]
-pub trait TodorailwayStore: Send + Sync {
-    async fn save_snapshot_latest(
-        &self,
-        schedule_id: Uuid,
-        dispatcher_info: DispatcherInfo,
-    ) -> Result<(), ApiError>;
-    async fn load_snapshot_latest(&self, schedule_id: Uuid) -> Result<DispatcherInfo, ApiError>;
-    async fn delete_snapshot_history(&self, schedule_id: Uuid) -> Result<(), ApiError>;
+mod store;
+pub use error::{IntoIoError, IoError, IoErrorKind, IoOp, IoOpTarget};
+pub use models::*;
 
-    async fn save_instance_schedule(&self, schedule: RawSchedule) -> Result<(), ApiError>;
-    async fn load_instance_schedule(
-        &self,
-        id: Uuid,
-    ) -> Result<(RawSchedule, Option<DispatcherInfo>), ApiError>;
+pub use store::{DispatchSessionInitData, TodorailwayStore};
 
-    async fn load_instance_schedule_latest(
-        &self,
-        now: DateTime<Utc>,
-    ) -> Result<(RawSchedule, Option<DispatcherInfo>), ApiError>;
-
-    async fn save_master_schedule(&self, schedule: RawSchedule) -> Result<(), ApiError>;
-    async fn load_master_schedule(&self, id: Uuid) -> Result<RawSchedule, ApiError>;
-    async fn save_master_train_path(&self, train_path: RawTrainPath) -> Result<(), ApiError>;
-    async fn load_master_train_path(&self, id: Uuid) -> Result<RawTrainPath, ApiError>;
-}
+pub mod test_materials;
