@@ -22,7 +22,6 @@
   height: 200px; /* SVGを表示したい縦幅 */
   margin-left: -150px; /* 横幅の半分の数値をマイナスにして中央配置 */
 
-  background-image: url("./assets/yabane.svg");
   background-size: cover; /* 枠内に綺麗に収める */
   background-position: center;
   background-repeat: no-repeat;
@@ -75,12 +74,19 @@
 呼び出し方
 ```jsx
 
-    <div className="yabane-container">
-          <div className="yabane" />
-          <div className="yabane" />
-          <div className="yabane" />
-          <div className="yabane" />
-        </div>
+   // 1. ファイル上部で SVG をインポート（パスは実際の環境に合わせてください）
+import yabaneSvg from "./assets/yabane.svg"; 
+
+// （中略）
+
+// 2. ループ（または各 div）に style を適用
+<div className="yabane-container">
+  <div className="yabane" style={{ backgroundImage: `url(${yabaneSvg})` }} />
+  <div className="yabane" style={{ backgroundImage: `url(${yabaneSvg})` }} />
+  <div className="yabane" style={{ backgroundImage: `url(${yabaneSvg})` }} />
+  <div className="yabane" style={{ backgroundImage: `url(${yabaneSvg})` }} />
+  <div className="yabane" style={{ backgroundImage: `url(${yabaneSvg})` }} />
+</div>
 
 ```
 */

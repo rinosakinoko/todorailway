@@ -8,6 +8,8 @@ import { TaskList } from "./components/TaskList";
 import { RunningHeader } from "./components/Header";
 import { DesktopProgressBar } from "./components/ProgressBar";
 
+import { Yabane } from "./components/Yabane";
+
 export function DesktopRunningContents({
   view,
   mutation,
@@ -32,14 +34,14 @@ export function DesktopRunningContents({
         />
         <article className="relative flex h-full w-3/6 flex-row items-center justify-center gap-3 p-3">
           <div
-            className={`absolute -z-999 min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
+            className={`absolute z-[-999] min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
           >
             <div className="yabane-container">
-              <div className="yabane" />
-              <div className="yabane" />
-              <div className="yabane" />
-              <div className="yabane" />
-              <div className="yabane" />
+              <Yabane />
+              <Yabane />
+              <Yabane />
+              <Yabane />
+              <Yabane />
             </div>
           </div>
           <div className="flex w-full flex-col">
