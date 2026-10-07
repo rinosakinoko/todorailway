@@ -13,9 +13,29 @@ mod engine;
 mod error;
 mod log;
 
+const IS_DEV: Option<&str> = option_env!("TAURI_ENV_DEBUG");
+
+const LOG_FILE_NAME: &str = "todorailway.log";
+const DB_FILE_NAME: &str = "todorailway.db3";
+
+const DEV_LOG_FILE_NAME: &str = "todorailway.dev.log";
+const DEV_DB_FILE_NAME: &str = "todorailway.dev.db3";
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default();
+
+    let log_file_name = if IS_DEV.is_some() {
+        DEV_LOG_FILE_NAME
+    } else {
+        LOG_FILE_NAME
+    };
+
+    let db_file_name = if IS_DEV.is_some() {
+        DEV_DB_FILE_NAME
+    } else {
+        DB_FILE_NAME
+    };
 
     #[cfg(desktop)]
     {
@@ -36,7 +56,7 @@ pub fn run() {
 
             //  ログの初期化
             let traceing_guard =
-                init_log_to_dir(app_dir_path.join("logs"), "todorailway.log".to_string());
+                init_log_to_dir(app_dir_path.join("logs"), log_file_name.to_string());
             app.manage(traceing_guard);
             // ガードをアプリの状態として管理して、アプリのライフタイムに合わせてログファイルがクローズされるようにする。set_upクロージャ終了後にdropされないようにapp.manageとして保存しているってわけさ。
 
@@ -44,7 +64,7 @@ pub fn run() {
 
             let engine_handler = setup_engine(StoreCfg::OnDisk {
                 app_dir_path,
-                db_file_name: "todorailway.db3".to_string(),
+                db_file_name: db_file_name.to_string(),
             })?;
 
             app.manage(engine_handler);
