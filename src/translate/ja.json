@@ -56,6 +56,7 @@
         "appName": "アプリ名",
         "appVersion": "バージョン",
         "appWebsite": "公式サイト",
+        "appDeveloperBlog": "開発者ブログ",
         "privacyPolicy": "プライバシーポリシー",
         "termsOfService": "利用規約"
       }

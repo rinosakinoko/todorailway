@@ -85,6 +85,19 @@ function InfoTop({
             content: <span>{t("preparing")}</span>,
           },
           {
+            title: t("mainMenu.information.appInfo.appDeveloperBlog"),
+            content: (
+              <a
+                href="https://rinosakinoko.com/"
+                target="_blank"
+                className="text-sky-400 hover:text-sky-300"
+                rel="noopener noreferrer" // 学習メモ：タブジャッキング対策
+              >
+                {t("mainMenu.information.appInfo.appDeveloperBlog")}
+              </a>
+            ),
+          },
+          {
             title: t("mainMenu.information.appInfo.termsOfService"),
             page: <TermsOfService close={goBackToInfoTop} />,
           },
