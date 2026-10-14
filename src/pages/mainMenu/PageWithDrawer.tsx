@@ -1,0 +1,48 @@
+import { ChevronLeft } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+
+export function PageWithDrawer({
+  drawerContent,
+  mainContent,
+}: {
+  drawerContent: React.ReactNode;
+  mainContent: (openDrawer: () => void) => React.ReactNode;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const pageAnimationProps = {
+    initial: { x: -40, opacity: 0 },
+    animate: { x: 0, opacity: 1 },
+    exit: { x: -40, opacity: 0 },
+    transition: { duration: 0.2 },
+  };
+  return (
+    <div className="flex w-full flex-row justify-end">
+      <AnimatePresence mode="wait">
+        {isOpen && (
+          <motion.div
+            {...pageAnimationProps}
+            className={`fixed top-0 left-0 h-screen w-[50vw] bg-mist-800`}
+          >
+            <div className="flex justify-end p-4">
+              <button
+                className={`flex flex-row text-sky-500 hover:text-sky-400`}
+                onClick={() => setIsOpen(false)}
+              >
+                <ChevronLeft size={25} />
+                <span>閉じる</span>
+              </button>
+            </div>
+            {drawerContent}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div
+        className={`min-h-screen transition-all duration-200 ${isOpen ? "w-[50vw]" : "w-full"}`}
+      >
+        {mainContent(() => setIsOpen(true))}
+      </div>
+    </div>
+  );
+}
