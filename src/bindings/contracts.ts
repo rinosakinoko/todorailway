@@ -84,7 +84,7 @@ export type ScheduleEditCommandForm = { "kind": "setName", name: string, } | { "
 
 export type ScheduleList = { schedules: Array<ScheduleSummary>, };
 
-export type ScheduleSummary = { scheduleId: string, version: bigint, isArchived: boolean, name: string, startTime: UtcString, };
+export type ScheduleSummary = { scheduleId: string, version: bigint, isArchived: boolean, name: string, startTime: UtcString, cachedDuration: SecDelta, };
 
 export type ScheduleView = { key: ScheduleKey, name: string, };
 
@@ -116,7 +116,7 @@ export type TemplateTrainPathList = { templateTrainPaths: Array<TemplateTrainPat
 
 export type TemplateTrainPathOrSpaceTimeForDraftView = { "kind": "trainPath", view: TemplateTrainPathViewForDraft, } | { "kind": "deletedTrainPath", id: string, } | { "kind": "spaceTime", duration_sec: SecDelta, id_key: string, };
 
-export type TemplateTrainPathSummary = { templateTrainPathId: string, name: string, trainType: TrainType, };
+export type TemplateTrainPathSummary = { templateTrainPathId: string, name: string, trainType: TrainType, cashedDuration: SecDelta, };
 
 export type TemplateTrainPathViewForDraft = { id: string, name: string, trainType: TrainType, timelineElements: Array<TemplateTimelineElementViewForDraft>, cachedDurationSec: SecDelta, };
 

@@ -19,6 +19,7 @@ pub struct IoScheduleSummary {
     pub is_archived: bool,
     pub name: String,
     pub start_time_unix_ms: i64,
+    pub cashed_duration_ms: i64,
 }
 impl From<&IoSchedule> for IoScheduleSummary {
     fn from(schedule: &IoSchedule) -> Self {
@@ -28,6 +29,7 @@ impl From<&IoSchedule> for IoScheduleSummary {
             is_archived: schedule.is_archived,
             name: schedule.name.clone(),
             start_time_unix_ms: schedule.start_time,
+            cashed_duration_ms: schedule.cached_duration_ms,
         }
     }
 }
@@ -68,6 +70,7 @@ pub struct IoTemplateTrainPathSummary {
     pub template_train_path_id: String,
     pub name: String,
     pub train_type: String,
+    pub cashed_duration_ms: i64,
 }
 
 impl From<&IoTemplateTrainPath> for IoTemplateTrainPathSummary {
@@ -76,6 +79,7 @@ impl From<&IoTemplateTrainPath> for IoTemplateTrainPathSummary {
             template_train_path_id: train_path.id.clone(),
             name: train_path.name.clone(),
             train_type: train_path.train_type.to_string(),
+            cashed_duration_ms: train_path.cached_duration_ms,
         }
     }
 }
