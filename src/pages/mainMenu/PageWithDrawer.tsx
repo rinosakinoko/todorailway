@@ -2,14 +2,20 @@ import { ChevronLeft } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
+export type DrawerControls = {
+  openDrawer: () => void;
+  isOpen: boolean;
+  setDrawerContent: (content: React.ReactNode) => void;
+};
+
 export function PageWithDrawer({
-  drawerContent,
-  mainContent,
+  children,
 }: {
-  drawerContent: React.ReactNode;
-  mainContent: (openDrawer: () => void) => React.ReactNode;
+  children: (controls: DrawerControls) => React.ReactNode;
 }) {
+  const [drawerContent, setDrawerContent] = useState<React.ReactNode>(null);
   const [isOpen, setIsOpen] = useState(false);
+
   const pageAnimationProps = {
     initial: { x: -40, opacity: 0 },
     animate: { x: 0, opacity: 1 },
@@ -41,7 +47,11 @@ export function PageWithDrawer({
       <div
         className={`min-h-screen transition-all duration-200 ${isOpen ? "w-[50vw]" : "w-full"}`}
       >
-        {mainContent(() => setIsOpen(true))}
+        {children({
+          openDrawer: () => setIsOpen(true),
+          isOpen: isOpen,
+          setDrawerContent: setDrawerContent,
+        })}
       </div>
     </div>
   );

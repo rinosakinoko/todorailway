@@ -3,34 +3,34 @@ import {
   OperationMutation,
   useToDoRailway,
 } from "../../backend/useToDoRailway";
-import {
-  nowISOString,
-  to2DigitString,
-  utcStringIntoLocalObj,
-  withTimeZone,
-} from "../../utils/time";
 import { useDraftScheduleList, useScheduleList } from "../../backend";
+import { AnimatePresence, motion } from "motion/react";
+import { DrawerControls, PageWithDrawer } from "./PageWithDrawer";
 
 import { useState } from "react";
-import { InlineDateTimeEditor, InlineTextEditor } from "../edit/components";
-import { Pencil, Trash2 } from "lucide-react";
-import { UtcString } from "../../bindings/contracts";
-import GuardedButton from "../../components/GuardedButton";
-import { AnimatePresence, motion } from "motion/react";
-import { PageWithDrawer } from "./PageWithDrawer";
 
 export function Schedule({ mutation }: { mutation: OperationMutation }) {
   return (
-    <PageWithDrawer
-      drawerContent={}
-      mainContent={(openDrawer) => <ScheduleListDisplay mutation={mutation} />}
-    />
+    <PageWithDrawer>
+      {(ctrls) => (
+        <ScheduleListDisplay mutation={mutation} drawerControls={ctrls} />
+      )}
+    </PageWithDrawer>
   );
 }
 
-function ScheduleListDisplay({ mutation }: { mutation: OperationMutation }) {
+function ScheduleListDisplay({
+  mutation,
+  drawerControls: { openDrawer, setDrawerContent, isOpen },
+}: {
+  mutation: OperationMutation;
+  drawerControls: DrawerControls;
+}) {
   const { list } = useScheduleList();
   const { list: draftList, refetch } = useDraftScheduleList();
+  const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(
+    null,
+  );
 
   if (list === "loading" || draftList === "loading") return <p>Loading...</p>;
   if (list === "error" || draftList === "error")
@@ -38,11 +38,9 @@ function ScheduleListDisplay({ mutation }: { mutation: OperationMutation }) {
 
   return (
     <>
-      <article className="flex flex-col items-center justify-center gap-5 p-3">
+      <article className="flex flex-col items-center justify-center p-8">
         <h2 className="sr-only">{t("mainMenu.schedule.pageTitle")}</h2>
-
-        <div className="flex max-w-150 flex-col items-center justify-center gap-3"></div>
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-8">
           <AnimatePresence>
             {list.schedules
               .sort(
@@ -56,11 +54,61 @@ function ScheduleListDisplay({ mutation }: { mutation: OperationMutation }) {
                   initial={{ opacity: 0, x: 10 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 10 }}
-                ></motion.li>
+                >
+                  <button
+                    className={`flex w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95 ${
+                      selectedScheduleId !== s.scheduleId && isOpen
+                        ? "opacity-30"
+                        : "opacity-100"
+                    }`}
+                    onClick={() => {
+                      setSelectedScheduleId(s.scheduleId);
+                      setDrawerContent(
+                        <ScheduleDrawerContent scheduleId={s.scheduleId} />,
+                      );
+                      openDrawer();
+                    }}
+                  >
+                    <div className="flex flex-col items-start">
+                      <h3 className="text-2xl">{s.name}</h3>
+                      <p className="text-sm text-mist-400"></p>
+                      <p className="text-sm text-mist-400">{s.startTime}</p>
+                    </div>
+                    <div></div>
+                  </button>
+                </motion.li>
               ))}
           </AnimatePresence>
         </ul>
       </article>
     </>
+  );
+}
+
+function ScheduleDrawerContent({ scheduleId }: { scheduleId: string }) {
+  const { operationMutation } = useToDoRailway();
+  return (
+    <div>
+      <button
+        onClick={() =>
+          operationMutation.mutate({
+            kind: "initDispatchSession",
+            schedule_id: scheduleId,
+          })
+        }
+      >
+        出発！
+      </button>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={scheduleId}
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 10 }}
+        >
+          <p>未実装 {scheduleId}</p>
+        </motion.div>
+      </AnimatePresence>
+    </div>
   );
 }
