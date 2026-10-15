@@ -2,6 +2,7 @@ use todorailway_contracts::{
     self as cont, ScheduleList, TemplateScheduleList, TemplateTrainPathList,
 };
 use todorailway_io::DeleteOpType;
+use todorailway_types::ScheduleId;
 
 use crate::adapter::{
     try_draft_schedule_list_io_to_contract, try_draft_template_schedule_list_io_to_contract,
@@ -32,6 +33,20 @@ impl TodorailwayEngine {
             .await
             .map_err_into_engine(op)?;
         try_schedule_list_io_to_contract(io_list)
+    }
+
+    #[instrument(level = tracing::Level::INFO, name = "engine.load_schedule.requested", skip(self), fields( schedule_id = %schedule_id, layer = "engine"))]
+    pub async fn load_schedule(
+        &mut self,
+        schedule_id: ScheduleId,
+    ) -> Result<cont::ScheduleView, EngineError> {
+        let op = EngineOp::LoadSchedule;
+        let io_schedule = self
+            .store
+            .load_schedule(&schedule_id.to_string())
+            .await
+            .map_err_into_engine(op)?;
+        Ok(io_schedule)
     }
 
     #[instrument(level = tracing::Level::INFO, name = "engine.apply_template_schedule_database_command.requested", skip(self), fields( command = %command.kind_str(), layer = "engine"))]

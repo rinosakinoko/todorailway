@@ -30,11 +30,17 @@ pub enum EngineOp {
     EditCommand,
     DataParsing,
     ScheduleDatabaseCommand,
+    LoadSchedule,
     TemplateScheduleDatabaseCommand,
+    LoadTemplateSchedule,
     TemplateTrainPathDatabaseCommand,
+    LoadTemplateTrainPath,
     DraftScheduleDatabaseCommand,
+    LoadDraftSchedule,
     DraftTemplateScheduleDatabaseCommand,
+    LoadDraftTemplateSchedule,
     DraftTemplateTrainPathDatabaseCommand,
+    LoadDraftTemplateTrainPath,
     // 必要に応じて増やす。粒度は細かくてOk.
 }
 
@@ -51,15 +57,21 @@ impl EngineOp {
             Self::DispatchLoadLatest => "dispatch_load_latest",
             Self::DataParsing => "data_parsing",
             Self::ScheduleDatabaseCommand => "schedule_database_command",
+            Self::LoadSchedule => "load_schedule",
             Self::TemplateScheduleDatabaseCommand => "template_schedule_database_command",
+            Self::LoadTemplateSchedule => "load_template_schedule",
             Self::TemplateTrainPathDatabaseCommand => "template_train_path_database_command",
+            Self::LoadTemplateTrainPath => "load_template_train_path",
             Self::DraftScheduleDatabaseCommand => "draft_schedule_database_command",
+            Self::LoadDraftSchedule => "load_draft_schedule",
             Self::DraftTemplateScheduleDatabaseCommand => {
                 "draft_template_schedule_database_command"
             }
+            Self::LoadDraftTemplateSchedule => "load_draft_template_schedule",
             Self::DraftTemplateTrainPathDatabaseCommand => {
                 "draft_template_train_path_database_command"
             }
+            Self::LoadDraftTemplateTrainPath => "load_draft_template_train_path",
         }
     }
 }
