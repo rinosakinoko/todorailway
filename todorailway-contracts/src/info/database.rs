@@ -23,7 +23,7 @@ pub struct ScheduleSummary {
     pub is_archived: bool,
     pub name: String,
     pub start_time: SerializableUtc,
-    pub cached_duration: SecDelta,
+    pub cached_duration_sec: SecDelta,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -55,7 +55,7 @@ pub struct TemplateTrainPathSummary {
     pub template_train_path_id: Uuid,
     pub name: String,
     pub train_type: TrainType,
-    pub cashed_duration: SecDelta,
+    pub cached_duration_sec: SecDelta,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]

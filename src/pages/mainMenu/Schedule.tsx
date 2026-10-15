@@ -72,7 +72,7 @@ function ScheduleListDisplay({
                   >
                     <div className="flex flex-col items-start">
                       <h3 className="text-2xl">{s.name}</h3>
-                      <p className="text-sm text-mist-400"></p>
+                      <p className="text-sm text-mist-400">分</p>
                       <p className="text-sm text-mist-400">{s.startTime}</p>
                     </div>
                     <div></div>
