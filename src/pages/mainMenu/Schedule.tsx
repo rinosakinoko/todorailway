@@ -40,7 +40,7 @@ function ScheduleListDisplay({
     <>
       <article className="flex flex-col items-center justify-center p-8">
         <h2 className="sr-only">{t("mainMenu.schedule.pageTitle")}</h2>
-        <ul className="flex flex-col gap-8">
+        <ul className="flex w-full flex-col items-center gap-8">
           <AnimatePresence>
             {list.schedules
               .sort(
@@ -50,13 +50,14 @@ function ScheduleListDisplay({
               )
               .map((s) => (
                 <motion.li
+                  className="flex w-full justify-center"
                   key={s.scheduleId}
                   initial={{ opacity: 0, x: 10 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 10 }}
                 >
                   <button
-                    className={`flex w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95 ${
+                    className={`flex w-full max-w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95 ${
                       selectedScheduleId !== s.scheduleId && isOpen
                         ? "opacity-30"
                         : "opacity-100"
