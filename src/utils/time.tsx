@@ -8,8 +8,50 @@ export function nowISOString(): UtcString {
   return new Date().toISOString() as UtcString;
 }
 
+export function nowLocal(): [LocalDateStr, LocalTimeStr] {
+  // todo: 今後、設定ファイルなどからタイムゾーンを取得するように変更する
+  console.warn(
+    "暫定的にタイムゾーンを日本に設定しています。今後設定ファイルなどから取得するように変更予定です。",
+  );
+
+  dayjs.extend(utc);
+  dayjs.extend(timezone);
+  const localDateTime = dayjs().tz("Asia/Tokyo").format("YYYY-MM-DDTHH:mm");
+  const [localDate, localTime] = localDateTime.split("T");
+  return [localDate as LocalDateStr, localTime as LocalTimeStr];
+}
+
 export type LocalDateTimeStr =
   `${string}-${string}-${string}T${string}:${string}`; // "2026-06-10T04:20"
+
+export type LocalDateStr = `${string}-${string}-${string}`; // "2026-06-10"
+export type LocalTimeStr = `${string}:${string}`; // "04:20"
+export function isLocalDateTimeStr(str: string): str is LocalDateTimeStr {
+  const regex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+  return regex.test(str);
+}
+export function isLocalDateStr(str: string): str is LocalDateStr {
+  const regex = /^\d{4}-\d{2}-\d{2}$/;
+  return regex.test(str);
+}
+export function isLocalTimeStr(str: string): str is LocalTimeStr {
+  const regex = /^\d{2}:\d{2}$/;
+  return regex.test(str);
+}
+
+export function combineLocalDateTime(
+  date: LocalDateStr,
+  time: LocalTimeStr,
+): LocalDateTimeStr {
+  return `${date}T${time}` as LocalDateTimeStr;
+}
+
+export function splitLocalDateTime(
+  localDateTime: LocalDateTimeStr,
+): [LocalDateStr, LocalTimeStr] {
+  const [date, time] = localDateTime.split("T");
+  return [date as LocalDateStr, time as LocalTimeStr];
+}
 
 export function withTimeZone(localDateTime: LocalDateTimeStr): UtcString {
   // todo: 今後、設定ファイルなどからタイムゾーンを取得するように変更する

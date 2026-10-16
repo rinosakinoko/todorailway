@@ -8,7 +8,19 @@ import { AnimatePresence, motion } from "motion/react";
 import { DrawerControls, PageWithDrawer } from "./PageWithDrawer";
 
 import { useState } from "react";
-import { nowISOString } from "../../utils/time";
+import {
+  combineLocalDateTime,
+  isLocalDateStr,
+  isLocalTimeStr,
+  LocalDateStr,
+  LocalTimeStr,
+  nowLocal,
+  splitLocalDateTime,
+  toLocalDateTimeString,
+  withTimeZone,
+} from "../../utils/time";
+import { UtcString } from "../../bindings/contracts";
+import Modal from "react-modal";
 
 export function Schedule({ mutation }: { mutation: OperationMutation }) {
   return (
@@ -115,95 +127,173 @@ function ScheduleDrawerContent({ scheduleId }: { scheduleId: string }) {
 }
 
 function NewScheduleButton({ mutation }: { mutation: OperationMutation }) {
+  type NewScheduleInfo = {
+    name: string;
+    startDate: "today" | "tomorrow" | "other";
+    startDateDetail: LocalDateStr;
+    startTime: LocalTimeStr;
+  };
   const [isOpen, setIsOpen] = useState(false);
-  const [newScheduleInfo, setNewScheduleInfo] = useState({
+  const [nameEmptyError, setNameEmptyError] = useState(false);
+  const [newScheduleInfo, setNewScheduleInfo] = useState<NewScheduleInfo>({
     name: "",
-    startDate: "",
-    startTime: "",
+    startDate: "today",
+    startDateDetail: nowLocal()[0],
+    startTime: nowLocal()[1],
   });
   return (
-    <div className="flex w-full flex-col items-center justify-center">
-      <AnimatePresence>
+    <>
+      <div className="flex w-full flex-col items-center justify-center">
         {isOpen || (
-          <motion.button
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="flex w-full max-w-120 flex-row items-end justify-between rounded-md border-2 border-dashed border-mist-800 bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95"
+          <button
+            className="flex w-full max-w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95"
             onClick={() => setIsOpen(!isOpen)}
           >
             新規作成
-          </motion.button>
+          </button>
         )}
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20, height: 0 }}
-            animate={{ opacity: 1, y: 0, height: "auto" }}
-            exit={{ opacity: 0, y: -20, height: 0 }}
-            className="flex w-full max-w-120 flex-col gap-12 rounded-md bg-mist-800 p-4"
-          >
-            <div className="flex w-full flex-col gap-8">
-              <div className="flex flex-col gap-2">
-                <label htmlFor="name">名前</label>
-                <input
-                  id="name"
-                  type="text"
-                  value={newScheduleInfo.name}
-                  onChange={(e) =>
-                    setNewScheduleInfo({
-                      ...newScheduleInfo,
-                      name: e.target.value,
-                    })
-                  }
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <label htmlFor="startDate">実行日</label>
-                <input
-                  id="startDate"
-                  type="text"
-                  value={newScheduleInfo.startDate}
-                  onChange={(e) =>
-                    setNewScheduleInfo({
-                      ...newScheduleInfo,
-                      startDate: e.target.value,
-                    })
-                  }
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <label htmlFor="startTime">開始時間</label>
-                <input
-                  id="startTime"
-                  type="text"
-                  value={newScheduleInfo.startTime}
-                  onChange={(e) =>
-                    setNewScheduleInfo({
-                      ...newScheduleInfo,
-                      startTime: e.target.value,
-                    })
-                  }
-                />
-              </div>
+      </div>
+      <Modal
+        isOpen={isOpen}
+        onRequestClose={() => setIsOpen(false)}
+        overlayClassName="fixed inset-0 bg-black/50"
+        className="fixed inset-0 flex items-center justify-center p-4"
+      >
+        <div className="flex w-full max-w-120 flex-col gap-12 rounded-md bg-mist-800 p-4">
+          <div className="flex w-full flex-col gap-8">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="name">名前</label>
+              <input
+                id="name"
+                type="text"
+                className={`rounded-md border-none bg-mist-700 p-2 outline-none focus:bg-mist-600 ${
+                  nameEmptyError ? "bg-red-500/40" : ""
+                }`}
+                value={newScheduleInfo.name}
+                onChange={(e) => {
+                  e.target.value.length > 0 && setNameEmptyError(false);
+                  setNewScheduleInfo({
+                    ...newScheduleInfo,
+                    name: e.target.value,
+                  });
+                }}
+              />
+              {nameEmptyError && (
+                <p>
+                  <span className="text-sm text-red-500">
+                    名前を入力してください
+                  </span>
+                </p>
+              )}
             </div>
-
-            <div className="flex flex-row items-center justify-between">
-              <button onClick={() => setIsOpen(false)}>キャンセル</button>
-              <button
-                onClick={() =>
-                  mutation.mutate({
-                    kind: "editNewSchedule",
-                    name: newScheduleInfo.name,
-                    start_time: nowISOString(),
-                  })
-                }
+            <div className="flex flex-col gap-2">
+              <label htmlFor="startDate">実行日</label>
+              <select
+                value={newScheduleInfo.startDate}
+                className="rounded-md border-none bg-mist-700 p-2 outline-none focus:bg-mist-600"
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setNewScheduleInfo({
+                    ...newScheduleInfo,
+                    startDate: value as "today" | "tomorrow" | "other",
+                  });
+                }}
               >
-                作成
-              </button>
+                <option id="start-date-today" value="today">
+                  今日
+                </option>
+                <option id="start-date-tomorrow" value="tomorrow">
+                  明日
+                </option>
+                <option id="start-date-other" value="other">
+                  その他
+                </option>
+              </select>
+
+              <AnimatePresence>
+                {newScheduleInfo.startDate === "other" && (
+                  <motion.input
+                    id="startDate"
+                    type="date"
+                    initial={{ opacity: 0, y: -20, height: 0 }}
+                    animate={{ opacity: 1, y: 0, height: "auto" }}
+                    exit={{ opacity: 0, y: -20, height: 0 }}
+                    className="rounded-md border-none bg-mist-700 p-2 outline-none focus:bg-mist-600 [&::-webkit-calendar-picker-indicator]:invert"
+                    value={newScheduleInfo.startDateDetail}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (isLocalDateStr(value)) {
+                        setNewScheduleInfo({
+                          ...newScheduleInfo,
+                          startDateDetail: value,
+                        });
+                      }
+                    }}
+                  />
+                )}
+              </AnimatePresence>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="startTime">開始時間</label>
+              <input
+                id="startTime"
+                type="time"
+                className="rounded-md border-none bg-mist-700 p-2 outline-none focus:bg-mist-600 [&::-webkit-calendar-picker-indicator]:invert"
+                value={newScheduleInfo.startTime}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (isLocalTimeStr(value)) {
+                    setNewScheduleInfo({
+                      ...newScheduleInfo,
+                      startTime: value,
+                    });
+                  }
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-row items-center justify-between">
+            <button onClick={() => setIsOpen(false)}>キャンセル</button>
+            <button
+              onClick={() => {
+                let startDateLocal = newScheduleInfo.startDateDetail;
+                if (newScheduleInfo.startDate === "today") {
+                  startDateLocal = nowLocal()[0];
+                } else if (newScheduleInfo.startDate === "tomorrow") {
+                  const tomorrowUtc = new Date();
+                  tomorrowUtc.setDate(tomorrowUtc.getDate() + 1);
+                  const startDateUtc = toLocalDateTimeString(
+                    tomorrowUtc.toISOString() as UtcString,
+                  );
+                  startDateLocal = splitLocalDateTime(startDateUtc)[0];
+                }
+
+                const startDateTime = combineLocalDateTime(
+                  startDateLocal,
+                  newScheduleInfo.startTime,
+                );
+                const startDateTimeWithTZ = withTimeZone(startDateTime);
+
+                if (
+                  !newScheduleInfo.name ||
+                  newScheduleInfo.name.trim() === ""
+                ) {
+                  setNameEmptyError(true);
+                  return;
+                }
+                mutation.mutate({
+                  kind: "editNewSchedule",
+                  name: newScheduleInfo.name,
+                  start_time: startDateTimeWithTZ,
+                });
+              }}
+            >
+              作成
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </>
   );
 }
