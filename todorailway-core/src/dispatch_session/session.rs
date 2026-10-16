@@ -260,6 +260,10 @@ impl DispatchSession {
         DispatcherView::from(&self.dispatcher.snapshot(), &self.schedule, &self.actual)
     }
 
+    pub fn schedule(&self) -> ScheduleMapping {
+        self.schedule.clone().into()
+    }
+
     pub fn schedule_key(&self) -> ScheduleKey {
         *self.schedule.key()
     }
