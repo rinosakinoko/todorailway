@@ -2,19 +2,19 @@ import { useCallback, useEffect, useState } from "react";
 import { useToDoRailway } from "./useToDoRailway";
 
 export function useScheduleList() {
-  return useList((db) => db.fetchScheduleList());
+  return useList(useCallback((db) => db.fetchScheduleList(), []));
 }
 
 export function useTemplateTrainPathList() {
-  return useList((db) => db.fetchTemplateTrainPathList());
+  return useList(useCallback((db) => db.fetchTemplateTrainPathList(), []));
 }
 
 export function useDraftScheduleList() {
-  return useList((db) => db.fetchDraftScheduleList());
+  return useList(useCallback((db) => db.fetchDraftScheduleList(), []));
 }
 
 export function useDraftTemplateTrainPathList() {
-  return useList((db) => db.fetchDraftTemplateTrainPathList());
+  return useList(useCallback((db) => db.fetchDraftTemplateTrainPathList(), []));
 }
 
 type ToDoRailwayDatabase = ReturnType<

@@ -34,6 +34,24 @@ export function isLocalDateStr(str: string): str is LocalDateStr {
   const regex = /^\d{4}-\d{2}-\d{2}$/;
   return regex.test(str);
 }
+type RelativeDate = "today" | "tomorrow" | null;
+export function deriveRelativeDateString(
+  localDate: LocalDateStr,
+): RelativeDate {
+  const today = nowLocal()[0];
+  const tomorrow = dayjs(today)
+    .add(1, "day")
+    .format("YYYY-MM-DD") as LocalDateStr;
+
+  if (localDate === today) {
+    return "today";
+  }
+  if (localDate === tomorrow) {
+    return "tomorrow";
+  }
+  return null;
+}
+
 export function isLocalTimeStr(str: string): str is LocalTimeStr {
   const regex = /^\d{2}:\d{2}$/;
   return regex.test(str);
