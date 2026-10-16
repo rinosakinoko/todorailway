@@ -3,6 +3,29 @@ import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { t } from "i18next";
 import { UtcString } from "../bindings/contracts";
+import { useEffect, useState } from "react";
+
+export function useNow() {
+  const [now, setNow] = useState(new Date());
+
+  // setIntervalだと遅延が生じるので、requestAnimationFrameでほぼ正確に1秒ごと更新するようにする
+  useEffect(() => {
+    let animationFrameId: number;
+    const updateTimer = () => {
+      setNow(new Date());
+      // 次の描画タイミングで再度呼び出す（ループさせる）
+      animationFrameId = requestAnimationFrame(updateTimer);
+    };
+
+    // ループ開始
+    animationFrameId = requestAnimationFrame(updateTimer);
+
+    // クリーンアップ
+    return () => cancelAnimationFrame(animationFrameId);
+  }, []);
+
+  return now;
+}
 
 export function nowISOString(): UtcString {
   return new Date().toISOString() as UtcString;
@@ -34,20 +57,20 @@ export function isLocalDateStr(str: string): str is LocalDateStr {
   const regex = /^\d{4}-\d{2}-\d{2}$/;
   return regex.test(str);
 }
-type RelativeDate = "today" | "tomorrow" | null;
+
 export function deriveRelativeDateString(
   localDate: LocalDateStr,
-): RelativeDate {
+): string | null {
   const today = nowLocal()[0];
   const tomorrow = dayjs(today)
     .add(1, "day")
     .format("YYYY-MM-DD") as LocalDateStr;
 
   if (localDate === today) {
-    return "today";
+    return t("today");
   }
   if (localDate === tomorrow) {
-    return "tomorrow";
+    return t("tomorrow");
   }
   return null;
 }

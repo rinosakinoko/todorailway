@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { DispatchMutation } from "../../../../backend/useToDoRailway";
 import { ActivatedTimelineElementView } from "../../../../bindings/contracts";
 
-import { nowISOString, secToHourMinSecString } from "../../../../utils/time";
+import {
+  nowISOString,
+  secToHourMinSecString,
+  useNow,
+} from "../../../../utils/time";
 
 import { t } from "i18next";
 import { CircleCheck } from "lucide-react";
@@ -94,24 +98,7 @@ function SegmentRestTimeDisplay({
 }: {
   view: ActivatedTimelineElementView;
 }) {
-  const [now, setNow] = useState(new Date());
-
-  // setIntervalだと遅延が生じるので、requestAnimationFrameでほぼ正確に1秒ごと更新するようにする
-  useEffect(() => {
-    let animationFrameId: number;
-    const updateTimer = () => {
-      setNow(new Date());
-      // 次の描画タイミングで再度呼び出す（ループさせる）
-      animationFrameId = requestAnimationFrame(updateTimer);
-    };
-
-    // ループ開始
-    animationFrameId = requestAnimationFrame(updateTimer);
-
-    // クリーンアップ
-    return () => cancelAnimationFrame(animationFrameId);
-  }, []);
-
+  const now = useNow();
   //  秒が変わった時だけ計算が走るように useMemo で最適化
   const timeInfo = useMemo(() => {
     return deriveTimerInfo(view, now);

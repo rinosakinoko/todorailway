@@ -12,7 +12,7 @@ export function Schedule({ mutation }: { mutation: OperationMutation }) {
         <article className="flex flex-col items-center justify-center gap-8 p-8">
           <h2 className="sr-only">{t("mainMenu.schedule.pageTitle")}</h2>
 
-          <ScheduleListDisplay mutation={mutation} drawerControls={ctrls} />
+          <ScheduleListDisplay drawerControls={ctrls} />
           {ctrls.isOpen || <NewScheduleButton mutation={mutation} />}
         </article>
       )}

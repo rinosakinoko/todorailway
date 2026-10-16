@@ -4,6 +4,7 @@ import { useState } from "react";
 
 export type DrawerControls = {
   openDrawer: () => void;
+  closeDrawer: () => void;
   isOpen: boolean;
   setDrawerContent: (content: React.ReactNode) => void;
 };
@@ -49,6 +50,7 @@ export function PageWithDrawer({
       >
         {children({
           openDrawer: () => setIsOpen(true),
+          closeDrawer: () => setIsOpen(false),
           isOpen: isOpen,
           setDrawerContent: setDrawerContent,
         })}

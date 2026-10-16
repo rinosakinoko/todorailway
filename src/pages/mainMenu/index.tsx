@@ -2,12 +2,18 @@ import { OperationMutation } from "../../backend/useToDoRailway";
 
 import { t } from "i18next";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { TemplateTrainPath } from "./TemplateTrainPath";
 import { Schedule } from "./Schedule";
 
 import { Information } from "./information";
 import { Settings } from "./Settings";
+import {
+  splitLocalDateTime,
+  toLocalDateTimeString,
+  useNow,
+} from "../../utils/time";
+import { UtcString } from "../../bindings/contracts";
 
 export default function MainMenu({
   mutation,
@@ -47,10 +53,12 @@ export default function MainMenu({
 
         <div className="">
           <p>
-            <span className="sr-only">現在の日付: </span>2026年10月12日
+            <span className="sr-only">現在の日付: </span>
+            <CurrentDate />
           </p>
           <p className="text-5xl font-bold">
-            <span className="sr-only">現在の時刻: </span>12:00
+            <span className="sr-only">現在の時刻: </span>
+            <CurrentTime />
           </p>
         </div>
       </header>
@@ -65,4 +73,26 @@ export default function MainMenu({
       </div>
     </article>
   );
+}
+
+function CurrentDate() {
+  const now = useNow();
+  const date = useMemo(
+    () =>
+      splitLocalDateTime(toLocalDateTimeString(now.toString() as UtcString))[0],
+    [now.getSeconds()],
+  ); // 秒数(0〜59)が変わった時だけ実行
+  return <span>{date}</span>;
+}
+
+function CurrentTime() {
+  const now = useNow();
+
+  const time = useMemo(
+    () =>
+      splitLocalDateTime(toLocalDateTimeString(now.toString() as UtcString))[1],
+    [now.getSeconds()],
+  ); // 秒数(0〜59)が変わった時だけ実行
+
+  return <span>{time}</span>;
 }
