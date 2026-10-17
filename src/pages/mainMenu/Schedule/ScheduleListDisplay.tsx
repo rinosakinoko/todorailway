@@ -154,7 +154,7 @@ function DelayInfo({ schedule }: { schedule: StandardizedSchedule }) {
     <div>
       {schedule.type === "draftSchedule" ? (
         <p className="p-2">
-          <span className="rounded-md border-2 border-orange-600/50 bg-orange-700/50 p-2 text-orange-400">
+          <span className="rounded-md border-2 border-yellow-600/50 bg-yellow-700/50 p-2 text-yellow-400">
             編集中
           </span>
         </p>

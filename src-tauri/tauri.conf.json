@@ -14,7 +14,9 @@
       {
         "title": "ToDoRailway Preview",
         "width": 1200,
+        "minWidth": 768,
         "height": 900,
+        "minHeight": 450,
         "resizable": true
       }
     ],
