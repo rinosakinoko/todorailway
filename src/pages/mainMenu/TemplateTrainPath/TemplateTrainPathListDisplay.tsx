@@ -116,7 +116,7 @@ function TemplateTrainPathListItem({
         onClick={onClick}
       >
         <article className="flex w-full flex-row items-center justify-between">
-          <div className="flex flex-row items-center gap-2">
+          <div className="flex flex-row items-center gap-4">
             <p
               className={`${deriveTrainTypeColor(path.trainType)} w-20 rounded-sm p-1 font-bold`}
             >
