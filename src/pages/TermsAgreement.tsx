@@ -31,7 +31,7 @@ export function TermsAgreement() {
   return (
     <>
       <div className="fixed inset-0 z-5000 flex items-center justify-center bg-black/50 p-4">
-        <div className="flex flex-col items-center gap-8 rounded-lg bg-gray-800 p-6 text-white">
+        <div className="flex flex-col items-center gap-8 rounded-lg bg-mist-800 p-6 text-white">
           <h2 className="text-lg font-bold">{t("termsAgreement.title")}</h2>
           <div className="flex flex-col items-center justify-start">
             <p>{t("termsAgreement.welcome")}</p>
@@ -56,7 +56,7 @@ export function TermsAgreement() {
           <div className="flex gap-4">
             <button
               onClick={acceptTerms}
-              className="rounded-md bg-sky-500/50 px-4 py-2 text-white transition-transform hover:scale-105 active:scale-95"
+              className="rounded-md bg-sky-600 p-2 text-white transition-transform hover:scale-105 active:scale-95"
             >
               {t("termsAgreement.agreeButton")}
             </button>
