@@ -11,11 +11,11 @@ export function TextViewer({
     <section className="p-4">
       <button
         onClick={close}
-        className="mb-4 w-20 rounded-md bg-sky-500/50 p-2 text-white transition-transform hover:scale-105 active:scale-95"
+        className="mb-4 w-20 rounded-md bg-sky-600 p-2 text-white transition-transform hover:scale-105 active:scale-95"
       >
         {t("back")}
       </button>
-      <div className="overflow-y-auto rounded-lg bg-gray-700 p-4 text-white">
+      <div className="overflow-y-auto rounded-md bg-mist-800 p-4 text-white">
         {children}
       </div>
     </section>
