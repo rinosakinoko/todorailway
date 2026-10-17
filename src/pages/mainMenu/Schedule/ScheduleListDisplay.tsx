@@ -25,8 +25,12 @@ export function ScheduleListDisplay({
   drawerControls: DrawerControls;
 }) {
   const { mutTodorailwayDatabase } = useToDoRailway();
-  const { list } = useScheduleList();
-  const { list: draftList, refetch } = useDraftScheduleList();
+  const { list, refetch: refetchSchedule } = useScheduleList();
+  const { list: draftList, refetch: refetchDraft } = useDraftScheduleList();
+  const refetch = async () => {
+    await refetchSchedule();
+    await refetchDraft();
+  };
   const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(
     null,
   );
@@ -56,11 +60,11 @@ export function ScheduleListDisplay({
                   setDrawerContent(
                     <ScheduleDrawerContent
                       deleteFn={async () => {
-                        if (schedule.type === "draftSchedule") {
+                        if (schedule.kind === "draftSchedule") {
                           await mutTodorailwayDatabase.deleteDraftSchedule(
                             schedule.draftScheduleId,
                           );
-                          refetch();
+                          await refetch();
                           closeDrawer();
                         }
                       }}
@@ -94,7 +98,7 @@ function ScheduleListItem({
       key={schedule.key}
       initial={{ opacity: 0, x: 10 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 10 }}
+      exit={{ opacity: 0, width: 0, transition: { duration: 0.5 } }}
     >
       <button
         className={`flex w-full max-w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95 ${
@@ -104,9 +108,11 @@ function ScheduleListItem({
         }`}
         onClick={onClick}
       >
-        <article className="flex w-full flex-row items-end justify-between">
-          <div className="flxe flex-col items-center justify-start text-left">
-            <h3 className="mb-4 text-2xl font-bold">{schedule.name}</h3>
+        <article className="flex w-full flex-col items-start justify-between">
+          <h3 className="mb-4 line-clamp-1 max-w-full text-2xl font-bold text-ellipsis">
+            {schedule.name}
+          </h3>
+          <div className="flex w-full flex-row items-end justify-between">
             <div className="flex flex-col items-start">
               <p className="flex flex-row items-center gap-2">
                 {deriveRelativeDateString(
@@ -127,7 +133,7 @@ function ScheduleListItem({
                   {splitLocalDateTime(schedule.startTime)[1]}
                 </span>
 
-                {schedule.type === "schedule" && (
+                {schedule.kind === "schedule" && (
                   <span className="flex flex-row items-center gap-1 font-bold text-mist-400">
                     <Play size={16} strokeWidth={3} />
                     {splitLocalDateTime(schedule.endTime)[1]}
@@ -135,8 +141,8 @@ function ScheduleListItem({
                 )}
               </p>
             </div>
+            <DelayInfo schedule={schedule} />
           </div>
-          <DelayInfo schedule={schedule} />
         </article>
       </button>
     </motion.li>
@@ -152,7 +158,7 @@ function DelayInfo({ schedule }: { schedule: StandardizedSchedule }) {
 
   return (
     <div>
-      {schedule.type === "draftSchedule" ? (
+      {schedule.kind === "draftSchedule" ? (
         <p className="p-2">
           <span className="rounded-md border-2 border-yellow-600/50 bg-yellow-700/50 p-2 text-yellow-400">
             編集中
@@ -188,13 +194,13 @@ type StandardizedSchedule = {
   name: string;
   startTime: LocalDateTimeStr;
 } & (
-  | { type: "draftSchedule"; draftScheduleId: string }
-  | { type: "schedule"; scheduleId: string; endTime: LocalDateTimeStr }
+  | { kind: "draftSchedule"; draftScheduleId: string }
+  | { kind: "schedule"; scheduleId: string; endTime: LocalDateTimeStr }
 );
 function standardizeSchedule(
   schedule: ScheduleSummary | DraftScheduleSummary,
 ): StandardizedSchedule {
-  if (isScheduleSummary(schedule)) {
+  if ("scheduleId" in schedule) {
     const start = new Date(schedule.startTime);
     console.log("start", start);
     const endTime = new Date(
@@ -207,22 +213,17 @@ function standardizeSchedule(
       startTime: toLocalDateTimeString(schedule.startTime),
       endTime: toLocalDateTimeString(endTime),
       scheduleId: schedule.scheduleId,
-      type: "schedule",
+      kind: "schedule",
+    };
+  } else {
+    return {
+      key: schedule.draftScheduleId,
+      draftScheduleId: schedule.draftScheduleId,
+      name: schedule.name,
+      startTime: toLocalDateTimeString(schedule.startTime),
+      kind: "draftSchedule",
     };
   }
-  return {
-    key: schedule.draftScheduleId,
-    draftScheduleId: schedule.draftScheduleId,
-    name: schedule.name,
-    startTime: toLocalDateTimeString(schedule.startTime),
-    type: "draftSchedule",
-  };
-}
-
-function isScheduleSummary(
-  schedule: ScheduleSummary | DraftScheduleSummary,
-): schedule is ScheduleSummary {
-  return "scheduleId" in schedule;
 }
 
 function ScheduleDrawerContent({
@@ -239,9 +240,9 @@ function ScheduleDrawerContent({
       <div className="flex w-full flex-row items-center gap-4">
         <button
           className="w-3/4 rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
-          disabled={schedule.type === "draftSchedule"}
+          disabled={schedule.kind === "draftSchedule"}
           onClick={() => {
-            if (schedule.type === "schedule") {
+            if (schedule.kind === "schedule") {
               operationMutation.mutate({
                 kind: "initDispatchSession",
                 schedule_id: schedule.scheduleId,
@@ -253,9 +254,9 @@ function ScheduleDrawerContent({
         </button>
         <button
           className="w-1/4 rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
-          disabled={schedule.type === "schedule"}
+          disabled={schedule.kind === "schedule"}
           onClick={() => {
-            if (schedule.type === "draftSchedule") {
+            if (schedule.kind === "draftSchedule") {
               operationMutation.mutate({
                 kind: "editDraftSchedule",
                 draft_id: schedule.draftScheduleId,
@@ -277,7 +278,7 @@ function ScheduleDrawerContent({
       <div className="flex w-full flex-row items-center justify-end gap-4">
         <button
           className="w-1/4 rounded-md bg-red-500/30 px-4 py-2 font-bold text-red-500 transition-all hover:bg-red-500/20 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
-          disabled={schedule.type === "schedule"}
+          disabled={schedule.kind === "schedule"}
           onClick={async () => {
             await deleteFn();
           }}

@@ -65,12 +65,18 @@ export function deriveRelativeDateString(
   const tomorrow = dayjs(today)
     .add(1, "day")
     .format("YYYY-MM-DD") as LocalDateStr;
+  const yesterday = dayjs(today)
+    .subtract(1, "day")
+    .format("YYYY-MM-DD") as LocalDateStr;
 
   if (localDate === today) {
     return t("today");
   }
   if (localDate === tomorrow) {
     return t("tomorrow");
+  }
+  if (localDate === yesterday) {
+    return t("yesterday");
   }
   return null;
 }

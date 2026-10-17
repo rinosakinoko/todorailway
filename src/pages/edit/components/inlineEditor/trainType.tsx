@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import {
   adjustedTrainTypeForDisplay,
-  convertTrainTypeForDisplay,
+  mapTrainTypeToString,
   deriveTrainTypeColor,
 } from "../../../../utils/trainTypes";
 import { TrainType } from "../../../../bindings/type";
@@ -68,7 +68,7 @@ export function InlineTrainTypeEditor({
               className={`text-black ${OptionStyles}`}
               value={t}
             >
-              {convertTrainTypeForDisplay(t)}
+              {mapTrainTypeToString(t)}
             </option>
           ))}
         </select>
