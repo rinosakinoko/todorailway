@@ -47,7 +47,6 @@ export default function MainMenu({
           <button {...navButtonProps("templateTrainPaths")}>
             テンプレート
           </button>
-          <button {...navButtonProps("settings")}>設定</button>
           <button {...navButtonProps("information")}>情報</button>
         </nav>
 
@@ -69,7 +68,6 @@ export default function MainMenu({
           <TemplateTrainPath mutation={mutation} />
         )}
         {currentMenu === "information" && <Information />}
-        {currentMenu === "settings" && <Settings />}
       </div>
     </article>
   );
