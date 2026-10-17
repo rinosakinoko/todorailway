@@ -7,7 +7,6 @@ import { TemplateTrainPath } from "./TemplateTrainPath";
 import { Schedule } from "./Schedule";
 
 import { Information } from "./information";
-import { Settings } from "./Settings";
 import {
   splitLocalDateTime,
   toLocalDateTimeString,
