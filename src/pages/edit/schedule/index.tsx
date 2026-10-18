@@ -58,7 +58,7 @@ export default function Schedule({
   return (
     <>
       {/*articleのpbはnavの高さ分だけ確保*/}
-      <article className="flex flex-col gap-3 p-1 pb-20">
+      <article className="flex flex-col items-center gap-3 p-1 pb-20">
         <h1 className="sr-only">{t("edit.schedule.pageTitle")}</h1>
         <EditNavBar
           finalizeDisabled={finalizeDisabled}
