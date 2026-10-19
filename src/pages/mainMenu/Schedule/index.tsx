@@ -3,7 +3,7 @@ import { OperationMutation } from "../../../backend/useToDoRailway";
 
 import { NewScheduleButton } from "./NewScheduleButton";
 import { ScheduleListDisplay } from "./ScheduleListDisplay";
-import { PageWithDrawer } from "../PageWithDrawer";
+import { PageWithDrawer } from "../../../components/PageWithDrawer";
 
 export function Schedule({ mutation }: { mutation: OperationMutation }) {
   return (

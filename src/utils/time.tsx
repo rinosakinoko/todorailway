@@ -33,9 +33,6 @@ export function nowISOString(): UtcString {
 
 export function nowLocal(): [LocalDateStr, LocalTimeStr] {
   // todo: 今後、設定ファイルなどからタイムゾーンを取得するように変更する
-  console.warn(
-    "暫定的にタイムゾーンを日本に設定しています。今後設定ファイルなどから取得するように変更予定です。",
-  );
 
   dayjs.extend(utc);
   dayjs.extend(timezone);
@@ -58,9 +55,10 @@ export function isLocalDateStr(str: string): str is LocalDateStr {
   return regex.test(str);
 }
 
+export type RelativeDateString = "today" | "tomorrow" | "yesterday" | null;
 export function deriveRelativeDateString(
   localDate: LocalDateStr,
-): string | null {
+): RelativeDateString {
   const today = nowLocal()[0];
   const tomorrow = dayjs(today)
     .add(1, "day")
@@ -70,15 +68,48 @@ export function deriveRelativeDateString(
     .format("YYYY-MM-DD") as LocalDateStr;
 
   if (localDate === today) {
-    return t("today");
+    return "today";
   }
   if (localDate === tomorrow) {
-    return t("tomorrow");
+    return "tomorrow";
   }
   if (localDate === yesterday) {
-    return t("yesterday");
+    return "yesterday";
   }
   return null;
+}
+
+export function relativeDateStringToDisplayString(
+  relativeDate: RelativeDateString,
+): string | null {
+  switch (relativeDate) {
+    case "today":
+      return t("today");
+    case "tomorrow":
+      return t("tomorrow");
+    case "yesterday":
+      return t("yesterday");
+    default:
+      return null;
+  }
+}
+
+export function relativeDateStringToLocalDateStr(
+  relativeDate: RelativeDateString,
+): LocalDateStr | null {
+  const today = nowLocal()[0];
+  switch (relativeDate) {
+    case "today":
+      return today;
+    case "tomorrow":
+      return dayjs(today).add(1, "day").format("YYYY-MM-DD") as LocalDateStr;
+    case "yesterday":
+      return dayjs(today)
+        .subtract(1, "day")
+        .format("YYYY-MM-DD") as LocalDateStr;
+    default:
+      return null;
+  }
 }
 
 export function isLocalTimeStr(str: string): str is LocalTimeStr {
@@ -102,9 +133,7 @@ export function splitLocalDateTime(
 
 export function withTimeZone(localDateTime: LocalDateTimeStr): UtcString {
   // todo: 今後、設定ファイルなどからタイムゾーンを取得するように変更する
-  console.warn(
-    "暫定的にタイムゾーンを日本に設定しています。今後設定ファイルなどから取得するように変更予定です。",
-  );
+
   dayjs.extend(utc);
   dayjs.extend(timezone);
 

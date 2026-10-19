@@ -18,7 +18,7 @@ export function TemplateTimelineElementHeader() {
       <header className="flex w-full flex-row items-center justify-between">
         <h3>
           <InlineTextEditor
-            defaultValue={view.name || undefined}
+            value={view.name || undefined}
             onConfirm={(name) => {
               setName(name);
             }}

@@ -50,7 +50,7 @@ export default function TrainPathHeader({
           />
 
           <InlineTextEditor
-            defaultValue={view.view.name ?? undefined}
+            value={view.view.name ?? undefined}
             onConfirm={(text) => {
               mutateTrainPath({ kind: "setName", name: text });
             }}

@@ -68,7 +68,7 @@ export const Task = React.memo(
                   mutate={mutate}
                 />
                 <InlineTextEditor
-                  defaultValue={view.title || undefined}
+                  value={view.title || undefined}
                   onConfirm={(title) => {
                     mutate({ kind: "setTitle", title });
                   }}

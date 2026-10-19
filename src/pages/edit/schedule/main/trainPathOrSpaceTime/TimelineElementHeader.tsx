@@ -18,7 +18,7 @@ export default function TimelineElementHeader() {
       <header className="flex flex-row items-center justify-between gap-2">
         <h3>
           <InlineTextEditor
-            defaultValue={view.name || undefined}
+            value={view.name || undefined}
             onConfirm={(name) => {
               setName(name);
             }}

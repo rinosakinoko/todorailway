@@ -24,7 +24,7 @@ export function TemplateTrainPathHeader() {
           />
 
           <InlineTextEditor
-            defaultValue={view.name ?? undefined}
+            value={view.name ?? undefined}
             onConfirm={(text) => {
               mutate({ kind: "setName", name: text });
             }}

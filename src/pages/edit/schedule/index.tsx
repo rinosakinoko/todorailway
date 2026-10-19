@@ -12,7 +12,7 @@ import {
 
 import { useMutation } from "@tanstack/react-query";
 import ScheduleMain from "./main";
-import ScheduleHeader from "./header";
+import ScheduleHeaderContent from "./ScheduleHeaderContent";
 import {
   initScheduleEditInfoStore,
   resetScheduleEditInfoStore,
@@ -24,6 +24,7 @@ import { DeepReadonly } from "../../../utils/customUtilityTypes";
 
 import { EditNavBar } from "../components/EditNavBar";
 import { t } from "i18next";
+import { PageWithDrawer } from "../../../components/PageWithDrawer";
 
 export default function Schedule({
   view,
@@ -56,24 +57,20 @@ export default function Schedule({
 
   const finalizeDisabled = !(view.warnings.length === 0);
   return (
-    <>
-      {/*articleのpbはnavの高さ分だけ確保*/}
-      <article className="flex flex-col items-center gap-3 p-1 pb-20">
-        <h1 className="sr-only">{t("edit.schedule.pageTitle")}</h1>
-        <EditNavBar
-          finalizeDisabled={finalizeDisabled}
-          close={async () => {
-            await mutation.mutateAsync({ kind: "close" });
-          }}
-          finalize={async () => {
-            await mutation.mutateAsync({ kind: "finalize" });
-          }}
-          notReEditable
-        />
-        <ScheduleHeader />
-        <ScheduleMain />
-      </article>
-    </>
+    <article className="flex flex-row">
+      <header className="fixed top-0 left-0 h-screen w-70 min-w-50">
+        <ScheduleHeaderContent mutation={mutation} />
+      </header>
+      <div className="ml-50 h-full w-full">
+        <PageWithDrawer>
+          {(ctrls) => (
+            <article className="flex flex-col items-center justify-center gap-8 p-8">
+              <h2 className="sr-only">{t("mainMenu.schedule.pageTitle")}</h2>
+            </article>
+          )}
+        </PageWithDrawer>
+      </div>
+    </article>
   );
 }
 

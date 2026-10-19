@@ -1,6 +1,6 @@
 import { useDraftScheduleList, useScheduleList } from "../../../backend";
 import { AnimatePresence, motion } from "motion/react";
-import { DrawerControls } from "./../PageWithDrawer";
+import { DrawerControls } from "../../../components/PageWithDrawer";
 
 import { useMemo, useState } from "react";
 import { useToDoRailway } from "../../../backend/useToDoRailway";
@@ -52,6 +52,7 @@ export function ScheduleListDisplay({
 
             return (
               <ScheduleListItem
+                key={schedule.key}
                 schedule={schedule}
                 selectedScheduleId={selectedScheduleId}
                 drawerIsOpen={isOpen}
@@ -202,11 +203,11 @@ function standardizeSchedule(
 ): StandardizedSchedule {
   if ("scheduleId" in schedule) {
     const start = new Date(schedule.startTime);
-    console.log("start", start);
+
     const endTime = new Date(
       start.getTime() + schedule.cachedDurationSec * 1000, // ミリ秒換算
     ).toISOString() as UtcString;
-    console.log("endTime", endTime);
+
     return {
       key: schedule.scheduleId,
       name: schedule.name,

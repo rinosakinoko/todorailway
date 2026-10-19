@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { DrawerControls } from "../PageWithDrawer";
+
 import {
   useDraftTemplateTrainPathList,
   useTemplateTrainPathList,
@@ -16,6 +16,7 @@ import {
   deriveTrainTypeColor,
   adjustedTrainTypeForDisplay,
 } from "../../../utils/trainTypes";
+import { DrawerControls } from "../../../components/PageWithDrawer";
 
 export function TemplateTrainPathListDisplay({
   drawerControls: { closeDrawer, openDrawer, setDrawerContent, isOpen },

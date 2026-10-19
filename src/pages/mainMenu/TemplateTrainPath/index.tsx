@@ -1,7 +1,7 @@
 import { t } from "i18next";
 import { OperationMutation } from "../../../backend/useToDoRailway";
 
-import { PageWithDrawer } from "../PageWithDrawer";
+import { PageWithDrawer } from "../../../components/PageWithDrawer";
 import { TemplateTrainPathListDisplay } from "./TemplateTrainPathListDisplay";
 import { NewPathButton } from "./NewPathButton";
 
