@@ -2,6 +2,7 @@ import { ToastContainer } from "react-toastify";
 import Pages from "./pages";
 import { ErrorBoundary, FallbackProps } from "react-error-boundary";
 import Modal from "react-modal";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 Modal.setAppElement("#root");
 
@@ -12,7 +13,7 @@ export default function App() {
         <Pages />
         <ToastContainer />
       </ErrorBoundary>
-      {/* <ReactQueryDevtools initialIsOpen={false} /> */}
+      <ReactQueryDevtools initialIsOpen={false} />
     </>
   );
 }
