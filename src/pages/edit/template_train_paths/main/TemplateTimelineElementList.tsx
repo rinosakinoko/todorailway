@@ -2,12 +2,7 @@ import { Plus } from "lucide-react";
 
 import { t } from "i18next";
 import { useTemplateTrainPathEditInfo } from "../infoStore";
-import { SortableList } from "../../components";
-import {
-  DummyDragHandle,
-  SortableItem,
-  useLocalizedSort,
-} from "../../components/sortable";
+import { SortableItem, SortableList } from "../../components/sortable";
 import { TextInputWithAction } from "../../components/inlineEditor";
 
 import { TemplateTimelineElement } from "./TemplateTimelineElement";
@@ -32,12 +27,6 @@ export function TemplateTimelineElementList() {
     );
   };
 
-  const {
-    sortController,
-    draggingItemSortId,
-    isAnyoneDragging,
-    sortableLocalItems: itemsWithSortId,
-  } = useLocalizedSort(elems);
   const elemsAreEmpty = elems.length === 0;
   return (
     <article className="pt-3">
