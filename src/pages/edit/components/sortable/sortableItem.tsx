@@ -1,58 +1,30 @@
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { useSortable } from "@dnd-kit/react/sortable";
 import { GripVertical } from "lucide-react";
+import { PropsWithChildren } from "react";
 
-export default function SortableItem({
+export function SortableItem({
   children,
+  style,
   id,
-  opacity,
-}: {
-  children: (dragHandle: React.ReactNode) => React.ReactNode;
-  id: string;
-  opacity?: number;
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
+  index,
+  ...params
+}: PropsWithChildren<{ style?: string } & Parameters<typeof useSortable>[0]>) {
+  const { ref, handleRef, isDragging } = useSortable({
+    ...params,
     id,
-    transition: { duration: 200, easing: "cubic-bezier(0.25, 1, 0.5, 1)" },
+    index,
   });
 
-  const handleStyle = {
-    cursor: isDragging ? "grabbing" : "grab",
-    padding: "4px",
-  };
-  const sortableItemStyle = {
-    opacity: opacity ? opacity : isDragging ? 0 : 1,
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
   return (
-    <div ref={setNodeRef} style={sortableItemStyle}>
-      {children(
-        <button {...attributes} {...listeners} style={handleStyle}>
-          <GripVertical size={16} />
-        </button>,
-      )}
+    <div ref={ref} className={style}>
+      <button
+        ref={handleRef}
+        type="button"
+        className={`${isDragging ? "cursor-grabbing" : "cursor-grab"} rounded-md px-1 py-2 hover:bg-black/30`}
+      >
+        <GripVertical size={16} />
+      </button>
+      {children}
     </div>
-  );
-}
-
-export function DummyDragHandle() {
-  return (
-    <button
-      style={{
-        cursor: "grabbing",
-        marginRight: "12px",
-        padding: "4px",
-      }}
-    >
-      <GripVertical size={16} />
-    </button>
   );
 }
