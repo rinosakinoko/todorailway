@@ -1,4 +1,4 @@
-import SortableItem, { DummyDragHandle } from "./sortableItem";
+import SortableItem, { DummyDragHandle } from "./SortableItem";
 import { SortableList } from "./SortableList";
 import useLocalizedSort from "./useLocalizedSort";
 

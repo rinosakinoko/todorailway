@@ -20,6 +20,7 @@ export default function useLocalizedSort<T extends object>(
     }
     return sortIdMapRef.current.get(item)!;
   }, []);
+
   const makeItemsWithSortId = useCallback(
     (items: DeepReadonly<T[]>) => {
       return items.map((i, index) => ({

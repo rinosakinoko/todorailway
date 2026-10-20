@@ -1,7 +1,7 @@
 import React from "react";
 import { DrawerControls } from "../../../../components/PageWithDrawer";
 import { SortableList } from "../../components";
-import { TrainPathOrSpaceTimeList } from "./trainPathOrSpaceTime";
+import { TrainPathOrSpaceTimeList } from "./TrainPathOrSpaceTime";
 
 const ScheduleMainSection = React.memo(
   ({ drawerControls }: { drawerControls: DrawerControls }) => {
