@@ -77,7 +77,7 @@ export default function TrainPathOrSpaceTimeList() {
         }
         sortController={sortController}
       >
-        <div className="flex h-full flex-col items-center gap-2 rounded-xl border-2 border-gray-600 p-3">
+        <div className="flex h-full flex-col items-center gap-2 p-3">
           <WarningMessage
             isVisible={warnings.some(
               (w) => w.kind === "invalidScheduleDuration",

@@ -1,5 +1,4 @@
-import { t } from "i18next";
-import { InlineDateTimeEditor, InlineTextEditor } from "../components";
+import { InlineTextEditor } from "../components";
 import { useScheduleEditInfo } from "./infoStore";
 
 import {
@@ -10,7 +9,6 @@ import {
   LocalDateStr,
   LocalTimeStr,
   RelativeDateString,
-  relativeDateStringToDisplayString,
   relativeDateStringToLocalDateStr,
   splitLocalDateTime,
   toLocalDateTimeString,
@@ -21,8 +19,8 @@ import { EditMutation } from "../../../backend/useToDoRailway";
 import { AnimatePresence, motion } from "motion/react";
 
 type StartDateInfo = {
-  startDate: NonNullable<RelativeDateString> | "other";
-  startDateDetail: LocalDateStr;
+  startDateRelative: NonNullable<RelativeDateString> | "other";
+  startDate: LocalDateStr;
   startTime: LocalTimeStr;
 };
 
@@ -32,26 +30,26 @@ const ScheduleHeaderContent = React.memo(
     const warnings = useScheduleEditInfo((i) => i.warnings);
     const view = useScheduleEditInfo((i) => i.view);
 
-    const [startDateDetail, startTime] = splitLocalDateTime(
+    const [startDate, startTime] = splitLocalDateTime(
       toLocalDateTimeString(view.startTime),
     );
 
     const [startDateInfo, setStartDateInfo] = useState<StartDateInfo>({
-      startDate: deriveRelativeDateString(startDateDetail) ?? "other",
-      startDateDetail,
+      startDateRelative: deriveRelativeDateString(startDate) ?? "other",
+      startDate: startDate,
       startTime,
     });
     useEffect(() => {
       setStartDateInfo({
-        startDate: deriveRelativeDateString(startDateDetail) ?? "other",
-        startDateDetail,
+        startDateRelative: deriveRelativeDateString(startDate) ?? "other",
+        startDate,
         startTime,
       });
-    }, [startDateDetail, startTime]);
+    }, [startDate, startTime]);
 
     return (
-      <div className="flex h-full flex-col bg-mist-800 px-4 py-8">
-        <div className="flex flex-col gap-8">
+      <div className="flex h-full flex-col justify-between bg-mist-800 px-4 py-8">
+        <div className="flex flex-col gap-4">
           <div className="flex flex-col">
             <label htmlFor="schedule-name-input" className="text-sm">
               名前
@@ -65,26 +63,33 @@ const ScheduleHeaderContent = React.memo(
               />
             </h1>
           </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="startDate">実行日</label>
+          <div className="flex flex-col">
+            <label htmlFor="startDate" className="text-sm">
+              実行日
+            </label>
             <select
               id="startDate"
-              value={startDateInfo.startDate}
+              value={startDateInfo.startDateRelative}
               className="rounded-md border-none bg-mist-700 p-2 outline-none focus:bg-mist-600"
               onChange={(e) => {
-                const value = e.target.value;
+                const relative = e.target.value;
+                const newStartDate = relativeDateStringToLocalDateStr(
+                  (relative === "other"
+                    ? null
+                    : relative) as RelativeDateString,
+                );
                 setStartDateInfo({
                   ...startDateInfo,
-                  startDate: value as NonNullable<RelativeDateString> | "other",
+                  startDate: newStartDate ?? startDateInfo.startDate,
+                  startDateRelative: relative as
+                    | NonNullable<RelativeDateString>
+                    | "other",
                 });
-                const newStartDateDetail = relativeDateStringToLocalDateStr(
-                  (value === "other" ? null : value) as RelativeDateString,
-                );
                 mutateSchedule({
                   kind: "setStartTime",
                   start_time: withTimeZone(
                     combineLocalDateTime(
-                      newStartDateDetail ?? startDateInfo.startDateDetail,
+                      newStartDate ?? startDateInfo.startDate,
                       startDateInfo.startTime,
                     ),
                   ),
@@ -103,21 +108,30 @@ const ScheduleHeaderContent = React.memo(
             </select>
 
             <AnimatePresence>
-              {startDateInfo.startDate === "other" && (
+              {startDateInfo.startDateRelative === "other" && (
                 <motion.input
                   id="startDate"
                   type="date"
                   initial={{ opacity: 0, y: -20, height: 0 }}
                   animate={{ opacity: 1, y: 0, height: "auto" }}
                   exit={{ opacity: 0, y: -20, height: 0 }}
-                  className="rounded-md border-none bg-mist-700 p-2 outline-none focus:bg-mist-600 [&::-webkit-calendar-picker-indicator]:invert"
-                  value={startDateInfo.startDateDetail}
+                  className="mt-2 rounded-md border-none bg-mist-700 p-2 outline-none focus:bg-mist-600 [&::-webkit-calendar-picker-indicator]:invert"
+                  value={startDateInfo.startDate}
                   onChange={(e) => {
-                    const value = e.target.value;
-                    if (isLocalDateStr(value)) {
+                    const startDate = e.target.value;
+                    if (isLocalDateStr(startDate)) {
                       setStartDateInfo({
                         ...startDateInfo,
-                        startDateDetail: value,
+                        startDate,
+                      });
+                      mutateSchedule({
+                        kind: "setStartTime",
+                        start_time: withTimeZone(
+                          combineLocalDateTime(
+                            startDate,
+                            startDateInfo.startTime,
+                          ),
+                        ),
                       });
                     }
                   }}
@@ -125,8 +139,10 @@ const ScheduleHeaderContent = React.memo(
               )}
             </AnimatePresence>
           </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="startTime">開始時間</label>
+          <div className="flex flex-col">
+            <label htmlFor="startTime" className="text-sm">
+              開始時間
+            </label>
             <input
               id="startTime"
               type="time"
@@ -139,37 +155,27 @@ const ScheduleHeaderContent = React.memo(
                     ...startDateInfo,
                     startTime: value,
                   });
+                  mutateSchedule({
+                    kind: "setStartTime",
+                    start_time: withTimeZone(
+                      combineLocalDateTime(startDateInfo.startDate, value),
+                    ),
+                  });
                 }
               }}
             />
           </div>
         </div>
-        <p className="flex flex-row items-center justify-start gap-2">
-          <span>{t("edit.schedule.startTime")}</span>
-          <InlineDateTimeEditor
-            defaultLocalISO={toLocalDateTimeString(view.startTime)}
-            onConfirm={(newISODateTime) => {
-              console.log(
-                "newISODateTime",
-                newISODateTime,
-                withTimeZone(newISODateTime),
-              );
-              mutateSchedule({
-                kind: "setStartTime",
-                start_time: withTimeZone(newISODateTime),
-              });
-            }}
-          />
-        </p>
-        <div>
+        <div className="flex flex-row justify-between">
           <button
+            className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
             onClick={async () => await mutation.mutateAsync({ kind: "close" })}
           >
-            一時保存して中断
+            保存して中断
           </button>
           <button
             disabled={!(warnings.length === 0)}
-            className="disabled:line-through"
+            className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
             onClick={async () => {
               try {
                 await mutation.mutateAsync({ kind: "finalize" });

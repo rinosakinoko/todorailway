@@ -1,6 +1,5 @@
 import { ScheduleEditInfo } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
-
 import {
   EditCommandForm,
   OperationInfo,
@@ -9,9 +8,7 @@ import {
   TimelineElementEditCommandForm,
   TrainPathEditCommandForm,
 } from "../../../bindings/contracts";
-
 import { useMutation } from "@tanstack/react-query";
-import ScheduleMain from "./main";
 import ScheduleHeaderContent from "./ScheduleHeaderContent";
 import {
   initScheduleEditInfoStore,
@@ -19,12 +16,10 @@ import {
   updateScheduleEditInfoStore,
 } from "./infoStore";
 import { useCallback, useEffect } from "react";
-
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
-
-import { EditNavBar } from "../components/EditNavBar";
 import { t } from "i18next";
 import { PageWithDrawer } from "../../../components/PageWithDrawer";
+import ScheduleMainSection from "./main";
 
 export default function Schedule({
   view,
@@ -55,17 +50,17 @@ export default function Schedule({
     };
   }, []);
 
-  const finalizeDisabled = !(view.warnings.length === 0);
   return (
     <article className="flex flex-row">
       <header className="fixed top-0 left-0 h-screen w-70 min-w-50">
+        <h2 className="sr-only">{t("mainMenu.schedule.pageTitle")}</h2>
         <ScheduleHeaderContent mutation={mutation} />
       </header>
       <div className="ml-50 h-full w-full">
         <PageWithDrawer>
           {(ctrls) => (
             <article className="flex flex-col items-center justify-center gap-8 p-8">
-              <h2 className="sr-only">{t("mainMenu.schedule.pageTitle")}</h2>
+              <ScheduleMainSection drawerControls={ctrls} />
             </article>
           )}
         </PageWithDrawer>
