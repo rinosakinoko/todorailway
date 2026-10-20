@@ -52,11 +52,13 @@ export default function Schedule({
 
   return (
     <article className="flex flex-row">
-      <header className="fixed top-0 left-0 h-screen w-70 min-w-50">
-        <h2 className="sr-only">{t("mainMenu.schedule.pageTitle")}</h2>
-        <ScheduleHeaderContent mutation={mutation} />
+      <header className="relative w-100 min-w-70">
+        <div className="absolute top-0 left-0 h-screen w-full">
+          <h2 className="sr-only">{t("mainMenu.schedule.pageTitle")}</h2>
+          <ScheduleHeaderContent mutation={mutation} />
+        </div>
       </header>
-      <div className="ml-50 h-full w-full">
+      <div className="h-full w-full">
         <PageWithDrawer>
           {(ctrls) => (
             <article className="flex flex-col items-center justify-center gap-8 p-8">

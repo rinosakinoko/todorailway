@@ -33,7 +33,7 @@ export function SortableList({
     setBgStyle("bg-red-500/40");
   };
   return (
-    <div key={resetKey} className={`transition-colors duration-300 ${bgStyle}`}>
+    <ul key={resetKey} className={`transition-colors duration-300 ${bgStyle}`}>
       <DragDropProvider
         onDragStart={() => {}}
         onDragEnd={(event) => {
@@ -52,6 +52,6 @@ export function SortableList({
       >
         {children}
       </DragDropProvider>
-    </div>
+    </ul>
   );
 }
