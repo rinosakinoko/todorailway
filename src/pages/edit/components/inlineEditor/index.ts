@@ -5,6 +5,7 @@ import { TextInputWithAction } from "./TextWithAction";
 import {
   InlineTimeDeltaEditor,
   InlineTimeDeltaMinutesEditor,
+  InlineMinutesEditor,
 } from "./TimeDelta";
 
 import { InlineTrainTypeEditor } from "./TrainType";
@@ -16,4 +17,5 @@ export {
   InlineTimeDeltaMinutesEditor,
   InlineTrainTypeEditor,
   TextInputWithAction,
+  InlineMinutesEditor,
 };

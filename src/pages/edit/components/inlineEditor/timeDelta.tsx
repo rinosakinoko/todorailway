@@ -193,3 +193,48 @@ export function InlineTimeDeltaMinutesEditor({
     </div>
   );
 }
+
+export function InlineMinutesEditor({
+  valueMin,
+  onConfirm,
+  className,
+  id,
+}: {
+  valueMin: number;
+  onConfirm: (timeDeltaSec: number) => void;
+  className: string;
+  id: string;
+}) {
+  const [minute, setMinute] = useState(valueMin);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.currentTarget.blur();
+    }
+  };
+
+  // フォーカスが外れた（確定した）時の処理
+  const handleMin = (newMin: number) => {
+    onConfirm(newMin);
+  };
+
+  return (
+    <input
+      id={id}
+      type="number"
+      onKeyDown={handleKeyDown}
+      value={minute}
+      onChange={(e) => setMinute(Number(e.currentTarget.value))}
+      min={1}
+      max={hourToMin(24)}
+      step={1}
+      onBlur={(e) => {
+        const newMinute = Number(e.currentTarget.value);
+        if (!isNaN(newMinute)) {
+          handleMin(newMinute);
+        }
+      }}
+      className={className}
+    />
+  );
+}

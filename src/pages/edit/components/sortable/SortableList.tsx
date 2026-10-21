@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 
 export function SortableList({
   children,
-
   sortFn,
 }: {
   children: React.ReactNode;
