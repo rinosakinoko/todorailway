@@ -2,7 +2,7 @@ import { useDraftScheduleList, useScheduleList } from "../../../backend";
 import { AnimatePresence, motion } from "motion/react";
 import { DrawerControls } from "../../../components/PageWithDrawer";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useToDoRailway } from "../../../backend/useToDoRailway";
 import {
   DraftScheduleSummary,
@@ -20,7 +20,7 @@ import {
 import { Play } from "lucide-react";
 
 export function ScheduleListDisplay({
-  drawerControls: { closeDrawer, openDrawer, setDrawerContent, isOpen },
+  drawerControls: { closeDrawer, openDrawer, id: drawerOwnerId, isOpen },
 }: {
   drawerControls: DrawerControls;
 }) {
@@ -31,9 +31,6 @@ export function ScheduleListDisplay({
     await refetchSchedule();
     await refetchDraft();
   };
-  const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(
-    null,
-  );
 
   if (list === "loading" || draftList === "loading") return <p>Loading...</p>;
   if (list === "error" || draftList === "error")
@@ -54,11 +51,11 @@ export function ScheduleListDisplay({
               <ScheduleListItem
                 key={schedule.key}
                 schedule={schedule}
-                selectedScheduleId={selectedScheduleId}
+                selectedScheduleId={drawerOwnerId}
                 drawerIsOpen={isOpen}
                 onClick={() => {
-                  setSelectedScheduleId(schedule.key);
-                  setDrawerContent(
+                  openDrawer(
+                    schedule.key,
                     <ScheduleDrawerContent
                       deleteFn={async () => {
                         if (schedule.kind === "draftSchedule") {
@@ -72,7 +69,6 @@ export function ScheduleListDisplay({
                       schedule={schedule}
                     />,
                   );
-                  openDrawer();
                 }}
               />
             );

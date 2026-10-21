@@ -3,10 +3,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 export type DrawerControls = {
-  openDrawer: () => void;
+  openDrawer: (id: string, content: React.ReactNode) => void;
   closeDrawer: () => void;
   isOpen: boolean;
-  setDrawerContent: (content: React.ReactNode) => void;
+  id: string | null;
 };
 
 export function PageWithDrawer({
@@ -16,6 +16,7 @@ export function PageWithDrawer({
 }) {
   const [drawerContent, setDrawerContent] = useState<React.ReactNode>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [id, setId] = useState<string | null>(null);
 
   const pageAnimationProps = {
     initial: { x: -40, opacity: 0 },
@@ -49,10 +50,18 @@ export function PageWithDrawer({
         className={`min-h-screen transition-all duration-200 ${isOpen ? "w-[50vw]" : "w-full"}`}
       >
         {children({
-          openDrawer: () => setIsOpen(true),
-          closeDrawer: () => setIsOpen(false),
-          isOpen: isOpen,
-          setDrawerContent: setDrawerContent,
+          openDrawer: (id: string, content: React.ReactNode) => {
+            setId(id);
+            setDrawerContent(content);
+
+            setIsOpen(true);
+          },
+          closeDrawer: () => {
+            setIsOpen(false);
+            setId(null);
+          },
+          id,
+          isOpen,
         })}
       </div>
     </div>

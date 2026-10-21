@@ -52,7 +52,7 @@ export function NewScheduleButton({
         overlayClassName="fixed inset-0 bg-black/50"
         className="fixed inset-0 flex items-center justify-center p-4"
       >
-        <div className="flex w-full max-w-120 flex-col gap-16 rounded-md bg-mist-800 p-4">
+        <form className="flex w-full max-w-120 flex-col gap-16 rounded-md bg-mist-800 p-4">
           <div className="flex w-full flex-col gap-8">
             <div className="flex flex-col gap-2">
               <label htmlFor="name">名前</label>
@@ -149,11 +149,13 @@ export function NewScheduleButton({
           <div className="flex flex-row items-center justify-between">
             <button
               onClick={() => setIsOpen(false)}
+              type="button"
               className="rounded-md bg-mist-700 px-4 py-2 transition-colors hover:bg-mist-600 active:scale-95"
             >
               キャンセル
             </button>
             <button
+              type="submit"
               className="rounded-md bg-sky-600 px-4 py-2 transition-colors hover:bg-sky-500 active:scale-95"
               onClick={() => {
                 let startDateLocal = newScheduleInfo.startDateDetail;
@@ -191,7 +193,7 @@ export function NewScheduleButton({
               作成
             </button>
           </div>
-        </div>
+        </form>
       </Modal>
     </>
   );

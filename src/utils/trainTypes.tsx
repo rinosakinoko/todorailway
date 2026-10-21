@@ -1,12 +1,13 @@
 import { t } from "i18next";
 import { TrainType } from "../bindings/type";
 import { minToSec } from "./time";
+import { useState } from "react";
 
 export const deriveTrainTypeColor = (trainType: TrainType) => {
   let className: string;
   switch (trainType) {
     case "local":
-      className = "bg-blue-900 ";
+      className = "bg-blue-900";
       return className;
     case "semiExpress":
       className = "bg-green-700";
@@ -21,10 +22,37 @@ export const deriveTrainTypeColor = (trainType: TrainType) => {
       className = "bg-red-800";
       return className;
     case "extra":
-      className = "bg-gray-500/50 border border-gray-300";
+      className = "bg-mist-600";
       return className;
     default:
-      className = "bg-gray-500/50 border border-gray-300";
+      className = "bg-mist-600";
+      return className;
+  }
+};
+
+export const deriveTrainTypeBgColor = (trainType: TrainType) => {
+  let className: string;
+  switch (trainType) {
+    case "local":
+      className = "bg-blue-900/40";
+      return className;
+    case "semiExpress":
+      className = "bg-green-700/40";
+      return className;
+    case "express":
+      className = "bg-yellow-600/40";
+      return className;
+    case "rapidExpress":
+      className = "bg-cyan-600/40";
+      return className;
+    case "limitedExpress":
+      className = "bg-red-800/40";
+      return className;
+    case "extra":
+      className = "bg-mist-600/40";
+      return className;
+    default:
+      className = "bg-mist-600/40";
       return className;
   }
 };
@@ -62,7 +90,6 @@ export function TrainTypeSelect({
   exclude,
   value,
   className,
-  OptionStyles,
   id,
 }: {
   onChange?: (trainType: TrainType) => void;
@@ -83,35 +110,40 @@ export function TrainTypeSelect({
   if (exclude) {
     types = types.filter((t) => !exclude.includes(t));
   }
+  const [isOpen, setIsOpen] = useState(false);
   return (
     <>
-      <select
-        id={id}
-        className={className}
-        onChange={(e) => {
-          onChange?.(e.currentTarget.value as TrainType);
-        }}
-        value={value}
-      >
-        {types.map((t) => (
-          <TrainTypeOption key={t} trainType={t} OptionStyles={OptionStyles} />
-        ))}
-      </select>
+      {isOpen ? (
+        <select
+          id={id}
+          className={className}
+          onChange={(e) => {
+            onChange?.(e.currentTarget.value as TrainType);
+            e.target.blur();
+          }}
+          value={value}
+          autoFocus
+          onFocus={(e) => e.target.showPicker()}
+          onBlur={() => setIsOpen(false)}
+        >
+          {types.map((t) => (
+            <TrainTypeOption key={t} trainType={t} />
+          ))}
+        </select>
+      ) : (
+        <button
+          className={className}
+          type="button"
+          onClick={() => setIsOpen(true)}
+        >
+          {adjustedTrainTypeForDisplay(value ?? "local")}
+        </button>
+      )}
     </>
   );
 }
-function TrainTypeOption({
-  trainType,
-  OptionStyles,
-}: {
-  trainType: TrainType;
-  OptionStyles?: string;
-}) {
-  return (
-    <option className={OptionStyles} value={trainType}>
-      {mapTrainTypeToString(trainType)}
-    </option>
-  );
+function TrainTypeOption({ trainType }: { trainType: TrainType }) {
+  return <option value={trainType}>{mapTrainTypeToString(trainType)}</option>;
 }
 export function deriveSegmentAndBufferDurationSecFromTrainType(
   trainType: TrainType,

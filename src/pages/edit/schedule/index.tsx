@@ -53,7 +53,7 @@ export default function Schedule({
   return (
     <article className="flex flex-row">
       <header className="relative w-100 min-w-70">
-        <div className="absolute top-0 left-0 h-screen w-full">
+        <div className="sticky top-0 left-0 h-screen w-full">
           <h2 className="sr-only">{t("mainMenu.schedule.pageTitle")}</h2>
           <ScheduleHeaderContent mutation={mutation} />
         </div>

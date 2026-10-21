@@ -5,7 +5,7 @@ import {
   useTemplateTrainPathList,
 } from "../../../backend";
 import { useToDoRailway } from "../../../backend/useToDoRailway";
-import { useState } from "react";
+
 import { TrainType } from "../../../bindings/type";
 import {
   DraftTemplateTrainPathSummary,
@@ -19,7 +19,7 @@ import {
 import { DrawerControls } from "../../../components/PageWithDrawer";
 
 export function TemplateTrainPathListDisplay({
-  drawerControls: { closeDrawer, openDrawer, setDrawerContent, isOpen },
+  drawerControls: { closeDrawer, openDrawer, id: drawerOwnerId, isOpen },
 }: {
   drawerControls: DrawerControls;
 }) {
@@ -31,7 +31,6 @@ export function TemplateTrainPathListDisplay({
     await refetchPath();
     await refetchDraft();
   };
-  const [selectedPathId, setSelectedPathId] = useState<string | null>(null);
 
   if (pathList === "loading" || draftList === "loading")
     return <p>Loading...</p>;
@@ -56,11 +55,11 @@ export function TemplateTrainPathListDisplay({
               <TemplateTrainPathListItem
                 key={path.key}
                 path={path}
-                selectedPathId={selectedPathId}
+                selectedPathId={drawerOwnerId}
                 drawerIsOpen={isOpen}
                 onClick={() => {
-                  setSelectedPathId(path.key);
-                  setDrawerContent(
+                  openDrawer(
+                    path.key,
                     <TemplateTrainPathDrawerContent
                       path={path}
                       deleteFn={async () => {
@@ -78,7 +77,6 @@ export function TemplateTrainPathListDisplay({
                       }}
                     />,
                   );
-                  openDrawer();
                 }}
               />
             );

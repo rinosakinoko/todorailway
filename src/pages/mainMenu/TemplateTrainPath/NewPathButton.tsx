@@ -38,8 +38,20 @@ export function NewPathButton({ mutation }: { mutation: OperationMutation }) {
         overlayClassName="fixed inset-0 bg-black/50"
         className="fixed inset-0 flex items-center justify-center p-4"
       >
-        <div className="flex w-full max-w-120 flex-col gap-16 rounded-md bg-mist-800 p-4">
+        <form className="flex w-full max-w-120 flex-col gap-16 rounded-md bg-mist-800 p-4">
           <div className="flex w-full flex-col gap-8">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="trainType">種別</label>
+              <TrainTypeSelect
+                exclude={["extra"]}
+                className={`w-20 rounded-md border-none px-2 py-1 font-bold outline-none ${deriveTrainTypeColor(newPathInfo.trainType)} `}
+                id="trainType"
+                value={newPathInfo.trainType}
+                onChange={(trainType) =>
+                  setNewPathInfo({ ...newPathInfo, trainType })
+                }
+              />
+            </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="name">名前</label>
               <input
@@ -65,28 +77,18 @@ export function NewPathButton({ mutation }: { mutation: OperationMutation }) {
                 </p>
               )}
             </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="trainType">種別</label>
-              <TrainTypeSelect
-                exclude={["extra"]}
-                className={`rounded-md border-none p-2 outline-none ${deriveTrainTypeColor(newPathInfo.trainType)} `}
-                id="trainType"
-                value={newPathInfo.trainType}
-                onChange={(trainType) =>
-                  setNewPathInfo({ ...newPathInfo, trainType })
-                }
-              />
-            </div>
           </div>
 
           <div className="flex flex-row items-center justify-between">
             <button
+              type="button"
               onClick={() => setIsOpen(false)}
               className="rounded-md bg-mist-700 px-4 py-2 transition-colors hover:bg-mist-600 active:scale-95"
             >
               キャンセル
             </button>
             <button
+              type="submit"
               className="rounded-md bg-sky-600 px-4 py-2 transition-colors hover:bg-sky-500 active:scale-95"
               onClick={() => {
                 if (!newPathInfo.name || newPathInfo.name.trim() === "") {
@@ -103,7 +105,7 @@ export function NewPathButton({ mutation }: { mutation: OperationMutation }) {
               作成
             </button>
           </div>
-        </div>
+        </form>
       </Modal>
     </>
   );

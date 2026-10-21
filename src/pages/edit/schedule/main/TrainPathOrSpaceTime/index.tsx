@@ -3,6 +3,7 @@ import { SortableItem, SortableList } from "../../../components";
 import { useScheduleEditInfo } from "../../infoStore";
 import { useShallow } from "zustand/shallow";
 import { TrainPath } from "./TrainPath";
+import { TextInputWithAction } from "../../../components/inlineEditor";
 
 export function TrainPathOrSpaceTimeList({
   drawerControls,
@@ -28,7 +29,7 @@ export function TrainPathOrSpaceTimeList({
   };
 
   return (
-    <div className="flex flex-col">
+    <div className="flex w-full max-w-150 flex-col">
       <SortableList sortFn={sortFn}>
         {trainPathList.map((item, index) => (
           <SortableItem
@@ -38,22 +39,32 @@ export function TrainPathOrSpaceTimeList({
             id={item.kind === "trainPath" ? item.view.trainPathId : item.id_key}
             index={index}
           >
-            {(handle) =>
-              item.kind === "trainPath" ? (
-                <TrainPath
-                  pathId={item.view.trainPathId}
-                  dragHandle={handle}
-                  drawerControls={drawerControls}
-                />
-              ) : (
-                <p className="mt-4 flex flex-row items-center gap-2 rounded-md bg-mist-800">
-                  {item.duration_sec}
-                </p>
-              )
-            }
+            {(handle) => (
+              <div className="py-2">
+                {item.kind === "trainPath" ? (
+                  <TrainPath
+                    pathId={item.view.trainPathId}
+                    dragHandle={handle}
+                    drawerControls={drawerControls}
+                  />
+                ) : (
+                  <p className="mt-4 flex flex-row items-center gap-2 rounded-md bg-mist-800">
+                    {handle} {item.duration_sec}
+                  </p>
+                )}
+              </div>
+            )}
           </SortableItem>
         ))}
       </SortableList>
+      <div>
+        <TextInputWithAction
+          placeholder="トレパス名を入力して新規追加"
+          onConfirm={(name) =>
+            mutateSchedule({ kind: "pushTrainPath", name, train_type: "local" })
+          }
+        />
+      </div>
     </div>
   );
 }
