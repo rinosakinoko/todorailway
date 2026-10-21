@@ -3,6 +3,7 @@ import { useScheduleEditInfo } from "../../infoStore";
 import { DeepReadonly } from "../../../../../utils/customUtilityTypes";
 import {
   DraftScheduleWarning,
+  DraftTimelineElementView,
   TrainPathEditCommandForm,
 } from "../../../../../bindings/contracts";
 import { Mutator } from "../..";
@@ -31,9 +32,7 @@ export function TrainPath({
   const { view, warningsFilter, mutateTrainPath, deleteTrainPath } =
     useTrainPath(pathId);
 
-  if (!view) {
-    return <p>Train path not found</p>;
-  }
+  if (!view) return;
 
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
   const sortFn: SortFn = async ({ from, to }, options) => {
@@ -52,7 +51,7 @@ export function TrainPath({
   const path = view.view;
   return (
     <article
-      className={`flex flex-col overflow-hidden rounded-md transition-colors ${deriveTrainTypeBgColor(path.trainType)}`}
+      className={`flex flex-col gap-4 overflow-hidden rounded-md transition-colors ${deriveTrainTypeBgColor(path.trainType)}`}
     >
       <header className="flex flex-row items-center gap-2 bg-mist-800 p-2">
         <div>{dragHandle}</div>
@@ -60,7 +59,6 @@ export function TrainPath({
           <p>
             <TrainTypeSelect
               className={`${deriveTrainTypeColor(path.trainType)} w-20 rounded-sm px-2 py-0.5 font-bold`}
-              OptionStyles={`flex flex-row items-center justify-between`}
               exclude={["extra"]}
               value={path.trainType}
               onChange={(trainType) =>
@@ -88,17 +86,11 @@ export function TrainPath({
                         onClick={() => {
                           drawerControls.openDrawer(
                             element.id,
-                            <button
-                              onClick={async () => {
-                                await mutateTrainPath({
-                                  kind: "removeTimelineElement",
-                                  id: element.id,
-                                });
-                                drawerControls.closeDrawer();
-                              }}
-                            >
-                              削除
-                            </button>,
+                            <TimelineElementDetail
+                              drawerControls={drawerControls}
+                              mutateTrainPath={mutateTrainPath}
+                              element={element}
+                            />,
                           );
                         }}
                       >
@@ -141,7 +133,7 @@ export function TrainPath({
             ))}
           </SortableList>
         </AnimatePresence>
-        <div>
+        <div className="flex flex-col gap-4">
           <div className="flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2">
             <Plus />
             <TextInputWithAction
@@ -156,7 +148,7 @@ export function TrainPath({
               }
             />
           </div>
-          <div>
+          <div className="flex flex-row justify-end">
             <button
               onClick={() => deleteTrainPath()}
               className="rounded-md bg-red-700/50 p-2 text-red-600 transition-colors hover:bg-red-700/80 active:bg-red-700/90"
@@ -203,4 +195,46 @@ function useTrainPath(pathId: string) {
     mutateTrainPath,
     deleteTrainPath,
   };
+}
+
+function TimelineElementDetail({
+  element,
+  drawerControls,
+  mutateTrainPath,
+}: {
+  element: DraftTimelineElementView;
+  drawerControls: DrawerControls;
+  mutateTrainPath: Mutator<TrainPathEditCommandForm>;
+}) {
+  const tasks = useScheduleEditInfo((s) => s.view.tasks);
+  const mutate = useScheduleEditInfo((_, m) => m);
+  return (
+    <article>
+      <h4>{element.name}</h4>
+      <p>{secToMin(element.segmentSec)}</p>
+      <p>{secToMin(element.bufferSec)}</p>
+      <div>
+        {tasks.map((t) => (
+          <p key={t.id}>{t.title}</p>
+        ))}
+      </div>
+      <TextInputWithAction
+        onConfirm={(title) =>
+          mutate({ kind: "pushTask", title, element_id: element.id })
+        }
+      />
+      <button
+        onClick={async () => {
+          await mutateTrainPath({
+            kind: "removeTimelineElement",
+            id: element.id,
+          });
+          drawerControls.closeDrawer();
+        }}
+        className="rounded-md bg-red-700/50 p-2 text-red-600 transition-colors hover:bg-red-700/80 active:bg-red-700/90"
+      >
+        <Trash2 size={16} />
+      </button>
+    </article>
+  );
 }
