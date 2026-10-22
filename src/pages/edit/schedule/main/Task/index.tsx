@@ -71,7 +71,7 @@ function TasksList() {
                         {deriveRelationIcon(t)}
                       </button>
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex w-full flex-col gap-1">
                       <div className="flex w-full flex-row items-center gap-2">
                         <h5 className="w-full">
                           <InlineTextEditor

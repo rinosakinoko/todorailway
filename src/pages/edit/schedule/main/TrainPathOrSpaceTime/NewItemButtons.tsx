@@ -17,7 +17,7 @@ export function NewItemButtons({
   mutateSchedule: Mutator<ScheduleEditCommandForm>;
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 px-4 py-8">
       <NewTrainPathButton mutateSchedule={mutateSchedule} />
       <NewTemplateTrainPathButton />
       <NewSpaceTimeButton mutateSchedule={mutateSchedule} />
