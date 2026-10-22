@@ -32,7 +32,7 @@ function NewTrainPathButton({
 }) {
   const [newTrainType, setNewTrainType] = useState<TrainType>("local");
   return (
-    <div className="flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2">
+    <div className="relative flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2">
       <Plus />
       <TrainTypeSelect
         className={`${deriveTrainTypeColor(newTrainType)} w-20 rounded-sm px-2 py-0.5 font-bold`}

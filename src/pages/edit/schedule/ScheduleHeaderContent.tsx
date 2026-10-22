@@ -20,7 +20,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ScheduleEditPage } from ".";
 
 import { UtcString } from "../../../bindings/contracts";
-import { AlertCircle } from "lucide-react";
+import { AlertIcon } from "../utils/AlertIcon";
 
 type StartDateInfo = {
   startDateRelative: NonNullable<RelativeDateString> | "other";
@@ -201,16 +201,16 @@ const ScheduleHeaderContent = React.memo(function ScheduleHeaderContent({
             )}
           />
         </div>
-        {warningKinds.includes("invalidScheduleDuration") && (
-          <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
-            <div className="flex animate-bounce items-center justify-center rounded-full bg-red-500/30 p-1 text-sm font-bold text-red-500">
-              <AlertCircle size={25} />
+        {warningKinds.includes("invalidScheduleDuration") &&
+          !warningKinds.includes("emptySchedule") &&
+          !warningKinds.includes("trainPath") && (
+            <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
+              <AlertIcon />
+              <p className="text-lg font-bold">
+                1分以上24時間以内で指定してください
+              </p>
             </div>
-            <p className="text-lg font-bold">
-              1分以上24時間以内で指定してください
-            </p>
-          </div>
-        )}
+          )}
 
         <div className="py-8">
           <button
@@ -234,7 +234,8 @@ const ScheduleHeaderContent = React.memo(function ScheduleHeaderContent({
               className={`relative w-1/2 ${page === "task" ? "font-bold text-white" : "text-mist-400"}`}
             >
               <span className="absolute inset-0 z-10 flex items-center justify-center">
-                タスク
+                <span>タスク</span>
+                {warningKinds.includes("task") && <AlertIcon />}
               </span>
             </span>
             <span
@@ -249,38 +250,26 @@ const ScheduleHeaderContent = React.memo(function ScheduleHeaderContent({
         </div>
       </div>
 
-      <div className="flex w-full flex-col justify-between gap-4">
-        {warnings.length > 0 && (
-          <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
-            <div className="flex items-center justify-center rounded-full bg-red-500/30 p-1 text-sm font-bold text-red-500">
-              <AlertCircle size={25} />
-            </div>
-            <p className="text-md font-bold">
-              {warnings.length}件エラーがあります
-            </p>
-          </div>
-        )}
-        <div className="flex flex-row justify-between">
-          <button
-            className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
-            onClick={async () => await mutation.mutateAsync({ kind: "close" })}
-          >
-            保存して中断
-          </button>
-          <button
-            disabled={!(warnings.length === 0)}
-            className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
-            onClick={async () => {
-              try {
-                await mutation.mutateAsync({ kind: "finalize" });
-              } catch (e) {
-                console.error("Error finalizing edit", e);
-              }
-            }}
-          >
-            確定保存
-          </button>
-        </div>
+      <div className="flex flex-row justify-between">
+        <button
+          className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
+          onClick={async () => await mutation.mutateAsync({ kind: "close" })}
+        >
+          保存して中断
+        </button>
+        <button
+          disabled={!(warnings.length === 0)}
+          className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
+          onClick={async () => {
+            try {
+              await mutation.mutateAsync({ kind: "finalize" });
+            } catch (e) {
+              console.error("Error finalizing edit", e);
+            }
+          }}
+        >
+          確定保存
+        </button>
       </div>
     </div>
   );

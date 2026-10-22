@@ -19,16 +19,11 @@ import {
   InlineTextEditor,
   TextInputWithAction,
 } from "../../../../components/inlineEditor";
-import {
-  AlertCircle,
-  ChevronRight,
-  OctagonX,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { TimelineElementDetail } from "./TimelineElementDetail";
 import { Accordion } from "../../../../../../components/Accordion";
+import { AlertIcon } from "../../../../utils/AlertIcon";
 
 export function TrainPath({
   pathId,
@@ -103,36 +98,36 @@ export function TrainPath({
             </h3>
           </div>
         </div>
-        {warningsCount > 0 && (
-          <div className="flex animate-bounce items-center justify-center rounded-full bg-red-500/30 p-1 text-sm font-bold text-red-500">
-            <AlertCircle size={25} />
-          </div>
+        {warningsCount > 0 && !warnings.includes("emptyTrainPath") && (
+          <AlertIcon />
         )}
         <div>
           <button
             type="button"
             onClick={() => toggleElemListOpen()}
-            className="rounded-md p-2 hover:bg-mist-700 active:bg-mist-600"
+            className="relative rounded-md p-2 hover:bg-mist-700 active:bg-mist-600"
           >
             <ChevronRight
               strokeWidth={3}
               className={`${isElemListOpen ? "rotate-90" : ""} transition-transform`}
             />
+            {warningsCount > 0 && !isElemListOpen && (
+              <div className="absolute top-0 left-0 h-full w-full animate-ping rounded-md bg-white/30" />
+            )}
           </button>
         </div>
       </header>
       <Accordion isOpen={isElemListOpen}>
         <div className={`flex flex-col gap-8 p-4 pt-12`}>
-          {warnings.includes("invalidTotalDuration") && (
-            <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
-              <div className="flex animate-bounce items-center justify-center rounded-full bg-red-500/30 p-1 text-sm font-bold text-red-500">
-                <AlertCircle size={25} />
+          {warnings.includes("invalidTotalDuration") &&
+            !warnings.includes("emptyTrainPath") && (
+              <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
+                <AlertIcon />
+                <p className="text-lg font-bold">
+                  1分以上24時間以内で指定してください
+                </p>
               </div>
-              <p className="text-lg font-bold">
-                1分以上24時間以内で指定してください
-              </p>
-            </div>
-          )}
+            )}
           <AnimatePresence>
             <SortableList sortFn={sortFn}>
               {path.timelineElements.map((element, index) => (
@@ -199,25 +194,36 @@ export function TrainPath({
             </SortableList>
           </AnimatePresence>
           <div className="flex flex-col gap-4">
-            <div className="relative flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2">
-              <Plus
-                size={25}
-                strokeWidth={3}
-                className={`${warnings.includes("emptyTrainPath") ? "animate-bounce" : ""} `}
-              />
-
-              <TextInputWithAction
-                placeholder="集中区間名を入力して新規追加"
-                onConfirm={(name) =>
-                  mutateTrainPath({
-                    kind: "pushTimelineElement",
-                    name,
-                    segment_duration_sec: duration.segment,
-                    buffer_duration_sec: duration.buffer,
-                  })
+            <AnimatePresence>
+              <motion.div
+                className="flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2"
+                animate={
+                  warnings.includes("emptyTrainPath")
+                    ? { opacity: [1, 0.5] }
+                    : { opacity: 1 }
                 }
-              />
-            </div>
+                transition={{
+                  duration: 1,
+                  ease: "linear",
+                  repeat: Infinity,
+                  repeatType: "mirror",
+                }}
+              >
+                <Plus size={25} strokeWidth={3} />
+
+                <TextInputWithAction
+                  placeholder="集中区間名を入力して新規追加"
+                  onConfirm={(name) =>
+                    mutateTrainPath({
+                      kind: "pushTimelineElement",
+                      name,
+                      segment_duration_sec: duration.segment,
+                      buffer_duration_sec: duration.buffer,
+                    })
+                  }
+                />
+              </motion.div>
+            </AnimatePresence>
             <div className="flex flex-row justify-end">
               <button
                 onClick={() => {
