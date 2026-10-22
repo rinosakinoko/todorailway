@@ -17,6 +17,7 @@ import {
 import React, { useEffect, useState } from "react";
 import { EditMutation } from "../../../backend/useToDoRailway";
 import { AnimatePresence, motion } from "motion/react";
+import { ScheduleEditPage } from ".";
 
 type StartDateInfo = {
   startDateRelative: NonNullable<RelativeDateString> | "other";
@@ -26,8 +27,12 @@ type StartDateInfo = {
 
 const ScheduleHeaderContent = React.memo(function ScheduleHeaderContent({
   mutation,
+  page,
+  setPage,
 }: {
   mutation: EditMutation;
+  page: ScheduleEditPage;
+  setPage: React.Dispatch<React.SetStateAction<ScheduleEditPage>>;
 }) {
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
   const warnings = useScheduleEditInfo((i) => i.warnings);
@@ -165,6 +170,41 @@ const ScheduleHeaderContent = React.memo(function ScheduleHeaderContent({
               }
             }}
           />
+        </div>
+        <div className="py-8">
+          <button
+            className="relative flex h-10 w-full flex-row items-center justify-around rounded-md bg-mist-700 py-2 transition-all"
+            onClick={() =>
+              setPage(
+                page === "trainPathOrSpaceTime"
+                  ? "task"
+                  : "trainPathOrSpaceTime",
+              )
+            }
+          >
+            <span
+              className={`relative w-1/2 ${page === "trainPathOrSpaceTime" ? "font-bold text-white" : "text-mist-400"}`}
+            >
+              <span className="absolute inset-0 z-10 flex items-center justify-center">
+                トレパス
+              </span>
+            </span>
+            <span
+              className={`relative w-1/2 ${page === "task" ? "font-bold text-white" : "text-mist-400"}`}
+            >
+              <span className="absolute inset-0 z-10 flex items-center justify-center">
+                タスク
+              </span>
+            </span>
+            <span
+              className={`absolute top-0 left-0 z-0 h-full w-1/2 rounded-md bg-sky-600 transition-transform duration-200 ${
+                page === "trainPathOrSpaceTime"
+                  ? "translate-x-0"
+                  : "translate-x-full"
+                // 学習メモ：translate-x-fullのfullは自分の幅が基準。widthとかレイアウト系は親基準だからそこは混同注意！！
+              }`}
+            />
+          </button>
         </div>
       </div>
       <div className="flex flex-row justify-between">

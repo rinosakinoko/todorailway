@@ -15,12 +15,13 @@ import {
   resetScheduleEditInfoStore,
   updateScheduleEditInfoStore,
 } from "./infoStore";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
 import { t } from "i18next";
 import { PageWithDrawer } from "../../../components/PageWithDrawer";
 import ScheduleMainSection from "./main";
 
+export type ScheduleEditPage = "trainPathOrSpaceTime" | "task";
 export default function Schedule({
   view,
   mutation,
@@ -50,19 +51,25 @@ export default function Schedule({
     };
   }, []);
 
+  const [page, setPage] = useState<ScheduleEditPage>("trainPathOrSpaceTime");
+
   return (
     <article className="flex flex-row">
       <header className="relative w-100 min-w-70">
         <div className="sticky top-0 left-0 h-screen w-full">
           <h2 className="sr-only">{t("mainMenu.schedule.pageTitle")}</h2>
-          <ScheduleHeaderContent mutation={mutation} />
+          <ScheduleHeaderContent
+            mutation={mutation}
+            setPage={setPage}
+            page={page}
+          />
         </div>
       </header>
       <div className="h-full w-full">
         <PageWithDrawer>
           {(ctrls) => (
             <article className="flex flex-col items-center justify-center gap-8 p-8">
-              <ScheduleMainSection drawerControls={ctrls} />
+              <ScheduleMainSection drawerControls={ctrls} page={page} />
             </article>
           )}
         </PageWithDrawer>
@@ -85,7 +92,7 @@ export type Mutator<
     | TrainPathEditCommandForm
     | TaskEditCommandForm
     | TimelineElementEditCommandForm,
-> = (command: F, _option?: MutationCustomizeOptions) => Promise<void>;
+> = (_command: F, _option?: MutationCustomizeOptions) => Promise<void>;
 
 export function warningsIncludes<W extends { kind: string }>(
   warnings: DeepReadonly<W[]>,
