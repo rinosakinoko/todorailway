@@ -14,20 +14,23 @@ export function TextInputWithAction({
   //  テキストの内容を管理するState
   const [text, setText] = useState(defaultValue || "");
 
+  const handleConfirm = (value: string) => {
+    if (value.trim() !== "") {
+      onConfirm?.(text);
+    }
+    setText(""); // 入力欄を空にする
+  };
+
   // Enterキーが押された時の処理
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-      // フォーカスを外す（これによりonBlurイベントが発火します）
-      e.currentTarget.blur();
+      handleConfirm(e.currentTarget.value);
     }
   };
 
   // フォーカスが外れた（確定した）時の処理
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    if (e.target.value.trim() !== "") {
-      onConfirm?.(text);
-    }
-    setText(""); // 入力欄を空にする
+    handleConfirm(e.currentTarget.value);
   };
 
   return (

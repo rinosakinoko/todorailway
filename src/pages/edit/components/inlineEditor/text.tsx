@@ -7,7 +7,7 @@ export function InlineTextEditor({
   value,
   id,
 }: {
-  onConfirm: (text: string) => void;
+  onConfirm: (_text: string) => void;
   placeholder?: string;
   className?: string;
   value?: string;
@@ -39,7 +39,7 @@ export function InlineTextEditor({
   // Enterキーが押された時の処理
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-      handleConfirm();
+      e.currentTarget.blur();
     }
   };
 

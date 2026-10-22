@@ -89,7 +89,7 @@ function TasksList() {
                         </h5>
                       </div>
                       {hasInvalidRelation(t) && (
-                        <p className="pl-2 text-sm font-bold text-red-600">
+                        <p className="pl-2 text-sm font-bold text-red-700">
                           削除または所属先を変更してください
                         </p>
                       )}

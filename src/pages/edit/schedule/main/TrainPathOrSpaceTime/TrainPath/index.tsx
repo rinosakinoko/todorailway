@@ -15,7 +15,10 @@ import {
   TrainTypeSelect,
 } from "../../../../../../utils/trainTypes";
 import { secToMin } from "../../../../../../utils/time";
-import { TextInputWithAction } from "../../../../components/inlineEditor";
+import {
+  InlineTextEditor,
+  TextInputWithAction,
+} from "../../../../components/inlineEditor";
 import { Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { TimelineElementDetail } from "./TimelineElementDetail";
@@ -53,9 +56,9 @@ export function TrainPath({
     <article
       className={`flex flex-col gap-4 overflow-hidden rounded-md transition-colors ${deriveTrainTypeBgColor(path.trainType)}`}
     >
-      <header className="flex flex-row items-center gap-2 bg-mist-800 p-2">
+      <header className="flex w-full flex-row items-center gap-2 bg-mist-800 p-2">
         <div>{dragHandle}</div>
-        <div className="flex flex-row items-center justify-start gap-4">
+        <div className="flex w-full flex-row items-center justify-start gap-4">
           <p>
             <TrainTypeSelect
               className={`${deriveTrainTypeColor(path.trainType)} w-20 rounded-sm px-2 py-0.5 font-bold`}
@@ -66,7 +69,13 @@ export function TrainPath({
               }
             />
           </p>
-          <h3 className="text-xl font-bold">{path.name}</h3>
+          <h3 className="w-full text-xl font-bold">
+            <InlineTextEditor
+              value={path.name}
+              onConfirm={(name) => mutateTrainPath({ kind: "setName", name })}
+              className="w-full rounded-md border-none p-2 outline-none focus:bg-mist-700"
+            />
+          </h3>
         </div>
       </header>
       <div className="flex flex-col gap-8 p-4 pt-12">
@@ -150,7 +159,10 @@ export function TrainPath({
           </div>
           <div className="flex flex-row justify-end">
             <button
-              onClick={() => deleteTrainPath()}
+              onClick={() => {
+                deleteTrainPath();
+                drawerControls.closeDrawer();
+              }}
               className="rounded-md bg-red-700/50 p-2 text-red-600 transition-colors hover:bg-red-700/80 active:bg-red-700/90"
             >
               <Trash2 size={16} />
