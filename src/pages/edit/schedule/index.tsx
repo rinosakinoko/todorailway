@@ -36,7 +36,7 @@ export default function Schedule({
       // 学習メモ：mutateAsyncを使うことで、mutateの完了を待つことができるようになります。
       await mutation.mutateAsync({ kind: "schedule", detail: command }, option);
     },
-    [mutation.mutateAsync],
+    [mutation],
   );
 
   initScheduleEditInfoStore(view, mutateSchedule);
@@ -85,7 +85,7 @@ export type Mutator<
     | TrainPathEditCommandForm
     | TaskEditCommandForm
     | TimelineElementEditCommandForm,
-> = (command: F, option?: MutationCustomizeOptions) => Promise<void>;
+> = (command: F, _option?: MutationCustomizeOptions) => Promise<void>;
 
 export function warningsIncludes<W extends { kind: string }>(
   warnings: DeepReadonly<W[]>,

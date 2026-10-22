@@ -35,7 +35,7 @@ export default function TimelineElement({
           w.kind === "timelineElement" && w.id === elemId,
       )
       .flatMap((w) => w.details);
-  }, [pathWarningsFilter, scheduleWarnings]);
+  }, [pathWarningsFilter, scheduleWarnings, elemId]);
 
   const view = useMemo(() => {
     return pathView?.view.timelineElements.find((el) => el.id === elemId);

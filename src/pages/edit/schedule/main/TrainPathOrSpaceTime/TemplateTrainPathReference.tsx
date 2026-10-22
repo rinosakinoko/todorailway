@@ -12,7 +12,7 @@ export function TemplateTrainPathReference({
   setIsOpen,
 }: {
   isOpen: boolean;
-  setIsOpen: (isOpen: boolean) => void;
+  setIsOpen: (_isOpen: boolean) => void;
 }) {
   return (
     <Modal

@@ -54,7 +54,7 @@ function NewTrainPathButton({
   );
 }
 
-function NewTemplateTrainPathButton({}: {}) {
+function NewTemplateTrainPathButton() {
   const [isTemplateRefOpen, setIsTemplateRefOpen] = useState(false);
   return (
     <div className="flex flex-row items-center justify-between gap-2 rounded-md bg-mist-800 px-4 py-2">
