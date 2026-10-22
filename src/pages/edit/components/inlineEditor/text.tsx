@@ -3,18 +3,14 @@ import { useEffect, useState } from "react";
 export function InlineTextEditor({
   onConfirm,
   placeholder,
-  placeholderStyle,
   className,
   value,
-  isError,
   id,
 }: {
   onConfirm: (text: string) => void;
   placeholder?: string;
-  placeholderStyle?: string;
   className?: string;
   value?: string;
-  isError?: boolean;
   id?: string;
 }) {
   //  テキストの内容を管理するState
@@ -31,22 +27,25 @@ export function InlineTextEditor({
     setText(e.currentTarget.value);
   };
 
-  // Enterキーが押された時の処理
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-      // フォーカスを外す（これによりonBlurイベントが発火します）
-      e.currentTarget.blur();
-    }
-  };
-
-  // フォーカスが外れた（確定した）時の処理
-  const handleBlur = (_e: React.FocusEvent<HTMLInputElement>) => {
+  const handleConfirm = () => {
     if (text === "") {
       setText(prevText); // 空文字の場合は元の値に戻す
     } else {
       setPrevText(text);
       onConfirm(text);
     }
+  };
+
+  // Enterキーが押された時の処理
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      handleConfirm();
+    }
+  };
+
+  // フォーカスが外れた（確定した）時の処理
+  const handleBlur = (_e: React.FocusEvent<HTMLInputElement>) => {
+    handleConfirm();
   };
 
   return (
@@ -58,6 +57,7 @@ export function InlineTextEditor({
       onBlur={handleBlur}
       id={id}
       className={`${className}`}
+      placeholder={placeholder}
     />
   );
 }
