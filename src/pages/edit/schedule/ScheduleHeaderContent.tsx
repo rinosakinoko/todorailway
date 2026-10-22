@@ -19,6 +19,9 @@ import { EditMutation } from "../../../backend/useToDoRailway";
 import { AnimatePresence, motion } from "motion/react";
 import { ScheduleEditPage } from ".";
 
+import { UtcString } from "../../../bindings/contracts";
+import { AlertCircle } from "lucide-react";
+
 type StartDateInfo = {
   startDateRelative: NonNullable<RelativeDateString> | "other";
   startDate: LocalDateStr;
@@ -37,6 +40,19 @@ const ScheduleHeaderContent = React.memo(function ScheduleHeaderContent({
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
   const warnings = useScheduleEditInfo((i) => i.warnings);
   const view = useScheduleEditInfo((i) => i.view);
+  const warningKinds = warnings.map((w) => w.kind);
+  const totalDurationSec = view.trainPaths.reduce((acc, p) => {
+    if (p.kind === "trainPath") {
+      return (
+        acc +
+        p.view.timelineElements.reduce(
+          (acc2, e) => acc2 + e.segmentSec + e.bufferSec,
+          0,
+        )
+      );
+    }
+    return acc + p.duration_sec;
+  }, 0);
 
   const [startDate, startTime] = splitLocalDateTime(
     toLocalDateTimeString(view.startTime),
@@ -56,7 +72,7 @@ const ScheduleHeaderContent = React.memo(function ScheduleHeaderContent({
   }, [startDate, startTime]);
 
   return (
-    <div className="flex h-full flex-col justify-between bg-mist-800 px-4 py-8">
+    <div className="flex h-full flex-col justify-between overflow-auto bg-mist-800 px-4 py-8">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col">
           <label htmlFor="schedule-name-input" className="text-sm">
@@ -147,7 +163,7 @@ const ScheduleHeaderContent = React.memo(function ScheduleHeaderContent({
         </div>
         <div className="flex flex-col">
           <label htmlFor="startTime" className="text-sm">
-            開始時間
+            開始時刻
           </label>
           <input
             id="startTime"
@@ -171,6 +187,31 @@ const ScheduleHeaderContent = React.memo(function ScheduleHeaderContent({
             }}
           />
         </div>
+        <div className="flex flex-col">
+          <p className="text-sm">終了日時</p>
+          <input
+            disabled
+            id="endTime"
+            type="datetime-local"
+            className="rounded-md border-none p-2 outline-none disabled:bg-black disabled:text-mist-400 [&::-webkit-calendar-picker-indicator]:invert"
+            value={toLocalDateTimeString(
+              new Date(
+                new Date(view.startTime).getTime() + totalDurationSec * 1000,
+              ).toString() as UtcString,
+            )}
+          />
+        </div>
+        {warningKinds.includes("invalidScheduleDuration") && (
+          <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
+            <div className="flex animate-bounce items-center justify-center rounded-full bg-red-500/30 p-1 text-sm font-bold text-red-500">
+              <AlertCircle size={25} />
+            </div>
+            <p className="text-lg font-bold">
+              1分以上24時間以内で指定してください
+            </p>
+          </div>
+        )}
+
         <div className="py-8">
           <button
             className="relative flex h-10 w-full flex-row items-center justify-around rounded-md bg-mist-700 py-2 transition-all"
@@ -207,26 +248,39 @@ const ScheduleHeaderContent = React.memo(function ScheduleHeaderContent({
           </button>
         </div>
       </div>
-      <div className="flex flex-row justify-between">
-        <button
-          className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
-          onClick={async () => await mutation.mutateAsync({ kind: "close" })}
-        >
-          保存して中断
-        </button>
-        <button
-          disabled={!(warnings.length === 0)}
-          className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
-          onClick={async () => {
-            try {
-              await mutation.mutateAsync({ kind: "finalize" });
-            } catch (e) {
-              console.error("Error finalizing edit", e);
-            }
-          }}
-        >
-          確定保存
-        </button>
+
+      <div className="flex w-full flex-col justify-between gap-4">
+        {warnings.length > 0 && (
+          <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
+            <div className="flex items-center justify-center rounded-full bg-red-500/30 p-1 text-sm font-bold text-red-500">
+              <AlertCircle size={25} />
+            </div>
+            <p className="text-md font-bold">
+              {warnings.length}件エラーがあります
+            </p>
+          </div>
+        )}
+        <div className="flex flex-row justify-between">
+          <button
+            className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
+            onClick={async () => await mutation.mutateAsync({ kind: "close" })}
+          >
+            保存して中断
+          </button>
+          <button
+            disabled={!(warnings.length === 0)}
+            className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
+            onClick={async () => {
+              try {
+                await mutation.mutateAsync({ kind: "finalize" });
+              } catch (e) {
+                console.error("Error finalizing edit", e);
+              }
+            }}
+          >
+            確定保存
+          </button>
+        </div>
       </div>
     </div>
   );

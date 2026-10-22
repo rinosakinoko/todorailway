@@ -19,7 +19,13 @@ import {
   InlineTextEditor,
   TextInputWithAction,
 } from "../../../../components/inlineEditor";
-import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  ChevronRight,
+  OctagonX,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { TimelineElementDetail } from "./TimelineElementDetail";
 import { Accordion } from "../../../../../../components/Accordion";
@@ -41,8 +47,16 @@ export function TrainPath({
     isElemListOpen,
     toggleElemListOpen,
   } = useTrainPath(pathId);
+  const scheduleWarnings = useScheduleEditInfo((s) => s.warnings);
 
   if (!view) return;
+
+  const warnings = scheduleWarnings
+    .filter((w) => warningsFilter(w))
+    .filter((w) => w.id === pathId)
+    .map((w) => w.details.map((d) => d.kind))
+    .flat();
+  const warningsCount = warnings.length;
 
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
   const sortFn: SortFn = async ({ from, to }, options) => {
@@ -61,7 +75,7 @@ export function TrainPath({
   const path = view.view;
   return (
     <article
-      className={`flex flex-col overflow-hidden rounded-md transition-colors ${deriveTrainTypeBgColor(path.trainType)}`}
+      className={`relative flex flex-col overflow-hidden rounded-md transition-colors ${deriveTrainTypeBgColor(path.trainType)} `}
     >
       <header className="flex w-full flex-row items-center justify-between gap-2 bg-mist-800 p-2">
         <div className="flex w-full flex-row items-center justify-start gap-2">
@@ -89,6 +103,11 @@ export function TrainPath({
             </h3>
           </div>
         </div>
+        {warningsCount > 0 && (
+          <div className="flex animate-bounce items-center justify-center rounded-full bg-red-500/30 p-1 text-sm font-bold text-red-500">
+            <AlertCircle size={25} />
+          </div>
+        )}
         <div>
           <button
             type="button"
@@ -104,6 +123,16 @@ export function TrainPath({
       </header>
       <Accordion isOpen={isElemListOpen}>
         <div className={`flex flex-col gap-8 p-4 pt-12`}>
+          {warnings.includes("invalidTotalDuration") && (
+            <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
+              <div className="flex animate-bounce items-center justify-center rounded-full bg-red-500/30 p-1 text-sm font-bold text-red-500">
+                <AlertCircle size={25} />
+              </div>
+              <p className="text-lg font-bold">
+                1分以上24時間以内で指定してください
+              </p>
+            </div>
+          )}
           <AnimatePresence>
             <SortableList sortFn={sortFn}>
               {path.timelineElements.map((element, index) => (
@@ -170,8 +199,13 @@ export function TrainPath({
             </SortableList>
           </AnimatePresence>
           <div className="flex flex-col gap-4">
-            <div className="flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2">
-              <Plus />
+            <div className="relative flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2">
+              <Plus
+                size={25}
+                strokeWidth={3}
+                className={`${warnings.includes("emptyTrainPath") ? "animate-bounce" : ""} `}
+              />
+
               <TextInputWithAction
                 placeholder="集中区間名を入力して新規追加"
                 onConfirm={(name) =>
