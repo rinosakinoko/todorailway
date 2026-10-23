@@ -1,15 +1,15 @@
-import { TextInputWithAction } from "../../../components/inlineEditor";
+import { TextInputWithAction } from "../../components/inlineEditor";
 import {
   deriveTrainTypeColor,
   TrainTypeSelect,
-} from "../../../../../utils/trainTypes";
+} from "../../../../utils/trainTypes";
 import { ClockPlus, Plus, TextSearch } from "lucide-react";
-import { hourToMin, minToSec, secToMin } from "../../../../../utils/time";
+import { hourToMin, minToSec, secToMin } from "../../../../utils/time";
 import { TemplateTrainPathReference } from "./TemplateTrainPathReference";
 import { useState } from "react";
-import { TrainType } from "../../../../../bindings/type";
-import { Mutator } from "../..";
-import { ScheduleEditCommandForm } from "../../../../../bindings/contracts";
+import { TrainType } from "../../../../bindings/type";
+import { Mutator } from "..";
+import { ScheduleEditCommandForm } from "../../../../bindings/contracts";
 
 export function NewItemButtons({
   mutateSchedule,

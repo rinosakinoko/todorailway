@@ -1,9 +1,10 @@
 import React from "react";
-import { TrainPathOrSpaceTimeEditView } from "../..";
+import { TrainPathOrSpaceTimeEditView } from "..";
 import { Trash2 } from "lucide-react";
-import { useScheduleEditInfo } from "../../infoStore";
-import { minToSec, secToMin } from "../../../../../utils/time";
-import { InlineMinutesEditor } from "../../../components/inlineEditor";
+import { useScheduleEditInfo } from "../infoStore";
+import { minToSec, secToMin } from "../../../../utils/time";
+import { InlineMinutesEditor } from "../../components/inlineEditor";
+import { AlertIcon } from "../../utils/AlertIcon";
 
 export const SpaceTime = React.memo(function SpaceTime({
   item,
@@ -13,12 +14,12 @@ export const SpaceTime = React.memo(function SpaceTime({
   dragHandle: React.ReactNode;
 }) {
   const mutation = useScheduleEditInfo((_, m) => m);
+  const warnings = useScheduleEditInfo((s) => s.warnings);
   return (
     <div className="flex flex-row items-center justify-between gap-4 overflow-hidden rounded-md bg-mist-800 p-2 pr-4 transition-colors">
       <div className="flex flex-row items-center justify-start gap-4">
         <div>{dragHandle}</div>
-        <p className="flex flex-row items-end gap-2">
-          <span className="text-mist-400">乗り換え時間</span>
+        <p className="flex flex-row items-center gap-2">
           <InlineMinutesEditor
             valueMin={secToMin(item.duration_sec)}
             onConfirm={(newMin) => {
@@ -32,6 +33,16 @@ export const SpaceTime = React.memo(function SpaceTime({
             id="segment-sec-input"
           />
           <span className="text-sm text-mist-400">分</span>
+          {warnings.some((w) => w.kind === "invalidSpaceTime") ? (
+            <span className="inline-flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 px-2">
+              <AlertIcon />
+              <span className="text-sm">
+                1分以上24時間以内で指定してください
+              </span>
+            </span>
+          ) : (
+            <span className="text-mist-400">（乗り換え時間）</span>
+          )}
         </p>
       </div>
       <div>

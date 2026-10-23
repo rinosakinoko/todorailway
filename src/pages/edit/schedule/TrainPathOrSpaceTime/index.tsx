@@ -1,6 +1,6 @@
-import { DrawerControls } from "../../../../../components/PageWithDrawer";
-import { SortableItem, SortableList } from "../../../components";
-import { useScheduleEditInfo } from "../../infoStore";
+import { DrawerControls } from "../../../../components/PageWithDrawer";
+import { SortableItem, SortableList } from "../../components";
+import { useScheduleEditInfo } from "../infoStore";
 import { useShallow } from "zustand/shallow";
 import { TrainPath } from "./TrainPath";
 import { SpaceTime } from "./SpaceTime";

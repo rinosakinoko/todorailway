@@ -1,29 +1,23 @@
-import { useCallback, useState } from "react";
-import { useScheduleEditInfo } from "../../../infoStore";
-import { DeepReadonly } from "../../../../../../utils/customUtilityTypes";
-import {
-  DraftScheduleWarning,
-  TrainPathEditCommandForm,
-} from "../../../../../../bindings/contracts";
-import { Mutator } from "../../..";
-import { DrawerControls } from "../../../../../../components/PageWithDrawer";
-import { SortableItem, SortableList } from "../../../../components";
+import { useCallback } from "react";
+import { DrawerControls } from "../../../../../components/PageWithDrawer";
+import { SortableItem, SortableList } from "../../../components";
 import {
   deriveSegmentAndBufferDurationSecFromTrainType,
   deriveTrainTypeBgColor,
   deriveTrainTypeColor,
   TrainTypeSelect,
-} from "../../../../../../utils/trainTypes";
-import { secToMin } from "../../../../../../utils/time";
+} from "../../../../../utils/trainTypes";
+import { secToMin } from "../../../../../utils/time";
 import {
   InlineTextEditor,
   TextInputWithAction,
-} from "../../../../components/inlineEditor";
+} from "../../../components/inlineEditor";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { TimelineElementDetail } from "./TimelineElementDetail";
-import { Accordion } from "../../../../../../components/Accordion";
-import { AlertIcon } from "../../../../utils/AlertIcon";
+import { Accordion } from "../../../../../components/Accordion";
+import { AlertIcon } from "../../../utils/AlertIcon";
+import { useTrainPath } from "./../../hooks/useTrainPath";
 
 export function TrainPath({
   pathId,
@@ -36,22 +30,25 @@ export function TrainPath({
 }) {
   const {
     view,
-    warningsFilter,
     mutateTrainPath,
     deleteTrainPath,
     isElemListOpen,
     toggleElemListOpen,
+    warnings,
+    hasWarning,
   } = useTrainPath(pathId);
-  const scheduleWarnings = useScheduleEditInfo((s) => s.warnings);
+
+  const hasElemWarnings = useCallback(
+    (elemId: string) => {
+      return warnings.some(
+        (w) => w.kind === "timelineElement" && w.id === elemId,
+      );
+    },
+    [warnings],
+  );
+  const warningsCount = warnings.length;
 
   if (!view) return;
-
-  const warnings = scheduleWarnings
-    .filter((w) => warningsFilter(w))
-    .filter((w) => w.id === pathId)
-    .map((w) => w.details.map((d) => d.kind))
-    .flat();
-  const warningsCount = warnings.length;
 
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
   const sortFn: SortFn = async ({ from, to }, options) => {
@@ -98,9 +95,7 @@ export function TrainPath({
             </h3>
           </div>
         </div>
-        {warningsCount > 0 && !warnings.includes("emptyTrainPath") && (
-          <AlertIcon />
-        )}
+        {warningsCount > 0 && !hasWarning("emptyTrainPath") && <AlertIcon />}
         <div>
           <button
             type="button"
@@ -119,8 +114,8 @@ export function TrainPath({
       </header>
       <Accordion isOpen={isElemListOpen}>
         <div className={`flex flex-col gap-8 p-4 pt-12`}>
-          {warnings.includes("invalidTotalDuration") &&
-            !warnings.includes("emptyTrainPath") && (
+          {hasWarning("invalidTotalDuration") &&
+            !hasWarning("emptyTrainPath") && (
               <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
                 <AlertIcon />
                 <p className="text-lg font-bold">
@@ -145,9 +140,9 @@ export function TrainPath({
                             drawerControls.openDrawer(
                               element.id,
                               <TimelineElementDetail
-                                drawerControls={drawerControls}
-                                mutateTrainPath={mutateTrainPath}
-                                element={element}
+                                pathId={pathId}
+                                elemId={element.id}
+                                closeDrawer={drawerControls.closeDrawer}
                               />,
                             );
                           }}
@@ -178,13 +173,17 @@ export function TrainPath({
                             <div className="absolute bottom-1 left-0.5 z-20 h-4 w-4 rounded-full border-4 bg-white" />
                             {/* --- 路線図風のライン --- <<<<  */}
                           </div>
-
                           <div className="w-4/6 text-left">
                             {/*学習メモ：一行表示かつ省略をスル場合は、text-nowrapではなく、line-champ-1とtext-ellipsisを併用する！ text-nowrapを使用すると、テキストがはみ出る*/}
                             <h4 className="line-clamp-1 text-xl font-bold text-ellipsis">
                               {element.name}
                             </h4>
                           </div>
+                          {hasElemWarnings(element.id) && (
+                            <div>
+                              <AlertIcon />
+                            </div>
+                          )}
                         </button>
                       </div>
                     </motion.div>
@@ -198,7 +197,7 @@ export function TrainPath({
               <motion.div
                 className="flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2"
                 animate={
-                  warnings.includes("emptyTrainPath")
+                  hasWarning("emptyTrainPath")
                     ? { opacity: [1, 0.5] }
                     : { opacity: 1 }
                 }
@@ -240,46 +239,4 @@ export function TrainPath({
       </Accordion>
     </article>
   );
-}
-
-function useTrainPath(pathId: string) {
-  const view = useScheduleEditInfo((s) =>
-    s.view.trainPaths.find(
-      (p): p is Extract<typeof p, { kind: "trainPath" }> =>
-        p.kind === "trainPath" && p.view.trainPathId === pathId,
-    ),
-  );
-
-  const warningsFilter = useCallback(
-    (
-      w: DeepReadonly<DraftScheduleWarning>,
-    ): w is Extract<typeof w, { kind: "trainPath" }> =>
-      w.kind === "trainPath" && w.id === pathId,
-    [pathId],
-  );
-
-  const mutateSchedule = useScheduleEditInfo((_, m) => m);
-  const mutateTrainPath: Mutator<TrainPathEditCommandForm> = useCallback(
-    async (command: TrainPathEditCommandForm) => {
-      await mutateSchedule({ kind: "editTrainPath", id: pathId, command });
-    },
-    [mutateSchedule, pathId],
-  );
-  const deleteTrainPath = useCallback(async () => {
-    await mutateSchedule({ kind: "removeTrainPath", id: pathId });
-  }, [mutateSchedule, pathId]);
-
-  const [isElemListOpen, setIsElemListOpen] = useState(false);
-  const toggleElemListOpen = useCallback(() => {
-    setIsElemListOpen((prev) => !prev);
-  }, []);
-
-  return {
-    view,
-    warningsFilter,
-    mutateTrainPath,
-    deleteTrainPath,
-    isElemListOpen,
-    toggleElemListOpen,
-  };
 }

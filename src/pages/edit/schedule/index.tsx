@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
 import { t } from "i18next";
 import { PageWithDrawer } from "../../../components/PageWithDrawer";
-import ScheduleMainSection from "./main";
+import ScheduleMainSection from "./ScheduleMainSection";
 
 export type ScheduleEditPage = "trainPathOrSpaceTime" | "task";
 export default function Schedule({

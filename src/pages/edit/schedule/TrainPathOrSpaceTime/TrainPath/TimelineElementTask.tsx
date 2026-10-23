@@ -1,18 +1,13 @@
-import { SortableItem, SortableList } from "../../../../components";
+import { SortableItem, SortableList } from "../../../components";
 import {
   InlineTextEditor,
   TextInputWithAction,
-} from "../../../../components/inlineEditor";
+} from "../../../components/inlineEditor";
 import { Link, OctagonX, Plus, Trash2, Unlink } from "lucide-react";
-import { useScheduleEditInfo } from "../../../infoStore";
-import { DraftTimelineElementView } from "../../../../../../bindings/contracts";
+import { useScheduleEditInfo } from "../../infoStore";
 import { useCallback, useState } from "react";
 
-export function TimelineElementTasks({
-  element,
-}: {
-  element: DraftTimelineElementView;
-}) {
+export function TimelineElementTasks({ elemId }: { elemId: string }) {
   const mutate = useScheduleEditInfo((_, m) => m);
   const [isFiltering, setIsFiltering] = useState(true);
 
@@ -23,7 +18,7 @@ export function TimelineElementTasks({
         <TextInputWithAction
           placeholder="タスク名を入力して新規追加"
           onConfirm={(title) =>
-            mutate({ kind: "pushTask", title, element_id: element.id })
+            mutate({ kind: "pushTask", title, element_id: elemId })
           }
         />
       </div>
@@ -48,17 +43,17 @@ export function TimelineElementTasks({
           </button>
         </div>
 
-        <TasksList element={element} isFiltering={isFiltering} />
+        <TasksList elemId={elemId} isFiltering={isFiltering} />
       </div>
     </div>
   );
 }
 
 function TasksList({
-  element,
+  elemId,
   isFiltering,
 }: {
-  element: DraftTimelineElementView;
+  elemId: string;
   isFiltering: boolean;
 }) {
   const {
@@ -70,7 +65,7 @@ function TasksList({
     allTasks,
     relativeFilter,
     mutate,
-  } = useTaskList({ element, isFiltering });
+  } = useTaskList({ elemId, isFiltering });
 
   if (isEmpty) {
     return (
@@ -161,22 +156,22 @@ function TasksList({
 }
 
 function useTaskList({
-  element,
+  elemId,
   isFiltering,
 }: {
-  element: DraftTimelineElementView;
+  elemId: string;
   isFiltering: boolean;
 }) {
   const allTasks = useScheduleEditInfo((s) => s.view.tasks);
   const mutate = useScheduleEditInfo((_, m) => m);
   const warnings = useScheduleEditInfo((s) => s.warnings);
   const taskWarnings = warnings.filter((w) => w.kind === "task");
-  const relativeFilter = allTasks.map((t) => t.elementId === element.id);
+  const relativeFilter = allTasks.map((t) => t.elementId === elemId);
 
   // タスクの所属状態を判定する関数等 .--->>>
   const isRelated = useCallback(
-    (task: (typeof allTasks)[number]) => task.elementId === element.id,
-    [element.id],
+    (task: (typeof allTasks)[number]) => task.elementId === elemId,
+    [elemId],
   );
   const isOrphan = useCallback(
     (task: (typeof allTasks)[number]) => !task.elementId,
@@ -236,11 +231,11 @@ function useTaskList({
         mutate({
           kind: "editTask",
           id: task.id,
-          command: { kind: "setElement", element_id: element.id },
+          command: { kind: "setElement", element_id: elemId },
         });
       };
     },
-    [mutate, element.id, isRelated, hasInvalidRelation],
+    [mutate, elemId, isRelated, hasInvalidRelation],
   );
 
   // タスクの所属状態を判定する関数等 .<<<---

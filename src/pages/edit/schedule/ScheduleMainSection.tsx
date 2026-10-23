@@ -1,8 +1,8 @@
 import React from "react";
-import { DrawerControls } from "../../../../components/PageWithDrawer";
+import { DrawerControls } from "../../../components/PageWithDrawer";
 import { TrainPathOrSpaceTimeList } from "./TrainPathOrSpaceTime";
 import { Task } from "./Task";
-import { ScheduleEditPage } from "..";
+import { ScheduleEditPage } from "./";
 import { AnimatePresence, motion } from "motion/react";
 
 const ScheduleMainSection = React.memo(function ScheduleMainSection({

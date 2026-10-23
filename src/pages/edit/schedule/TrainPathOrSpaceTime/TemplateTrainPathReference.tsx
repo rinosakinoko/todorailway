@@ -1,11 +1,11 @@
 import {
   adjustedTrainTypeForDisplay,
   deriveTrainTypeColor,
-} from "../../../../../utils/trainTypes";
+} from "../../../../utils/trainTypes";
 import Modal from "react-modal";
-import { useTemplateTrainPathList } from "../../../../../backend";
+import { useTemplateTrainPathList } from "../../../../backend";
 import { t } from "i18next";
-import { useScheduleEditInfo } from "../../infoStore";
+import { useScheduleEditInfo } from "../infoStore";
 
 export function TemplateTrainPathReference({
   isOpen,
