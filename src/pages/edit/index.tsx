@@ -2,7 +2,7 @@ import { EditMutation } from "../../backend/useToDoRailway";
 import { EditSessionInfo } from "../../bindings/contracts";
 import Schedule from "./schedule";
 import TemplateSchedule from "./template_schedule";
-import TemplateTrainPath from "./template_train_paths";
+import TemplateTrainPath from "./template_train_path";
 
 export default function Edit({
   sessionInfo,

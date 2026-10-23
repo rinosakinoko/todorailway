@@ -17,10 +17,11 @@ import {
   resetTemplateTrainPathEditInfoStore,
   updateTemplateTrainPathEditInfoStore,
 } from "./infoStore";
-import { TemplateTrainPathHeader } from "./header";
-import { TemplateTrainPathMain } from "./main";
-import { EditNavBar } from "../components/EditNavBar";
+
 import { t } from "i18next";
+import { PageWithDrawer } from "../../../components/PageWithDrawer";
+import { TemplateTrainPathHeaderContent } from "./TemplateTrainPathHeaderContent";
+import { TemplateTrainPathMainSection } from "./TemplateTrainPathMainSection";
 
 export default function TemplateTrainPath({
   view,
@@ -41,7 +42,7 @@ export default function TemplateTrainPath({
           option,
         );
       },
-      [mutation.mutateAsync],
+      [mutation],
     );
 
   initTemplateTrainPathEditInfoStore(view, mutateTemplateTrainPath);
@@ -55,25 +56,19 @@ export default function TemplateTrainPath({
     };
   }, []);
 
-  const finalizeDisabled = !(view.warnings.length === 0);
   return (
     <>
-      <article className="flex flex-col items-center justify-center gap-3 p-1 pb-20">
-        <h1 className="sr-only">{t("edit.templateTrainPath.pageTitle")}</h1>
-        <EditNavBar
-          close={() => mutation.mutate({ kind: "close" })}
-          finalize={async () => {
-            try {
-              await mutation.mutateAsync({ kind: "finalize" });
-            } catch (_) {
-              console.error("Error finalizing edit");
-            }
-          }}
-          finalizeDisabled={finalizeDisabled}
-        />
-        <div className="flex w-full max-w-2xl flex-col gap-2 rounded-xl border-2 border-gray-600 p-3">
-          <TemplateTrainPathHeader />
-          <TemplateTrainPathMain />
+      <article className="flex flex-row">
+        <header className="relative w-100 min-w-70">
+          <div className="sticky top-0 left-0 h-screen w-full">
+            <h2 className="sr-only">{t("edit.templateTrainPath.pageTitle")}</h2>
+            <TemplateTrainPathHeaderContent mutation={mutation} />
+          </div>
+        </header>
+        <div className="h-full w-full">
+          <PageWithDrawer>
+            {(ctrls) => <TemplateTrainPathMainSection drawerControls={ctrls} />}
+          </PageWithDrawer>
         </div>
       </article>
     </>
@@ -90,7 +85,7 @@ export type Mutator<
   F extends
     | TemplateTrainPathEditCommandForm
     | TemplateTimelineElementEditCommandForm,
-> = (command: F, option?: MutationCustomizeOptions) => Promise<void>;
+> = (_command: F, _option?: MutationCustomizeOptions) => Promise<void>;
 
 export function warningsIncludes<W extends { kind: string }>(
   warnings: DeepReadonly<W[]>,

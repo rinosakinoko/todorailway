@@ -64,7 +64,7 @@ export function NewScheduleButton({
                 }`}
                 value={newScheduleInfo.name}
                 onChange={(e) => {
-                  e.target.value.length > 0 && setNameEmptyError(false);
+                  if (e.target.value.length > 0) setNameEmptyError(false);
                   setNewScheduleInfo({
                     ...newScheduleInfo,
                     name: e.target.value,

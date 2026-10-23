@@ -62,7 +62,7 @@ export function NewPathButton({ mutation }: { mutation: OperationMutation }) {
                 }`}
                 value={newPathInfo.name}
                 onChange={(e) => {
-                  e.target.value.length > 0 && setNameEmptyError(false);
+                  if (e.target.value.length > 0) setNameEmptyError(false);
                   setNewPathInfo({
                     ...newPathInfo,
                     name: e.target.value,
