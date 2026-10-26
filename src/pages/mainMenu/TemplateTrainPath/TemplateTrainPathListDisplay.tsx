@@ -1,14 +1,12 @@
 import { AnimatePresence, motion } from "motion/react";
 
-import {
-  useDraftTemplateTrainPathList,
-  useTemplateTrainPathList,
-} from "../../../backend";
 import { useToDoRailway } from "../../../backend/useToDoRailway";
 
 import { TrainType } from "../../../bindings/type";
 import {
+  DraftTemplateTrainPathList,
   DraftTemplateTrainPathSummary,
+  TemplateTrainPathList,
   TemplateTrainPathSummary,
 } from "../../../bindings/contracts";
 import { secToMin } from "../../../utils/time";
@@ -20,22 +18,16 @@ import { DrawerControls } from "../../../components/PageWithDrawer";
 
 export function TemplateTrainPathListDisplay({
   drawerControls: { closeDrawer, openDrawer, id: drawerOwnerId, isOpen },
+  draftList,
+  pathList,
+  refetch,
 }: {
   drawerControls: DrawerControls;
+  draftList: DraftTemplateTrainPathList;
+  pathList: TemplateTrainPathList;
+  refetch: () => Promise<void>;
 }) {
   const { mutTodorailwayDatabase } = useToDoRailway();
-  const { list: pathList, refetch: refetchPath } = useTemplateTrainPathList();
-  const { list: draftList, refetch: refetchDraft } =
-    useDraftTemplateTrainPathList();
-  const refetch = async () => {
-    await refetchPath();
-    await refetchDraft();
-  };
-
-  if (pathList === "loading" || draftList === "loading")
-    return <p>Loading...</p>;
-  if (pathList === "error" || draftList === "error")
-    return <p>Error loading schedule list.</p>;
 
   const listNotBeingEdited = pathList.templateTrainPaths.filter(
     (p) =>

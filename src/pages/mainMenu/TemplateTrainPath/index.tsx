@@ -4,12 +4,28 @@ import { OperationMutation } from "../../../backend/useToDoRailway";
 import { PageWithDrawer } from "../../../components/PageWithDrawer";
 import { TemplateTrainPathListDisplay } from "./TemplateTrainPathListDisplay";
 import { NewPathButton } from "./NewPathButton";
+import {
+  useDraftTemplateTrainPathList,
+  useTemplateTrainPathList,
+} from "../../../backend";
 
 export function TemplateTrainPath({
   mutation,
 }: {
   mutation: OperationMutation;
 }) {
+  const { list: pathList, refetch: refetchPath } = useTemplateTrainPathList();
+  const { list: draftList, refetch: refetchDraft } =
+    useDraftTemplateTrainPathList();
+  const refetch = async () => {
+    await refetchPath();
+    await refetchDraft();
+  };
+
+  if (pathList === "loading" || draftList === "loading")
+    return <p>Loading...</p>;
+  if (pathList === "error" || draftList === "error")
+    return <p>Error loading schedule list.</p>;
   return (
     <PageWithDrawer>
       {(ctrls) => (
@@ -18,8 +34,23 @@ export function TemplateTrainPath({
             {t("mainMenu.templateTrainPaths.pageTitle")}
           </h2>
 
-          <TemplateTrainPathListDisplay drawerControls={ctrls} />
-          {ctrls.isOpen || <NewPathButton mutation={mutation} />}
+          <TemplateTrainPathListDisplay
+            drawerControls={ctrls}
+            pathList={pathList}
+            draftList={draftList}
+            refetch={refetch}
+          />
+          {ctrls.isOpen || (
+            <NewPathButton
+              mutation={mutation}
+              isEmpty={
+                [
+                  ...pathList.templateTrainPaths,
+                  ...draftList.draftTemplateTrainPaths,
+                ].length === 0
+              }
+            />
+          )}
         </article>
       )}
     </PageWithDrawer>

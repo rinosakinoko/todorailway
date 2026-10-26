@@ -9,7 +9,13 @@ import {
   TrainTypeSelect,
 } from "../../../utils/trainTypes";
 
-export function NewPathButton({ mutation }: { mutation: OperationMutation }) {
+export function NewPathButton({
+  mutation,
+  isEmpty,
+}: {
+  mutation: OperationMutation;
+  isEmpty: boolean;
+}) {
   type NewPathInfo = {
     name: string;
     trainType: TrainType;
@@ -25,7 +31,7 @@ export function NewPathButton({ mutation }: { mutation: OperationMutation }) {
       <div className="flex w-full flex-col items-center justify-center">
         {isOpen || (
           <button
-            className={`flex w-full max-w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95`}
+            className={`flex w-full max-w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95 ${isEmpty ? "animate-border-glow" : ""}`}
             onClick={() => setIsOpen(!isOpen)}
           >
             新規作成

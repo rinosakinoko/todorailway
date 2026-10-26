@@ -1,11 +1,12 @@
-import { useDraftScheduleList, useScheduleList } from "../../../backend";
 import { AnimatePresence, motion } from "motion/react";
 import { DrawerControls } from "../../../components/PageWithDrawer";
 
 import { useMemo } from "react";
 import { useToDoRailway } from "../../../backend/useToDoRailway";
 import {
+  DraftScheduleList,
   DraftScheduleSummary,
+  ScheduleList,
   ScheduleSummary,
   UtcString,
 } from "../../../bindings/contracts";
@@ -21,20 +22,16 @@ import { Play } from "lucide-react";
 
 export function ScheduleListDisplay({
   drawerControls: { closeDrawer, openDrawer, id: drawerOwnerId, isOpen },
+  draftList,
+  list,
+  refetch,
 }: {
   drawerControls: DrawerControls;
+  list: ScheduleList;
+  draftList: DraftScheduleList;
+  refetch: () => Promise<void>;
 }) {
   const { mutTodorailwayDatabase } = useToDoRailway();
-  const { list, refetch: refetchSchedule } = useScheduleList();
-  const { list: draftList, refetch: refetchDraft } = useDraftScheduleList();
-  const refetch = async () => {
-    await refetchSchedule();
-    await refetchDraft();
-  };
-
-  if (list === "loading" || draftList === "loading") return <p>Loading...</p>;
-  if (list === "error" || draftList === "error")
-    return <p>Error loading schedule list.</p>;
 
   return (
     <ul className="flex w-full flex-col items-center gap-8">
