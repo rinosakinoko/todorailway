@@ -13,7 +13,7 @@ export function TemplateTrainPath({
   return (
     <PageWithDrawer>
       {(ctrls) => (
-        <article className="flex flex-col items-center justify-center gap-8 p-8">
+        <article className="flex h-full w-full flex-col items-center justify-center gap-8 p-8">
           <h2 className="sr-only">
             {t("mainMenu.templateTrainPaths.pageTitle")}
           </h2>

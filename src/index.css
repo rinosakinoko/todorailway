@@ -38,57 +38,53 @@ body *::-webkit-scrollbar-track {
   overflow: hidden;
 }
 
-.glass {
+/*****************************
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+光るボーダーのアニメーション定義
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+*****************************/
+@property --border-glow-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes border-spin {
+  0% {
+    --border-glow-angle: 0deg;
+  }
+  100% {
+    --border-glow-angle: 360deg;
+  }
+}
+@utility animate-border-glow {
   position: relative;
-  border-radius: var(--glass-radius, 20px); /* ★本体の角丸！ */
-  /* Glassmorphismの基本スタイル */
-  backdrop-filter: blur(8px);
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.1),
-    rgba(255, 255, 255, 0.3)
-  );
-  box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.15);
-}
+  &::after,
+  &::before {
+    z-index: -1;
+    position: absolute;
+    --border-w: 3px;
+    content: "";
+    width: calc(100% + var(--border-w) * 2);
+    height: calc(100% + var(--border-w) * 2);
+    background-image: conic-gradient(
+      from var(--border-glow-angle),
+      transparent 50%,
+      white,
+      transparent 50%,
+      white
+    );
+    /* inheritキーワードは親から値を継承することができる！！ */
+    border-radius: inherit;
+    opacity: 0.5;
 
-/* ★グラデーションの境界線を作る擬似要素 */
-.glass::before {
-  content: "";
-  position: absolute;
-  inset: 0; /* 親要素いっぱいに広げる */
-  border-radius: var(--glass-radius, 20px); /* ★ここで角丸を指定！ */
-  padding: 1.5px; /* 枠線の太さ (stroke-width="2") */
+    top: calc(var(--border-w) * -1);
+    left: calc(var(--border-w) * -1);
+    animation: 2s border-spin linear infinite;
+  }
 
-  /* 枠線のグラデーション (linearGradient id="paint1_linear_37_90" を再現) */
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.5),
-    /* 強い白 */ rgba(255, 255, 255, 0.3) /* 弱い白 */
-  );
-
-  -webkit-mask: 
-    /* 内側の要素を切り抜いて境界線を作る */
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-
-  -webkit-mask-composite: xor;
-  mask-composite: exclude; /* 切り抜き */
-
-  z-index: -1; /* カード本体の背面に配置 */
-}
-
-.glass-top-edge {
-  border-radius: 0 0 var(--glass-radius, 20px) var(--glass-radius, 20px); /* ★ここで下部のみ角丸を指定！ */
-}
-
-/* ★グラデーションの境界線を作る擬似要素 */
-.glass-top-edge::before {
-  border-radius: 0 0 var(--glass-radius, 20px) var(--glass-radius, 20px); /* ★ここで下部のみ角丸を指定！ */
-}
-
-.glass-non-shadow {
-  box-shadow: none;
+  &::before {
+    filter: blur(3rem);
+    opacity: 0.5;
+  }
 }

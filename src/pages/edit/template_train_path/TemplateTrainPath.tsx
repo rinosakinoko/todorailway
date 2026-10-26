@@ -59,7 +59,7 @@ export function TemplateTrainPath({
     <article
       className={`relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden transition-colors ${deriveTrainTypeBgColor(view.trainType)} `}
     >
-      <div className={`flex w-full max-w-150 flex-col gap-8 p-4 pt-12`}>
+      <div className={`flex w-full max-w-150 flex-col gap-8 p-4`}>
         {hasWarning("invalidTotalDuration") &&
           !hasWarning("emptyTrainPath") && (
             <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
@@ -140,36 +140,23 @@ export function TemplateTrainPath({
           </SortableList>
         </AnimatePresence>
         <div className="flex flex-col gap-4">
-          <AnimatePresence>
-            <motion.div
-              className="flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2"
-              animate={
-                hasWarning("emptyTrainPath")
-                  ? { opacity: [1, 0.5] }
-                  : { opacity: 1 }
-              }
-              transition={{
-                duration: 1,
-                ease: "linear",
-                repeat: Infinity,
-                repeatType: "mirror",
-              }}
-            >
-              <Plus size={25} strokeWidth={3} />
+          <div
+            className={`flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2 ${hasWarning("emptyTrainPath") ? "animate-border-glow" : ""}`}
+          >
+            <Plus size={25} strokeWidth={3} />
 
-              <TextInputWithAction
-                placeholder="集中区間名を入力して新規追加"
-                onConfirm={(name) =>
-                  mutate({
-                    kind: "pushTimelineElement",
-                    name,
-                    segment_duration_sec: duration.segment,
-                    buffer_duration_sec: duration.buffer,
-                  })
-                }
-              />
-            </motion.div>
-          </AnimatePresence>
+            <TextInputWithAction
+              placeholder="集中区間名を入力して新規追加"
+              onConfirm={(name) =>
+                mutate({
+                  kind: "pushTimelineElement",
+                  name,
+                  segment_duration_sec: duration.segment,
+                  buffer_duration_sec: duration.buffer,
+                })
+              }
+            />
+          </div>
         </div>
       </div>
     </article>

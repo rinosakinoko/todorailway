@@ -68,7 +68,7 @@ export default function Schedule({
       <div className="h-full w-full">
         <PageWithDrawer>
           {(ctrls) => (
-            <article className="flex flex-col items-center justify-center gap-8 p-8">
+            <article className="flex h-full w-full flex-col items-center justify-center gap-8 p-8">
               <ScheduleMainSection drawerControls={ctrls} page={page} />
             </article>
           )}

@@ -25,7 +25,7 @@ export function NewPathButton({ mutation }: { mutation: OperationMutation }) {
       <div className="flex w-full flex-col items-center justify-center">
         {isOpen || (
           <button
-            className="flex w-full max-w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95"
+            className={`flex w-full max-w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95`}
             onClick={() => setIsOpen(!isOpen)}
           >
             新規作成
@@ -38,7 +38,23 @@ export function NewPathButton({ mutation }: { mutation: OperationMutation }) {
         overlayClassName="fixed inset-0 bg-black/50"
         className="fixed inset-0 flex items-center justify-center p-4"
       >
-        <form className="flex w-full max-w-120 flex-col gap-16 rounded-md bg-mist-800 p-4">
+        <form
+          className="flex w-full max-w-120 flex-col gap-16 rounded-md bg-mist-800 p-4"
+          onSubmit={(e) => {
+            // 学習メモ：formタグ内のtype="submit"のボタンは、クリックされると強制的にブラウザをリフレッシュしてしまう。だから、e.preventDefault();でリフレッシュを防ぐ！！
+            e.preventDefault();
+
+            if (!newPathInfo.name || newPathInfo.name.trim() === "") {
+              setNameEmptyError(true);
+              return;
+            }
+            mutation.mutate({
+              kind: "editNewTemplateTrainPath",
+              name: newPathInfo.name,
+              train_type: newPathInfo.trainType,
+            });
+          }}
+        >
           <div className="flex w-full flex-col gap-8">
             <div className="flex flex-col gap-2">
               <label htmlFor="trainType">種別</label>
@@ -90,17 +106,6 @@ export function NewPathButton({ mutation }: { mutation: OperationMutation }) {
             <button
               type="submit"
               className="rounded-md bg-sky-600 px-4 py-2 transition-colors hover:bg-sky-500 active:scale-95"
-              onClick={() => {
-                if (!newPathInfo.name || newPathInfo.name.trim() === "") {
-                  setNameEmptyError(true);
-                  return;
-                }
-                mutation.mutate({
-                  kind: "editNewTemplateTrainPath",
-                  name: newPathInfo.name,
-                  train_type: newPathInfo.trainType,
-                });
-              }}
             >
               作成
             </button>

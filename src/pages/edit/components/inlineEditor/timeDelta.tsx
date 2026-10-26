@@ -16,7 +16,6 @@ export function InlineMinutesEditor({
   const MAX_MINUTES = hourToMin(24);
 
   const [minute, setMinute] = useState(valueMin);
-  const [prevMinute, setPrevMinute] = useState(valueMin);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.nativeEvent.isComposing) {
@@ -27,13 +26,6 @@ export function InlineMinutesEditor({
   const handleConfirm = (newMinTxt: string) => {
     const newMin = Number(newMinTxt);
 
-    const isOutOfRange = newMin < MIN_MINUTES || newMin > MAX_MINUTES;
-    if (isNaN(newMin) || isOutOfRange) {
-      setMinute(prevMinute); // 範囲外の場合は元の値に戻す
-      return;
-    }
-
-    setPrevMinute(newMin);
     onConfirm(newMin);
   };
 

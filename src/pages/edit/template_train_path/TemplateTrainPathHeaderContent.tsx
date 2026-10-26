@@ -60,7 +60,7 @@ export const TemplateTrainPathHeaderContent = React.memo(
           </button>
           <button
             disabled={!(warnings.length === 0)}
-            className="rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
+            className={`rounded-md bg-sky-600 px-4 py-2 transition-all hover:bg-sky-500 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400 ${warnings.length === 0 ? "animate-pulse" : ""}`}
             onClick={async () => {
               try {
                 await mutation.mutateAsync({ kind: "finalize" });

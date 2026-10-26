@@ -36,10 +36,10 @@ export function NewScheduleButton({
   });
   return (
     <>
-      <div className="flex w-full flex-col items-center justify-center">
+      <div className={`flex w-full flex-col items-center justify-center`}>
         {isOpen || (
           <button
-            className="flex w-full max-w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95"
+            className={`flex w-full max-w-120 flex-row items-end justify-between rounded-md bg-mist-800 p-4 transition-all hover:scale-105 hover:bg-mist-700 active:scale-95`}
             onClick={() => setIsOpen(!isOpen)}
           >
             新規作成
@@ -52,7 +52,41 @@ export function NewScheduleButton({
         overlayClassName="fixed inset-0 bg-black/50"
         className="fixed inset-0 flex items-center justify-center p-4"
       >
-        <form className="flex w-full max-w-120 flex-col gap-16 rounded-md bg-mist-800 p-4">
+        <form
+          className="flex w-full max-w-120 flex-col gap-16 rounded-md bg-mist-800 p-4"
+          onSubmit={(e) => {
+            // 学習メモ：formタグ内のtype="submit"のボタンは、クリックされると強制的にブラウザをリフレッシュしてしまう。だから、e.preventDefault();でリフレッシュを防ぐ！！
+            e.preventDefault();
+
+            let startDateLocal = newScheduleInfo.startDateDetail;
+            if (newScheduleInfo.startDate === "today") {
+              startDateLocal = nowLocal()[0];
+            } else if (newScheduleInfo.startDate === "tomorrow") {
+              const tomorrowUtc = new Date();
+              tomorrowUtc.setDate(tomorrowUtc.getDate() + 1);
+              const startDateUtc = toLocalDateTimeString(
+                tomorrowUtc.toISOString() as UtcString,
+              );
+              startDateLocal = splitLocalDateTime(startDateUtc)[0];
+            }
+
+            const startDateTime = combineLocalDateTime(
+              startDateLocal,
+              newScheduleInfo.startTime,
+            );
+            const startDateTimeWithTZ = withTimeZone(startDateTime);
+
+            if (!newScheduleInfo.name || newScheduleInfo.name.trim() === "") {
+              setNameEmptyError(true);
+              return;
+            }
+            mutation.mutate({
+              kind: "editNewSchedule",
+              name: newScheduleInfo.name,
+              start_time: startDateTimeWithTZ,
+            });
+          }}
+        >
           <div className="flex w-full flex-col gap-8">
             <div className="flex flex-col gap-2">
               <label htmlFor="name">名前</label>
@@ -157,38 +191,6 @@ export function NewScheduleButton({
             <button
               type="submit"
               className="rounded-md bg-sky-600 px-4 py-2 transition-colors hover:bg-sky-500 active:scale-95"
-              onClick={() => {
-                let startDateLocal = newScheduleInfo.startDateDetail;
-                if (newScheduleInfo.startDate === "today") {
-                  startDateLocal = nowLocal()[0];
-                } else if (newScheduleInfo.startDate === "tomorrow") {
-                  const tomorrowUtc = new Date();
-                  tomorrowUtc.setDate(tomorrowUtc.getDate() + 1);
-                  const startDateUtc = toLocalDateTimeString(
-                    tomorrowUtc.toISOString() as UtcString,
-                  );
-                  startDateLocal = splitLocalDateTime(startDateUtc)[0];
-                }
-
-                const startDateTime = combineLocalDateTime(
-                  startDateLocal,
-                  newScheduleInfo.startTime,
-                );
-                const startDateTimeWithTZ = withTimeZone(startDateTime);
-
-                if (
-                  !newScheduleInfo.name ||
-                  newScheduleInfo.name.trim() === ""
-                ) {
-                  setNameEmptyError(true);
-                  return;
-                }
-                mutation.mutate({
-                  kind: "editNewSchedule",
-                  name: newScheduleInfo.name,
-                  start_time: startDateTimeWithTZ,
-                });
-              }}
             >
               作成
             </button>

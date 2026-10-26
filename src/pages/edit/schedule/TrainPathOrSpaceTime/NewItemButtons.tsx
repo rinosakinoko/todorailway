@@ -10,6 +10,7 @@ import { useState } from "react";
 import { TrainType } from "../../../../bindings/type";
 import { Mutator } from "..";
 import { ScheduleEditCommandForm } from "../../../../bindings/contracts";
+import { useScheduleEditInfo } from "../infoStore";
 
 export function NewItemButtons({
   mutateSchedule,
@@ -30,9 +31,14 @@ function NewTrainPathButton({
 }: {
   mutateSchedule: Mutator<ScheduleEditCommandForm>;
 }) {
+  const w = useScheduleEditInfo((i) => i.warnings);
   const [newTrainType, setNewTrainType] = useState<TrainType>("local");
+
+  const isEmptySchedule = w.map((w) => w.kind).includes("emptySchedule");
   return (
-    <div className="relative flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2">
+    <div
+      className={`${isEmptySchedule ? "animate-border-glow" : ""} relative flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2`}
+    >
       <Plus />
       <TrainTypeSelect
         className={`${deriveTrainTypeColor(newTrainType)} w-20 rounded-sm px-2 py-0.5 font-bold`}
@@ -56,8 +62,12 @@ function NewTrainPathButton({
 
 function NewTemplateTrainPathButton() {
   const [isTemplateRefOpen, setIsTemplateRefOpen] = useState(false);
+  const w = useScheduleEditInfo((i) => i.warnings);
+  const isEmptySchedule = w.map((w) => w.kind).includes("emptySchedule");
   return (
-    <div className="flex flex-row items-center justify-between gap-2 rounded-md bg-mist-800 px-4 py-2">
+    <div
+      className={`${isEmptySchedule ? "animate-border-glow" : ""} flex flex-row items-center justify-between gap-2 rounded-md bg-mist-800 px-4 py-2`}
+    >
       <div className="flex flex-row items-center gap-2">
         <p>トレパステンプレートから追加</p>
       </div>

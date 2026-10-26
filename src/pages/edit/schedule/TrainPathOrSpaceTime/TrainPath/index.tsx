@@ -67,9 +67,11 @@ export function TrainPath({
   const path = view.view;
   return (
     <article
-      className={`relative flex flex-col overflow-hidden rounded-md transition-colors ${deriveTrainTypeBgColor(path.trainType)} `}
+      className={`relative flex flex-col rounded-md transition-colors ${deriveTrainTypeBgColor(path.trainType)} `}
     >
-      <header className="flex w-full flex-row items-center justify-between gap-2 bg-mist-800 p-2">
+      <header
+        className={`flex w-full flex-row items-center justify-between gap-2 rounded-md bg-mist-800 p-2 ${warningsCount > 0 && !isElemListOpen ? "animate-border-glow" : ""}`}
+      >
         <div className="flex w-full flex-row items-center justify-start gap-2">
           <div>{dragHandle}</div>
           <div className="flex w-full flex-row items-center justify-start gap-4">
@@ -193,36 +195,24 @@ export function TrainPath({
             </SortableList>
           </AnimatePresence>
           <div className="flex flex-col gap-4">
-            <AnimatePresence>
-              <motion.div
-                className="flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2"
-                animate={
-                  hasWarning("emptyTrainPath")
-                    ? { opacity: [1, 0.5] }
-                    : { opacity: 1 }
-                }
-                transition={{
-                  duration: 1,
-                  ease: "linear",
-                  repeat: Infinity,
-                  repeatType: "mirror",
-                }}
-              >
-                <Plus size={25} strokeWidth={3} />
+            <div
+              className={`${hasWarning("emptyTrainPath") ? "animate-border-glow" : ""} flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2`}
+            >
+              <Plus size={25} strokeWidth={3} />
 
-                <TextInputWithAction
-                  placeholder="集中区間名を入力して新規追加"
-                  onConfirm={(name) =>
-                    mutateTrainPath({
-                      kind: "pushTimelineElement",
-                      name,
-                      segment_duration_sec: duration.segment,
-                      buffer_duration_sec: duration.buffer,
-                    })
-                  }
-                />
-              </motion.div>
-            </AnimatePresence>
+              <TextInputWithAction
+                placeholder="集中区間名を入力して新規追加"
+                onConfirm={(name) =>
+                  mutateTrainPath({
+                    kind: "pushTimelineElement",
+                    name,
+                    segment_duration_sec: duration.segment,
+                    buffer_duration_sec: duration.buffer,
+                  })
+                }
+              />
+            </div>
+
             <div className="flex flex-row justify-end">
               <button
                 onClick={() => {
