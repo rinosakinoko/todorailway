@@ -34,7 +34,6 @@ const isApiError = (err: unknown): err is ApiError => {
   if (typeof err !== "object") return false;
   if (err === null) return false;
   return (
-    "tdr_api_error_type" in err &&
-    typeof (err as any).tdr_api_error_type === "string"
+    "tdr_api_error_type" in err && typeof err?.tdr_api_error_type === "string"
   );
 };

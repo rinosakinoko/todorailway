@@ -54,7 +54,7 @@ export function DesktopRunningContents({
             </div>
           </div>
         </article>
-        <article className="max-h-full w-2/6 overflow-auto pb-10">
+        <article className="flex max-h-[80%] w-2/6 items-start justify-center overflow-auto">
           <TaskList
             tasks={view.tasks}
             elemId={view.activatedTimelineElement.id}

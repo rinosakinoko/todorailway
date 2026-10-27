@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { secToHourMinSec } from "./time";
 
-secToHourMinSec;
-
 describe("secToHourMin", () => {
   it("should convert 0 seconds to 0 hours and 0 minutes correctly", () => {
     expect(secToHourMinSec(0)).toEqual({ hour: 0, min: 0 });

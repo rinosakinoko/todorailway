@@ -19,10 +19,10 @@ export function RunningHeader({
 }) {
   return (
     <header className="b flex w-full flex-col items-center justify-between gap-2 bg-mist-800 p-2 text-center text-xl">
-      <div className="flex w-full flex-row items-center justify-between gap-4 md:px-4">
+      <div className="flex w-full flex-row items-center justify-between gap-4 py-2 md:px-4">
         <div className="flex w-full flex-row items-center justify-start gap-4">
           <p
-            className={`min-w-25 rounded-sm px-2 py-0.5 font-bold ${deriveTrainTypeColor(view.trainType)}`}
+            className={`min-w-25 rounded-sm px-4 py-1 text-2xl font-bold ${deriveTrainTypeColor(view.trainType)}`}
           >
             {adjustedTrainTypeForDisplay(view.trainType)}
           </p>
@@ -57,7 +57,7 @@ function NowTimeDisplay() {
 
 function TrainNameH2({ name }: { name: string }) {
   return (
-    <h2 className="w-fullp-1 line-clamp-1 p-1 text-left font-bold text-ellipsis whitespace-normal">
+    <h2 className="w-fullp-1 line-clamp-1 p-1 text-left text-2xl font-bold text-ellipsis whitespace-normal">
       {name}
     </h2>
   );

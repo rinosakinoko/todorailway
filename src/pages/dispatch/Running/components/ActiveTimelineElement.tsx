@@ -10,7 +10,7 @@ import {
 } from "../../../../utils/time";
 
 import { t } from "i18next";
-import { CircleCheck, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { deriveTimerInfo } from "./deriveTimerInfo";
 import { AnimatePresence, motion } from "framer-motion";
 import { RunningView } from "../..";
@@ -52,17 +52,11 @@ export function ActiveTimelineElement({
         <p
           className={`line-clamp-1 flex flex-row items-center justify-center gap-2 overflow-hidden rounded-md bg-mist-800 p-1 text-left text-3xl font-bold text-ellipsis whitespace-nowrap ${mode === "segment" ? "" : "text-white/50"}`}
         >
-          {mode === "buffer" && (
-            <motion.span
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-              key={view.name}
-            >
-              <CircleCheck className="font-bold text-lime-500" size={30} />
-            </motion.span>
+          {mode === "segment" ? (
+            <span>{view.name}</span>
+          ) : (
+            <span>{t("dispatch.takingBreak")}</span>
           )}
-          {view.name}
         </p>
         <p className="flex flex-row items-center justify-center gap-2 text-center text-lg font-bold text-mist-400">
           {mode === "segment" ? (
@@ -99,10 +93,8 @@ function SegmentRestTimeDisplay({
   view: ActivatedTimelineElementView;
 }) {
   const now = useNow();
-  //  秒が変わった時だけ計算が走るように useMemo で最適化
-  const timeInfo = useMemo(() => {
-    return deriveTimerInfo(view, now);
-  }, [view, now, now.getSeconds()]); // 秒数(0〜59)が変わった時だけ実行
+
+  const timeInfo = deriveTimerInfo(view, now);
 
   const displayInfo: RestTimeDisplayProps = {
     displaySec: 0,
@@ -151,7 +143,6 @@ function BufferRestTimeDisplay({
   } else {
     displayInfo.displaySec = timeInfo.bufRestSec;
     displayInfo.colorMode = "normal";
-    displayInfo.label = t("dispatch.takingBreak");
   }
 
   return <RestTimeDisplay {...displayInfo} />;

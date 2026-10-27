@@ -74,22 +74,18 @@ export default function MainMenu({
 
 function CurrentDate() {
   const now = useNow();
-  const date = useMemo(
-    () =>
-      splitLocalDateTime(toLocalDateTimeString(now.toString() as UtcString))[0],
-    [now.getSeconds()],
-  ); // 秒数(0〜59)が変わった時だけ実行
+  const date = splitLocalDateTime(
+    toLocalDateTimeString(now.toString() as UtcString),
+  )[0];
   return <span>{date}</span>;
 }
 
 function CurrentTime() {
   const now = useNow();
 
-  const time = useMemo(
-    () =>
-      splitLocalDateTime(toLocalDateTimeString(now.toString() as UtcString))[1],
-    [now.getSeconds()],
-  ); // 秒数(0〜59)が変わった時だけ実行
+  const time = splitLocalDateTime(
+    toLocalDateTimeString(now.toString() as UtcString),
+  )[1];
 
   return <span>{time}</span>;
 }

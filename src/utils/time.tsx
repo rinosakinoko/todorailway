@@ -8,20 +8,27 @@ import { useEffect, useState } from "react";
 export function useNow() {
   const [now, setNow] = useState(new Date());
 
-  // setIntervalだと遅延が生じるので、requestAnimationFrameでほぼ正確に1秒ごと更新するようにする
   useEffect(() => {
-    let animationFrameId: number;
-    const updateTimer = () => {
-      setNow(new Date());
-      // 次の描画タイミングで再度呼び出す（ループさせる）
-      animationFrameId = requestAnimationFrame(updateTimer);
+    let timeoutId: number;
+
+    const tick = () => {
+      const now = new Date();
+      setNow(now);
+
+      // 次の「ちょうど0ミリ秒」までの残り時間を計算することで精度を上げる
+      // 例: 現在が 12:00:00.300 なら、1000 - 300 = 700ミリ秒後に次の実行を予約
+      const delay = 1000 - now.getMilliseconds();
+
+      // tickをsetTimeoutで再帰的に呼び出す
+      // 全部イベントループに投げるので、再起してもパフォーマンスに影響はない
+      timeoutId = setTimeout(tick, delay);
     };
 
-    // ループ開始
-    animationFrameId = requestAnimationFrame(updateTimer);
+    // 初回実行
+    tick();
 
     // クリーンアップ
-    return () => cancelAnimationFrame(animationFrameId);
+    return () => clearTimeout(timeoutId);
   }, []);
 
   return now;

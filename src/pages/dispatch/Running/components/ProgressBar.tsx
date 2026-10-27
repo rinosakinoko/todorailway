@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
 import { UtcString } from "../../../../bindings/contracts";
 import { AnimatePresence, motion } from "motion/react";
 import { TrainType } from "../../../../bindings/type";
 import { deriveTrainTypeColor } from "../../../../utils/trainTypes";
+import { useNow } from "../../../../utils/time";
 
 interface ProgressBarProps {
   segStartedSec: UtcString; // セグメントの開始時刻（秒）
@@ -61,6 +61,15 @@ export function DesktopProgressBar({
   const style = done
     ? { height: "90%" }
     : { height: `${20 + 65 * 0.01 * clampedProgress}%` };
+
+  console.log(
+    "progress",
+    progress,
+    "clampedProgress",
+    clampedProgress,
+    "style",
+    style,
+  );
   return (
     <div
       className={`relative flex h-full w-7 flex-col items-center justify-end overflow-hidden bg-mist-700/80 mask-[linear-gradient(to_bottom,transparent_0%,black_5%,black_95%,transparent_100%)]`}
@@ -85,41 +94,18 @@ export function DesktopProgressBar({
   );
 }
 
-function useCurrentProgress(
-  segStartedSec: UtcString,
-  segEndSec: UtcString,
-): number {
-  const [now, setNow] = useState(new Date());
+function useCurrentProgress(segStartedSec: UtcString, segEndSec: UtcString) {
+  const now = useNow();
 
-  // setIntervalだと遅延が生じるので、requestAnimationFrameでほぼ正確に1秒ごと更新するようにする
-  useEffect(() => {
-    let animationFrameId: number;
-    const updateTimer = () => {
-      setNow(new Date());
-      // 次の描画タイミングで再度呼び出す（ループさせる）
-      animationFrameId = requestAnimationFrame(updateTimer);
-    };
+  const segStartedTime = new Date(segStartedSec);
+  const segEndTime = new Date(segEndSec);
 
-    // ループ開始
-    animationFrameId = requestAnimationFrame(updateTimer);
+  const totalDuration = segEndTime.getTime() - segStartedTime.getTime();
+  const elapsedDuration = now.getTime() - segStartedTime.getTime();
 
-    // クリーンアップ
-    return () => cancelAnimationFrame(animationFrameId);
-  }, []);
-
-  const _nowSeconds = now.getSeconds();
-  //  秒が変わった時だけ計算が走るように useMemo で最適化
-  const progress = useMemo(() => {
-    const _ = _nowSeconds; // 秒数(0〜59)が変わった時だけ実行されるようにするためのダミー変数
-    const segStartedTime = new Date(segStartedSec);
-    const segEndTime = new Date(segEndSec);
-
-    const totalDuration = segEndTime.getTime() - segStartedTime.getTime();
-    const elapsedDuration = now.getTime() - segStartedTime.getTime();
-    const progressValue =
-      totalDuration > 0 ? (elapsedDuration / totalDuration) * 100 : 100;
-    return Math.min(Math.max(progressValue, 0), 100);
-  }, [_nowSeconds, now, segStartedSec, segEndSec]); // 秒数(0〜59)が変わった時だけ実行
+  const progressValue =
+    totalDuration > 0 ? (elapsedDuration / totalDuration) * 100 : 100;
+  const progress = Math.min(Math.max(progressValue, 0), 100);
 
   return progress;
 }
