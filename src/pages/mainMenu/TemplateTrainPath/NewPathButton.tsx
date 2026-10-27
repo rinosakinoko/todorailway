@@ -75,9 +75,9 @@ export function NewPathButton({
               />
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="name">名前</label>
+              <label htmlFor="new-template-train-path-name">名前</label>
               <input
-                id="name"
+                id="new-template-train-path-name"
                 type="text"
                 className={`rounded-md border-none bg-mist-700 p-2 outline-none focus:bg-mist-600 ${
                   nameEmptyError ? "bg-red-500/40" : ""

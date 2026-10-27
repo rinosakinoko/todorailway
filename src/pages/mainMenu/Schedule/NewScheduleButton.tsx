@@ -91,9 +91,9 @@ export function NewScheduleButton({
         >
           <div className="flex w-full flex-col gap-8">
             <div className="flex flex-col gap-2">
-              <label htmlFor="name">名前</label>
+              <label htmlFor="new-schedule-name">名前</label>
               <input
-                id="name"
+                id="new-schedule-name"
                 type="text"
                 className={`rounded-md border-none bg-mist-700 p-2 outline-none focus:bg-mist-600 ${
                   nameEmptyError ? "bg-red-500/40" : ""
