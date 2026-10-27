@@ -55,6 +55,21 @@ export function isLocalDateStr(str: string): str is LocalDateStr {
   return regex.test(str);
 }
 
+export function devideLocalDateTimeIntoStrings(
+  localDateTime: LocalDateTimeStr,
+) {
+  const [date, time] = localDateTime.split("T");
+  const dateInfo = date!.split("-");
+  const timeInfo = time!.split(":");
+  return {
+    year: dateInfo[0],
+    month: dateInfo[1],
+    day: dateInfo[2],
+    hour: timeInfo[0],
+    minute: timeInfo[1],
+  };
+}
+
 export type RelativeDateString = "today" | "tomorrow" | "yesterday" | null;
 export function deriveRelativeDateString(
   localDate: LocalDateStr,
@@ -172,6 +187,7 @@ export function localStringIntoObj(
     second: obj.second(),
   };
 }
+
 export function utcStringIntoLocalObj(utcString: UtcString): LocalDateTimeObj {
   dayjs.extend(utc);
   dayjs.extend(timezone);
@@ -215,55 +231,4 @@ export function to2DigitString(num: number): string {
 }
 export function hourToMin(hour: number): number {
   return hour * 60;
-}
-
-export function DurationInput({
-  defaultValueSec,
-  blurHandler,
-}: {
-  defaultValueSec: number;
-  blurHandler: (durationSec: number) => void;
-}) {
-  const MAX_MINUTES = 59;
-  const MAX_HOURS = 23;
-  const { hour: defaultHour, min: defaultMin } =
-    secToHourMinSec(defaultValueSec);
-  const handleHour = (newHour: number) => {
-    blurHandler(minToSec(hourToMin(newHour) + defaultMin));
-  };
-  const handleMin = (newMin: number) => {
-    blurHandler(minToSec(hourToMin(defaultHour) + newMin));
-  };
-  return (
-    <>
-      <input
-        type="number"
-        defaultValue={defaultHour}
-        min={0}
-        max={MAX_HOURS}
-        step={1}
-        onBlur={(e) => {
-          const newHour = Number(e.currentTarget.value);
-          if (!isNaN(newHour)) {
-            handleHour(newHour);
-          }
-        }}
-      />
-      <span>{t("hours")}</span>
-      <input
-        type="number"
-        defaultValue={defaultMin}
-        min={0}
-        max={MAX_MINUTES}
-        step={1}
-        onBlur={(e) => {
-          const newMinute = Number(e.currentTarget.value);
-          if (!isNaN(newMinute)) {
-            handleMin(newMinute);
-          }
-        }}
-      />
-      <span>{t("minutes")}</span>
-    </>
-  );
 }

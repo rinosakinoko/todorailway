@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { DispatchMutation } from "../../../../backend/useToDoRailway";
 import { ActivatedTimelineElementView } from "../../../../bindings/contracts";
 
 import {
-  nowISOString,
+  devideLocalDateTimeIntoStrings,
   secToHourMinSecString,
+  to2DigitString,
+  toLocalDateTimeString,
   useNow,
 } from "../../../../utils/time";
 
 import { t } from "i18next";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, Play } from "lucide-react";
 import { deriveTimerInfo } from "./deriveTimerInfo";
 import { AnimatePresence, motion } from "framer-motion";
 import { RunningView } from "../..";
@@ -17,12 +18,10 @@ import { RunningView } from "../..";
 export function ActiveTimelineElement({
   view,
   tasks,
-  mutation,
   mode,
 }: {
   view: ActivatedTimelineElementView;
   tasks: RunningView["tasks"];
-  mutation: DispatchMutation;
   mode: "segment" | "buffer";
 }) {
   const tasksAllCompleted = useMemo(() => {
@@ -31,17 +30,27 @@ export function ActiveTimelineElement({
       .every((t) => t.status.status === "completed");
   }, [tasks, view.id]);
 
+  const segStart = devideLocalDateTimeIntoStrings(
+    toLocalDateTimeString(view.segmentStart),
+  );
+  const bufStart = devideLocalDateTimeIntoStrings(
+    toLocalDateTimeString(view.bufferStart),
+  );
+
+  const bufEnd = devideLocalDateTimeIntoStrings(
+    toLocalDateTimeString(view.end),
+  );
   return (
     <AnimatePresence mode="wait">
       <motion.div
-        className={`flex flex-col gap-4 rounded-lg border-2 bg-black p-4 drop-shadow-sm ${mode === "segment" ? "border-sky-500 drop-shadow-sky-500" : "border-mist-600 drop-shadow-mist-600"}`}
+        className={`flex flex-col gap-2 rounded-lg border-3 bg-black p-4 drop-shadow-sm ${mode === "segment" ? "border-sky-600 drop-shadow-sky-600" : "border-mist-600 drop-shadow-mist-600"}`}
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 20 }}
         key={view.id}
       >
         <p
-          className={`flex flex-row items-center justify-start gap-2 p-1 text-left text-3xl font-bold ${mode === "segment" ? "" : "text-white/50"}`}
+          className={`line-clamp-1 flex flex-row items-center justify-center gap-2 overflow-hidden rounded-md bg-mist-800 p-1 text-left text-3xl font-bold text-ellipsis whitespace-nowrap ${mode === "segment" ? "" : "text-white/50"}`}
         >
           {mode === "buffer" && (
             <motion.span
@@ -55,14 +64,22 @@ export function ActiveTimelineElement({
           )}
           {view.name}
         </p>
-        <button
-          onClick={() =>
-            mutation.mutate({ kind: "progress", now: nowISOString() })
-          }
-        >
-          つぎぃ
-        </button>
-        <div className="flex flex-row items-center justify-end">
+        <p className="flex flex-row items-center justify-center gap-2 text-center text-lg font-bold text-mist-400">
+          {mode === "segment" ? (
+            <>
+              {segStart.hour}:{to2DigitString(Number(segStart.minute))}
+              <Play size={14} />
+              {bufStart.hour}:{to2DigitString(Number(bufStart.minute))}
+            </>
+          ) : (
+            <>
+              {bufStart.hour}:{to2DigitString(Number(bufStart.minute))}
+              <Play size={14} />
+              {bufEnd.hour}:{to2DigitString(Number(bufEnd.minute))}
+            </>
+          )}
+        </p>
+        <div className="flex flex-row items-center justify-center">
           <p>
             {mode === "segment" ? (
               <SegmentRestTimeDisplay view={view} />
@@ -163,7 +180,7 @@ function RestTimeDisplay({
   }
   return (
     <span
-      className={`inline-flex flex-col items-start justify-start font-bold ${colorStyle}`}
+      className={`inline-flex flex-row items-end justify-center gap-2 font-bold ${colorStyle}`}
     >
       {label && <span className="text-base">{label} </span>}
       <span className="text-5xl">{secToHourMinSecString(displaySec)}</span>

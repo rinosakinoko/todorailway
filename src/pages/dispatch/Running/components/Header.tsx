@@ -56,5 +56,9 @@ function NowTimeDisplay() {
 }
 
 function TrainNameH2({ name }: { name: string }) {
-  return <h2 className="w-full p-1 text-left font-bold">{name}</h2>;
+  return (
+    <h2 className="w-fullp-1 line-clamp-1 p-1 text-left font-bold text-ellipsis whitespace-normal">
+      {name}
+    </h2>
+  );
 }

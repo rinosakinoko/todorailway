@@ -81,7 +81,6 @@ export function MobileRunningContents({
           <ActiveTimelineElement
             view={view.activatedTimelineElement}
             tasks={view.tasks}
-            mutation={mutation}
             mode={mode}
           />
 
