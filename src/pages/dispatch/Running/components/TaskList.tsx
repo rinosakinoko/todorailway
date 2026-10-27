@@ -54,7 +54,7 @@ function TaskListItem({
           now: nowISOString(),
         })
       }
-      className={`\ flex w-full flex-row items-center justify-start gap-3 rounded-lg ${t.elementId === null ? "" : "bg-gray-500/20"} px-3 py-2 text-lg transition-transform ${t.status.status === "completed" ? "text-white/50" : "hover:scale-105 active:scale-95"}`}
+      className={`flex w-full flex-row items-center justify-start gap-3 rounded-lg ${t.elementId === null ? "" : "bg-gray-500/20"} px-3 py-2 text-lg transition-transform ${t.status.status === "completed" ? "text-white/50" : "hover:scale-105 active:scale-95"}`}
     >
       <span
         className={`${t.status.status === "completed" ? "bg-lime-500/50" : "bg-gray-500/50"} h-6 w-6 rounded-sm border-2 border-gray-500`}

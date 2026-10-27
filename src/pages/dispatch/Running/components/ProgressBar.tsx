@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { UtcString } from "../../../../bindings/contracts";
 import { AnimatePresence, motion } from "motion/react";
+import { TrainType } from "../../../../bindings/type";
+import { deriveTrainTypeColor } from "../../../../utils/trainTypes";
 
 interface ProgressBarProps {
   segStartedSec: UtcString; // セグメントの開始時刻（秒）
   segEndSec: UtcString; // セグメントの終了時刻（秒）
   segId: string; // セグメントのID
   done: boolean; // セグメントが完了しているかどうか
+  trainType: TrainType;
 }
 
 export function MobileProgressBar({
@@ -14,6 +17,7 @@ export function MobileProgressBar({
   segStartedSec,
   segId,
   done,
+  trainType,
 }: ProgressBarProps) {
   const progress = useCurrentProgress(segStartedSec, segEndSec);
   const clampedProgress = Math.min(Math.max(progress, 0), 100);
@@ -38,7 +42,7 @@ export function MobileProgressBar({
         </motion.div>
       </AnimatePresence>
       <div
-        className="h-full rounded-r-full bg-sky-600 transition-all duration-300 ease-out"
+        className={`h-full rounded-r-full transition-all duration-300 ease-out ${deriveTrainTypeColor(trainType)}`}
         style={style}
       />
     </div>
@@ -49,6 +53,7 @@ export function DesktopProgressBar({
   segStartedSec,
   segId,
   done,
+  trainType,
 }: ProgressBarProps) {
   const progress = useCurrentProgress(segStartedSec, segEndSec);
   const clampedProgress = Math.min(Math.max(progress, 0), 100);
@@ -58,7 +63,7 @@ export function DesktopProgressBar({
     : { height: `${20 + 65 * 0.01 * clampedProgress}%` };
   return (
     <div
-      className={`relative flex h-full w-7 flex-col items-center justify-end overflow-hidden bg-gray-500/60 mask-[linear-gradient(to_bottom,transparent_0%,black_5%,black_95%,transparent_100%)]`}
+      className={`relative flex h-full w-7 flex-col items-center justify-end overflow-hidden bg-mist-700/80 mask-[linear-gradient(to_bottom,transparent_0%,black_5%,black_95%,transparent_100%)]`}
     >
       <AnimatePresence mode="wait">
         <motion.div
@@ -68,12 +73,12 @@ export function DesktopProgressBar({
           exit={{ opacity: 0, y: 60 }}
           key={`${segId}`}
         >
-          <div className="absolute top-[12%] left-1.5 z-20 h-4 w-4 rounded-full bg-white" />
-          <div className="absolute bottom-[16%] left-1.5 z-20 h-4 w-4 rounded-full bg-white" />
+          <div className="absolute top-[12%] left-1 z-20 h-5 w-5 rounded-full bg-white" />
+          <div className="absolute bottom-[16%] left-1 z-20 h-5 w-5 rounded-full bg-white" />
         </motion.div>
       </AnimatePresence>
       <div
-        className="w-full rounded-t-full bg-sky-600 transition-all duration-300 ease-out"
+        className={`w-full rounded-t-full transition-all duration-300 ease-out ${deriveTrainTypeColor(trainType)}`}
         style={style}
       />
     </div>
@@ -102,8 +107,10 @@ function useCurrentProgress(
     return () => cancelAnimationFrame(animationFrameId);
   }, []);
 
+  const _nowSeconds = now.getSeconds();
   //  秒が変わった時だけ計算が走るように useMemo で最適化
   const progress = useMemo(() => {
+    const _ = _nowSeconds; // 秒数(0〜59)が変わった時だけ実行されるようにするためのダミー変数
     const segStartedTime = new Date(segStartedSec);
     const segEndTime = new Date(segEndSec);
 
@@ -112,7 +119,7 @@ function useCurrentProgress(
     const progressValue =
       totalDuration > 0 ? (elapsedDuration / totalDuration) * 100 : 100;
     return Math.min(Math.max(progressValue, 0), 100);
-  }, [now.getSeconds()]); // 秒数(0〜59)が変わった時だけ実行
+  }, [_nowSeconds, now, segStartedSec, segEndSec]); // 秒数(0〜59)が変わった時だけ実行
 
   return progress;
 }

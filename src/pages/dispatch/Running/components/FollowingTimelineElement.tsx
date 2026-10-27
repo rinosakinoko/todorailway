@@ -21,14 +21,14 @@ export function FollowingTimelineElement({
           {elems.slice(0, 2).map((element, index) => (
             <div
               key={element.id}
-              className={`w-5/6 rounded-lg bg-gray-700 p-4 font-bold text-white/70 ${perspectiveStyles[index]}`}
+              className={`w-5/6 rounded-lg bg-mist-800 p-4 font-bold text-white/70 ${perspectiveStyles[index]}`}
             >
               {element.name}
             </div>
           ))}
           {elems.length > 2 && (
             <div
-              className={`w-5/6 rounded-lg bg-gray-700 p-4 font-bold text-white/70 ${perspectiveStyles[2]}`}
+              className={`w-5/6 rounded-lg bg-mist-800 p-4 font-bold text-white/70 ${perspectiveStyles[2]}`}
             />
           )}
         </motion.div>

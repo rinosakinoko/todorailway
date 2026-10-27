@@ -1,13 +1,10 @@
 import { AvailableCommands, RunningView } from "..";
 import { DispatchMutation } from "../../../backend/useToDoRailway";
 import { ActiveTimelineElement } from "./components/ActiveTimelineElement";
-
 import { FollowingTimelineElement } from "./components/FollowingTimelineElement";
 import { TaskList } from "./components/TaskList";
-
 import { RunningHeader } from "./components/Header";
 import { DesktopProgressBar } from "./components/ProgressBar";
-
 import { Yabane } from "./components/Yabane";
 
 export function DesktopRunningContents({
@@ -31,6 +28,7 @@ export function DesktopRunningContents({
           segEndSec={view.activatedTimelineElement.bufferStart}
           segId={view.activatedTimelineElement.id}
           done={!!view.activatedTimelineElement.bufferStarted}
+          trainType={view.trainPath.trainType}
         />
         <article className="relative flex h-full w-3/6 flex-row items-center justify-center gap-3 p-3">
           <div
