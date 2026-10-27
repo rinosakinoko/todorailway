@@ -40,6 +40,7 @@ export default defineConfig(async ({ mode }) => {
           platform === "tauri"
             ? path.resolve(__dirname, "./src/entry/tauri.ts")
             : path.resolve(__dirname, "./src/entry/wasm.ts"),
+        "@": path.resolve(__dirname, "./src"),
       },
     },
 

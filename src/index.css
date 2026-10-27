@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "./yabaneAnimation.css";
+@import "./railway-animation.css";
 /* tailwindcssの中にリセットCSSも内包されています。便利だね★ */
 
 html {

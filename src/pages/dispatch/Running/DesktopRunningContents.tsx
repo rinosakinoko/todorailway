@@ -5,7 +5,7 @@ import { FollowingTimelineElement } from "./components/FollowingTimelineElement"
 import { TaskList } from "./components/TaskList";
 import { RunningHeader } from "./components/Header";
 import { DesktopProgressBar } from "./components/ProgressBar";
-import { Yabane } from "./components/Yabane";
+import { RailwayGraphic } from "./components/RailwayGraphic";
 
 export function DesktopRunningContents({
   view,
@@ -31,15 +31,9 @@ export function DesktopRunningContents({
           trainType={view.trainPath.trainType}
         />
         <article className="relative flex h-full w-3/6 flex-row items-center justify-center gap-3 p-3">
-          <div
-            className={`absolute z-[-999] min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
-          >
+          <div className={`absolute z-[-999] min-h-full w-full`}>
             <div className="yabane-container">
-              <Yabane />
-              <Yabane />
-              <Yabane />
-              <Yabane />
-              <Yabane />
+              <RailwayGraphic shouldStopAnimation={mode === "buffer"} />
             </div>
           </div>
           <div className="flex w-full flex-col">

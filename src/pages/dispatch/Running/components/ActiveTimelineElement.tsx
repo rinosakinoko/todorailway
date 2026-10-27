@@ -55,6 +55,13 @@ export function ActiveTimelineElement({
           )}
           {view.name}
         </p>
+        <button
+          onClick={() =>
+            mutation.mutate({ kind: "progress", now: nowISOString() })
+          }
+        >
+          つぎぃ
+        </button>
         <div className="flex flex-row items-center justify-end">
           <p>
             {mode === "segment" ? (
