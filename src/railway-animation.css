@@ -6,7 +6,7 @@ containerで画面をバーンって広げて、stageで奥行きを作って、
   width: 100%;
   height: 100%;
   z-index: -99999999;
-  perspective: 600px;
+  perspective: 800px;
   overflow: visible;
 }
 
@@ -17,9 +17,9 @@ containerで画面をバーンって広げて、stageで奥行きを作って、
 }
 
 .railway {
-  --railway-animation-duration: 20s;
-  /*2000pxあれば十分だとおもふ*/
-  --railway-move-length: 2000px;
+  --railway-animation-duration: 10s;
+  /*1200pxあれば十分だとおもふ*/
+  --railway-move-length: 1200px;
   --each-height: calc(var(--railway-move-length) / sibling-count());
   background-image: url("@/assets/railway.svg");
   background-size: contain;

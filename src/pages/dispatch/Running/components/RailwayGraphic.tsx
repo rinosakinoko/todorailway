@@ -6,7 +6,7 @@ export function RailwayGraphic({
   return (
     <div className="railway-graphic-container">
       <div className="railway-stage">
-        {[...Array(5)].map((_, i) => (
+        {[...Array(3)].map((_, i) => (
           <div
             key={i}
             className={`railway ${shouldStopAnimation ? "" : "with-railway-animation"}`}
