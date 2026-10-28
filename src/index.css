@@ -1,3 +1,4 @@
+@layer dnd-kit, base, components, utilities;
 @import "tailwindcss";
 @import "./railway-animation.css";
 /* tailwindcssの中にリセットCSSも内包されています。便利だね★ */

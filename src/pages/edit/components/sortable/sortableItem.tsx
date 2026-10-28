@@ -7,7 +7,7 @@ export function SortableItem({
   index,
   ...params
 }: Parameters<typeof useSortable>[0] & {
-  children: (dragHandle: React.ReactNode) => React.ReactNode;
+  children: (_dragHandle: React.ReactNode) => React.ReactNode;
 }) {
   const { ref, handleRef, isDragging } = useSortable({
     ...params,
@@ -16,7 +16,7 @@ export function SortableItem({
   });
 
   return (
-    <li ref={ref}>
+    <li ref={ref} key={id}>
       {children(
         <button
           ref={handleRef}
