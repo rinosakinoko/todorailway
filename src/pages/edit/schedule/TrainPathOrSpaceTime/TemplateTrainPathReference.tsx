@@ -26,7 +26,7 @@ export function TemplateTrainPathReference({
       onRequestClose={() => setIsOpen(false)}
     >
       <div className="flex h-full w-full max-w-200 flex-col items-center gap-8">
-        <div className="flex h-5/6 max-h-5/6 w-full flex-col items-center justify-center overflow-auto">
+        <div className="flex h-5/6 max-h-5/6 min-h-5/6 w-full flex-col items-center justify-center">
           <TemplateTrainPathList onConfirm={() => setIsOpen(false)} />
         </div>
         <div className="flex h-1/6 w-full flex-row justify-end">
@@ -53,14 +53,14 @@ function TemplateTrainPathList({ onConfirm }: { onConfirm: () => void }) {
     );
 
   return (
-    <ul className="flex flex-col gap-4">
+    <ul className="flex max-h-full flex-col gap-4 overflow-x-hidden overflow-y-auto p-2">
       {list.templateTrainPaths.length === 0 && (
         <li>
           {t("edit.schedule.trainPath.thereIsNoTemplateTrainPathAvailable")}
         </li>
       )}
       {list.templateTrainPaths.map((t) => (
-        <li key={t.templateTrainPathId}>
+        <li key={t.templateTrainPathId} className="">
           <button
             onClick={() => {
               mutateSchedule({
