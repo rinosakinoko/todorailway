@@ -13,7 +13,7 @@ containerで画面をバーンって広げて、stageで奥行きを作って、
 .railway-stage {
   position: relative;
   transform-style: preserve-3d;
-  transform: rotateX(60deg);
+  transform: rotateX(70deg);
 }
 
 .railway {

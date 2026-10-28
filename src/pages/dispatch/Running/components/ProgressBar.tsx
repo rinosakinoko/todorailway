@@ -62,14 +62,6 @@ export function DesktopProgressBar({
     ? { height: "90%" }
     : { height: `${20 + 65 * 0.01 * clampedProgress}%` };
 
-  console.log(
-    "progress",
-    progress,
-    "clampedProgress",
-    clampedProgress,
-    "style",
-    style,
-  );
   return (
     <div
       className={`relative flex h-full w-7 flex-col items-center justify-end overflow-hidden bg-mist-700/80 mask-[linear-gradient(to_bottom,transparent_0%,black_5%,black_95%,transparent_100%)]`}

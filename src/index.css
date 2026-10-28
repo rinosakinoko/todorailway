@@ -61,7 +61,7 @@ body *::-webkit-scrollbar-track {
   position: relative;
   &::after,
   &::before {
-    z-index: -1;
+    z-index: -10;
     position: absolute;
     --border-w: 3px;
     content: "";

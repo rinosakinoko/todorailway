@@ -1,5 +1,5 @@
 import { t } from "i18next";
-import { TrainPathView } from "../../../../bindings/contracts";
+import { TrainPathView, UtcString } from "../../../../bindings/contracts";
 import GuardedButton from "../../../../components/GuardedButton";
 import {
   adjustedTrainTypeForDisplay,
@@ -8,7 +8,11 @@ import {
 import { DispatchMutation } from "../../../../backend/useToDoRailway";
 
 import { X } from "lucide-react";
-import { useNow } from "../../../../utils/time";
+import {
+  splitLocalDateTime,
+  toLocalDateTimeString,
+  useNow,
+} from "../../../../utils/time";
 
 export function RunningHeader({
   view,
@@ -52,7 +56,15 @@ export function RunningHeader({
 }
 function NowTimeDisplay() {
   const now = useNow();
-  return <p className="text-2xl font-bold">{now.toLocaleTimeString()}</p>;
+  return (
+    <p className="text-2xl font-bold">
+      {
+        splitLocalDateTime(
+          toLocalDateTimeString(now.toString() as UtcString),
+        )[1]
+      }
+    </p>
+  );
 }
 
 function TrainNameH2({ name }: { name: string }) {

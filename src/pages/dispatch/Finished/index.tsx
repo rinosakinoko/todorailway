@@ -1,7 +1,6 @@
 import { t } from "i18next";
 import { AvailableCommands, FinishedView } from "..";
 import { DispatchMutation } from "../../../backend/useToDoRailway";
-import { FrameButton } from "../../../components/Button";
 
 export default function Finished({
   mutation,
@@ -11,13 +10,13 @@ export default function Finished({
   mutation: DispatchMutation;
 }) {
   return (
-    <section className="flex h-full flex-col items-center justify-center gap-5 p-5">
-      <FrameButton
+    <section className="flex h-screen max-h-screen min-h-screen flex-col items-center justify-center gap-5 p-5">
+      <button
         onClick={() => mutation.mutate({ kind: "terminate" })}
-        color="white"
+        className="rounded-md bg-sky-600/80 px-4 py-2 text-2xl font-bold transition-all hover:scale-105 hover:bg-sky-600 active:scale-95"
       >
         {t("dispatch.exit")}
-      </FrameButton>
+      </button>
     </section>
   );
 }
