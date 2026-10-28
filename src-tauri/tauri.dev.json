@@ -1,7 +1,0 @@
-{
-  "app": {
-    "security": {
-      "csp": "default-src 'self'; script-src 'self' http://localhost:8097; connect-src 'self' ws://localhost:8097;"
-    }
-  }
-}

@@ -1,0 +1,14 @@
+{
+  "productName": "ToDoRailway Preview",
+  "identifier": "com.rinosakinoko.todorailway.preview",
+  "build": {
+    "beforeBuildCommand": "cargo test && npm run build:tauri:preview"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "ToDoRailway Preview"
+      }
+    ]
+  }
+}

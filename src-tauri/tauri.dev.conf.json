@@ -1,0 +1,12 @@
+{
+  "productName": "ToDoRailway Preview Dev",
+  "identifier": "com.rinosakinoko.todorailway.preview.dev",
+
+  "app": {
+    "windows": [
+      {
+        "title": "ToDoRailway Preview Dev"
+      }
+    ]
+  }
+}

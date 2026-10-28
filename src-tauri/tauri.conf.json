@@ -1,8 +1,7 @@
 {
-  "$schema": "gen/schemas/desktop-schema.json",
-  "productName": "ToDoRailway Preview",
+  "productName": "ToDoRailway",
   "version": "0.1.0",
-  "identifier": "com.rinosakinoko.todorailway.preview",
+  "identifier": "com.rinosakinoko.todorailway",
   "build": {
     "beforeDevCommand": "npm run dev:tauri",
     "devUrl": "http://localhost:5173",
@@ -12,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "ToDoRailway Preview",
+        "title": "ToDoRailway",
         "width": 1200,
         "minWidth": 768,
         "height": 900,
