@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivatedTimelineElementView } from "../../../../bindings/contracts";
 
 import {
@@ -17,19 +17,12 @@ import { RunningView } from "../..";
 
 export function ActiveTimelineElement({
   view,
-  tasks,
   mode,
 }: {
   view: ActivatedTimelineElementView;
   tasks: RunningView["tasks"];
   mode: "segment" | "buffer";
 }) {
-  const tasksAllCompleted = useMemo(() => {
-    return tasks
-      .filter((t) => t.elementId === view.id)
-      .every((t) => t.status.status === "completed");
-  }, [tasks, view.id]);
-
   const segStart = devideLocalDateTimeIntoStrings(
     toLocalDateTimeString(view.segmentStart),
   );

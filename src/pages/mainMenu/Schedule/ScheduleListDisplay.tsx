@@ -1,7 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
 import { DrawerControls } from "../../../components/PageWithDrawer";
-
-import { useMemo } from "react";
 import { useToDoRailway } from "../../../backend/useToDoRailway";
 import {
   DraftScheduleList,
@@ -145,12 +143,7 @@ function ScheduleListItem({
 
 function DelayInfo({ schedule }: { schedule: StandardizedSchedule }) {
   const now = useNow();
-  const nowSec = now.getSeconds(); // 秒数(0〜59)を取得
-  //  秒が変わった時だけ計算が走るように useMemo で最適化
-  const delay = useMemo(() => {
-    const _ = nowSec; // 秒数(0〜59)を依存配列に入れるためのダミー変数
-    return new Date().getTime() - new Date(schedule.startTime).getTime();
-  }, [nowSec, schedule.startTime]); // 秒数(0〜59)が変わった時だけ実行
+  const delay = now.getTime() - new Date(schedule.startTime).getTime();
 
   return (
     <div>

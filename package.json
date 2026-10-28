@@ -1,17 +1,17 @@
 {
-  "name": "ToDoRailway",
+  "name": "ToDoRailway Preview",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "dev:tauri": "cross-env VITE_TARGET_PLATFORM=tauri vite && tauri dev --config src-tauri/tauri.dev.conf.json",
+    "dev:tauri": "cross-env VITE_TARGET_PLATFORM=tauri vite",
     "dev:wasm": "cross-env VITE_TARGET_PLATFORM=wasm vite",
     "build": "tsc && vite build",
     "build:tauri": "cross-env VITE_TARGET_PLATFORM=tauri tsc && vite build && npm pkg set name='ToDoRailway'",
     "build:wasm": "cross-env VITE_TARGET_PLATFORM=wasm tsc && vite build && npm pkg set name='ToDoRailway'",
-    "build:tauri:preview": "cross-env VITE_TARGET_PLATFORM=tauri tsc && vite build && npm pkg set name='ToDoRailway Preview' && tauri dev --config src-tauri/tauri.preview.conf.json ",
+    "build:tauri:preview": "cross-env VITE_TARGET_PLATFORM=tauri tsc && vite build && npm pkg set name=\"ToDoRailway Preview\"",
     "preview": "vite preview",
     "tauri": "tauri"
   },

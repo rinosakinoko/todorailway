@@ -21,7 +21,8 @@ export function useNow() {
 
       // tickをsetTimeoutで再帰的に呼び出す
       // 全部イベントループに投げるので、再起してもパフォーマンスに影響はない
-      timeoutId = setTimeout(tick, delay);
+      timeoutId = window.setTimeout(tick, delay);
+      // 学習メモ：setTimeoutの返り値は、Node.jsではNodeJS.Timeout型、ブラウザではnumber型になる。ビルド時にNode.jsのものとして判定されないように明示的にwindow.をつけている。外すとコンパイルエラーになるよ～
     };
 
     // 初回実行
