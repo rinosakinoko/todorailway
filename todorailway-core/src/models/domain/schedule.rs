@@ -5,7 +5,7 @@ use todorailway_types::ScheduleKey;
 use crate::models::{
     checked_mapping::CheckedScheduleMapping,
     domain::{task::Task, time::PositiveTimeDelta, train_path::TrainPath},
-    RestoreError, ScheduleMapping,
+    CoreRestoreError, ScheduleMapping, ScheduleView,
 };
 
 #[derive(Debug, Clone)]
@@ -76,8 +76,27 @@ impl From<Schedule> for ScheduleMapping {
     }
 }
 
+impl From<Schedule> for ScheduleView {
+    fn from(value: Schedule) -> Self {
+        Self {
+            key: value.key,
+            name: value.name,
+            note: value.note,
+            is_archived: value.is_archived,
+            start_time: value.start_time,
+            train_paths: value
+                .train_paths
+                .into_nonempty_iter()
+                .map(Into::into)
+                .collect(),
+            tasks: value.tasks.into_iter().map(Into::into).collect(),
+            cached_duration: value.cached_duration.as_time_delta(),
+        }
+    }
+}
+
 impl TryFrom<ScheduleMapping> for Schedule {
-    type Error = RestoreError;
+    type Error = CoreRestoreError;
 
     fn try_from(schedule: ScheduleMapping) -> Result<Self, Self::Error> {
         let train_paths = {
@@ -87,7 +106,7 @@ impl TryFrom<ScheduleMapping> for Schedule {
                 .map(TryFrom::try_from)
                 .collect::<Result<Vec<_>, _>>()?;
 
-            NEVec::try_from_vec(paths).ok_or(RestoreError::EmptySchedule)?
+            NEVec::try_from_vec(paths).ok_or(CoreRestoreError::EmptySchedule)?
         };
 
         let tasks = {
@@ -106,7 +125,7 @@ impl TryFrom<ScheduleMapping> for Schedule {
                         .map(|e_id| elem_ids.contains(&e_id))
                         .unwrap_or(true); // そもそも持ってないならvalidとみなす
                     if !id_is_valid {
-                        return Err(RestoreError::InvalidElementIdInTask {
+                        return Err(CoreRestoreError::InvalidElementIdInTask {
                             details: format!(
                                 "Task has invalid element id: {}",
                                 tm.element_id
@@ -121,7 +140,7 @@ impl TryFrom<ScheduleMapping> for Schedule {
         };
 
         let cached_duration = PositiveTimeDelta::new(schedule.cached_duration).ok_or(
-            RestoreError::NotPositiveTimeDelta {
+            CoreRestoreError::NotPositiveTimeDelta {
                 details: "Cached duration in schedule must be positive".into(),
             },
         )?;
@@ -170,7 +189,7 @@ mod tests {
         let schedule: Result<Schedule, _> = schedule_mapping.try_into();
 
         // then
-        assert!(matches!(schedule, Err(RestoreError::EmptySchedule)));
+        assert!(matches!(schedule, Err(CoreRestoreError::EmptySchedule)));
     }
 
     #[test]
@@ -212,7 +231,7 @@ mod tests {
         // then
         assert!(matches!(
             schedule_result,
-            Err(RestoreError::InvalidElementIdInTask { .. })
+            Err(CoreRestoreError::InvalidElementIdInTask { .. })
         ));
     }
 

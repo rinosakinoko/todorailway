@@ -134,7 +134,7 @@ export type TimelineElementDispatchView = { "type": "TimelineElementDispatchView
 
 export type TimelineElementEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "segmentDuration", duration_sec: SecDelta, } | { "kind": "bufferDuration", duration_sec: SecDelta, };
 
-export type TimelineElementView = { id: string, name: string, note: string | null, segment: SecDelta, buffer: SecDelta, };
+export type TimelineElementView = { id: string, name: string, note: string | null, segmentSec: SecDelta, bufferSec: SecDelta, };
 
 export type TrainPathDispatchView = { id: TrainPathId, name: string, trainType: TrainType, start: UtcString, end: UtcString, };
 

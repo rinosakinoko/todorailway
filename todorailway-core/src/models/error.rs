@@ -4,7 +4,7 @@ use crate::edit_session::CoreEditError;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 
-pub(crate) enum RestoreError {
+pub enum CoreRestoreError {
     #[error("the train path has no timeline elements")]
     EmptyTrainPath,
 
@@ -18,8 +18,8 @@ pub(crate) enum RestoreError {
     NotPositiveTimeDelta { details: String },
 }
 
-impl From<RestoreError> for CoreEditError {
-    fn from(value: RestoreError) -> Self {
+impl From<CoreRestoreError> for CoreEditError {
+    fn from(value: CoreRestoreError) -> Self {
         CoreEditError::Restore(Box::new(value))
     }
 }

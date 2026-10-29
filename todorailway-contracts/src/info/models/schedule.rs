@@ -59,8 +59,8 @@ pub struct TimelineElementView {
     pub id: Uuid,
     pub name: String,
     pub note: Option<String>,
-    pub segment: SecDelta,
-    pub buffer: SecDelta,
+    pub segment_sec: SecDelta,
+    pub buffer_sec: SecDelta,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]

@@ -1,6 +1,6 @@
 use todorailway_types::{TaskId, TimelineElementId};
 
-use crate::models::{checked_mapping::CheckedTaskMapping, RestoreError, TaskMapping};
+use crate::models::{checked_mapping::CheckedTaskMapping, CoreRestoreError, TaskMapping, TaskView};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Task {
@@ -45,8 +45,18 @@ impl From<Task> for TaskMapping {
     }
 }
 
+impl From<Task> for TaskView {
+    fn from(task: Task) -> Self {
+        Self {
+            id: task.id,
+            title: task.title,
+            note: task.note,
+            element_id: task.element_id,
+        }
+    }
+}
 impl TryFrom<TaskMapping> for Task {
-    type Error = RestoreError;
+    type Error = CoreRestoreError;
 
     fn try_from(value: TaskMapping) -> Result<Self, Self::Error> {
         Ok(Self {

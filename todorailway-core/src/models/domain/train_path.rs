@@ -5,7 +5,7 @@ use todorailway_types::{TrainPathId, TrainType};
 use crate::models::{
     checked_mapping::CheckedTrainPathMapping,
     domain::{time::PositiveTimeDelta, timeline_element::TimelineElement},
-    RestoreError, TrainPathMapping,
+    CoreRestoreError, TrainPathMapping, TrainPathView,
 };
 
 #[derive(Debug, Clone)]
@@ -77,8 +77,26 @@ impl From<TrainPath> for TrainPathMapping {
     }
 }
 
+impl From<TrainPath> for TrainPathView {
+    fn from(train_path: TrainPath) -> Self {
+        Self {
+            id: train_path.id,
+            name: train_path.name,
+            train_type: train_path.train_type,
+            timeline_elements: train_path
+                .timeline_elements
+                .into_nonempty_iter()
+                .map(Into::into)
+                .collect(),
+            interval_from_previous: train_path.interval_from_previous.map(|d| d.as_time_delta()),
+            cached_duration: train_path.cached_duration.as_time_delta(),
+            cached_start_time: train_path.cached_start_time,
+        }
+    }
+}
+
 impl TryFrom<TrainPathMapping> for TrainPath {
-    type Error = crate::models::error::RestoreError;
+    type Error = crate::models::error::CoreRestoreError;
 
     fn try_from(train_path: TrainPathMapping) -> Result<Self, Self::Error> {
         let timeline_elements = {
@@ -88,14 +106,14 @@ impl TryFrom<TrainPathMapping> for TrainPath {
                 .map(TryInto::try_into)
                 .collect::<Result<Vec<_>, _>>()?;
 
-            NEVec::try_from_vec(elems).ok_or(RestoreError::EmptyTrainPath)?
+            NEVec::try_from_vec(elems).ok_or(CoreRestoreError::EmptyTrainPath)?
         };
         let interval_from_previous = train_path
             .interval_from_previous
             .and_then(PositiveTimeDelta::new); // This is optional, so if it's not positive, we just treat it as None.
 
         let cached_duration = PositiveTimeDelta::new(train_path.cached_duration).ok_or(
-            RestoreError::NotPositiveTimeDelta {
+            CoreRestoreError::NotPositiveTimeDelta {
                 details: "Cached duration in train path must be positive".into(),
             },
         )?;
@@ -140,6 +158,6 @@ mod tests {
         let train_path: Result<TrainPath, _> = schedule_mapping.try_into();
 
         // then
-        assert!(matches!(train_path, Err(RestoreError::EmptyTrainPath)));
+        assert!(matches!(train_path, Err(CoreRestoreError::EmptyTrainPath)));
     }
 }

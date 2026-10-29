@@ -1,7 +1,9 @@
 use std::fmt::Display;
 
 use thiserror::Error;
-use todorailway_core::{dispatch_session::CoreDispatchError, edit_session::CoreEditError};
+use todorailway_core::{
+    dispatch_session::CoreDispatchError, edit_session::CoreEditError, models::CoreRestoreError,
+};
 use todorailway_io::IoError;
 
 #[derive(Debug, Error)]
@@ -157,6 +159,16 @@ impl<T> MapErrIntoEngine<T> for Result<T, CoreEditError> {
                 kind,
                 source: Box::new(e),
             }
+        })
+    }
+}
+
+impl<T> MapErrIntoEngine<T> for Result<T, CoreRestoreError> {
+    fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
+        self.map_err(|e| EngineError {
+            op,
+            kind: EngineErrorKind::Restore,
+            source: Box::new(e),
         })
     }
 }

@@ -1,8 +1,8 @@
 use todorailway_types::TimelineElementId;
 
 use crate::models::{
-    checked_mapping::CheckedTimelineElementMapping, domain::time::PositiveTimeDelta, RestoreError,
-    TimelineElementMapping,
+    checked_mapping::CheckedTimelineElementMapping, domain::time::PositiveTimeDelta,
+    CoreRestoreError, TimelineElementMapping, TimelineElementView,
 };
 
 #[derive(Debug, Clone)]
@@ -54,16 +54,28 @@ impl From<TimelineElement> for TimelineElementMapping {
     }
 }
 
+impl From<TimelineElement> for TimelineElementView {
+    fn from(timeline_element: TimelineElement) -> Self {
+        Self {
+            id: timeline_element.id,
+            name: timeline_element.name,
+            note: timeline_element.note,
+            segment: timeline_element.segment.as_time_delta(),
+            buffer: timeline_element.buffer.as_time_delta(),
+        }
+    }
+}
 impl TryFrom<TimelineElementMapping> for TimelineElement {
-    type Error = RestoreError;
+    type Error = CoreRestoreError;
 
     fn try_from(value: TimelineElementMapping) -> Result<Self, Self::Error> {
-        let segment =
-            PositiveTimeDelta::new(value.segment).ok_or(RestoreError::NotPositiveTimeDelta {
+        let segment = PositiveTimeDelta::new(value.segment).ok_or(
+            CoreRestoreError::NotPositiveTimeDelta {
                 details: "Segment in timeline element must be positive".into(),
-            })?;
+            },
+        )?;
         let buffer =
-            PositiveTimeDelta::new(value.buffer).ok_or(RestoreError::NotPositiveTimeDelta {
+            PositiveTimeDelta::new(value.buffer).ok_or(CoreRestoreError::NotPositiveTimeDelta {
                 details: "Buffer in timeline element must be positive".into(),
             })?;
 
