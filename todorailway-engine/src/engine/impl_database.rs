@@ -2,7 +2,6 @@ use todorailway_contracts::{
     self as cont, ScheduleList, TemplateScheduleList, TemplateTrainPathList,
 };
 use todorailway_io::DeleteOpType;
-use todorailway_types::ScheduleId;
 
 use crate::adapter::{
     try_draft_schedule_list_io_to_contract, try_draft_template_schedule_list_io_to_contract,

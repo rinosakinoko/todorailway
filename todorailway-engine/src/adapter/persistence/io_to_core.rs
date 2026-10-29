@@ -1,15 +1,3 @@
-use todorailway_core::dispatch_session::{
-    ActualData as CoreData, DispatchPersistOp as CoreOp, DispatcherSnapshot as CoreSnap,
-    RestoreTriplet as CoreTriplet,
-};
-use todorailway_io::{
-    ActualData as IoData, ActualDataKind as IoDataK, ActualTaskCompletion as IoActTask,
-    ActualTimelineElement as IoActElem, DispatchPersistOp as IoOp, DispatcherSnapshot as IoSnap,
-    RestoreTriplet as IoTriplet,
-};
-
-use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
-
 use crate::{
     EngineError,
     adapter::{
@@ -17,6 +5,18 @@ use crate::{
         try_io_schedule_into_mapping,
     },
 };
+#[cfg(test)]
+use todorailway_core::dispatch_session::DispatchPersistOp as CoreOp;
+use todorailway_core::dispatch_session::{
+    ActualData as CoreData, DispatcherSnapshot as CoreSnap, RestoreTriplet as CoreTriplet,
+};
+use todorailway_io::{
+    ActualData as IoData, ActualDataKind as IoDataK, ActualTaskCompletion as IoActTask,
+    DispatcherSnapshot as IoSnap, RestoreTriplet as IoTriplet,
+};
+#[cfg(test)]
+use todorailway_io::{ActualTimelineElement as IoActElem, DispatchPersistOp as IoOp};
+use todorailway_types::{ScheduleKey, TaskId, TimelineElementId};
 
 pub(crate) fn try_io_restore_triplet_into_core(io: IoTriplet) -> Result<CoreTriplet, EngineError> {
     Ok(CoreTriplet {
@@ -68,6 +68,7 @@ pub(crate) fn try_io_dispatcher_snapshot_into_core(io: IoSnap) -> Result<CoreSna
     try_from_json_string(&io.state_json)
 }
 
+#[cfg(test)]
 pub(crate) fn try_io_persistence_op_into_core(io: IoOp) -> Result<CoreOp, EngineError> {
     type O = IoOp;
     match io {

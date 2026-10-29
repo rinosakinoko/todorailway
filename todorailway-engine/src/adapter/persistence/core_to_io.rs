@@ -1,21 +1,26 @@
 use todorailway_core::dispatch_session::{
     ActualData as CoreData, DispatchPersistOp as CoreOp, DispatchPersistenceRequest as CoreReq,
-    DispatcherSnapshot as CoreSnap, RestoreTriplet as CoreTriplet,
+    DispatcherSnapshot as CoreSnap,
 };
 use todorailway_io::{
     ActualData as IoData, ActualDataKind as IoDataK, ActualTaskCompletion as IoActTask,
     ActualTimelineElement as IoActElem, DispatchPersistOp as IoOp,
-    DispatchPersistenceRequest as IoReq, DispatcherSnapshot as IoSnap, RestoreTriplet as IoTriplet,
+    DispatchPersistenceRequest as IoReq, DispatcherSnapshot as IoSnap,
 };
 
 use crate::{
     EngineError,
-    adapter::{
-        helper::{schedule_key_to_parts, try_into_json_string},
-        try_schedule_mapping_into_io,
-    },
+    adapter::helper::{schedule_key_to_parts, try_into_json_string},
 };
 
+#[cfg(test)]
+use crate::adapter::try_schedule_mapping_into_io;
+#[cfg(test)]
+use todorailway_core::dispatch_session::RestoreTriplet as CoreTriplet;
+#[cfg(test)]
+use todorailway_io::RestoreTriplet as IoTriplet;
+
+#[cfg(test)]
 pub(crate) fn try_core_restore_triplet_into_io(
     core: CoreTriplet,
 ) -> Result<IoTriplet, EngineError> {

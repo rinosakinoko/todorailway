@@ -20,15 +20,6 @@ pub enum SessionInfo {
     Edit { details: EditSessionInfo },
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
-#[ts(export, export_to = "../../src/bindings/contracts.ts")]
-#[serde(tag = "status", rename_all = "camelCase")]
-pub enum DatabaseInitStatus {
-    Initializing,
-    Ready,
-    Failed { error: ApiError },
-}
-
 #[cfg(test)]
 mod test {
     use super::*;

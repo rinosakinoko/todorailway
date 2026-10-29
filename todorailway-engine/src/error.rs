@@ -227,32 +227,7 @@ impl InvariantViolatedError {
 }
 
 #[derive(Debug, Error)]
-#[error("unimplemented error. details: {details}")]
-pub(crate) struct UnimplementedError {
-    pub details: String,
-}
-
-impl UnimplementedError {
-    pub(crate) fn into_engine_error(self, op: EngineOp) -> EngineError {
-        EngineError {
-            op,
-            kind: EngineErrorKind::Unimplemented,
-            source: Box::new(self),
-        }
-    }
-}
-
-#[derive(Debug, Error)]
 #[error("other error. details: {details}")]
 pub(crate) struct OtherError {
     pub details: String,
-}
-impl OtherError {
-    pub(crate) fn into_engine_error(self, op: EngineOp, kind: EngineErrorKind) -> EngineError {
-        EngineError {
-            op,
-            kind,
-            source: Box::new(self),
-        }
-    }
 }
