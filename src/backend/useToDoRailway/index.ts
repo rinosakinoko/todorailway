@@ -107,6 +107,18 @@ export const useToDoRailway = () => {
           kind: "fetchAll",
         });
       },
+      fetchSchedule: async (scheduleId: string) => {
+        return backend.loadSchedule(scheduleId);
+      },
+      fetchDraftSchedule: async (draftScheduleId: string) => {
+        return backend.loadDraftSchedule(draftScheduleId);
+      },
+      fetchTemplateTrainPath: async (templateTrainPathId: string) => {
+        return backend.loadTemplateTrainPath(templateTrainPathId);
+      },
+      fetchDraftTemplateTrainPath: async (draftTemplateTrainPathId: string) => {
+        return backend.loadDraftTemplateTrainPath(draftTemplateTrainPathId);
+      },
     };
   }, [backend]);
 

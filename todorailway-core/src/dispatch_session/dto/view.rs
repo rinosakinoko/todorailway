@@ -25,20 +25,20 @@ use crate::{
 #[derive(Debug, Clone)]
 pub enum DispatcherView {
     BeforeDeparture {
-        schedule: SchedueleView,
-        next_train_path: TrainPathView,
-        following_train_paths: Vec<TrainPathView>,
+        schedule: SchedueleDispatchView,
+        next_train_path: TrainPathDispatchView,
+        following_train_paths: Vec<TrainPathDispatchView>,
     },
     Running {
-        schedule: SchedueleView,
-        train_path: TrainPathView,
-        following_train_paths: Vec<TrainPathView>,
+        schedule: SchedueleDispatchView,
+        train_path: TrainPathDispatchView,
+        following_train_paths: Vec<TrainPathDispatchView>,
         timeline_element: ActivatedTimelineElementView,
-        following_timeline_elements: Vec<TimelineElementView>,
-        tasks: Vec<TaskView>,
+        following_timeline_elements: Vec<TimelineElementDispatchView>,
+        tasks: Vec<TaskDispatchView>,
     },
     Finished {
-        schedule: SchedueleView,
+        schedule: SchedueleDispatchView,
     },
 }
 
@@ -62,8 +62,8 @@ impl DispatcherView {
                 )?;
 
                 Ok(Self::BeforeDeparture {
-                    schedule: SchedueleView::from(schedule),
-                    next_train_path: TrainPathView::from(next_train_path),
+                    schedule: SchedueleDispatchView::from(schedule),
+                    next_train_path: TrainPathDispatchView::from(next_train_path),
                     following_train_paths: following_train_path_views(
                         schedule,
                         *next_train_path.id(),
@@ -91,12 +91,12 @@ impl DispatcherView {
                 actual,
             ),
             S::Finished { .. } => Ok(Self::Finished {
-                schedule: SchedueleView::from(schedule),
+                schedule: SchedueleDispatchView::from(schedule),
             }),
         }
     }
 
-    pub fn schedule(&self) -> &SchedueleView {
+    pub fn schedule(&self) -> &SchedueleDispatchView {
         type V = DispatcherView;
         match self {
             V::BeforeDeparture { schedule, .. } => schedule,
@@ -123,8 +123,8 @@ fn running_view(
     )?;
 
     Ok(DispatcherView::Running {
-        schedule: SchedueleView::from(schedule),
-        train_path: TrainPathView::from(train_path),
+        schedule: SchedueleDispatchView::from(schedule),
+        train_path: TrainPathDispatchView::from(train_path),
         following_train_paths: following_train_path_views(schedule, *train_path.id())?,
         timeline_element: ActivatedTimelineElementView::from(
             timeline_element,
@@ -135,23 +135,23 @@ fn running_view(
         following_timeline_elements: following_timeline_element_views(train_path, elem_id)?,
         tasks: schedule
             .tasks()
-            .map(|t| TaskView::from(t, actual))
+            .map(|t| TaskDispatchView::from(t, actual))
             .collect(),
     })
 }
 fn following_train_path_views(
     schedule: &Schedule,
     path_id: TrainPathId,
-) -> Result<Vec<TrainPathView>, InvariantViolatedError> {
+) -> Result<Vec<TrainPathDispatchView>, InvariantViolatedError> {
     Ok(find_following_train_paths_after_id(schedule, path_id)
         .map_err(|_| InvariantViolatedError::TrainPathRefBroken { path_id })?
-        .map(TrainPathView::from)
+        .map(TrainPathDispatchView::from)
         .collect())
 }
 fn following_timeline_element_views(
     train_path: &TrainPath,
     elem_id: TimelineElementId,
-) -> Result<Vec<TimelineElementView>, InvariantViolatedError> {
+) -> Result<Vec<TimelineElementDispatchView>, InvariantViolatedError> {
     let elems = find_following_timeline_elements_after_id(train_path, elem_id).map_err(|_| {
         InvariantViolatedError::TimelineElementRefBroken {
             element_id: elem_id,
@@ -160,7 +160,7 @@ fn following_timeline_element_views(
 
     let mut views = vec![];
     for e in elems {
-        views.push(TimelineElementView::from(
+        views.push(TimelineElementDispatchView::from(
             e,
             calc_timeline_element_start_time(train_path, *e.id()).map_err(|_| {
                 InvariantViolatedError::TimelineElementRefBroken {
@@ -174,11 +174,11 @@ fn following_timeline_element_views(
 
 /// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
-pub struct SchedueleView {
+pub struct SchedueleDispatchView {
     pub key: ScheduleKey,
     pub name: String,
 }
-impl From<&Schedule> for SchedueleView {
+impl From<&Schedule> for SchedueleDispatchView {
     fn from(validated: &Schedule) -> Self {
         Self {
             key: *validated.key(),
@@ -188,7 +188,7 @@ impl From<&Schedule> for SchedueleView {
 }
 /// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
-pub struct TrainPathView {
+pub struct TrainPathDispatchView {
     pub id: TrainPathId,
     pub name: String,
     pub train_type: TrainType,
@@ -196,7 +196,7 @@ pub struct TrainPathView {
     pub end: DateTime<Utc>,
 }
 
-impl From<&TrainPath> for TrainPathView {
+impl From<&TrainPath> for TrainPathDispatchView {
     fn from(path: &TrainPath) -> Self {
         Self {
             id: *path.id(),
@@ -241,7 +241,7 @@ impl ActivatedTimelineElementView {
 
 /// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
-pub struct TimelineElementView {
+pub struct TimelineElementDispatchView {
     pub id: TimelineElementId,
     pub name: String,
     pub note: Option<String>,
@@ -249,7 +249,7 @@ pub struct TimelineElementView {
     pub buffer_start: DateTime<Utc>,
     pub end: DateTime<Utc>,
 }
-impl TimelineElementView {
+impl TimelineElementDispatchView {
     fn from(elem: &TimelineElement, start_time: DateTime<Utc>) -> Self {
         Self {
             id: *elem.id(),
@@ -264,7 +264,7 @@ impl TimelineElementView {
 
 /// App側にもDTOとして露出させる。
 #[derive(Debug, Clone)]
-pub struct TaskView {
+pub struct TaskDispatchView {
     pub id: TaskId,
     pub title: String,
     pub note: Option<String>,
@@ -272,7 +272,7 @@ pub struct TaskView {
     pub status: TaskStatus,
 }
 
-impl TaskView {
+impl TaskDispatchView {
     fn from(task: &Task, actual: &ActualData) -> Self {
         let status = actual
             .tasks_completed_at()

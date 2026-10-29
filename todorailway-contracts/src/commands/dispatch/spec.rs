@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::TaskView;
+use crate::TaskDispatchView;
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
@@ -13,6 +13,6 @@ pub enum DispatchCommandCandidate {
     Terminate,
     #[serde(rename_all = "camelCase")]
     CompleteTask {
-        tasks: Vec<TaskView>,
+        tasks: Vec<TaskDispatchView>,
     },
 }

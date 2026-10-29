@@ -2,47 +2,85 @@ import { useCallback, useEffect, useState } from "react";
 import { useToDoRailway } from "./useToDoRailway";
 
 export function useScheduleList() {
-  return useList(useCallback((db) => db.fetchScheduleList(), []));
+  return useDatabaseItem(useCallback((db) => db.fetchScheduleList(), []));
 }
 
 export function useTemplateTrainPathList() {
-  return useList(useCallback((db) => db.fetchTemplateTrainPathList(), []));
+  return useDatabaseItem(
+    useCallback((db) => db.fetchTemplateTrainPathList(), []),
+  );
 }
 
 export function useDraftScheduleList() {
-  return useList(useCallback((db) => db.fetchDraftScheduleList(), []));
+  return useDatabaseItem(useCallback((db) => db.fetchDraftScheduleList(), []));
 }
 
 export function useDraftTemplateTrainPathList() {
-  return useList(useCallback((db) => db.fetchDraftTemplateTrainPathList(), []));
+  return useDatabaseItem(
+    useCallback((db) => db.fetchDraftTemplateTrainPathList(), []),
+  );
+}
+export function useScheduleView(scheduleId: string) {
+  return useDatabaseItem(
+    useCallback((db) => db.fetchSchedule(scheduleId), [scheduleId]),
+  );
+}
+
+export function useDraftScheduleView(draftScheduleId: string) {
+  return useDatabaseItem(
+    useCallback(
+      (db) => db.fetchDraftSchedule(draftScheduleId),
+      [draftScheduleId],
+    ),
+  );
+}
+
+export function useTemplateTrainPathView(templateTrainPathId: string) {
+  return useDatabaseItem(
+    useCallback(
+      (db) => db.fetchTemplateTrainPath(templateTrainPathId),
+      [templateTrainPathId],
+    ),
+  );
+}
+
+export function useDraftTemplateTrainPathView(
+  draftTemplateTrainPathId: string,
+) {
+  return useDatabaseItem(
+    useCallback(
+      (db) => db.fetchDraftTemplateTrainPath(draftTemplateTrainPathId),
+      [draftTemplateTrainPathId],
+    ),
+  );
 }
 
 type ToDoRailwayDatabase = ReturnType<
   typeof useToDoRailway
 >["todorailwayDatabase"];
-type ListType = Awaited<
+type ItemType = Awaited<
   ReturnType<ToDoRailwayDatabase[keyof ToDoRailwayDatabase]>
 >;
-function useList<T extends ListType>(
-  f: (db: ToDoRailwayDatabase) => Promise<T>,
+function useDatabaseItem<T extends ItemType>(
+  f: (_db: ToDoRailwayDatabase) => Promise<T>,
 ) {
   const { todorailwayDatabase } = useToDoRailway();
-  const [list, setList] = useState<T | "loading" | "error">("loading");
+  const [item, setItem] = useState<T | "loading" | "error">("loading");
 
   // 学習メモ：useEffectの第一引数に直接asyncは使えないため、一旦切り出す
-  const fetchList = useCallback(async () => {
+  const fetchItem = useCallback(async () => {
     try {
-      const list = await f(todorailwayDatabase);
-      setList(list);
+      const item = await f(todorailwayDatabase);
+      setItem(item);
     } catch (error) {
       console.error("データ取得失敗:", error);
-      setList("error");
+      setItem("error");
     }
   }, [f, todorailwayDatabase]);
 
   useEffect(() => {
-    fetchList();
-  }, [fetchList]);
+    fetchItem();
+  }, [fetchItem]);
 
-  return { list, refetch: fetchList };
+  return { item, refetch: fetchItem };
 }

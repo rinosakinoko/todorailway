@@ -9,6 +9,7 @@ use todorailway_contracts::{
 use todorailway_engine::EngineError;
 use tokio::sync::oneshot;
 use tracing::Span;
+use uuid::Uuid;
 
 pub(crate) struct EngineRequestWithContext {
     pub request: EngineRequest,
@@ -52,6 +53,28 @@ pub(crate) enum EngineRequest {
     ApplyDraftTemplateTrainPathDatabaseCommand {
         command: DraftTemplateTrainPathDatabaseCommand,
         reply_tx: oneshot::Sender<Result<DraftTemplateTrainPathList, EngineError>>,
+    },
+
+    LoadSchedule {
+        schedule_id: Uuid,
+        reply_tx: oneshot::Sender<Result<todorailway_contracts::ScheduleView, EngineError>>,
+    },
+
+    LoadDraftSchedule {
+        draft_schedule_id: Uuid,
+        reply_tx: oneshot::Sender<Result<todorailway_contracts::DraftScheduleView, EngineError>>,
+    },
+
+    LoadTemplateTrainPath {
+        template_train_path_id: Uuid,
+        reply_tx:
+            oneshot::Sender<Result<todorailway_contracts::TemplateTrainPathView, EngineError>>,
+    },
+
+    LoadDraftTemplateTrainPath {
+        draft_template_train_path_id: Uuid,
+        reply_tx:
+            oneshot::Sender<Result<todorailway_contracts::DraftTemplateTrainPathView, EngineError>>,
     },
 
     GetOperationInfo {

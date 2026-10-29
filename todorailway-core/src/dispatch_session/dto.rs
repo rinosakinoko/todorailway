@@ -12,6 +12,6 @@ pub use persistence_request::{
     PersistOp as DispatchPersistOp, PersistenceRequest as DispatchPersistenceRequest,
 };
 pub use view::{
-    ActivatedTimelineElementView, DispatcherView, SchedueleView, TaskView, TimelineElementView,
-    TrainPathView,
+    ActivatedTimelineElementView, DispatcherView, SchedueleDispatchView, TaskDispatchView,
+    TimelineElementDispatchView, TrainPathDispatchView,
 };

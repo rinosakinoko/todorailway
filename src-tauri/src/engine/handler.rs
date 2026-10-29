@@ -7,6 +7,7 @@ use todorailway_contracts::{
 use todorailway_engine::EngineError;
 use tokio::sync::{mpsc, oneshot};
 use tracing::Span;
+use uuid::Uuid;
 
 use crate::{
     engine::message::{EngineRequest, EngineRequestWithContext},
@@ -129,6 +130,62 @@ impl EngineHandler {
         let (reply_tx, reply_rx) = oneshot::channel();
         let request =
             EngineRequest::ApplyDraftTemplateTrainPathDatabaseCommand { command, reply_tx };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
+    pub(crate) async fn load_schedule(
+        &self,
+        schedule_id: Uuid,
+        span: Span,
+    ) -> Result<todorailway_contracts::ScheduleView, BackendError> {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request = EngineRequest::LoadSchedule {
+            schedule_id,
+            reply_tx,
+        };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
+    pub(crate) async fn load_draft_schedule(
+        &self,
+        draft_schedule_id: Uuid,
+        span: Span,
+    ) -> Result<todorailway_contracts::DraftScheduleView, BackendError> {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request = EngineRequest::LoadDraftSchedule {
+            draft_schedule_id,
+            reply_tx,
+        };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
+    pub(crate) async fn load_template_train_path(
+        &self,
+        template_train_path_id: Uuid,
+        span: Span,
+    ) -> Result<todorailway_contracts::TemplateTrainPathView, BackendError> {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request = EngineRequest::LoadTemplateTrainPath {
+            template_train_path_id,
+            reply_tx,
+        };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
+    pub(crate) async fn load_draft_template_train_path(
+        &self,
+        draft_template_train_path_id: Uuid,
+        span: Span,
+    ) -> Result<todorailway_contracts::DraftTemplateTrainPathView, BackendError> {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request = EngineRequest::LoadDraftTemplateTrainPath {
+            draft_template_train_path_id,
+            reply_tx,
+        };
         let with_context = EngineRequestWithContext { request, span };
         self.request_engine_actor(with_context, reply_rx).await
     }

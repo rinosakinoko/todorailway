@@ -43,7 +43,7 @@ export function TemplateTrainPathReference({
   );
 }
 function TemplateTrainPathList({ onConfirm }: { onConfirm: () => void }) {
-  const { list } = useTemplateTrainPathList();
+  const { item: list } = useTemplateTrainPathList();
   const mutateSchedule = useScheduleEditInfo((_, m) => m);
 
   if (list === "loading") return <p>{t("loading")}</p>;

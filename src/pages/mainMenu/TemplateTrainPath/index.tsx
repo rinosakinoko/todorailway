@@ -14,8 +14,8 @@ export function TemplateTrainPath({
 }: {
   mutation: OperationMutation;
 }) {
-  const { list: pathList, refetch: refetchPath } = useTemplateTrainPathList();
-  const { list: draftList, refetch: refetchDraft } =
+  const { item: pathList, refetch: refetchPath } = useTemplateTrainPathList();
+  const { item: draftList, refetch: refetchDraft } =
     useDraftTemplateTrainPathList();
   const refetch = async () => {
     await refetchPath();

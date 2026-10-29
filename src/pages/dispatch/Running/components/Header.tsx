@@ -1,5 +1,8 @@
 import { t } from "i18next";
-import { TrainPathView, UtcString } from "../../../../bindings/contracts";
+import {
+  TrainPathDispatchView,
+  UtcString,
+} from "../../../../bindings/contracts";
 import GuardedButton from "../../../../components/GuardedButton";
 import {
   adjustedTrainTypeForDisplay,
@@ -18,7 +21,7 @@ export function RunningHeader({
   view,
   mutation,
 }: {
-  view: TrainPathView;
+  view: TrainPathDispatchView;
   mutation: DispatchMutation;
 }) {
   return (

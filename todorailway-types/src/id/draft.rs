@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
@@ -19,6 +21,11 @@ impl DraftScheduleId {
         &self.0
     }
 }
+impl Display for DraftScheduleId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/bindings/id.ts")]
@@ -38,6 +45,12 @@ impl DraftTemplateScheduleId {
     }
 }
 
+impl Display for DraftTemplateScheduleId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/bindings/id.ts")]
 pub struct DraftTemplateTrainPathId(Uuid);
@@ -53,6 +66,12 @@ impl DraftTemplateTrainPathId {
 
     pub fn as_uuid(&self) -> &Uuid {
         &self.0
+    }
+}
+
+impl Display for DraftTemplateTrainPathId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
     }
 }
 

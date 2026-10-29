@@ -7,8 +7,8 @@ import { PageWithDrawer } from "../../../components/PageWithDrawer";
 import { useDraftScheduleList, useScheduleList } from "../../../backend";
 
 export function Schedule({ mutation }: { mutation: OperationMutation }) {
-  const { list, refetch: refetchSchedule } = useScheduleList();
-  const { list: draftList, refetch: refetchDraft } = useDraftScheduleList();
+  const { item: list, refetch: refetchSchedule } = useScheduleList();
+  const { item: draftList, refetch: refetchDraft } = useDraftScheduleList();
   const refetch = async () => {
     await refetchSchedule();
     await refetchDraft();

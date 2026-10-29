@@ -3,8 +3,8 @@ mod edit;
 mod models;
 mod operation;
 pub use dispatch::{
-    ActivatedTimelineElementView, DispatchSessionInfo, DispatcherView, ScheduleView, TaskView,
-    TimelineElementView, TrainPathView,
+    ActivatedTimelineElementView, DispatchSessionInfo, DispatcherView, ScheduleDispatchView,
+    TaskDispatchView, TimelineElementDispatchView, TrainPathDispatchView,
 };
 
 pub use operation::{OperationInfo, SessionInfo};
