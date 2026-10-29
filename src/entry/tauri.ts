@@ -3,19 +3,23 @@ import {
   DispatchCommandForm,
   DraftScheduleDatabaseCommandForm,
   DraftScheduleList,
+  DraftScheduleView,
   DraftTemplateScheduleDatabaseCommandForm,
   DraftTemplateScheduleList,
   DraftTemplateTrainPathDatabaseCommandForm,
   DraftTemplateTrainPathList,
+  DraftTemplateTrainPathView,
   EditCommandForm,
   OperationCommandForm,
   OperationInfo,
   ScheduleDatabaseCommandForm,
   ScheduleList,
+  ScheduleView,
   TemplateScheduleDatabaseCommandForm,
   TemplateScheduleList,
   TemplateTrainPathDatabaseCommandForm,
   TemplateTrainPathList,
+  TemplateTrainPathView,
 } from "../bindings/contracts";
 import { bootstrapApp } from ".";
 import { debugPrinter } from "../devtools/debugPrinter";
@@ -138,11 +142,55 @@ class TauriBackend implements TodorailwayBackend {
       },
     );
   }
+
+  async loadSchedule(scheduleId: string): Promise<ScheduleView> {
+    return invokeWithApiErrorHandling<ScheduleView>("load_schedule", {
+      scheduleId,
+      commandId: crypto.randomUUID(),
+      traceId: this.traceId,
+    });
+  }
+
+  async loadDraftSchedule(draftScheduleId: string): Promise<DraftScheduleView> {
+    return invokeWithApiErrorHandling<DraftScheduleView>(
+      "load_draft_schedule",
+      {
+        draftScheduleId,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
+  }
+  async loadTemplateTrainPath(
+    templateTrainPathId: string,
+  ): Promise<TemplateTrainPathView> {
+    return invokeWithApiErrorHandling<TemplateTrainPathView>(
+      "load_template_train_path",
+      {
+        templateTrainPathId,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
+  }
+
+  async loadDraftTemplateTrainPath(
+    draftTemplateTrainPathId: string,
+  ): Promise<DraftTemplateTrainPathView> {
+    return invokeWithApiErrorHandling<DraftTemplateTrainPathView>(
+      "load_draft_template_train_path",
+      {
+        draftTemplateTrainPathId,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
+  }
 }
 
 const invokeWithApiErrorHandling = async <T>(
   command: string,
-  args?: any,
+  args?: Parameters<typeof invoke>[1],
 ): Promise<T> => {
   return invoke<T>(command, args).catch((e) => {
     const apiError = toApiError(e);

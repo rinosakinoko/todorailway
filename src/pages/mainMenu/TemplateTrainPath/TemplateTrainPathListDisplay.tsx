@@ -15,6 +15,10 @@ import {
   adjustedTrainTypeForDisplay,
 } from "../../../utils/trainTypes";
 import { DrawerControls } from "../../../components/PageWithDrawer";
+import {
+  useDraftTemplateTrainPathView,
+  useTemplateTrainPathView,
+} from "../../../backend/fetchData";
 
 export function TemplateTrainPathListDisplay({
   drawerControls: { closeDrawer, openDrawer, id: drawerOwnerId, isOpen },
@@ -205,12 +209,11 @@ function TemplateTrainPathDrawerContent({
         </button>
       </div>
       <AnimatePresence mode="wait">
-        <motion.div
-          key={path.key}
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 10 }}
-        ></motion.div>
+        {path.kind === "templateTrainPath" ? (
+          <TemplateTrainPathDetail path={path} />
+        ) : (
+          <DraftTemplateTrainPathDetail path={path} />
+        )}
       </AnimatePresence>
       <div className="flex w-full flex-row items-center justify-end gap-4">
         <button
@@ -223,5 +226,96 @@ function TemplateTrainPathDrawerContent({
         </button>
       </div>
     </div>
+  );
+}
+
+function TemplateTrainPathDetail({
+  path,
+}: {
+  path: StandardizedPath & { kind: "templateTrainPath" };
+}) {
+  const { item } = useTemplateTrainPathView(path.templateTrainPathId);
+  if (item === "loading") return <p>Loading...</p>;
+  if (item === "error") return <p>Error loading data.</p>;
+  const elems = item.timelineElements.map((elem) => ({
+    segmentSec: elem.segment,
+    bufferSec: elem.buffer,
+    elemName: elem.name,
+  }));
+
+  return (
+    <div className="flex w-full flex-col gap-4">
+      <ElemList elems={elems} trainType={path.trainType} />
+    </div>
+  );
+}
+
+function DraftTemplateTrainPathDetail({
+  path,
+}: {
+  path: StandardizedPath & { kind: "draftTemplateTrainPath" };
+}) {
+  const { item } = useDraftTemplateTrainPathView(path.draftTemplateTrainPathId);
+  if (item === "loading") return <p>Loading...</p>;
+  if (item === "error") return <p>Error loading data.</p>;
+  const elems = item.timelineElements.map((elem) => ({
+    segmentSec: elem.segmentSec,
+    bufferSec: elem.bufferSec,
+    elemName: elem.name,
+  }));
+
+  return (
+    <div className="flex w-full flex-col gap-4">
+      <ElemList elems={elems} trainType={path.trainType} />
+    </div>
+  );
+}
+
+type StanderizedPathDetail = {
+  trainType: TrainType;
+  elems: {
+    segmentSec: number;
+    bufferSec: number;
+    elemName: string;
+  }[];
+};
+function ElemList({ elems, trainType }: StanderizedPathDetail) {
+  return (
+    <>
+      {elems.map((elem, idx) => (
+        <div
+          key={idx}
+          className={`flex w-full flex-row items-center gap-2 rounded-md bg-mist-800 p-2`}
+        >
+          <div className="flex w-16 flex-col gap-2 text-right text-ellipsis">
+            <p className="flex flex-row items-end justify-end gap-1">
+              <span className={`line-clamp-1 text-xl font-bold`}>
+                {secToMin(elem.segmentSec)}
+              </span>
+              <span className="text-sm text-mist-400">分</span>
+            </p>
+            <p className="flex flex-row items-end justify-end gap-1">
+              <span className={`line-clamp-1 text-lg font-bold text-mist-400`}>
+                {secToMin(elem.bufferSec)}
+              </span>
+              <span className="text-sm text-mist-400">分</span>
+            </p>
+          </div>
+          <div className="route-line-decoration relative w-5">
+            {/* --- 路線図風のライン --- >>>>  */}
+            <div
+              className={`absolute -top-8 -bottom-8 left-0 z-10 w-5 rounded-t-full rounded-b-full ${deriveTrainTypeColor(trainType)}`}
+            />
+            <div className="absolute bottom-1 left-0.5 z-20 h-4 w-4 rounded-full border-4 bg-white" />
+            {/* --- 路線図風のライン --- <<<<  */}
+          </div>
+          <div className="w-4/6 text-left">
+            <h4 className="line-clamp-1 text-xl font-bold text-ellipsis">
+              {elem.elemName}
+            </h4>
+          </div>
+        </div>
+      ))}
+    </>
   );
 }

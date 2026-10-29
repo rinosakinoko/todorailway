@@ -80,7 +80,7 @@ export function TemplateTrainPath({
                 {(handle) => (
                   <motion.div key={element.idKey} className="py-2">
                     <div
-                      className={`pl-2" flex w-full flex-row items-center gap-2 rounded-md bg-mist-800 ${drawerControls.isOpen && drawerControls.id !== element.idKey ? "opacity-30" : "opacity-100"} `}
+                      className={`flex w-full flex-row items-center gap-2 rounded-md bg-mist-800 ${drawerControls.isOpen && drawerControls.id !== element.idKey ? "opacity-30" : "opacity-100"} `}
                     >
                       <div className="pr-2">{handle}</div>
                       <button
