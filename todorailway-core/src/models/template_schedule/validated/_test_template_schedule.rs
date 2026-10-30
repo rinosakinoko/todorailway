@@ -4,7 +4,7 @@ use todorailway_types::{
 };
 use validated::Validated::Fail;
 
-use crate::edit_session::{
+use crate::models::{
     DraftTemplateSchedule, DraftTemplateScheduleRestoreMap, DraftTemplateTrainPath,
     TemplateScheduleValidationError, TemplateTrainPath,
     TemplateTrainPathOrSpaceTimeForDraftRestoreMap, ValidatedTemplateSchedule,

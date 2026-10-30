@@ -1,9 +1,7 @@
 use todorailway_types::TimelineElementId;
 use validated::Validated::Fail;
 
-use crate::edit_session::{
-    models::validated::schedule::task::ValidatedTask, DraftTask, TaskValidationError,
-};
+use crate::models::{DraftTask, TaskValidationError, ValidatedTask};
 
 #[test]
 fn happy_path() {

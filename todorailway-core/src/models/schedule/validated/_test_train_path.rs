@@ -1,9 +1,4 @@
-use crate::edit_session::{
-    models::validated::{
-        error::TrainPathValidationError, schedule::train_path::ValidatedTrainPath,
-    },
-    DraftTrainPath,
-};
+use crate::models::{DraftTrainPath, TrainPathValidationError, ValidatedTrainPath};
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 use todorailway_types::TrainType;
 use validated::Validated::Fail;

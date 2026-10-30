@@ -1,10 +1,7 @@
 use chrono::{DateTime, Utc};
 use todorailway_types::TrainType;
 
-use crate::{
-    edit_session::{DraftSchedule, DraftTrainPathOrSpaceTime, ValidatedSchedule},
-    models::Schedule,
-};
+use crate::models::{DraftSchedule, DraftTrainPathOrSpaceTime, Schedule, ValidatedSchedule};
 
 pub(crate) fn set_up_schedule(
     base_time: DateTime<Utc>,

@@ -1,7 +1,7 @@
 pub(crate) use core_to_contracts::*;
 
 use todorailway_contracts as cont;
-use todorailway_core::edit_session as core;
+use todorailway_core::models as core;
 mod core_to_contracts {
     use super::*;
     pub(crate) fn draft_schedule_view_core_to_contract(

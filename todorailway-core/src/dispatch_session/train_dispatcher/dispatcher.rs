@@ -210,8 +210,7 @@ mod status_tests {
         dispatch_session::train_dispatcher::{
             dispatcher::TrainDispatcher, status::DispatcherInternalStatus,
         },
-        edit_session::{DraftSchedule, DraftTrainPathOrSpaceTime, ValidatedSchedule},
-        models::Schedule,
+        models::{DraftSchedule, DraftTrainPathOrSpaceTime, Schedule, ValidatedSchedule},
     };
 
     fn base_time() -> DateTime<Utc> {

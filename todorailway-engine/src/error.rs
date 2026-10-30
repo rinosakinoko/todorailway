@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 use thiserror::Error;
 use todorailway_core::{
-    dispatch_session::CoreDispatchError, edit_session::CoreEditError, models::CoreRestoreError,
+    dispatch_session::CoreDispatchError, edit_session::CoreEditError, models::CoreModelError,
 };
 use todorailway_io::IoError;
 
@@ -153,6 +153,11 @@ impl<T> MapErrIntoEngine<T> for Result<T, CoreEditError> {
                 E::InvalidOperation(_) => K::InvalidOperation,
                 E::Validation(_) => K::Validation,
                 E::Restore(_) => K::Restore,
+                E::Model(e) => match e {
+                    CoreModelError::Validation(_) => K::Validation,
+                    CoreModelError::Restore(_) => K::Restore,
+                    CoreModelError::DraftMutation(_) => K::InvalidOperation,
+                },
             };
             EngineError {
                 op,
@@ -163,11 +168,11 @@ impl<T> MapErrIntoEngine<T> for Result<T, CoreEditError> {
     }
 }
 
-impl<T> MapErrIntoEngine<T> for Result<T, CoreRestoreError> {
+impl<T> MapErrIntoEngine<T> for Result<T, CoreModelError> {
     fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
         self.map_err(|e| EngineError {
             op,
-            kind: EngineErrorKind::Restore,
+            kind: EngineErrorKind::InvalidOperation,
             source: Box::new(e),
         })
     }

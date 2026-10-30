@@ -1,8 +1,8 @@
 use chrono::TimeDelta;
 use validated::Validated::Fail;
 
-use crate::edit_session::{
-    models::validated::error::TemplateTimelineElementValidationError, DraftTemplateTimelineElement,
+use crate::models::{
+    DraftTemplateTimelineElement, TemplateTimelineElementValidationError,
     ValidatedTemplateTimelineElement,
 };
 

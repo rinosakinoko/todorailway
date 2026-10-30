@@ -7,7 +7,7 @@ use crate::{
     error::MapErrIntoEngine,
 };
 use todorailway_contracts as cont;
-use todorailway_core::edit_session as core;
+use todorailway_core::models as core;
 use todorailway_io as io;
 
 pub(crate) fn template_train_path_io_to_contract_view(

@@ -1,5 +1,5 @@
 use todorailway_contracts as cont;
-use todorailway_core::edit_session as core;
+use todorailway_core::models as core;
 
 mod schedule;
 mod template_schedule;

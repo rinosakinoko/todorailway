@@ -1,5 +1,5 @@
 use thiserror::Error;
-use todorailway_types::{TaskId, TemplateTrainPathId, TimelineElementId, TrainPathId};
+use todorailway_types::{TaskId, TimelineElementId, TrainPathId};
 use uuid::Uuid;
 
 use crate::models::{CoreModelError, ValidationError};

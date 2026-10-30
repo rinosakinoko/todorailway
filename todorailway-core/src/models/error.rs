@@ -17,7 +17,7 @@ pub enum CoreModelError {
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
-pub(crate) enum RestoreError {
+pub enum RestoreError {
     #[error("the train path has no timeline elements")]
     EmptyTrainPath,
 
@@ -40,7 +40,7 @@ impl From<RestoreError> for CoreModelError {
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
-pub(crate) enum DraftMutationError {
+pub enum DraftMutationError {
     #[error(
         "Invalid index for timeline elements: index {index} is out of bounds for length {length}"
     )]

@@ -2,7 +2,7 @@ use chrono::TimeDelta;
 use todorailway_types::TrainType;
 use validated::Validated::Fail;
 
-use crate::edit_session::{
+use crate::models::{
     DraftTemplateTrainPath, TemplateTrainPathValidationError, ValidatedTemplateTrainPath,
 };
 

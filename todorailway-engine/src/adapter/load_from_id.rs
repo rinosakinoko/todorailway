@@ -10,14 +10,14 @@ use crate::{
     EngineError, EngineOp, adapter::try_template_train_path_io_into_mapping,
     error::MapErrIntoEngine,
 };
-use todorailway_core::edit_session as core_e;
-use todorailway_core::models as core_m;
+
+use todorailway_core::models as core;
 
 pub(crate) async fn prepare_template_train_path_from_id(
     store: &(dyn TodorailwayStore + Send + Sync + 'static),
     template_train_path_id: Uuid,
     op: EngineOp,
-) -> Result<core_e::TemplateTrainPathRestoreMap, EngineError> {
+) -> Result<core::TemplateTrainPathRestoreMap, EngineError> {
     let io = store
         .load_template_train_path(&template_train_path_id.to_string())
         .await
@@ -30,7 +30,7 @@ pub(crate) async fn prepare_draft_schedule_from_id(
     store: &(dyn TodorailwayStore + Send + Sync + 'static),
     draft_schedule_id: Uuid,
     op: EngineOp,
-) -> Result<core_e::DraftScheduleMapping, EngineError> {
+) -> Result<core::DraftScheduleMapping, EngineError> {
     let io = store
         .load_draft_schedule(&draft_schedule_id.to_string())
         .await
@@ -43,7 +43,7 @@ pub(crate) async fn prepare_draft_template_schedule_from_id(
     store: &(dyn TodorailwayStore + Send + Sync + 'static),
     draft_template_schedule_id: Uuid,
     op: EngineOp,
-) -> Result<core_e::DraftTemplateScheduleRestoreMap, EngineError> {
+) -> Result<core::DraftTemplateScheduleRestoreMap, EngineError> {
     let io = store
         .load_draft_template_schedule(&draft_template_schedule_id.to_string())
         .await
@@ -56,7 +56,7 @@ pub(crate) async fn prepare_draft_template_train_path_from_id(
     store: &(dyn TodorailwayStore + Send + Sync + 'static),
     draft_template_train_path_id: Uuid,
     op: EngineOp,
-) -> Result<core_e::DraftTemplateTrainPathMapping, EngineError> {
+) -> Result<core::DraftTemplateTrainPathMapping, EngineError> {
     let io = store
         .load_draft_template_train_path(&draft_template_train_path_id.to_string())
         .await
@@ -69,7 +69,7 @@ pub(crate) async fn prepare_template_schedule_from_id(
     store: &(dyn TodorailwayStore + Send + Sync + 'static),
     template_schedule_id: Uuid,
     op: EngineOp,
-) -> Result<core_e::TemplateScheduleRestoreMap, EngineError> {
+) -> Result<core::TemplateScheduleRestoreMap, EngineError> {
     let io = store
         .load_template_schedule(&template_schedule_id.to_string())
         .await
@@ -82,7 +82,7 @@ pub(crate) async fn prepare_schedule_from_id(
     store: &(dyn TodorailwayStore + Send + Sync + 'static),
     schedule_id: Uuid,
     op: EngineOp,
-) -> Result<core_m::ScheduleMapping, EngineError> {
+) -> Result<core::ScheduleMapping, EngineError> {
     let io = store
         .load_schedule(&schedule_id.to_string())
         .await

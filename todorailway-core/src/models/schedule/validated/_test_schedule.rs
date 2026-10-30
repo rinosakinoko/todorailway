@@ -2,12 +2,9 @@ use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 use todorailway_types::{TimelineElementId, TrainType};
 use validated::Validated::Fail;
 
-use crate::{
-    edit_session::{
-        models::validated::{error::ScheduleValidationError, schedule::ValidatedSchedule},
-        DraftSchedule, DraftTask, DraftTrainPath, DraftTrainPathOrSpaceTime,
-    },
-    models::checked_mapping::CheckedScheduleMapping,
+use crate::models::{
+    CheckedScheduleMapping, DraftSchedule, DraftTask, DraftTrainPath, DraftTrainPathOrSpaceTime,
+    ScheduleValidationError, ValidatedSchedule,
 };
 
 // ==============👇️ヘルパー関数ここから👇️==================
