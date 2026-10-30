@@ -30,7 +30,7 @@ export function PageWithDrawer({
         {isOpen && (
           <motion.div
             {...pageAnimationProps}
-            className={`fixed top-0 left-0 h-screen w-[50vw] bg-mist-800`}
+            className={`fixed top-0 left-0 h-screen w-[50vw] overflow-y-auto bg-mist-800`}
           >
             <div className="flex justify-end p-4">
               <button

@@ -208,6 +208,7 @@ function TemplateTrainPathDrawerContent({
           編集
         </button>
       </div>
+
       <AnimatePresence mode="wait">
         {path.kind === "templateTrainPath" ? (
           <motion.div
@@ -229,6 +230,7 @@ function TemplateTrainPathDrawerContent({
           </motion.div>
         )}
       </AnimatePresence>
+
       <div className="flex w-full flex-row items-center justify-end gap-4">
         <button
           className="w-1/4 rounded-md bg-red-500/30 px-4 py-2 font-bold text-red-500 transition-all hover:bg-red-500/20 not-disabled:hover:scale-105 active:scale-95 disabled:bg-mist-700 disabled:text-mist-400"
@@ -257,11 +259,7 @@ function TemplateTrainPathDetail({
     elemName: elem.name,
   }));
 
-  return (
-    <div className="flex w-full flex-col gap-4">
-      <ElemList elems={elems} trainType={path.trainType} />
-    </div>
-  );
+  return <ElemList elems={elems} trainType={path.trainType} />;
 }
 
 function DraftTemplateTrainPathDetail({
@@ -278,11 +276,7 @@ function DraftTemplateTrainPathDetail({
     elemName: elem.name,
   }));
 
-  return (
-    <div className="flex w-full flex-col gap-4">
-      <ElemList elems={elems} trainType={path.trainType} />
-    </div>
-  );
+  return <ElemList elems={elems} trainType={path.trainType} />;
 }
 
 type StanderizedPathDetail = {
@@ -294,16 +288,14 @@ type StanderizedPathDetail = {
   }[];
 };
 function ElemList({ elems, trainType }: StanderizedPathDetail) {
+  const isLastElem = (idx: number) => idx === elems.length - 1;
   return (
-    <>
+    <div className={`flex w-full flex-col gap-4 rounded-md bg-black px-2 py-4`}>
       {elems.map((elem, idx) => (
-        <div
-          key={idx}
-          className={`flex w-full flex-row items-center gap-2 rounded-md bg-mist-800 p-2`}
-        >
+        <div key={idx} className={`flex w-full flex-row items-start gap-2 p-2`}>
           <div className="flex w-16 flex-col gap-2 text-right text-ellipsis">
             <p className="flex flex-row items-end justify-end gap-1">
-              <span className={`line-clamp-1 text-xl font-bold`}>
+              <span className={`line-clamp-1 text-2xl font-bold`}>
                 {secToMin(elem.segmentSec)}
               </span>
               <span className="text-sm text-mist-400">分</span>
@@ -315,21 +307,23 @@ function ElemList({ elems, trainType }: StanderizedPathDetail) {
               <span className="text-sm text-mist-400">分</span>
             </p>
           </div>
+
+          {/* --- 路線図風のライン --- >>>>  */}
           <div className="route-line-decoration relative w-5">
-            {/* --- 路線図風のライン --- >>>>  */}
             <div
-              className={`absolute -top-8 -bottom-8 left-0 z-10 w-5 rounded-t-full rounded-b-full ${deriveTrainTypeColor(trainType)}`}
+              className={`absolute top-0 left-0 z-10 w-5 rounded-t-full rounded-b-full ${deriveTrainTypeColor(trainType)} ${isLastElem(idx) ? "-bottom-18" : "-bottom-30"}`}
             />
-            <div className="absolute bottom-1 left-0.5 z-20 h-4 w-4 rounded-full border-4 bg-white" />
-            {/* --- 路線図風のライン --- <<<<  */}
+            <div className="absolute top-12 left-0.5 z-20 h-4 w-4 rounded-full border-4 bg-white" />
           </div>
-          <div className="w-4/6 text-left">
-            <h4 className="line-clamp-1 text-xl font-bold text-ellipsis">
+          {/* --- 路線図風のライン --- <<<<  */}
+
+          <div className="flex w-4/6 text-left">
+            <h4 className="line-clamp-1 text-2xl font-bold text-ellipsis">
               {elem.elemName}
             </h4>
           </div>
         </div>
       ))}
-    </>
+    </div>
   );
 }
