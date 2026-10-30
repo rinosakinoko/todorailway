@@ -7,25 +7,25 @@ const isDev = process.env.NODE_ENV === "development";
 class DebugPrinter {
   constructor() {}
 
-  debug(...data: any[]) {
+  debug(...data: Parameters<typeof console.debug>) {
     console.debug("[DEBUG]", ...data);
   }
-  info(...data: any[]) {
+  info(...data: Parameters<typeof console.info>) {
     console.info("[INFO]", ...data);
   }
-  log(...data: any[]) {
+  log(...data: Parameters<typeof console.log>) {
     console.log("[LOG]", ...data);
   }
-  warn(...data: any[]) {
+  warn(...data: Parameters<typeof console.warn>) {
     console.warn("[WARN]", ...data);
   }
-  error(...data: any[]) {
+  error(...data: Parameters<typeof console.error>) {
     console.error("[ERROR]", ...data);
   }
-  dir(data: any) {
+  dir(data: Parameters<typeof console.dir>[0]) {
     console.dir(data);
   }
-  table(data: any) {
+  table(data: Parameters<typeof console.table>[0]) {
     console.table(data);
   }
 }
