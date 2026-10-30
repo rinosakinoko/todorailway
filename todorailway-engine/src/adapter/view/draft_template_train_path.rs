@@ -3,7 +3,7 @@ use crate::{
     adapter::{try_from_json_string, try_string_into_uuid, try_train_type_from_str},
 };
 use todorailway_contracts as cont;
-use todorailway_core::models as core;
+
 use todorailway_io as io;
 
 pub(crate) fn draft_template_train_path_io_to_contract_view(

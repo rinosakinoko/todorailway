@@ -4,20 +4,11 @@ mod restore_map;
 mod template_schedule;
 
 pub(crate) use checked_mapping::{
-    CheckedTemplateScheduleMapping, CheckedTemplateTimelineElementMapping,
-    CheckedTemplateTrainPathMapping, CheckedTemplateTrainPathOrSpaceTimeMapping,
+    CheckedTemplateScheduleMapping, CheckedTemplateTrainPathOrSpaceTimeMapping,
 };
 
-pub use persist_map::{
-    TemplateSchedulePersistMap, TemplateTimelineElementPersistMap,
-    TemplateTrainPathOrSpaceTimePersistMap, TemplateTrainPathPersistMap,
-};
+pub use persist_map::{TemplateSchedulePersistMap, TemplateTrainPathOrSpaceTimePersistMap};
 
-pub use restore_map::{
-    TemplateScheduleRestoreMap, TemplateTimelineElementRestoreMap,
-    TemplateTrainPathOrSpaceTimeRestoreMap, TemplateTrainPathRestoreMap,
-};
+pub use restore_map::{TemplateScheduleRestoreMap, TemplateTrainPathOrSpaceTimeRestoreMap};
 
-pub(crate) use template_schedule::{
-    TemplateSchedule, TemplateTimelineElement, TemplateTrainPath, TemplateTrainPathOrSpaceTime,
-};
+pub(crate) use template_schedule::{TemplateSchedule, TemplateTrainPathOrSpaceTime};

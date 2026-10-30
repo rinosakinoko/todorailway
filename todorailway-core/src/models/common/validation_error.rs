@@ -6,8 +6,6 @@ use todorailway_types::{TaskId, TemplateTrainPathId, TimelineElementId, TrainPat
 use uuid::Uuid;
 use validated::Validated;
 
-use crate::models::CoreModelError;
-
 #[derive(Debug, Error, PartialEq, Eq)]
 
 pub enum ValidationError {
@@ -28,11 +26,6 @@ pub enum ValidationError {
         #[source]
         source: MultipleErrors<TemplateTrainPathValidationError>,
     },
-}
-impl From<ValidationError> for CoreModelError {
-    fn from(value: ValidationError) -> Self {
-        CoreModelError::Validation(Box::new(value))
-    }
 }
 
 impl From<MultipleErrors<ScheduleValidationError>> for ValidationError {

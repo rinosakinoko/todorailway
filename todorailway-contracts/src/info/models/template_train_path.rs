@@ -29,7 +29,7 @@ pub struct TemplateTrainPathView {
     pub name: String,
     pub train_type: TrainType,
     pub timeline_elements: Vec<TemplateTimelineElementView>,
-    pub cached_duration: SecDelta,
+    pub cached_duration_sec: SecDelta,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
@@ -38,6 +38,6 @@ pub struct TemplateTrainPathView {
 pub struct TemplateTimelineElementView {
     pub name: String,
     pub note: Option<String>,
-    pub segment: SecDelta,
-    pub buffer: SecDelta,
+    pub segment_sec: SecDelta,
+    pub buffer_sec: SecDelta,
 }

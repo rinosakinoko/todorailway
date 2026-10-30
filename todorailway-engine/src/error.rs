@@ -154,7 +154,6 @@ impl<T> MapErrIntoEngine<T> for Result<T, CoreEditError> {
                 E::Validation(_) => K::Validation,
                 E::Restore(_) => K::Restore,
                 E::Model(e) => match e {
-                    CoreModelError::Validation(_) => K::Validation,
                     CoreModelError::Restore(_) => K::Restore,
                     CoreModelError::DraftMutation(_) => K::InvalidOperation,
                 },

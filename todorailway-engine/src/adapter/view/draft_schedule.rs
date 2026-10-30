@@ -1,5 +1,4 @@
 use todorailway_contracts as cont;
-use todorailway_core::models as core;
 use todorailway_io as io;
 
 use crate::{

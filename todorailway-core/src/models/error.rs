@@ -2,8 +2,6 @@ use thiserror::Error;
 use todorailway_types::{TaskId, TemplateTrainPathId, TimelineElementId, TrainPathId};
 use uuid::Uuid;
 
-use crate::models::ValidationError;
-
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CoreModelError {
     #[error("restore failed")]
@@ -11,9 +9,6 @@ pub enum CoreModelError {
 
     #[error("draft mutation failed")]
     DraftMutation(#[from] Box<DraftMutationError>),
-
-    #[error("validation failed")]
-    Validation(#[from] Box<ValidationError>),
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]

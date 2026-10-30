@@ -1,10 +1,10 @@
 use chrono::TimeDelta;
 use todorailway_contracts::{
     DraftTrainPathOrSpaceTimeView, EditCommand, EditSessionInfo, OperationCommand,
-    ScheduleDatabaseCommand, ScheduleEditCommand, SessionInfo, TrainPathEditCommand,
+    ScheduleEditCommand, SessionInfo, TrainPathEditCommand,
 };
 mod common;
-use todorailway_engine::{EngineError, EngineErrorKind, TodorailwayEngine};
+use todorailway_engine::TodorailwayEngine;
 use todorailway_types::TrainType;
 
 #[tokio::test]

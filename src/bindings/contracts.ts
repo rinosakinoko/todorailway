@@ -110,7 +110,7 @@ export type TemplateScheduleView = { id: string, name: string, note: string | nu
 
 export type TemplateTimelineElementEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "segmentDuration", duration_sec: SecDelta, } | { "kind": "bufferDuration", duration_sec: SecDelta, };
 
-export type TemplateTimelineElementView = { name: string, note: string | null, segment: SecDelta, buffer: SecDelta, };
+export type TemplateTimelineElementView = { name: string, note: string | null, segmentSec: SecDelta, bufferSec: SecDelta, };
 
 export type TemplateTimelineElementViewForDraft = { name: string, note: string | null, segment: SecDelta, buffer: SecDelta, };
 
@@ -126,7 +126,7 @@ export type TemplateTrainPathOrSpaceTimeView = { "trainPath": TemplateTrainPathV
 
 export type TemplateTrainPathSummary = { templateTrainPathId: string, name: string, trainType: TrainType, cachedDurationSec: SecDelta, };
 
-export type TemplateTrainPathView = { id: string, name: string, trainType: TrainType, timelineElements: Array<TemplateTimelineElementView>, cachedDuration: SecDelta, };
+export type TemplateTrainPathView = { id: string, name: string, trainType: TrainType, timelineElements: Array<TemplateTimelineElementView>, cachedDurationSec: SecDelta, };
 
 export type TemplateTrainPathViewForDraft = { id: string, name: string, trainType: TrainType, timelineElements: Array<TemplateTimelineElementViewForDraft>, cachedDurationSec: SecDelta, };
 
