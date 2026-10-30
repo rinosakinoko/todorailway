@@ -7,7 +7,9 @@ use todorailway_types::{
 use uuid::Uuid;
 
 use crate::models::{
-    DraftSchedule, DraftTask, DraftTimelineElement, DraftTrainPath, DraftTrainPathOrSpaceTime,
+    DraftSchedule, DraftScheduleMapping, DraftTask, DraftTaskMapping, DraftTimelineElement,
+    DraftTimelineElementMapping, DraftTrainPath, DraftTrainPathMapping, DraftTrainPathOrSpaceTime,
+    DraftTrainPathOrSpaceTimeMapping,
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
@@ -40,6 +42,12 @@ impl From<&DraftSchedule> for DraftScheduleView {
     }
 }
 
+impl From<DraftScheduleMapping> for DraftScheduleView {
+    fn from(value: DraftScheduleMapping) -> Self {
+        (&DraftSchedule::restore(value)).into()
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub enum DraftTrainPathOrSpaceTimeView {
@@ -59,6 +67,11 @@ impl From<&DraftTrainPathOrSpaceTime> for DraftTrainPathOrSpaceTimeView {
                 }
             }
         }
+    }
+}
+impl From<DraftTrainPathOrSpaceTimeMapping> for DraftTrainPathOrSpaceTimeView {
+    fn from(value: DraftTrainPathOrSpaceTimeMapping) -> Self {
+        (&DraftTrainPathOrSpaceTime::restore(value)).into()
     }
 }
 
@@ -84,6 +97,12 @@ impl From<&DraftTrainPath> for DraftTrainPathView {
     }
 }
 
+impl From<DraftTrainPathMapping> for DraftTrainPathView {
+    fn from(train_path_mapping: DraftTrainPathMapping) -> Self {
+        (&DraftTrainPath::restore(train_path_mapping)).into()
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTimelineElementView {
@@ -105,6 +124,12 @@ impl From<&DraftTimelineElement> for DraftTimelineElementView {
     }
 }
 
+impl From<DraftTimelineElementMapping> for DraftTimelineElementView {
+    fn from(timeline_element_mapping: DraftTimelineElementMapping) -> Self {
+        (&DraftTimelineElement::restore(timeline_element_mapping)).into()
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftTaskView {
@@ -121,5 +146,10 @@ impl From<&DraftTask> for DraftTaskView {
             note: task.note().map(|n| n.to_string()),
             element_id: task.element_id().cloned(),
         }
+    }
+}
+impl From<DraftTaskMapping> for DraftTaskView {
+    fn from(task_mapping: DraftTaskMapping) -> Self {
+        (&DraftTask::restore(task_mapping)).into()
     }
 }

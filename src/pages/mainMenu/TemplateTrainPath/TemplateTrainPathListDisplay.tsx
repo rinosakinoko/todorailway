@@ -238,8 +238,8 @@ function TemplateTrainPathDetail({
   if (item === "loading") return <p>Loading...</p>;
   if (item === "error") return <p>Error loading data.</p>;
   const elems = item.timelineElements.map((elem) => ({
-    segmentSec: elem.segment,
-    bufferSec: elem.buffer,
+    segmentSec: elem.segmentSec,
+    bufferSec: elem.bufferSec,
     elemName: elem.name,
   }));
 
