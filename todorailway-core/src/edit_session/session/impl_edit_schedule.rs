@@ -1,14 +1,19 @@
 use todorailway_types::{TaskId, TimelineElementId, TrainPathId};
 
-use crate::edit_session::{
-    commands::{
-        EditCommandForSchedule, EditCommandForTask, EditCommandForTimelineElement,
-        EditCommandForTrainPath,
+use crate::{
+    edit_session::{
+        commands::{
+            EditCommandForSchedule, EditCommandForTask, EditCommandForTimelineElement,
+            EditCommandForTrainPath,
+        },
+        error::InvalidOperationError,
+        persistence_request::PersistenceRequestBuilder,
+        EditPersistOp,
     },
-    error::InvalidOperationError,
-    persistence_request::PersistenceRequestBuilder,
-    warnings_for_schedule, DraftSchedule, DraftScheduleMapping, DraftScheduleView, DraftTrainPath,
-    DraftTrainPathOrSpaceTime, EditPersistOp,
+    models::{
+        warnings_for_schedule, CoreModelError, DraftSchedule, DraftScheduleMapping,
+        DraftScheduleView, DraftTrainPath, DraftTrainPathOrSpaceTime,
+    },
 };
 
 use super::*;
@@ -62,12 +67,14 @@ fn apply_command_to_draft_schedule(
             train_type,
         } => draft.insert_train_path(index, name, train_type)?,
 
-        C::PushTrainPathFromTemplate(template) => {
-            draft.push_train_path_from_template(&template.try_into()?)
-        }
-        C::InsertTrainPathFromTemplate { index, template } => {
-            draft.insert_train_path_from_template(index, &template.try_into()?)?
-        }
+        C::PushTrainPathFromTemplate(template) => draft.push_train_path_from_template(
+            &template.try_into().map_err(Into::<CoreModelError>::into)?,
+        ),
+        C::InsertTrainPathFromTemplate { index, template } => draft
+            .insert_train_path_from_template(
+                index,
+                &template.try_into().map_err(Into::<CoreModelError>::into)?,
+            )?,
 
         C::PushSpaceTime(d) => draft.push_space_time(d),
         C::InsertSpaceTime { index, duration } => draft.insert_space_time(index, duration)?,

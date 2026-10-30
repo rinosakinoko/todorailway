@@ -1,5 +1,8 @@
+mod draft_schedule;
+mod draft_template_train_path;
 mod schedule;
-pub(crate) use schedule::io_to_contract::{
-    draft_schedule_io_to_contract_view, draft_template_train_path_io_to_contract_view,
-    schedule_io_to_contract_view, template_train_path_io_to_contract_view,
-};
+mod template_train_path;
+
+pub(crate) use schedule::schedule_io_to_contract_view;
+
+pub(crate) use template_train_path::template_train_path_io_to_contract_view;
