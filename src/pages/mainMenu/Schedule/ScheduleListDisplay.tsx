@@ -17,6 +17,15 @@ import {
   useNow,
 } from "../../../utils/time";
 import { Play } from "lucide-react";
+import { TrainType } from "../../../bindings/type";
+import {
+  adjustedTrainTypeForDisplay,
+  deriveTrainTypeColor,
+} from "../../../utils/trainTypes";
+import {
+  useDraftScheduleView,
+  useScheduleView,
+} from "../../../backend/fetchData";
 
 export function ScheduleListDisplay({
   drawerControls: { closeDrawer, openDrawer, id: drawerOwnerId, isOpen },
@@ -257,12 +266,25 @@ function ScheduleDrawerContent({
         </button>
       </div>
       <AnimatePresence mode="wait">
-        <motion.div
-          key={schedule.key}
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 10 }}
-        ></motion.div>
+        {schedule.kind === "draftSchedule" ? (
+          <motion.div
+            key={schedule.key}
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+          >
+            <DraftScheduleDetail schedule={schedule} />
+          </motion.div>
+        ) : (
+          <motion.div
+            key={schedule.key}
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+          >
+            <ScheduleDetail schedule={schedule} />
+          </motion.div>
+        )}
       </AnimatePresence>
       <div className="flex w-full flex-row items-center justify-end gap-4">
         <button
@@ -276,5 +298,76 @@ function ScheduleDrawerContent({
         </button>
       </div>
     </div>
+  );
+}
+
+function ScheduleDetail({
+  schedule,
+}: {
+  schedule: StandardizedSchedule & { kind: "schedule" };
+}) {
+  const { item } = useScheduleView(schedule.scheduleId);
+  if (item === "loading") return <p>Loading...</p>;
+  if (item === "error") return <p>Error loading data.</p>;
+  const paths = item.trainPaths.map((p) => {
+    return {
+      trainType: p.trainType,
+      name: p.name,
+    };
+  });
+
+  return <PathList paths={{ paths }} />;
+}
+
+function DraftScheduleDetail({
+  schedule,
+}: {
+  schedule: StandardizedSchedule & { kind: "draftSchedule" };
+}) {
+  const { item } = useDraftScheduleView(schedule.draftScheduleId);
+  if (item === "loading") return <p>Loading...</p>;
+  if (item === "error") return <p>Error loading data.</p>;
+  const paths = item.trainPaths
+    .filter((p) => p.kind !== "spaceTime")
+    .map((p) => {
+      return {
+        trainType: p.view.trainType,
+        name: p.view.name,
+      };
+    });
+
+  return <PathList paths={{ paths }} />;
+}
+
+type StanderdizedScheduleDetail = {
+  paths: {
+    trainType: TrainType;
+    name: string;
+  }[];
+};
+
+function PathList({ paths }: { paths: StanderdizedScheduleDetail }) {
+  return (
+    <>
+      {paths.paths.map((path, index) => (
+        <div
+          key={index}
+          className={`flex w-full flex-row items-center justify-between gap-2 rounded-md bg-mist-800 p-2`}
+        >
+          <div className="flex w-full flex-row items-center justify-start gap-2">
+            <div className="flex w-full flex-row items-center justify-start gap-4">
+              <p
+                className={`${deriveTrainTypeColor(path.trainType)} w-20 rounded-sm px-2 py-0.5 font-bold`}
+              >
+                {adjustedTrainTypeForDisplay(path.trainType)}
+              </p>
+              <h3 className="line-clamp-1 w-full text-xl font-bold text-ellipsis whitespace-nowrap">
+                {path.name}
+              </h3>
+            </div>
+          </div>
+        </div>
+      ))}
+    </>
   );
 }

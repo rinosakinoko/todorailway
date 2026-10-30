@@ -210,9 +210,23 @@ function TemplateTrainPathDrawerContent({
       </div>
       <AnimatePresence mode="wait">
         {path.kind === "templateTrainPath" ? (
-          <TemplateTrainPathDetail path={path} />
+          <motion.div
+            key={path.key}
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+          >
+            <TemplateTrainPathDetail path={path} />
+          </motion.div>
         ) : (
-          <DraftTemplateTrainPathDetail path={path} />
+          <motion.div
+            key={path.key}
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+          >
+            <DraftTemplateTrainPathDetail path={path} />
+          </motion.div>
         )}
       </AnimatePresence>
       <div className="flex w-full flex-row items-center justify-end gap-4">
