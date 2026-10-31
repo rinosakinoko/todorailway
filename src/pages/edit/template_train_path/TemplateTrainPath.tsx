@@ -38,8 +38,6 @@ export function TemplateTrainPath({
     [warnings],
   );
 
-  if (!view) return;
-
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
   const sortFn: SortFn = async ({ from, to }, options) => {
     await mutate(
@@ -54,7 +52,14 @@ export function TemplateTrainPath({
   const duration = deriveSegmentAndBufferDurationSecFromTrainType(
     view.trainType,
   );
+  const isLastElem = useCallback(
+    (index: number) => {
+      return index === view.timelineElements.length - 1;
+    },
+    [view.timelineElements],
+  );
 
+  if (!view) return;
   return (
     <article
       className={`relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden transition-colors ${deriveTrainTypeBgColor(view.trainType)} `}
@@ -80,7 +85,7 @@ export function TemplateTrainPath({
                 {(handle) => (
                   <motion.div key={element.idKey} className="py-2">
                     <div
-                      className={`flex w-full flex-row items-center gap-2 rounded-md bg-mist-800 ${drawerControls.isOpen && drawerControls.id !== element.idKey ? "opacity-30" : "opacity-100"} `}
+                      className={`flex w-full flex-row items-center gap-2 rounded-md bg-mist-800 ${drawerControls.isOpen && drawerControls.id !== element.idKey ? "opacity-30" : "opacity-100"} ${drawerControls.isOpen && drawerControls.id === element.idKey ? "animate-border-glow" : ""}`}
                     >
                       <div className="pr-2">{handle}</div>
                       <button
@@ -114,8 +119,10 @@ export function TemplateTrainPath({
                         </div>
                         <div className="route-line-decoration relative w-5">
                           {/* --- 路線図風のライン --- >>>>  */}
+
+                          {/* -top-2, -bottom-2 は、padding-2を打ち消すため  */}
                           <div
-                            className={`absolute -top-8 -bottom-8 left-0 z-10 w-5 rounded-t-full rounded-b-full ${deriveTrainTypeColor(view.trainType)}`}
+                            className={`absolute -top-2 left-0 z-10 w-5 rounded-t-full rounded-b-full ${deriveTrainTypeColor(view.trainType)} ${isLastElem(index) ? "-bottom-2" : "-bottom-10"}`}
                           />
                           <div className="absolute bottom-1 left-0.5 z-20 h-4 w-4 rounded-full border-4 bg-white" />
                           {/* --- 路線図風のライン --- <<<<  */}

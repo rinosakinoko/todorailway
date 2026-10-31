@@ -7,7 +7,11 @@ import {
   deriveTrainTypeColor,
   TrainTypeSelect,
 } from "../../../../../utils/trainTypes";
-import { secToMin } from "../../../../../utils/time";
+import {
+  secToMin,
+  splitLocalDateTime,
+  toLocalDateTimeString,
+} from "../../../../../utils/time";
 import {
   InlineTextEditor,
   TextInputWithAction,
@@ -18,6 +22,8 @@ import { TimelineElementDetail } from "./TimelineElementDetail";
 import { Accordion } from "../../../../../components/Accordion";
 import { AlertIcon } from "../../../utils/AlertIcon";
 import { useTrainPath } from "./../../hooks/useTrainPath";
+import { useScheduleEditInfo } from "../../infoStore";
+import { UtcString } from "../../../../../bindings/contracts";
 
 export function TrainPath({
   pathId,
@@ -46,9 +52,12 @@ export function TrainPath({
     },
     [warnings],
   );
-  const warningsCount = warnings.length;
 
-  if (!view) return;
+  const warningsCount = warnings.length;
+  const startAndEnd = usePathStartAndEndTime({ pathIdKey: pathId });
+
+  if (!view || !startAndEnd) return;
+  const { startTime, endTime } = startAndEnd;
 
   type SortFn = Parameters<typeof SortableList>[0]["sortFn"];
   const sortFn: SortFn = async ({ from, to }, options) => {
@@ -65,6 +74,7 @@ export function TrainPath({
     view.view.trainType,
   );
   const path = view.view;
+
   return (
     <article
       className={`relative flex flex-col rounded-md transition-colors ${deriveTrainTypeBgColor(path.trainType)} `}
@@ -115,7 +125,7 @@ export function TrainPath({
         </div>
       </header>
       <Accordion isOpen={isElemListOpen}>
-        <div className={`flex flex-col gap-8 p-4 pt-12`}>
+        <div className={`flex flex-col gap-4 p-4`}>
           {hasWarning("invalidTotalDuration") &&
             !hasWarning("emptyTrainPath") && (
               <div className="flex flex-row items-center justify-center gap-2 rounded-md border-3 border-red-500/50 p-2">
@@ -125,6 +135,18 @@ export function TrainPath({
                 </p>
               </div>
             )}
+          {view.view.timelineElements.length !== 0 && (
+            <div className="relative flex h-6 items-center justify-start rounded-md">
+              <p className="absolute top-0 left-24 z-20 rounded-md bg-mist-800 px-4 py-1 text-xl font-bold">
+                {
+                  splitLocalDateTime(
+                    toLocalDateTimeString(startTime.toISOString() as UtcString),
+                  )[1]
+                }
+              </p>
+            </div>
+          )}
+
           <AnimatePresence>
             <SortableList sortFn={sortFn}>
               {path.timelineElements.map((element, index) => (
@@ -132,7 +154,7 @@ export function TrainPath({
                   {(handle) => (
                     <motion.div key={element.id} className="py-2">
                       <div
-                        className={`pl-2" flex w-full flex-row items-center gap-2 rounded-md bg-mist-800 ${drawerControls.isOpen && drawerControls.id !== element.id ? "opacity-30" : "opacity-100"} `}
+                        className={`pl-2" flex w-full flex-row items-center gap-2 rounded-md bg-mist-800 ${drawerControls.isOpen && drawerControls.id !== element.id ? "opacity-30" : "opacity-100"} ${drawerControls.isOpen && drawerControls.id === element.id ? "animate-border-glow" : ""}`}
                       >
                         <div className="pr-2">{handle}</div>
                         <button
@@ -144,6 +166,7 @@ export function TrainPath({
                               <TimelineElementDetail
                                 pathId={pathId}
                                 elemId={element.id}
+                                pathStartTime={startTime}
                                 closeDrawer={drawerControls.closeDrawer}
                               />,
                             );
@@ -170,7 +193,7 @@ export function TrainPath({
                           <div className="route-line-decoration relative w-5">
                             {/* --- 路線図風のライン --- >>>>  */}
                             <div
-                              className={`absolute -top-8 -bottom-8 left-0 z-10 w-5 rounded-t-full rounded-b-full ${deriveTrainTypeColor(path.trainType)}`}
+                              className={`absolute -top-8 -bottom-10 left-0 z-10 w-5 rounded-t-full rounded-b-full ${deriveTrainTypeColor(path.trainType)} `}
                             />
                             <div className="absolute bottom-1 left-0.5 z-20 h-4 w-4 rounded-full border-4 bg-white" />
                             {/* --- 路線図風のライン --- <<<<  */}
@@ -181,11 +204,12 @@ export function TrainPath({
                               {element.name}
                             </h4>
                           </div>
-                          {hasElemWarnings(element.id) && (
-                            <div>
-                              <AlertIcon />
-                            </div>
-                          )}
+
+                          <div
+                            className={`${hasElemWarnings(element.id) ? "visible" : "invisible"}`}
+                          >
+                            <AlertIcon />
+                          </div>
                         </button>
                       </div>
                     </motion.div>
@@ -194,6 +218,17 @@ export function TrainPath({
               ))}
             </SortableList>
           </AnimatePresence>
+          {view.view.timelineElements.length !== 0 && (
+            <div className="relative flex h-6 items-center justify-start rounded-md">
+              <p className="absolute -top-2 left-24 z-20 rounded-md bg-mist-800 px-4 py-1 text-xl font-bold">
+                {
+                  splitLocalDateTime(
+                    toLocalDateTimeString(endTime.toISOString() as UtcString),
+                  )[1]
+                }
+              </p>
+            </div>
+          )}
           <div className="flex flex-col gap-4">
             <div
               className={`${hasWarning("emptyTrainPath") ? "animate-border-glow" : ""} flex flex-row items-center gap-2 rounded-md bg-mist-800 p-2`}
@@ -229,4 +264,45 @@ export function TrainPath({
       </Accordion>
     </article>
   );
+}
+
+function usePathStartAndEndTime({ pathIdKey }: { pathIdKey: string }) {
+  const scheduleStartTime = useScheduleEditInfo((s) => s.view.startTime);
+  const paths = useScheduleEditInfo((s) => s.view.trainPaths);
+
+  const pathIdx = paths.findIndex((p) =>
+    p.kind === "trainPath"
+      ? p.view.trainPathId === pathIdKey
+      : p.id_key === pathIdKey,
+  );
+  const thisPath = paths[pathIdx];
+  if (!thisPath) return;
+  const thisPathDurationSec =
+    thisPath.kind === "trainPath"
+      ? thisPath.view.timelineElements.reduce((acc, elem) => {
+          return acc + elem.segmentSec + elem.bufferSec;
+        }, 0)
+      : thisPath.duration_sec;
+
+  const prevPaths = paths.slice(0, pathIdx);
+
+  const prevTotalDurationSec = prevPaths.reduce((accSec, p) => {
+    if (p.kind === "spaceTime") return accSec + p.duration_sec;
+    return (
+      accSec +
+      p.view.timelineElements.reduce((acc2, elem) => {
+        return acc2 + elem.segmentSec + elem.bufferSec;
+      }, 0)
+    );
+  }, 0);
+
+  const startTime = new Date(scheduleStartTime);
+  startTime.setSeconds(startTime.getSeconds() + prevTotalDurationSec, 0);
+
+  const endTime = new Date(startTime);
+  endTime.setSeconds(endTime.getSeconds() + thisPathDurationSec, 0);
+  return {
+    startTime,
+    endTime,
+  };
 }
