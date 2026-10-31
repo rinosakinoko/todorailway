@@ -348,16 +348,16 @@ type StanderdizedScheduleDetail = {
 
 function PathList({ paths }: { paths: StanderdizedScheduleDetail }) {
   return (
-    <>
+    <div className={`flex w-full flex-col rounded-md bg-black p-4`}>
       {paths.paths.map((path, index) => (
         <div
           key={index}
-          className={`flex w-full flex-row items-center justify-between gap-2 rounded-md bg-mist-800 p-2`}
+          className={`flex w-full flex-row items-center justify-between gap-2 border-b-2 border-mist-700 py-4 last:border-b-0`}
         >
           <div className="flex w-full flex-row items-center justify-start gap-2">
             <div className="flex w-full flex-row items-center justify-start gap-4">
               <p
-                className={`${deriveTrainTypeColor(path.trainType)} w-20 rounded-sm px-2 py-0.5 font-bold`}
+                className={`${deriveTrainTypeColor(path.trainType)} w-full max-w-20 rounded-sm px-2 py-0.5 font-bold`}
               >
                 {adjustedTrainTypeForDisplay(path.trainType)}
               </p>
@@ -368,6 +368,6 @@ function PathList({ paths }: { paths: StanderdizedScheduleDetail }) {
           </div>
         </div>
       ))}
-    </>
+    </div>
   );
 }
