@@ -8,6 +8,7 @@ import { Schedule } from "./Schedule";
 
 import { Information } from "./information";
 import {
+  LocalDateStrToDisplayString,
   splitLocalDateTime,
   toLocalDateTimeString,
   useNow,
@@ -77,7 +78,7 @@ function CurrentDate() {
   const date = splitLocalDateTime(
     toLocalDateTimeString(now.toString() as UtcString),
   )[0];
-  return <span>{date}</span>;
+  return <span>{LocalDateStrToDisplayString(date)}</span>;
 }
 
 function CurrentTime() {

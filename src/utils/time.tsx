@@ -154,6 +154,11 @@ export function splitLocalDateTime(
   return [date as LocalDateStr, time as LocalTimeStr];
 }
 
+export function LocalDateStrToDisplayString(localDate: LocalDateStr): string {
+  const [year, month, day] = localDate.split("-");
+  return `${year}/${month}/${day}`;
+}
+
 export function withTimeZone(localDateTime: LocalDateTimeStr): UtcString {
   // todo: 今後、設定ファイルなどからタイムゾーンを取得するように変更する
 

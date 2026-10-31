@@ -10,7 +10,9 @@ import {
 } from "../../../bindings/contracts";
 import {
   deriveRelativeDateString,
+  LocalDateStrToDisplayString,
   LocalDateTimeStr,
+  relativeDateStringToDisplayString,
   secToMin,
   splitLocalDateTime,
   toLocalDateTimeString,
@@ -120,13 +122,17 @@ function ScheduleListItem({
                   splitLocalDateTime(schedule.startTime)[0],
                 ) && (
                   <span className="">
-                    {deriveRelativeDateString(
-                      splitLocalDateTime(schedule.startTime)[0],
+                    {relativeDateStringToDisplayString(
+                      deriveRelativeDateString(
+                        splitLocalDateTime(schedule.startTime)[0],
+                      ),
                     )}
                   </span>
                 )}
                 <span className="text-mist-400">
-                  {splitLocalDateTime(schedule.startTime)[0]}
+                  {LocalDateStrToDisplayString(
+                    splitLocalDateTime(schedule.startTime)[0],
+                  )}
                 </span>
               </p>
               <p className="flex flex-row items-end gap-2">
