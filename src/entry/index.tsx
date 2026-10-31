@@ -9,7 +9,11 @@ import { TodorailwayBackend, TodorailwayBackendProvider } from "../backend";
 export function bootstrapApp(config: AppConfig) {
   // Rust(wasm-bindgen)から呼ばれるグローバル関数を登録
   if (config.querySqlite) {
-    (window as any).querySqlite = config.querySqlite;
+    (
+      window as Window & {
+        querySqlite?: AppConfig["querySqlite"];
+      }
+    ).querySqlite = config.querySqlite;
   }
 
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
@@ -22,6 +26,6 @@ export function bootstrapApp(config: AppConfig) {
 }
 
 export interface AppConfig {
-  querySqlite?: (sql: string, params: any[]) => Promise<any>;
+  querySqlite?: (sql: string, params: unknown[]) => Promise<unknown>;
   backend: TodorailwayBackend;
 }

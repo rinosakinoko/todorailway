@@ -1,4 +1,4 @@
-use todorailway_core::edit_session as core;
+use todorailway_core::models as core;
 use todorailway_io as io;
 
 mod draft_schedule;

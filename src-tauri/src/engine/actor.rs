@@ -98,6 +98,51 @@ impl EngineActor {
                         .await;
                     let _ = reply_tx.send(result);
                 }
+                EngineRequest::LoadSchedule {
+                    schedule_id,
+                    reply_tx,
+                } => {
+                    let result = self
+                        .engine
+                        .load_schedule(schedule_id)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::LoadDraftSchedule {
+                    draft_schedule_id,
+                    reply_tx,
+                } => {
+                    let result = self
+                        .engine
+                        .load_draft_schedule(draft_schedule_id)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+
+                EngineRequest::LoadTemplateTrainPath {
+                    template_train_path_id,
+                    reply_tx,
+                } => {
+                    let result = self
+                        .engine
+                        .load_template_train_path(template_train_path_id)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::LoadDraftTemplateTrainPath {
+                    draft_template_train_path_id,
+                    reply_tx,
+                } => {
+                    let result = self
+                        .engine
+                        .load_draft_template_train_path(draft_template_train_path_id)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
             }
         }
         tracing::info!(event = "engine.actor.ended", status = "success",);

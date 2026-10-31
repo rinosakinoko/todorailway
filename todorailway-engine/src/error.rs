@@ -1,7 +1,9 @@
 use std::fmt::Display;
 
 use thiserror::Error;
-use todorailway_core::{dispatch_session::CoreDispatchError, edit_session::CoreEditError};
+use todorailway_core::{
+    dispatch_session::CoreDispatchError, edit_session::CoreEditError, models::CoreModelError,
+};
 use todorailway_io::IoError;
 
 #[derive(Debug, Error)]
@@ -30,11 +32,17 @@ pub enum EngineOp {
     EditCommand,
     DataParsing,
     ScheduleDatabaseCommand,
+    LoadSchedule,
     TemplateScheduleDatabaseCommand,
+    LoadTemplateSchedule,
     TemplateTrainPathDatabaseCommand,
+    LoadTemplateTrainPath,
     DraftScheduleDatabaseCommand,
+    LoadDraftSchedule,
     DraftTemplateScheduleDatabaseCommand,
+    LoadDraftTemplateSchedule,
     DraftTemplateTrainPathDatabaseCommand,
+    LoadDraftTemplateTrainPath,
     // 必要に応じて増やす。粒度は細かくてOk.
 }
 
@@ -51,15 +59,21 @@ impl EngineOp {
             Self::DispatchLoadLatest => "dispatch_load_latest",
             Self::DataParsing => "data_parsing",
             Self::ScheduleDatabaseCommand => "schedule_database_command",
+            Self::LoadSchedule => "load_schedule",
             Self::TemplateScheduleDatabaseCommand => "template_schedule_database_command",
+            Self::LoadTemplateSchedule => "load_template_schedule",
             Self::TemplateTrainPathDatabaseCommand => "template_train_path_database_command",
+            Self::LoadTemplateTrainPath => "load_template_train_path",
             Self::DraftScheduleDatabaseCommand => "draft_schedule_database_command",
+            Self::LoadDraftSchedule => "load_draft_schedule",
             Self::DraftTemplateScheduleDatabaseCommand => {
                 "draft_template_schedule_database_command"
             }
+            Self::LoadDraftTemplateSchedule => "load_draft_template_schedule",
             Self::DraftTemplateTrainPathDatabaseCommand => {
                 "draft_template_train_path_database_command"
             }
+            Self::LoadDraftTemplateTrainPath => "load_draft_template_train_path",
         }
     }
 }
@@ -139,12 +153,26 @@ impl<T> MapErrIntoEngine<T> for Result<T, CoreEditError> {
                 E::InvalidOperation(_) => K::InvalidOperation,
                 E::Validation(_) => K::Validation,
                 E::Restore(_) => K::Restore,
+                E::Model(e) => match e {
+                    CoreModelError::Restore(_) => K::Restore,
+                    CoreModelError::DraftMutation(_) => K::InvalidOperation,
+                },
             };
             EngineError {
                 op,
                 kind,
                 source: Box::new(e),
             }
+        })
+    }
+}
+
+impl<T> MapErrIntoEngine<T> for Result<T, CoreModelError> {
+    fn map_err_into_engine(self, op: EngineOp) -> Result<T, EngineError> {
+        self.map_err(|e| EngineError {
+            op,
+            kind: EngineErrorKind::InvalidOperation,
+            source: Box::new(e),
         })
     }
 }
@@ -215,32 +243,7 @@ impl InvariantViolatedError {
 }
 
 #[derive(Debug, Error)]
-#[error("unimplemented error. details: {details}")]
-pub(crate) struct UnimplementedError {
-    pub details: String,
-}
-
-impl UnimplementedError {
-    pub(crate) fn into_engine_error(self, op: EngineOp) -> EngineError {
-        EngineError {
-            op,
-            kind: EngineErrorKind::Unimplemented,
-            source: Box::new(self),
-        }
-    }
-}
-
-#[derive(Debug, Error)]
 #[error("other error. details: {details}")]
 pub(crate) struct OtherError {
     pub details: String,
-}
-impl OtherError {
-    pub(crate) fn into_engine_error(self, op: EngineOp, kind: EngineErrorKind) -> EngineError {
-        EngineError {
-            op,
-            kind,
-            source: Box::new(self),
-        }
-    }
 }

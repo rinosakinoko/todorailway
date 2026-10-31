@@ -24,3 +24,5 @@ nonempty-collections = "1.3.0"
 strip =  true # リリースビルドでシンボル情報を削除
 panic = "abort" # panic時の巻き戻し情報を削除
 
+
+

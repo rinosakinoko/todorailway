@@ -21,21 +21,21 @@ pub struct DispatchSessionInfo {
 pub enum DispatcherView {
     #[serde(rename_all = "camelCase")]
     BeforeDeparture {
-        schedule: ScheduleView,
-        next_train_path: TrainPathView,
-        following_train_paths: Vec<TrainPathView>,
+        schedule: ScheduleDispatchView,
+        next_train_path: TrainPathDispatchView,
+        following_train_paths: Vec<TrainPathDispatchView>,
     },
     #[serde(rename_all = "camelCase")]
     Running {
-        schedule: ScheduleView,
-        train_path: TrainPathView,
-        following_train_paths: Vec<TrainPathView>,
+        schedule: ScheduleDispatchView,
+        train_path: TrainPathDispatchView,
+        following_train_paths: Vec<TrainPathDispatchView>,
         activated_timeline_element: ActivatedTimelineElementView,
-        following_timeline_elements: Vec<TimelineElementView>,
-        tasks: Vec<TaskView>,
+        following_timeline_elements: Vec<TimelineElementDispatchView>,
+        tasks: Vec<TaskDispatchView>,
     },
     #[serde(rename_all = "camelCase")]
-    Finished { schedule: ScheduleView },
+    Finished { schedule: ScheduleDispatchView },
 }
 impl DispatcherView {
     pub fn schedule_key(&self) -> ScheduleKey {
@@ -50,7 +50,7 @@ impl DispatcherView {
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct ScheduleView {
+pub struct ScheduleDispatchView {
     pub key: ScheduleKey,
     pub name: String,
 }
@@ -58,7 +58,7 @@ pub struct ScheduleView {
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct TrainPathView {
+pub struct TrainPathDispatchView {
     pub id: TrainPathId,
     pub name: String,
     pub train_type: TrainType,
@@ -83,7 +83,7 @@ pub struct ActivatedTimelineElementView {
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(tag = "type", rename_all = "camelCase")]
-pub struct TimelineElementView {
+pub struct TimelineElementDispatchView {
     pub id: TimelineElementId,
     pub name: String,
     pub note: Option<String>,
@@ -95,7 +95,7 @@ pub struct TimelineElementView {
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct TaskView {
+pub struct TaskDispatchView {
     pub id: TaskId,
     pub title: String,
     pub note: Option<String>,

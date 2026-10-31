@@ -3,7 +3,11 @@ use todorailway_contracts::{
 };
 use todorailway_io::DeleteOpType;
 
+use uuid::Uuid;
+
 use crate::adapter::{
+    draft_schedule_io_to_contract_view, draft_template_train_path_io_to_contract_view,
+    schedule_io_to_contract_view, template_train_path_io_to_contract_view,
     try_draft_schedule_list_io_to_contract, try_draft_template_schedule_list_io_to_contract,
     try_draft_template_train_path_list_io_to_contract, try_schedule_list_io_to_contract,
     try_template_schedule_list_io_to_contract, try_template_train_path_list_io_to_contract,
@@ -33,6 +37,20 @@ impl TodorailwayEngine {
             .map_err_into_engine(op)?;
         try_schedule_list_io_to_contract(io_list)
     }
+
+    // #[instrument(level = tracing::Level::INFO, name = "engine.load_schedule.requested", skip(self), fields( schedule_id = %schedule_id, layer = "engine"))]
+    // pub async fn load_schedule(
+    //     &mut self,
+    //     schedule_id: ScheduleId,
+    // ) -> Result<cont::ScheduleView, EngineError> {
+    //     let op = EngineOp::LoadSchedule;
+    //     let io_schedule = self
+    //         .store
+    //         .load_schedule(&schedule_id.to_string())
+    //         .await
+    //         .map_err_into_engine(op)?;
+    //     Ok(io_schedule)
+    // }
 
     #[instrument(level = tracing::Level::INFO, name = "engine.apply_template_schedule_database_command.requested", skip(self), fields( command = %command.kind_str(), layer = "engine"))]
     pub async fn apply_template_schedule_database_command(
@@ -196,6 +214,65 @@ impl TodorailwayEngine {
             .await
             .map_err_into_engine(op)?;
         try_draft_template_train_path_list_io_to_contract(io_list)
+    }
+
+    #[instrument(level = tracing::Level::INFO, name = "engine.load_schedule.requested", skip(self), fields( schedule_id = %schedule_id, layer = "engine"))]
+    pub async fn load_schedule(
+        &mut self,
+        schedule_id: Uuid,
+    ) -> Result<cont::ScheduleView, EngineError> {
+        let op = EngineOp::LoadSchedule;
+        let io_schedule = self
+            .store
+            .load_schedule(&schedule_id.to_string())
+            .await
+            .map_err_into_engine(op)?;
+
+        schedule_io_to_contract_view(io_schedule)
+    }
+
+    #[instrument(level = tracing::Level::INFO, name = "engine.load_draft_schedule.requested", skip(self), fields( draft_schedule_id = %draft_schedule_id, layer = "engine"))]
+    pub async fn load_draft_schedule(
+        &mut self,
+        draft_schedule_id: Uuid,
+    ) -> Result<cont::DraftScheduleView, EngineError> {
+        let op = EngineOp::LoadDraftSchedule;
+        let io = self
+            .store
+            .load_draft_schedule(&draft_schedule_id.to_string())
+            .await
+            .map_err_into_engine(op)?;
+
+        draft_schedule_io_to_contract_view(io)
+    }
+
+    #[instrument(level = tracing::Level::INFO, name = "engine.load_template_train_path.requested", skip(self), fields( template_train_path_id = %template_train_path_id, layer = "engine"))]
+    pub async fn load_template_train_path(
+        &mut self,
+        template_train_path_id: Uuid,
+    ) -> Result<cont::TemplateTrainPathView, EngineError> {
+        let op = EngineOp::LoadTemplateTrainPath;
+        let io = self
+            .store
+            .load_template_train_path(&template_train_path_id.to_string())
+            .await
+            .map_err_into_engine(op)?;
+
+        template_train_path_io_to_contract_view(io)
+    }
+
+    #[instrument(level = tracing::Level::INFO, name = "engine.load_draft_template_train_path.requested", skip(self), fields( draft_template_train_path_id = %draft_template_train_path_id, layer = "engine"))]
+    pub async fn load_draft_template_train_path(
+        &mut self,
+        draft_template_train_path_id: Uuid,
+    ) -> Result<cont::DraftTemplateTrainPathView, EngineError> {
+        let op = EngineOp::LoadTemplateTrainPath;
+        let io = self
+            .store
+            .load_draft_template_train_path(&draft_template_train_path_id.to_string())
+            .await
+            .map_err_into_engine(op)?;
+        draft_template_train_path_io_to_contract_view(io)
     }
 }
 

@@ -1,11 +1,8 @@
 use std::fmt::Display;
 
-use crate::{
-    edit_session::{
-        models::DraftTemplateTrainPathMapping, DraftScheduleMapping,
-        DraftTemplateScheduleRestoreMap, TemplateScheduleRestoreMap, TemplateTrainPathRestoreMap,
-    },
-    models::ScheduleMapping,
+use crate::models::{
+    DraftScheduleMapping, DraftTemplateScheduleRestoreMap, DraftTemplateTrainPathMapping,
+    ScheduleMapping, TemplateScheduleRestoreMap, TemplateTrainPathRestoreMap,
 };
 use chrono::{DateTime, Duration, NaiveDate, NaiveTime, Utc};
 

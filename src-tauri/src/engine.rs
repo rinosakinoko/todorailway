@@ -13,7 +13,7 @@ use crate::{engine::actor::EngineActor, error::BackendError};
 
 #[tracing::instrument(level = tracing::Level::INFO, name = "engine.setup", fields(cfg))]
 pub(crate) fn setup_engine(cfg: StoreCfg) -> Result<EngineHandler, BackendError> {
-    let (store_handler, store_join_handle) = match setup_store(cfg, true) {
+    let (store_handler, store_join_handle) = match setup_store(cfg) {
         Ok(result) => result,
         Err(e) => {
             tracing::error!(event = "engine.setup.failed", status = "error", error = ?e,);

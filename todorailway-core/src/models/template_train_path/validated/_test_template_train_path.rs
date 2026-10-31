@@ -1,0 +1,130 @@
+use chrono::TimeDelta;
+use todorailway_types::TrainType;
+use validated::Validated::Fail;
+
+use crate::models::{
+    DraftTemplateTrainPath, TemplateTrainPathValidationError, ValidatedTemplateTrainPath,
+};
+
+fn push_minimal_elem(
+    draft: &mut DraftTemplateTrainPath,
+    name: &str,
+    segment_duration: TimeDelta,
+    buffer_duration: TimeDelta,
+) {
+    draft.push_timeline_element(name.to_string(), segment_duration, buffer_duration);
+}
+
+#[test]
+fn happy_path() {
+    // given
+    let mut draft =
+        DraftTemplateTrainPath::new("test_path_1".to_string(), TrainType::LimitedExpress);
+
+    push_minimal_elem(
+        &mut draft,
+        "test_elem_1",
+        TimeDelta::minutes(25),
+        TimeDelta::minutes(5),
+    );
+    push_minimal_elem(
+        &mut draft,
+        "test_elem_2",
+        TimeDelta::minutes(25),
+        TimeDelta::minutes(5),
+    );
+
+    // when
+    let validated = ValidatedTemplateTrainPath::from_draft(&draft);
+
+    // then
+    assert!(validated.is_good());
+}
+
+#[test]
+fn refuse_empty_train_path() {
+    // given
+    let draft = DraftTemplateTrainPath::new("test_path_1".to_string(), TrainType::LimitedExpress);
+
+    // when
+    let validated = ValidatedTemplateTrainPath::from_draft(&draft);
+
+    // then
+    match validated {
+        Fail(errors) => {
+            assert_eq!(errors.iter().count(), 2);
+            assert!(errors
+                .iter()
+                .any(|e| matches!(e, TemplateTrainPathValidationError::EmptyTrainPath)));
+            assert!(errors
+                .iter()
+                .any(|e| matches!(e, TemplateTrainPathValidationError::InvalidTotalDuration(_))));
+        }
+        _ => panic!("Expected Fail"),
+    }
+}
+
+#[test]
+fn refuse_invalid_total_duration() {
+    // given
+    let mut draft =
+        DraftTemplateTrainPath::new("test_path_1".to_string(), TrainType::LimitedExpress);
+    draft.push_timeline_element(
+        "test_elem_1".to_string(),
+        TimeDelta::hours(19),
+        TimeDelta::minutes(1),
+    );
+    draft.push_timeline_element(
+        "test_elem_2".to_string(),
+        TimeDelta::hours(19),
+        TimeDelta::minutes(1),
+    );
+
+    // when
+    let validated = ValidatedTemplateTrainPath::from_draft(&draft);
+
+    // then
+    match validated {
+        Fail(errors) => {
+            assert_eq!(errors.iter().count(), 1);
+            assert!(errors
+                .iter()
+                .any(|e| matches!(e, TemplateTrainPathValidationError::InvalidTotalDuration(_))));
+        }
+        _ => panic!("Expected Fail"),
+    }
+}
+
+#[test]
+fn refuse_invalid_timeline_elements() {
+    // given
+    let mut draft =
+        DraftTemplateTrainPath::new("test_path_1".to_string(), TrainType::LimitedExpress);
+
+    // push too long timeline element
+    draft.push_timeline_element(
+        "test_elem_1".to_string(),
+        TimeDelta::minutes(25),
+        TimeDelta::hours(99),
+    );
+
+    // push minus timeline element
+    draft.push_timeline_element(
+        "test_elem_2".to_string(),
+        TimeDelta::minutes(-25),
+        TimeDelta::minutes(5),
+    );
+
+    // when
+    let validated = ValidatedTemplateTrainPath::from_draft(&draft);
+
+    // then
+    match validated {
+        Fail(errors) => {
+            assert!(errors
+                .iter()
+                .any(|e| matches!(e, TemplateTrainPathValidationError::TimelineElement { .. })));
+        }
+        _ => panic!("Expected Fail"),
+    }
+}

@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 import pluginReact from "eslint-plugin-react";
+import reactHooks from "eslint-plugin-react-hooks";
 import markdown from "@eslint/markdown";
 import css from "@eslint/css";
 
@@ -18,7 +19,7 @@ export default tseslint.config(
   //  カスタムのルール・グローバル変数の設定（JS/TS/React用）
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
-    plugins: { react: pluginReact },
+    plugins: { react: pluginReact, "react-hooks": reactHooks },
     languageOptions: {
       globals: {
         ...globals.browser,
@@ -27,8 +28,15 @@ export default tseslint.config(
     rules: {
       "prefer-const": "warn",
       "react/react-in-jsx-scope": "off",
-      "no-unused-vars": "warn",
-      "@typescript-eslint/no-unused-vars": "warn",
+      "no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_" }, // 先頭にアンダースコアがついた引数は未使用でも警告しない
+      ],
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_" }, // 先頭にアンダースコアがついた引数は未使用でも警告しない
+      ],
+
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
     },

@@ -10,17 +10,18 @@ use crate::{
             EditCommandForTemplateTimelineElement, EditCommandForTemplateTrainPath,
             EditSessionInitOption,
         },
-        models::Draft,
+        draft::Draft,
         persistence_request::PersistenceRequestBuilder,
-        warnings_for_schedule, warnings_for_template_schedule, warnings_for_template_train_path,
-        CoreEditError, DraftSchedule, DraftScheduleMapping, DraftScheduleView,
-        DraftScheduleWarning, DraftTemplateSchedule, DraftTemplateScheduleView,
-        DraftTemplateScheduleWarning, DraftTemplateTrainPath, DraftTemplateTrainPathView,
-        DraftTemplateTrainPathWarning, EditPersistOp, EditPersistenceRequest, IntoMEReult,
-        TemplateSchedule, TemplateTrainPath, ValidatedSchedule, ValidatedTemplateSchedule,
-        ValidatedTemplateTrainPath, ValidationError,
+        CoreEditError, EditPersistOp, EditPersistenceRequest,
     },
-    models::Schedule,
+    models::{
+        warnings_for_schedule, warnings_for_template_schedule, warnings_for_template_train_path,
+        DraftSchedule, DraftScheduleMapping, DraftScheduleView, DraftScheduleWarning,
+        DraftTemplateSchedule, DraftTemplateScheduleView, DraftTemplateScheduleWarning,
+        DraftTemplateTrainPath, DraftTemplateTrainPathView, DraftTemplateTrainPathWarning,
+        IntoMEReult, Schedule, TemplateSchedule, TemplateTrainPath, ValidatedSchedule,
+        ValidatedTemplateSchedule, ValidatedTemplateTrainPath, ValidationError,
+    },
 };
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]

@@ -1,0 +1,17 @@
+{
+  "productName": "ToDoRailway Preview Dev",
+  "identifier": "com.rinosakinoko.todorailway.preview.dev",
+
+  "app": {
+    "windows": [
+      {
+        "title": "👷👷ToDoRailway Preview Dev👷👷",
+        "width": 1200,
+        "minWidth": 768,
+        "height": 900,
+        "minHeight": 550,
+        "resizable": true
+      }
+    ]
+  }
+}

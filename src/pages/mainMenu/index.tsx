@@ -2,146 +2,91 @@ import { OperationMutation } from "../../backend/useToDoRailway";
 
 import { t } from "i18next";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { TemplateTrainPath } from "./TemplateTrainPath";
 import { Schedule } from "./Schedule";
-import { Home } from "./Home";
-import { BottomNavBar } from "../../components/BottomNavBar";
-import { AnimatePresence, motion } from "motion/react";
+
 import { Information } from "./information";
-import { Settings } from "./Settings";
 import {
-  CalendarCheck,
-  HomeIcon,
-  Info,
-  SettingsIcon,
-  TrainFront,
-} from "lucide-react";
+  LocalDateStrToDisplayString,
+  splitLocalDateTime,
+  toLocalDateTimeString,
+  useNow,
+} from "../../utils/time";
+import { UtcString } from "../../bindings/contracts";
 
 export default function MainMenu({
   mutation,
 }: {
   mutation: OperationMutation;
 }) {
-  const [currentMenu, setCurrentMenu] = useState<
-    "home" | "schedule" | "templateTrainPaths" | "information" | "settings"
-  >("home");
-
-  const navBarButtonStyle =
-    "w-full rounded-md p-2 text-center  transition-colors";
-  const desktopNavBarButtonStyle =
-    "w-full text-left  py-2 pl-5 rounded-md  transition-colors";
-
-  const pageAnimationProps = {
-    initial: { opacity: 0 },
-    animate: { opacity: 1 },
-    exit: { opacity: 0 },
-    transition: { duration: 0.2 },
-  };
+  type MenuType =
+    | "schedule"
+    | "templateTrainPaths"
+    | "information"
+    | "settings";
+  const [currentMenu, setCurrentMenu] = useState<MenuType>("schedule");
+  const navButtonProps = useCallback(
+    (menu: MenuType) => {
+      const style = `w-full rounded-md px-4 py-2 text-left transition-all ${currentMenu === menu ? "bg-sky-600 font-bold text-white" : "text-white/50 hover:bg-mist-700"}`;
+      return {
+        className: style,
+        onClick: () => setCurrentMenu(menu),
+      };
+    },
+    [currentMenu],
+  );
 
   return (
-    <article className="h-screen pb-20 md:pb-0">
-      <h1 className="sr-only">{t("mainMenu.pageTitle")}</h1>
+    <article className="flex flex-row">
+      <header className="fixed top-0 left-0 flex h-screen w-50 min-w-50 flex-col justify-between bg-mist-800 px-4 py-8">
+        <h1 className="sr-only">{t("mainMenu.pageTitle")}</h1>
 
-      <div className="md:hidden">
-        <BottomNavBar>
-          <div className="flex h-10 w-full flex-row items-center justify-around gap-4 overflow-hidden font-bold">
-            <button
-              onClick={() => setCurrentMenu("home")}
-              className={`${currentMenu === "home" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle} flex items-center justify-center`}
-            >
-              <HomeIcon />
-            </button>
-            <button
-              onClick={() => setCurrentMenu("schedule")}
-              className={`${currentMenu === "schedule" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle} flex items-center justify-center`}
-            >
-              <CalendarCheck />
-            </button>
-            <button
-              onClick={() => setCurrentMenu("templateTrainPaths")}
-              className={`${currentMenu === "templateTrainPaths" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle} flex items-center justify-center`}
-            >
-              <TrainFront />
-            </button>
-            <button
-              onClick={() => setCurrentMenu("settings")}
-              className={`${currentMenu === "settings" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle} flex items-center justify-center`}
-            >
-              <SettingsIcon />
-            </button>
-            <button
-              onClick={() => setCurrentMenu("information")}
-              className={`${currentMenu === "information" ? "bg-sky-500/50" : "text-white/50"} ${navBarButtonStyle} flex items-center justify-center`}
-            >
-              <Info />
-            </button>
-          </div>
-        </BottomNavBar>
-      </div>
-      <div className="top-0 left-0 z-50 hidden h-screen w-40 flex-col items-center justify-start gap-4 border-r-2 border-gray-700 py-5 md:fixed md:flex">
-        <nav className="flex h-10 w-full flex-col items-center justify-start">
-          <button
-            onClick={() => setCurrentMenu("home")}
-            className={`${currentMenu === "home" ? "bg-gray-500/50" : "text-white/50"} ${desktopNavBarButtonStyle}`}
-          >
-            {t("mainMenu.home.pageTitle")}
+        <nav className="flex flex-col items-start justify-center gap-2">
+          <button {...navButtonProps("schedule")}>スケジュール</button>
+          <button {...navButtonProps("templateTrainPaths")}>
+            テンプレート
           </button>
-          <button
-            onClick={() => setCurrentMenu("schedule")}
-            className={`${currentMenu === "schedule" ? "bg-gray-500/50" : "text-white/50"} ${desktopNavBarButtonStyle}`}
-          >
-            {t("mainMenu.schedule.pageTitle")}
-          </button>
-          <button
-            onClick={() => setCurrentMenu("templateTrainPaths")}
-            className={`${currentMenu === "templateTrainPaths" ? "bg-gray-500/50" : "text-white/50"} ${desktopNavBarButtonStyle}`}
-          >
-            {t("mainMenu.templateTrainPaths.pageTitle")}
-          </button>
-          <button
-            onClick={() => setCurrentMenu("settings")}
-            className={`${currentMenu === "settings" ? "bg-gray-500/50" : "text-white/50"} ${desktopNavBarButtonStyle}`}
-          >
-            {t("mainMenu.settings.pageTitle")}
-          </button>
-          <button
-            onClick={() => setCurrentMenu("information")}
-            className={`${currentMenu === "information" ? "bg-gray-500/50" : "text-white/50"} ${desktopNavBarButtonStyle}`}
-          >
-            {t("mainMenu.information.pageTitle")}
-          </button>
+          <button {...navButtonProps("information")}>情報</button>
         </nav>
-      </div>
-      <div className="flex h-full shrink-0 items-center justify-center *:w-full md:pl-40">
-        <AnimatePresence mode="wait">
-          {currentMenu === "home" && (
-            <motion.div {...pageAnimationProps} key={"home"}>
-              <Home mutation={mutation} />
-            </motion.div>
-          )}
-          {currentMenu === "schedule" && (
-            <motion.div {...pageAnimationProps} key={"schedule"}>
-              <Schedule mutation={mutation} />
-            </motion.div>
-          )}
-          {currentMenu === "templateTrainPaths" && (
-            <motion.div {...pageAnimationProps} key={"templateTrainPaths"}>
-              <TemplateTrainPath mutation={mutation} />
-            </motion.div>
-          )}
-          {currentMenu === "settings" && (
-            <motion.div {...pageAnimationProps} key={"settings"}>
-              <Settings />
-            </motion.div>
-          )}
-          {currentMenu === "information" && (
-            <motion.div {...pageAnimationProps} key={"information"}>
-              <Information />
-            </motion.div>
-          )}
-        </AnimatePresence>
+
+        <div className="">
+          <p>
+            <span className="sr-only">現在の日付: </span>
+            <CurrentDate />
+          </p>
+          <p className="text-5xl font-bold">
+            <span className="sr-only">現在の時刻: </span>
+            <CurrentTime />
+          </p>
+        </div>
+      </header>
+
+      <div className="ml-50 h-full w-full">
+        {currentMenu === "schedule" && <Schedule mutation={mutation} />}
+        {currentMenu === "templateTrainPaths" && (
+          <TemplateTrainPath mutation={mutation} />
+        )}
+        {currentMenu === "information" && <Information />}
       </div>
     </article>
   );
+}
+
+function CurrentDate() {
+  const now = useNow();
+  const date = splitLocalDateTime(
+    toLocalDateTimeString(now.toString() as UtcString),
+  )[0];
+  return <span>{LocalDateStrToDisplayString(date)}</span>;
+}
+
+function CurrentTime() {
+  const now = useNow();
+
+  const time = splitLocalDateTime(
+    toLocalDateTimeString(now.toString() as UtcString),
+  )[1];
+
+  return <span>{time}</span>;
 }

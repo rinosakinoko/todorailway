@@ -1,88 +1,79 @@
-import { useEffect, useMemo, useState } from "react";
-import { DispatchMutation } from "../../../../backend/useToDoRailway";
+import { useEffect, useState } from "react";
 import { ActivatedTimelineElementView } from "../../../../bindings/contracts";
 
-import { nowISOString, secToHourMinSecString } from "../../../../utils/time";
+import {
+  devideLocalDateTimeIntoStrings,
+  secToHourMinSecString,
+  to2DigitString,
+  toLocalDateTimeString,
+  useNow,
+} from "../../../../utils/time";
 
 import { t } from "i18next";
-import { CircleCheck } from "lucide-react";
+import { Play } from "lucide-react";
 import { deriveTimerInfo } from "./deriveTimerInfo";
 import { AnimatePresence, motion } from "framer-motion";
 import { RunningView } from "../..";
-import GuardedButton from "../../../../components/GuardedButton";
 
 export function ActiveTimelineElement({
   view,
-  tasks,
-  mutation,
   mode,
 }: {
   view: ActivatedTimelineElementView;
   tasks: RunningView["tasks"];
-  mutation: DispatchMutation;
   mode: "segment" | "buffer";
 }) {
-  const tasksAllCompleted = useMemo(() => {
-    return tasks
-      .filter((t) => t.elementId === view.id)
-      .every((t) => t.status.status === "completed");
-  }, [tasks, view.id]);
+  const segStart = devideLocalDateTimeIntoStrings(
+    toLocalDateTimeString(view.segmentStart),
+  );
+  const bufStart = devideLocalDateTimeIntoStrings(
+    toLocalDateTimeString(view.bufferStart),
+  );
 
+  const bufEnd = devideLocalDateTimeIntoStrings(
+    toLocalDateTimeString(view.end),
+  );
   return (
     <AnimatePresence mode="wait">
       <motion.div
-        className={`flex flex-col gap-4 rounded-lg border-2 bg-gray-800 p-4 drop-shadow-sm ${mode === "segment" ? "border-sky-500 drop-shadow-sky-500" : "border-gray-500 drop-shadow-gray-500"}`}
+        className={`flex flex-col gap-2 rounded-lg border-3 bg-black p-4 drop-shadow-sm ${mode === "segment" ? "border-sky-600 drop-shadow-sky-600" : "border-mist-600 drop-shadow-mist-600"}`}
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 20 }}
         key={view.id}
       >
         <p
-          className={`flex flex-row items-center justify-center gap-2 rounded-lg bg-gray-700 p-1 text-center text-xl font-bold ${mode === "segment" ? "" : "text-white/50"}`}
+          className={`line-clamp-1 flex flex-row items-center justify-center gap-2 overflow-hidden rounded-md bg-mist-800 p-1 text-left text-3xl font-bold text-ellipsis whitespace-nowrap ${mode === "segment" ? "" : "text-white/50"}`}
         >
-          {mode === "buffer" && (
-            <motion.span
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-              key={view.name}
-            >
-              <CircleCheck className="font-bold text-lime-500" size={30} />
-            </motion.span>
+          {mode === "segment" ? (
+            <span>{view.name}</span>
+          ) : (
+            <span>{t("dispatch.takingBreak")}</span>
           )}
-          {view.name}
         </p>
-        <div className="flex flex-row items-center justify-around">
-          <p className="text-3xl">
+        <p className="flex flex-row items-center justify-center gap-2 text-center text-lg font-bold text-mist-400">
+          {mode === "segment" ? (
+            <>
+              {segStart.hour}:{to2DigitString(Number(segStart.minute))}
+              <Play size={14} />
+              {bufStart.hour}:{to2DigitString(Number(bufStart.minute))}
+            </>
+          ) : (
+            <>
+              {bufStart.hour}:{to2DigitString(Number(bufStart.minute))}
+              <Play size={14} />
+              {bufEnd.hour}:{to2DigitString(Number(bufEnd.minute))}
+            </>
+          )}
+        </p>
+        <div className="flex flex-row items-center justify-center">
+          <p>
             {mode === "segment" ? (
               <SegmentRestTimeDisplay view={view} />
             ) : (
               <BufferRestTimeDisplay view={view} />
             )}
           </p>
-          {mode === "segment" && !tasksAllCompleted ? (
-            <GuardedButton
-              className="w-1/3 rounded-lg bg-sky-500/70 p-2 text-center font-bold transition-transform hover:scale-105 active:scale-90"
-              confirmButtonColor="sky"
-              onClick={() =>
-                mutation.mutate({ kind: "progress", now: nowISOString() })
-              }
-              confirmMessage={t("dispatch.doneWithUncompletedTasksConfirm")}
-              confirmButtonLabel={t("dispatch.done")}
-              cancelButtonLabel={t("cancel")}
-            >
-              {t("dispatch.done")}
-            </GuardedButton>
-          ) : (
-            <button
-              onClick={() =>
-                mutation.mutate({ kind: "progress", now: nowISOString() })
-              }
-              className="w-1/3 rounded-lg bg-sky-500/70 p-2 text-center font-bold transition-transform hover:scale-105 active:scale-90"
-            >
-              {t("dispatch.done")}
-            </button>
-          )}
         </div>
       </motion.div>
     </AnimatePresence>
@@ -94,56 +85,30 @@ function SegmentRestTimeDisplay({
 }: {
   view: ActivatedTimelineElementView;
 }) {
-  const [now, setNow] = useState(new Date());
+  const now = useNow();
 
-  // setIntervalだと遅延が生じるので、requestAnimationFrameでほぼ正確に1秒ごと更新するようにする
-  useEffect(() => {
-    let animationFrameId: number;
-    const updateTimer = () => {
-      setNow(new Date());
-      // 次の描画タイミングで再度呼び出す（ループさせる）
-      animationFrameId = requestAnimationFrame(updateTimer);
-    };
+  const timeInfo = deriveTimerInfo(view, now);
 
-    // ループ開始
-    animationFrameId = requestAnimationFrame(updateTimer);
-
-    // クリーンアップ
-    return () => cancelAnimationFrame(animationFrameId);
-  }, []);
-
-  //  秒が変わった時だけ計算が走るように useMemo で最適化
-  const timeInfo = useMemo(() => {
-    return deriveTimerInfo(view, now);
-  }, [view, now.getSeconds()]); // 秒数(0〜59)が変わった時だけ実行
-
+  const displayInfo: RestTimeDisplayProps = {
+    displaySec: 0,
+    colorMode: "normal",
+  };
   if (timeInfo.delaySec > 0) {
-    return (
-      <span className="font-bold text-red-500">
-        <span className="text-xl">{t("dispatch.delay")} </span>
-        <span className="">{secToHourMinSecString(timeInfo.delaySec)}</span>
-      </span>
-    );
-  }
-  if (timeInfo.segRestSec > 0) {
-    return (
-      <span className="font-bold text-white">
-        {secToHourMinSecString(timeInfo.segRestSec)}
-      </span>
-    );
+    displayInfo.displaySec = timeInfo.delaySec;
+    displayInfo.colorMode = "delay";
+    displayInfo.label = t("dispatch.delay");
+  } else if (timeInfo.segRestSec > 0) {
+    displayInfo.displaySec = timeInfo.segRestSec;
+    displayInfo.colorMode = "normal";
+  } else {
+    displayInfo.displaySec = timeInfo.bufRestSec;
+    displayInfo.colorMode = "inBuffer";
+    displayInfo.label = t("dispatch.inBuffer");
   }
 
-  return (
-    <span className="inline-block text-center font-bold text-yellow-500">
-      <span className="text-sm">
-        {t("dispatch.inBuffer")}
-        {"  "}
-      </span>
-      <br />
-      <span>{secToHourMinSecString(timeInfo.bufRestSec)}</span>
-    </span>
-  );
+  return <RestTimeDisplay {...displayInfo} />;
 }
+
 function BufferRestTimeDisplay({
   view,
 }: {
@@ -159,25 +124,50 @@ function BufferRestTimeDisplay({
 
   const timeInfo = deriveTimerInfo(view, now);
 
+  const displayInfo: RestTimeDisplayProps = {
+    displaySec: timeInfo.bufRestSec,
+    colorMode: "normal",
+  };
+
   if (timeInfo.delaySec > 0) {
-    return (
-      <span className="font-bold text-red-500">
-        <span className="text-xl">
-          {t("dispatch.delay")}
-          {"  "}
-        </span>
-        <span className="">{secToHourMinSecString(timeInfo.delaySec)}</span>
-      </span>
-    );
+    displayInfo.displaySec = timeInfo.delaySec;
+    displayInfo.colorMode = "delay";
+    displayInfo.label = t("dispatch.delay");
+  } else {
+    displayInfo.displaySec = timeInfo.bufRestSec;
+    displayInfo.colorMode = "normal";
   }
 
+  return <RestTimeDisplay {...displayInfo} />;
+}
+type RestTimeDisplayProps = {
+  displaySec: number;
+  label?: string;
+  colorMode: "normal" | "inBuffer" | "delay";
+};
+function RestTimeDisplay({
+  displaySec,
+  label,
+  colorMode,
+}: RestTimeDisplayProps) {
+  let colorStyle = "";
+  switch (colorMode) {
+    case "normal":
+      colorStyle = "text-white";
+      break;
+    case "inBuffer":
+      colorStyle = "text-yellow-500";
+      break;
+    case "delay":
+      colorStyle = "text-red-500";
+      break;
+  }
   return (
-    <span className="font-bold text-white">
-      <span className="text-xl text-white/70">
-        {t("dispatch.takingBreak")}
-        {"  "}
-      </span>
-      <span>{secToHourMinSecString(timeInfo.bufRestSec)}</span>
+    <span
+      className={`inline-flex flex-row items-end justify-center gap-2 font-bold ${colorStyle}`}
+    >
+      {label && <span className="text-base">{label} </span>}
+      <span className="text-5xl">{secToHourMinSecString(displaySec)}</span>
     </span>
   );
 }

@@ -57,6 +57,7 @@
         "appVersion": "バージョン",
         "appWebsite": "公式サイト",
         "appDeveloperBlog": "開発者ブログ",
+        "rinoselium": "Rinos'elium",
         "privacyPolicy": "プライバシーポリシー",
         "termsOfService": "利用規約"
       }
@@ -205,6 +206,9 @@
     "extra": "臨時"
   },
   "loading": "読み込み中...",
+  "today": "今日",
+  "tomorrow": "明日",
+  "yesterday": "昨日",
   "minutes": "分",
   "hours": "時間",
   "dateTime": "{{year}}年{{month}}月{{day}}日 {{hour}}:{{minute}}",

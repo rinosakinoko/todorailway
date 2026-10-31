@@ -2,7 +2,7 @@ use thiserror::Error;
 
 use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
 
-use crate::models::RestoreError;
+use crate::models::CoreModelError;
 
 #[derive(Debug, Error)]
 pub enum CoreDispatchError {
@@ -21,8 +21,8 @@ pub enum CoreDispatchError {
     #[error(transparent)]
     Inspection(#[from] InspectionBrokenRefError),
 }
-impl From<RestoreError> for CoreDispatchError {
-    fn from(err: RestoreError) -> Self {
+impl From<CoreModelError> for CoreDispatchError {
+    fn from(err: CoreModelError) -> Self {
         Self::Initization(Box::new(err))
     }
 }

@@ -10,7 +10,7 @@ import { FollowingTimelineElement } from "./components/FollowingTimelineElement"
 import { TaskList } from "./components/TaskList";
 import { AnimatePresence, motion } from "motion/react";
 import { RunningHeader } from "./components/Header";
-import { Yabane } from "./components/Yabane";
+import { RailwayGraphic } from "./components/RailwayGraphic";
 
 export function MobileRunningContents({
   view,
@@ -40,11 +40,7 @@ export function MobileRunningContents({
           className={`absolute z-[-999] min-h-full w-full ${mode === "buffer" ? "hidden" : ""}`}
         >
           <div className="yabane-container">
-            <Yabane />
-            <Yabane />
-            <Yabane />
-            <Yabane />
-            <Yabane />
+            <RailwayGraphic />
           </div>
         </div>
 
@@ -85,7 +81,6 @@ export function MobileRunningContents({
           <ActiveTimelineElement
             view={view.activatedTimelineElement}
             tasks={view.tasks}
-            mutation={mutation}
             mode={mode}
           />
 
@@ -94,6 +89,7 @@ export function MobileRunningContents({
             segEndSec={view.activatedTimelineElement.bufferStart}
             segId={view.activatedTimelineElement.id}
             done={!!view.activatedTimelineElement.bufferStarted}
+            trainType={view.trainPath.trainType}
           />
         </article>
       </section>

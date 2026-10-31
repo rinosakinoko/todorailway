@@ -1,11 +1,8 @@
 use todorailway_types::{DraftScheduleId, DraftTemplateScheduleId, DraftTemplateTrainPathId};
 
-use crate::{
-    edit_session::{
-        DraftScheduleMapping, DraftTemplateSchedulePersistMap, DraftTemplateTrainPathMapping,
-        TemplateSchedulePersistMap, TemplateTrainPathPersistMap,
-    },
-    models::ScheduleMapping,
+use crate::models::{
+    DraftScheduleMapping, DraftTemplateSchedulePersistMap, DraftTemplateTrainPathMapping,
+    ScheduleMapping, TemplateSchedulePersistMap, TemplateTrainPathPersistMap,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]

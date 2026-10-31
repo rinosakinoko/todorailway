@@ -1,12 +1,12 @@
 use todorailway_contracts::{
     ActivatedTimelineElementView, DispatchCommandCandidate, DispatchSessionInfo, DispatcherView,
-    ScheduleView, TaskView, TimelineElementView, TrainPathView,
+    ScheduleDispatchView, TaskDispatchView, TimelineElementDispatchView, TrainPathDispatchView,
 };
 use todorailway_core::dispatch_session::{
     ActivatedTimelineElementView as CoreActivatedTimelineElementView,
-    DispatcherView as CoreDispatcherView, SchedueleView as CoreSchedueleView,
-    TaskView as CoreTaskView, TimelineElementView as CoreTimelineElementView,
-    TrainPathView as CoreTrainPathView,
+    DispatcherView as CoreDispatcherView, SchedueleDispatchView as CoreSchedueleView,
+    TaskDispatchView as CoreTaskView, TimelineElementDispatchView as CoreTimelineElementView,
+    TrainPathDispatchView as CoreTrainPathView,
 };
 
 pub(crate) fn dispatch_session_info_from_core(
@@ -66,15 +66,19 @@ pub(crate) fn core_dispathcer_view_into_contracts(core_view: CoreDispatcherView)
     }
 }
 
-pub(crate) fn core_schedule_view_into_contracts(core_view: CoreSchedueleView) -> ScheduleView {
-    ScheduleView {
+pub(crate) fn core_schedule_view_into_contracts(
+    core_view: CoreSchedueleView,
+) -> ScheduleDispatchView {
+    ScheduleDispatchView {
         key: core_view.key,
         name: core_view.name,
     }
 }
 
-pub(crate) fn core_train_path_view_into_contracts(core_view: CoreTrainPathView) -> TrainPathView {
-    TrainPathView {
+pub(crate) fn core_train_path_view_into_contracts(
+    core_view: CoreTrainPathView,
+) -> TrainPathDispatchView {
+    TrainPathDispatchView {
         id: core_view.id,
         name: core_view.name,
         train_type: core_view.train_type,
@@ -100,8 +104,8 @@ pub(crate) fn core_activated_timeline_element_view_into_contracts(
 
 pub(crate) fn core_timeline_element_view_into_contracts(
     core_view: CoreTimelineElementView,
-) -> TimelineElementView {
-    TimelineElementView {
+) -> TimelineElementDispatchView {
+    TimelineElementDispatchView {
         id: core_view.id,
         name: core_view.name,
         note: core_view.note,
@@ -110,8 +114,8 @@ pub(crate) fn core_timeline_element_view_into_contracts(
         end: core_view.end.into(),
     }
 }
-pub(crate) fn core_task_view_into_contracts(core_view: CoreTaskView) -> TaskView {
-    TaskView {
+pub(crate) fn core_task_view_into_contracts(core_view: CoreTaskView) -> TaskDispatchView {
+    TaskDispatchView {
         id: core_view.id,
         title: core_view.title,
         note: core_view.note,
@@ -145,7 +149,7 @@ pub(crate) fn derive_available_commands(
                             .map(|id| id == timeline_element.id)
                             .unwrap_or(true) // グローバルタスクも対象とするため、element_idがNoneのタスクも含める
                     })
-                    .map(|t| TaskView {
+                    .map(|t| TaskDispatchView {
                         id: t.id,
                         title: t.title.clone(),
                         note: t.note.clone(),

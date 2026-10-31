@@ -1,6 +1,5 @@
 import { ScheduleEditInfo } from "..";
 import { EditMutation } from "../../../backend/useToDoRailway";
-
 import {
   EditCommandForm,
   OperationInfo,
@@ -9,22 +8,20 @@ import {
   TimelineElementEditCommandForm,
   TrainPathEditCommandForm,
 } from "../../../bindings/contracts";
-
 import { useMutation } from "@tanstack/react-query";
-import ScheduleMain from "./main";
-import ScheduleHeader from "./header";
+import ScheduleHeaderContent from "./ScheduleHeaderContent";
 import {
   initScheduleEditInfoStore,
   resetScheduleEditInfoStore,
   updateScheduleEditInfoStore,
 } from "./infoStore";
-import { useCallback, useEffect } from "react";
-
+import { useCallback, useEffect, useState } from "react";
 import { DeepReadonly } from "../../../utils/customUtilityTypes";
-
-import { EditNavBar } from "../components/EditNavBar";
 import { t } from "i18next";
+import { PageWithDrawer } from "../../../components/PageWithDrawer";
+import ScheduleMainSection from "./ScheduleMainSection";
 
+export type ScheduleEditPage = "trainPathOrSpaceTime" | "task";
 export default function Schedule({
   view,
   mutation,
@@ -40,7 +37,7 @@ export default function Schedule({
       // 学習メモ：mutateAsyncを使うことで、mutateの完了を待つことができるようになります。
       await mutation.mutateAsync({ kind: "schedule", detail: command }, option);
     },
-    [mutation.mutateAsync],
+    [mutation],
   );
 
   initScheduleEditInfoStore(view, mutateSchedule);
@@ -54,26 +51,30 @@ export default function Schedule({
     };
   }, []);
 
-  const finalizeDisabled = !(view.warnings.length === 0);
+  const [page, setPage] = useState<ScheduleEditPage>("trainPathOrSpaceTime");
+
   return (
-    <>
-      {/*articleのpbはnavの高さ分だけ確保*/}
-      <article className="flex flex-col gap-3 p-1 pb-20">
-        <h1 className="sr-only">{t("edit.schedule.pageTitle")}</h1>
-        <EditNavBar
-          finalizeDisabled={finalizeDisabled}
-          close={async () => {
-            await mutation.mutateAsync({ kind: "close" });
-          }}
-          finalize={async () => {
-            await mutation.mutateAsync({ kind: "finalize" });
-          }}
-          notReEditable
-        />
-        <ScheduleHeader />
-        <ScheduleMain />
-      </article>
-    </>
+    <article className="flex flex-row">
+      <header className="relative w-100 min-w-70">
+        <div className="sticky top-0 left-0 h-screen w-full">
+          <h2 className="sr-only">{t("edit.schedule.pageTitle")}</h2>
+          <ScheduleHeaderContent
+            mutation={mutation}
+            setPage={setPage}
+            page={page}
+          />
+        </div>
+      </header>
+      <div className="h-full w-full">
+        <PageWithDrawer>
+          {(ctrls) => (
+            <article className="flex h-full w-full flex-col items-center justify-center gap-8 p-8">
+              <ScheduleMainSection drawerControls={ctrls} page={page} />
+            </article>
+          )}
+        </PageWithDrawer>
+      </div>
+    </article>
   );
 }
 
@@ -91,7 +92,7 @@ export type Mutator<
     | TrainPathEditCommandForm
     | TaskEditCommandForm
     | TimelineElementEditCommandForm,
-> = (command: F, option?: MutationCustomizeOptions) => Promise<void>;
+> = (_command: F, _option?: MutationCustomizeOptions) => Promise<void>;
 
 export function warningsIncludes<W extends { kind: string }>(
   warnings: DeepReadonly<W[]>,

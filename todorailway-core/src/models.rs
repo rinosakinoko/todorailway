@@ -1,8 +1,11 @@
-pub(crate) mod checked_mapping;
-pub(crate) mod domain;
-pub(crate) mod error;
-pub(crate) mod mapping;
+mod common;
+mod error;
+mod schedule;
+mod template_schedule;
+mod template_train_path;
 
-pub(crate) use domain::*;
-pub(crate) use error::RestoreError;
-pub use mapping::{ScheduleMapping, TaskMapping, TimelineElementMapping, TrainPathMapping};
+pub(crate) use common::*;
+pub use error::{CoreModelError, DraftMutationError, RestoreError};
+pub use schedule::*;
+pub use template_schedule::*;
+pub use template_train_path::*;

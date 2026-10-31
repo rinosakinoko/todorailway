@@ -5,19 +5,23 @@ import {
   DispatchCommandForm,
   DraftScheduleDatabaseCommandForm,
   DraftScheduleList,
+  DraftScheduleView,
   DraftTemplateScheduleDatabaseCommandForm,
   DraftTemplateScheduleList,
   DraftTemplateTrainPathDatabaseCommandForm,
   DraftTemplateTrainPathList,
+  DraftTemplateTrainPathView,
   EditCommandForm,
   OperationCommandForm,
   OperationInfo,
   ScheduleDatabaseCommandForm,
   ScheduleList,
+  ScheduleView,
   TemplateScheduleDatabaseCommandForm,
   TemplateScheduleList,
   TemplateTrainPathDatabaseCommandForm,
   TemplateTrainPathList,
+  TemplateTrainPathView,
 } from "../bindings/contracts";
 import {
   MutationCache,
@@ -88,29 +92,37 @@ QueryClient はアプリ起動時に1回だけ生成
 
 export type TodorailwayBackend = {
   applyOperationCommand: (
-    command: OperationCommandForm,
+    _command: OperationCommandForm,
   ) => Promise<OperationInfo>;
   applyDispatchCommand: (
-    command: DispatchCommandForm,
+    _command: DispatchCommandForm,
   ) => Promise<OperationInfo>;
-  applyEditCommand: (command: EditCommandForm) => Promise<OperationInfo>;
+  applyEditCommand: (_command: EditCommandForm) => Promise<OperationInfo>;
   getOperationInfo: () => Promise<OperationInfo>;
   applyScheduleDatabaseCommand: (
-    command: ScheduleDatabaseCommandForm,
+    _command: ScheduleDatabaseCommandForm,
   ) => Promise<ScheduleList>;
   applyTemplateScheduleDatabaseCommand: (
-    command: TemplateScheduleDatabaseCommandForm,
+    _command: TemplateScheduleDatabaseCommandForm,
   ) => Promise<TemplateScheduleList>;
   applyTemplateTrainPathDatabaseCommand: (
-    command: TemplateTrainPathDatabaseCommandForm,
+    _command: TemplateTrainPathDatabaseCommandForm,
   ) => Promise<TemplateTrainPathList>;
   applyDraftScheduleDatabaseCommand: (
-    command: DraftScheduleDatabaseCommandForm,
+    _command: DraftScheduleDatabaseCommandForm,
   ) => Promise<DraftScheduleList>;
   applyDraftTemplateScheduleDatabaseCommand: (
-    command: DraftTemplateScheduleDatabaseCommandForm,
+    _command: DraftTemplateScheduleDatabaseCommandForm,
   ) => Promise<DraftTemplateScheduleList>;
   applyDraftTemplateTrainPathDatabaseCommand: (
-    command: DraftTemplateTrainPathDatabaseCommandForm,
+    _command: DraftTemplateTrainPathDatabaseCommandForm,
   ) => Promise<DraftTemplateTrainPathList>;
+  loadSchedule: (_scheduleId: string) => Promise<ScheduleView>;
+  loadDraftSchedule: (_draftScheduleId: string) => Promise<DraftScheduleView>;
+  loadTemplateTrainPath: (
+    _templateTrainPathId: string,
+  ) => Promise<TemplateTrainPathView>;
+  loadDraftTemplateTrainPath: (
+    _draftTemplateTrainPathId: string,
+  ) => Promise<DraftTemplateTrainPathView>;
 };

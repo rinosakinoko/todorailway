@@ -1,8 +1,12 @@
-use crate::edit_session::{
-    commands::EditCommandForTemplateSchedule, error::InvalidOperationError,
-    models::warnings_for_template_schedule, persistence_request::PersistenceRequestBuilder,
-    DraftTemplateSchedule, DraftTemplateSchedulePersistMap, DraftTemplateScheduleView,
-    EditPersistOp,
+use crate::{
+    edit_session::{
+        commands::EditCommandForTemplateSchedule, error::InvalidOperationError,
+        persistence_request::PersistenceRequestBuilder, EditPersistOp,
+    },
+    models::{
+        warnings_for_template_schedule, CoreModelError, DraftTemplateSchedule,
+        DraftTemplateSchedulePersistMap, DraftTemplateScheduleView,
+    },
 };
 
 use super::*;
@@ -51,9 +55,14 @@ fn apply_command_to_draft_template_schedule(
 
         C::SetStartTime(t) => draft.set_start_time(t),
 
-        C::PushTrainPath(path) => draft.push_train_path(path.try_into()?),
+        C::PushTrainPath(path) => {
+            draft.push_train_path(path.try_into().map_err(Into::<CoreModelError>::into)?)
+        }
 
-        C::InsertTrainPath { index, path } => draft.insert_train_path(index, path.try_into()?)?,
+        C::InsertTrainPath { index, path } => draft.insert_train_path(
+            index,
+            path.try_into().map_err(Into::<CoreModelError>::into)?,
+        )?,
 
         C::PushSpaceTime(duration) => draft.push_space_time(duration),
 

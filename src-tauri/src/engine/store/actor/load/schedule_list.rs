@@ -29,7 +29,8 @@ pub(in super::super) fn load_schedule_list(conn: &Connection) -> Result<IoSchedu
             schedule_version,
             schedule_name,
             start_time,
-            is_archived
+            is_archived,
+            cached_duration_ms
         FROM 
             latest_schedule
         WHERE
@@ -47,6 +48,7 @@ pub(in super::super) fn load_schedule_list(conn: &Connection) -> Result<IoSchedu
                 name: row.get(2)?,
                 start_time_unix_ms: row.get(3)?,
                 is_archived: row.get(4)?,
+                cashed_duration_ms: row.get(5)?,
             })
         })
         .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::ScheduleList)))?

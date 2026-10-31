@@ -14,7 +14,8 @@ pub(in super::super) fn load_template_train_path_list(
         SELECT 
             template_id,
             template_name,
-            train_type
+            train_type,
+            cached_duration_ms
         FROM 
             template_train_path
         ",
@@ -27,6 +28,7 @@ pub(in super::super) fn load_template_train_path_list(
                 template_train_path_id: row.get(0)?,
                 name: row.get(1)?,
                 train_type: row.get(2)?,
+                cashed_duration_ms: row.get(3)?,
             })
         })
         .map_err(|e| internal_io_error(e, IoOp::Load(IoOpTarget::TemplateTrainPathList)))?

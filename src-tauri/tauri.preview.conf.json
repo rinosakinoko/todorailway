@@ -1,0 +1,22 @@
+{
+  "productName": "ToDoRailway Preview",
+  "identifier": "com.rinosakinoko.todorailway.preview",
+  "build": {
+    "beforeDevCommand": "npm run dev:tauri",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../dist",
+    "beforeBuildCommand": "cargo test && npm run build:tauri:preview"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "ToDoRailway Preview",
+        "width": 1200,
+        "minWidth": 768,
+        "height": 900,
+        "minHeight": 550,
+        "resizable": true
+      }
+    ]
+  }
+}

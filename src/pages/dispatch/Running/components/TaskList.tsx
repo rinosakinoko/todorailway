@@ -14,7 +14,7 @@ export function TaskList({
   mutation: DispatchMutation;
 }) {
   return (
-    <div className="flex h-full w-[90%] flex-col items-center justify-start gap-3 p-1">
+    <div className="flex h-[90%] w-[90%] flex-col items-center justify-start gap-3 p-1 py-10">
       <p className="text-center text-lg text-white/50">
         {tasks.filter((t) => t.elementId === elemId).length === 0 ? (
           <span>{t("dispatch.noTasksForThisTimelineElement")}</span>
@@ -47,6 +47,7 @@ function TaskListItem({
   return (
     <button
       key={t.id}
+      disabled={t.status.status === "completed"}
       onClick={() =>
         mutation.mutate({
           kind: "completeTask",
@@ -54,13 +55,13 @@ function TaskListItem({
           now: nowISOString(),
         })
       }
-      className={`\ flex w-full flex-row items-center justify-start gap-3 rounded-lg ${t.elementId === null ? "" : "bg-gray-500/20"} px-3 py-2 text-lg transition-transform ${t.status.status === "completed" ? "text-white/50" : "hover:scale-105 active:scale-95"}`}
+      className={`line-clamp-1 flex w-full max-w-full flex-row items-center justify-start gap-3 overflow-hidden rounded-sm bg-mist-800/50 px-3 py-2 text-lg text-ellipsis whitespace-nowrap transition-transform not-disabled:hover:scale-105 not-disabled:active:scale-95 disabled:bg-green-700/50 disabled:text-white/50`}
     >
       <span
-        className={`${t.status.status === "completed" ? "bg-lime-500/50" : "bg-gray-500/50"} h-6 w-6 rounded-sm border-2 border-gray-500`}
+        className={`${t.status.status === "completed" ? "border-green-700/50 bg-green-700/50" : "border-mist-600 bg-mist-800"} inline-flex h-6 w-6 min-w-6 items-center justify-center rounded-sm border-2`}
       >
         {t.status.status === "completed" && (
-          <Check className="mx-auto my-auto h-4 w-4 text-lime-500" />
+          <Check className="text-green-600" strokeWidth={3} size={25} />
         )}
       </span>
       {t.title}

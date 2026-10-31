@@ -1,3 +1,4 @@
+use chrono::TimeDelta;
 use todorailway_contracts as cont;
 use todorailway_io as io;
 
@@ -29,6 +30,7 @@ fn try_schedule_summary_io_to_contract(
             "start_time_unix_ms",
         )?
         .into(),
+        cached_duration_sec: TimeDelta::milliseconds(io.cashed_duration_ms).into(),
     })
 }
 
@@ -80,6 +82,7 @@ fn try_template_train_path_summary_io_to_contract(
             "template_train_path_id",
         )?,
         train_type: try_train_type_from_str(&io.train_type)?,
+        cached_duration_sec: TimeDelta::milliseconds(io.cashed_duration_ms).into(),
     })
 }
 pub(crate) fn try_draft_schedule_list_io_to_contract(

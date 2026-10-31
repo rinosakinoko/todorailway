@@ -38,8 +38,9 @@ export default defineConfig(async ({ mode }) => {
       alias: {
         "@entry":
           platform === "tauri"
-            ? path.resolve(__dirname, "./src/entry/tauri.ts")
-            : path.resolve(__dirname, "./src/entry/wasm.ts"),
+            ? path.resolve(import.meta.dirname, "./src/entry/tauri.ts")
+            : path.resolve(import.meta.dirname, "./src/entry/wasm.ts"),
+        "@": path.resolve(import.meta.dirname, "./src"),
       },
     },
 

@@ -61,22 +61,6 @@ pub(crate) fn try_naivetime_from_string(s: &str) -> Result<chrono::NaiveTime, En
     })
 }
 
-pub(crate) fn naivetime_into_string(time: chrono::NaiveTime) -> String {
-    time.format("%H:%M:%S").to_string()
-}
-
-pub(crate) fn naivedate_into_string(date: chrono::NaiveDate) -> String {
-    date.format("%Y-%m-%d").to_string()
-}
-
-pub(crate) fn try_naivedate_from_string(s: &str) -> Result<chrono::NaiveDate, EngineError> {
-    chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|e| EngineError {
-        op: EngineOp::DataParsing,
-        kind: EngineErrorKind::CorruptedData,
-        source: Box::new(e),
-    })
-}
-
 pub(crate) fn try_from_json_string<T: serde::de::DeserializeOwned>(
     json: &str,
 ) -> Result<T, EngineError> {

@@ -1,7 +1,10 @@
-use crate::edit_session::{
-    error::InvalidOperationError, models::warnings_for_template_train_path,
-    persistence_request::PersistenceRequestBuilder, DraftTemplateTrainPathMapping,
-    DraftTemplateTrainPathView, EditPersistOp,
+use crate::{
+    edit_session::{
+        error::InvalidOperationError, persistence_request::PersistenceRequestBuilder, EditPersistOp,
+    },
+    models::{
+        warnings_for_template_train_path, DraftTemplateTrainPathMapping, DraftTemplateTrainPathView,
+    },
 };
 
 use super::*;

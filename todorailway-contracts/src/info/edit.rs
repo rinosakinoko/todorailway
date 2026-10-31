@@ -2,22 +2,16 @@ mod schedule;
 mod template_schedule;
 mod template_train_path;
 pub use schedule::{
-    DraftScheduleView, DraftScheduleWarning, DraftTaskView, DraftTaskWarning,
-    DraftTimelineElementView, DraftTimelineElementWarning, DraftTrainPathOrSpaceTimeView,
-    DraftTrainPathView, DraftTrainPathWarning,
+    DraftScheduleWarning, DraftTaskWarning, DraftTimelineElementWarning, DraftTrainPathWarning,
 };
 use serde::{Deserialize, Serialize};
-pub use template_schedule::{
-    DraftTemplateScheduleView, DraftTemplateScheduleWarning, TemplateTimelineElementViewForDraft,
-    TemplateTrainPathOrSpaceTimeForDraftView, TemplateTrainPathViewForDraft,
-};
-pub use template_train_path::{
-    DraftTemplateTimelineElementView, DraftTemplateTimelineElementWarning,
-    DraftTemplateTrainPathView, DraftTemplateTrainPathWarning,
-};
+pub use template_schedule::DraftTemplateScheduleWarning;
+pub use template_train_path::{DraftTemplateTimelineElementWarning, DraftTemplateTrainPathWarning};
 use ts_rs::TS;
 
-use crate::EditCommandCandidate;
+use crate::{
+    DraftScheduleView, DraftTemplateScheduleView, DraftTemplateTrainPathView, EditCommandCandidate,
+};
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]

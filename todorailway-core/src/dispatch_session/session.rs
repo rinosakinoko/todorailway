@@ -29,7 +29,7 @@ use crate::{
         train_dispatcher::{dispatcher::TrainDispatcher, ActualDataDelta},
         CoreDispatchError, DispatchAvailableCommands,
     },
-    models::{Schedule, ScheduleMapping},
+    models::{CoreModelError, Schedule, ScheduleMapping},
 };
 mod actual;
 pub use actual::{ActualData, TimelineElementActualState};
@@ -79,7 +79,7 @@ impl DispatchSession {
     /// - scheduleの内容が不正な場合は、`CoreDispatchError::ValidationError`を返す。
     pub fn new(schedule: ScheduleMapping) -> Result<Self, CoreDispatchError> {
         let session_id = DispatchSessionId::new_v4();
-        let schedule = Schedule::try_from(schedule)?;
+        let schedule = Schedule::try_from(schedule).map_err(Into::<CoreModelError>::into)?;
         let dispatcher = TrainDispatcher::new(&schedule);
         let actual = ActualData::new(*schedule.key());
         Ok(Self {
@@ -96,7 +96,8 @@ impl DispatchSession {
     /// - snapshotがすでに完了済みのelem_idを保持している場合、`BrokenRestoreTripletError::SnapshotHasAlreadyFinishedTimelineElement.into::<CoreDispatchError>().into::<CoreDispatchError>()`を返す。
     /// - その他、snapshotやactualがscheduleに存在しないidを保持している場合もエラー(`BrokenRestoreTripletError::****HasBroken**Ref.into::<CoreDispatchError>().into::<CoreDispatchError>()`)。
     pub fn restore(triplet: RestoreTriplet) -> Result<Self, CoreDispatchError> {
-        let schedule = Schedule::try_from(triplet.schedule)?;
+        let schedule =
+            Schedule::try_from(triplet.schedule).map_err(Into::<CoreModelError>::into)?;
         Self::check_key_consistency(&schedule, &triplet.snapshot, &triplet.actual)?;
         Self::check_snapshot_consistency(&schedule, &triplet.snapshot)?;
         Self::check_actual_consistency(&schedule, &triplet.actual)?;
@@ -258,6 +259,10 @@ impl DispatchSession {
     }
     pub fn view(&self) -> Result<DispatcherView, CoreDispatchError> {
         DispatcherView::from(&self.dispatcher.snapshot(), &self.schedule, &self.actual)
+    }
+
+    pub fn schedule(&self) -> ScheduleMapping {
+        self.schedule.clone().into()
     }
 
     pub fn schedule_key(&self) -> ScheduleKey {
