@@ -46,38 +46,32 @@ jsonにはマイグレーション対応のために、バージョン情報を�
 
 ### テスト
 
-```
-snapshotが欠けても再生成できる
-snapshotとeventの不整合を検出・再生成できる
-同一時刻のイベント順序を保持できる
-状態更新とイベント追加が原子的に成功・失敗する
-別Definitionのtask_idを拒否できる
-イベントを最初から再生するとprojectionと同じ状態になる
-projectionを削除してもイベントから再生成できる
-snapshotを削除してもイベントから再生成できる
-```
+- [ ] snapshotが欠けても再生成できる
+- [ ] snapshotとeventの不整合を検出・再生成できる
+- [ ] 同一時刻のイベント順序を保持できる
+- [ ] 状態更新とイベント追加が原子的に成功・失敗する
+- [ ] 別Definitionのtask_idを拒否できる
+- [ ] イベントを最初から再生するとprojectionと同じ状態になる
+- [ ] projectionを削除してもイベントから再生成できる
+- [ ] snapshotを削除してもイベントから再生成できる
 
 ### rust側で保証すること
 
 #### 実績保存時
 
-```
-train_path_idが対象Definitionに属する
-timeline_element_idが対象TrainPathに属する
-task_idが対象TimelineElementに属する
-```
+- [ ] train_path_idが対象Definitionに属する
+- [ ] timeline_element_idが対象TrainPathに属する
+- [ ] task_idが対象TimelineElementに属する
 
 #### 再開時
 
-```
-event_sequenceに欠番・重複がない
-execution_idが一致している
-イベント対象IDがDefinitionに存在する
-イベントの順序が有効である
-イベント時刻が必要な範囲で矛盾しない
-task_completeが未完了Taskに対して行われている
-resumeがpause後に行われている
-```
+- [ ] event_sequenceに欠番・重複がない
+- [ ] execution_idが一致している
+- [ ] イベント対象IDがDefinitionに存在する
+- [ ] イベントの順序が有効である
+- [ ] イベント時刻が必要な範囲で矛盾しない
+- [ ] task_completeが未完了Taskに対して行われている
+- [ ] resumeがpause後に行われている
 
 ### 復元の方針
 

@@ -461,3 +461,130 @@ SQLの通常カラム:
 > **「すべてのJSON」ではなく、「将来の自分が読み直すJSON」にschemaVersionを付ける**
 
 という判断が適切です。形式を統一しすぎるより、**保存境界を明確にすること**が重要です。
+
+---
+
+はい、**復元時は`event_sequence`順に最初からイベントを適用し、現在状態とProjectionを再構築する**イメージで正しいです。
+
+ただし、次の方針は修正してください。
+
+> 復元時は順序整合性が取れている前提で読む
+
+これは危険です。**保存時に検証していても、DB破損・手動編集・将来のバグ・Migration不備は起こり得るため、復元時にも必ず検証**してください。
+
+## 保存時
+
+コマンド処理で、
+
+```text
+現在状態を検証
+→ 適用可能なイベントを生成
+→ トランザクション開始
+→ event_sequence採番
+→ イベント保存
+→ 現在状態・Projection更新
+→ commit
+```
+
+とします。
+
+不正な遷移は、イベント保存前に拒否します。
+
+```text
+BufferStart
+  └── SegmentRunningでなければエラー
+TaskComplete
+  └── 対象Taskが未完了でなければエラー
+Resume
+  └── Pausedでなければエラー
+```
+
+## 復元時
+
+```text
+イベントをsequence順に取得
+→ sequenceの連続性を検証
+→ 各イベントを状態へ適用
+→ 遷移可能性を検証
+→ 最終状態を生成
+→ 保存済みProjectionと比較
+→ 不一致ならイベントから再生成
+```
+
+検証対象は少なくとも次です。
+
+- `event_sequence`に欠番・重複がない
+- `execution_id`が一致している
+- イベント対象IDがDefinitionに存在する
+- イベントの順序が有効である
+- イベント時刻が必要な範囲で矛盾しない
+- `task_complete`が未完了Taskに対して行われている
+- `resume`が`pause`後に行われている
+
+## 整合性が取れなかった場合
+
+**イベントを飛ばす、並べ替える、未着手に戻す、という自動修復は避けてください。**
+
+```text
+復元失敗
+→ ExecutionをRestoreFailedとして隔離
+→ 元のイベントを削除・変更せず保持
+→ エラー理由と該当event_sequenceを記録
+→ 読み取り専用で表示
+→ ユーザーが新規Executionを開始するか選択
+```
+
+例えば専用テーブルを用意します。
+
+```sql
+CREATE TABLE execution_restore_failure (
+    execution_id TEXT PRIMARY KEY,
+    failed_at_unix_ms INTEGER NOT NULL,
+    failed_event_sequence INTEGER,
+    reason TEXT NOT NULL,
+    details_json TEXT NOT NULL CHECK (json_valid(details_json))
+);
+```
+
+## 重要な区別
+
+### Projectionだけが壊れている
+
+```text
+eventは正常
+Projectionが不一致
+```
+
+この場合は、**イベントからProjectionを再生成**できます。
+
+### Event自体が壊れている
+
+```text
+イベント順序不正
+イベント欠落
+不正な状態遷移
+```
+
+この場合は、**正史を再構築できないため復元不能**です。
+
+## アンチパターン ⚠️
+
+```text
+不正なイベントを無視して次へ進む
+```
+
+これは後続状態も壊す可能性があります。
+
+```text
+sequence 1: segment_start
+sequence 2: 不正なtask_complete
+sequence 3: timeline_element_complete
+```
+
+`sequence 2`だけ無視すると、実際には何が起きたか分からないまま、見かけ上正常な状態を作ってしまいます。
+
+結論は、
+
+> **保存時に不正遷移を防ぎ、復元時にも同じ不変条件を再検証する。失敗したらイベントを保全して隔離し、自動修復や自動初期化はしない。**
+
+です。100イベント程度なら、毎回この検証を行っても性能上の問題はほぼありません。
