@@ -3,14 +3,13 @@ use nonempty_collections::NonEmptyIterator;
 
 use crate::{
     dispatch_session::{
-        dto::dispatcher_snapshot::DispatcherSnapshot,
         error::{InvalidOperationError, InvariantViolatedError},
         inspector::{
             find_next_timeline_element_based_on_id, find_next_train_path_based_on_id,
             find_train_path_from_id,
         },
-        train_dispatcher::{status::DispatcherInternalStatus, ActualDataDelta},
-        CoreDispatchError,
+        train_dispatcher::{status::DispatcherInternalStatus, ExecutionDelta},
+        CoreDispatchError, ExecutionEventType, ScheduleExecution,
     },
     models::{Schedule, TimelineElement, TrainPath},
 };
@@ -26,27 +25,41 @@ impl TrainDispatcher {
     pub(crate) fn new(schedule: &Schedule) -> Self {
         let first_path_id = *schedule.train_paths().next().0.id();
         Self {
-            schedule_key: *schedule.key(),
+            schedule_key: schedule.key(),
             status: DispatcherInternalStatus::new(first_path_id),
         }
     }
 
-    pub(crate) fn restore(snapshot: DispatcherSnapshot) -> Self {
-        Self {
-            schedule_key: *snapshot.schedule_key(),
-            status: DispatcherInternalStatus::restore(snapshot),
-        }
+    pub(crate) fn restore(schedule: &Schedule, execution: &ScheduleExecution) -> Self {
+        let first_path_id = *schedule.train_paths().next().0.id();
+        let mut disp = Self {
+            schedule_key: schedule.key(),
+            status: DispatcherInternalStatus::new(first_path_id),
+        };
+        type E = ExecutionEventType;
+        execution
+            .events()
+            .for_each(|event| match event.event_type() {
+                E::SegmentStart { .. }
+                | E::BufferStart { .. }
+                | E::TimelineElementComplete { .. } => {
+                    disp.progress(event.occurred_at(), schedule).unwrap();
+                }
+                _ => {} // statusを復元するためには不要なイベントなので無視する
+            });
+
+        disp
     }
 
-    pub(crate) fn snapshot(&self) -> DispatcherSnapshot {
-        DispatcherSnapshot::from(self.schedule_key, self.status.clone())
+    pub(crate) fn status(&self) -> &DispatcherInternalStatus {
+        &self.status
     }
 
     pub(crate) fn progress(
         &mut self,
         now: DateTime<Utc>,
         schedule: &Schedule,
-    ) -> Result<(DispatcherSnapshot, Vec<ActualDataDelta>), CoreDispatchError> {
+    ) -> Result<Vec<ExecutionDelta>, CoreDispatchError> {
         type S = DispatcherInternalStatus;
         let (new_status, deltas) = match &self.status {
             S::BeforeDeparture { next_path_id, .. } => {
@@ -81,14 +94,14 @@ impl TrainDispatcher {
         };
 
         self.status = new_status;
-        let snapshot = self.snapshot();
-        Ok((snapshot, deltas))
+
+        Ok(deltas)
     }
     fn progress_from_before_departure(
         next_path_id: TrainPathId,
         now: DateTime<Utc>,
         schedule: &Schedule,
-    ) -> Result<(DispatcherInternalStatus, Vec<ActualDataDelta>), CoreDispatchError> {
+    ) -> Result<(DispatcherInternalStatus, Vec<ExecutionDelta>), CoreDispatchError> {
         let (next_path, first_elem) = {
             let next_path = find_train_path_from_id(schedule, next_path_id).ok_or(
                 InvariantViolatedError::TrainPathRefBroken {
@@ -99,7 +112,11 @@ impl TrainDispatcher {
             (next_path, first_elem)
         };
 
-        let delta = vec![ActualDataDelta::new_segment_running(*first_elem.id(), now)];
+        let delta = vec![ExecutionDelta::new_segment_running(
+            *next_path.id(),
+            *first_elem.id(),
+            now,
+        )];
 
         let new_status = DispatcherInternalStatus::SegmentRunning {
             path_id: *next_path.id(),
@@ -114,9 +131,9 @@ impl TrainDispatcher {
         elem_id: TimelineElementId,
         started_at: DateTime<Utc>,
         now: DateTime<Utc>,
-    ) -> Result<(DispatcherInternalStatus, Vec<ActualDataDelta>), CoreDispatchError> {
-        let delta = vec![ActualDataDelta::new_buffer_running(
-            elem_id, started_at, now,
+    ) -> Result<(DispatcherInternalStatus, Vec<ExecutionDelta>), CoreDispatchError> {
+        let delta = vec![ExecutionDelta::new_buffer_running(
+            path_id, elem_id, started_at, now,
         )?];
 
         let new_status = DispatcherInternalStatus::BufferRunning {
@@ -135,7 +152,7 @@ impl TrainDispatcher {
         started_at: DateTime<Utc>,
         now: DateTime<Utc>,
         schedule: &Schedule,
-    ) -> Result<(DispatcherInternalStatus, Vec<ActualDataDelta>), CoreDispatchError> {
+    ) -> Result<(DispatcherInternalStatus, Vec<ExecutionDelta>), CoreDispatchError> {
         let next_elem = {
             let cur_path = find_train_path_from_id(schedule, path_id)
                 .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id })?;
@@ -143,7 +160,8 @@ impl TrainDispatcher {
             Self::find_next_elem(cur_path, elem_id)?
         };
 
-        let mut deltas = vec![ActualDataDelta::new_element_finished(
+        let mut deltas = vec![ExecutionDelta::new_element_finished(
+            path_id,
             elem_id,
             segment_started_at,
             started_at,
@@ -152,7 +170,11 @@ impl TrainDispatcher {
 
         let new_status = match next_elem {
             Some(next_elem) => {
-                deltas.push(ActualDataDelta::new_segment_running(*next_elem.id(), now));
+                deltas.push(ExecutionDelta::new_segment_running(
+                    path_id,
+                    *next_elem.id(),
+                    now,
+                ));
                 DispatcherInternalStatus::SegmentRunning {
                     path_id,
                     elem_id: *next_elem.id(),

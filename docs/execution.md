@@ -106,6 +106,11 @@ pub(crate) enum DispatcherInternalStatus {
 
 ```
 
+- スナップショットからの復元ではなく、イベントから巻き戻すように変更
+- イベントはドメインを通してからIOに保存する。エラーになったのを保存したらまずいので。
+- timeline element の時間が確定したらそれを保存する
+- ついでにavailable commandsは廃止する。過剰性能なので。
+
 ## schema案
 
 ```sql

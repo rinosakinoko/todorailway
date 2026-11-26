@@ -3,8 +3,8 @@ use nonempty_collections::{vector::Iter, IntoNonEmptyIterator, NEVec, NonEmptyIt
 use todorailway_types::ScheduleKey;
 
 use crate::models::{
-    error::RestoreError, CheckedScheduleMapping, PositiveTimeDelta, ScheduleMapping,
-    ScheduleView, Task, TrainPath,
+    error::RestoreError, CheckedScheduleMapping, PositiveTimeDelta, ScheduleMapping, ScheduleView,
+    Task, TrainPath,
 };
 
 #[derive(Debug, Clone)]
@@ -20,8 +20,8 @@ pub(crate) struct Schedule {
 }
 
 impl Schedule {
-    pub(crate) fn key(&self) -> &ScheduleKey {
-        &self.key
+    pub(crate) fn key(&self) -> ScheduleKey {
+        self.key
     }
 
     pub(crate) fn name(&self) -> &str {

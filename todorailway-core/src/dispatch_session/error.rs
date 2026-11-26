@@ -10,7 +10,7 @@ pub enum CoreDispatchError {
     InvalidOperation(#[from] InvalidOperationError),
 
     #[error(transparent)]
-    Restore(#[from] BrokenRestoreTripletError),
+    Restore(#[from] SessionRestoreError),
 
     #[error(transparent)]
     InvariantViolated(#[from] InvariantViolatedError),
@@ -43,28 +43,23 @@ pub enum InvariantViolatedError {
 }
 
 #[derive(Debug, Error)]
-pub enum BrokenRestoreTripletError {
+pub enum SessionRestoreError {
     #[error("schedule key inconsistency detected")]
     InconsistentScheduleKey {
-        dispatcher_schedule_key: ScheduleKey,
-        schedule_schedule_key: ScheduleKey,
-        actual_schedule_key: ScheduleKey,
+        schedule_key: ScheduleKey,
+        executuon_schedule_key: ScheduleKey,
     },
 
-    #[error("Snapshot and actual data inconsistency detected. {details}")]
-    InconsistentSnapshotAndActual { details: String },
+    #[error("train path reference is invalid")]
+    InvalidTrainPathRef { train_path_id: TrainPathId },
 
-    #[error("Actual data has broken task_id reference")]
-    ActualDataHasBrokenTaskIdRef { task_id: TaskId },
+    #[error("timeline element reference is invalid")]
+    InvalidTimelineElementRef {
+        timeline_element_id: TimelineElementId,
+    },
 
-    #[error("Actual data has broken timeline_element_id reference")]
-    ActualDataHasBrokenTimelineElementIdRef { element_id: TimelineElementId },
-
-    #[error("Snapshot has broken train_path_id reference")]
-    SnapshotHasBrokenTrainPathIdRef { path_id: TrainPathId },
-
-    #[error("Snapshot has broken timeline_element_id reference")]
-    SnapshotHasBrokenTimelineElementIdRef { element_id: TimelineElementId },
+    #[error("task reference is invalid")]
+    InvalidTaskRef { task_id: TaskId },
 }
 
 #[derive(Debug, Error)]

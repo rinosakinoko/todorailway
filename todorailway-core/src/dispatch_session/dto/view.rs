@@ -8,15 +8,14 @@ use todorailway_types::{
 
 use crate::{
     dispatch_session::{
-        dto::dispatcher_snapshot::DispatcherSnapshot,
         error::InvariantViolatedError,
         inspector::{
             calc_timeline_element_start_time, find_following_timeline_elements_after_id,
             find_following_train_paths_after_id, find_timeline_element_from_id_in_schedule,
             find_train_path_from_id,
         },
-        session::ActualData,
-        CoreDispatchError,
+        train_dispatcher::status::DispatcherInternalStatus,
+        CoreDispatchError, ExecutionEventType, ScheduleExecution,
     },
     models::{Schedule, Task, TimelineElement, TrainPath},
 };
@@ -48,12 +47,12 @@ impl DispatcherView {
     /// - BeforeDepartureなのにNextPathがない状態では`DispatcherError::InvariantViolated`
     /// - dispatcherInternalStatusがscheduleにないpathやelemのidを保持していた場合、`ScheduleError::TrainPathRefBroken`や`ScheduleError::TimelineElementRefBroken`
     pub(crate) fn from(
-        snapshot: &DispatcherSnapshot,
         schedule: &Schedule,
-        actual: &ActualData,
+        status: &DispatcherInternalStatus,
+        execution: &ScheduleExecution,
     ) -> Result<Self, CoreDispatchError> {
-        type S = DispatcherSnapshot;
-        match snapshot {
+        type S = DispatcherInternalStatus;
+        match status {
             S::BeforeDeparture { next_path_id, .. } => {
                 let next_train_path = find_train_path_from_id(schedule, *next_path_id).ok_or(
                     InvariantViolatedError::TrainPathRefBroken {
@@ -75,7 +74,7 @@ impl DispatcherView {
                 elem_id,
                 started_at,
                 ..
-            } => running_view(schedule, *path_id, *elem_id, *started_at, None, actual),
+            } => running_view(schedule, *path_id, *elem_id, *started_at, None, execution),
             S::BufferRunning {
                 path_id,
                 elem_id,
@@ -88,7 +87,7 @@ impl DispatcherView {
                 *elem_id,
                 *segment_started_at,
                 Some(*started_at),
-                actual,
+                execution,
             ),
             S::Finished { .. } => Ok(Self::Finished {
                 schedule: SchedueleDispatchView::from(schedule),
@@ -111,7 +110,7 @@ fn running_view(
     elem_id: TimelineElementId,
     segment_started_at: DateTime<Utc>,
     buffer_started_at: Option<DateTime<Utc>>,
-    actual: &ActualData,
+    execution: &ScheduleExecution,
 ) -> Result<DispatcherView, CoreDispatchError> {
     let train_path = find_train_path_from_id(schedule, path_id)
         .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id })?;
@@ -135,7 +134,7 @@ fn running_view(
         following_timeline_elements: following_timeline_element_views(train_path, elem_id)?,
         tasks: schedule
             .tasks()
-            .map(|t| TaskDispatchView::from(t, actual))
+            .map(|t| TaskDispatchView::from(t, execution))
             .collect(),
     })
 }
@@ -181,7 +180,7 @@ pub struct SchedueleDispatchView {
 impl From<&Schedule> for SchedueleDispatchView {
     fn from(validated: &Schedule) -> Self {
         Self {
-            key: *validated.key(),
+            key: validated.key(),
             name: validated.name().into(),
         }
     }
@@ -273,11 +272,17 @@ pub struct TaskDispatchView {
 }
 
 impl TaskDispatchView {
-    fn from(task: &Task, actual: &ActualData) -> Self {
-        let status = actual
-            .tasks_completed_at()
-            .find(|t| t.0 == task.id())
-            .map(|t| TaskStatus::Completed { completed_at: *t.1 })
+    fn from(task: &Task, execution: &ScheduleExecution) -> Self {
+        let status = execution
+            .events()
+            .filter_map(|e| match e.event_type() {
+                ExecutionEventType::TaskComplete { task_id, .. } if task_id == task.id() => {
+                    Some(e.occurred_at())
+                }
+                _ => None,
+            })
+            .map(|t| TaskStatus::Completed { completed_at: t })
+            .last()
             .unwrap_or(TaskStatus::Pending);
 
         Self {

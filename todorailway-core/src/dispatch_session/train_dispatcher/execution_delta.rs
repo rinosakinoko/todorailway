@@ -1,29 +1,33 @@
 use chrono::{DateTime, Utc};
-use todorailway_types::TimelineElementId;
+use todorailway_types::{TimelineElementId, TrainPathId};
 
-use crate::dispatch_session::{error::InvalidOperationError, session::TimelineElementActualState};
+use crate::dispatch_session::error::InvalidOperationError;
 
 /// DispatcherとSessionの通信用
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) enum ActualDataDelta {
+pub(crate) enum ExecutionDelta {
     TimelineElement {
+        train_path_id: TrainPathId,
         element_id: TimelineElementId,
-        element_state: TimelineElementActualState,
+        element_state: ExecutionTimelineElementState,
     },
 }
 
-impl ActualDataDelta {
+impl ExecutionDelta {
     pub(crate) fn new_segment_running(
+        train_path_id: TrainPathId,
         element_id: TimelineElementId,
         segment_started_at: DateTime<Utc>,
     ) -> Self {
         Self::TimelineElement {
+            train_path_id,
             element_id,
-            element_state: TimelineElementActualState::SegmentRunning { segment_started_at },
+            element_state: ExecutionTimelineElementState::SegmentRunning { segment_started_at },
         }
     }
 
     pub(crate) fn new_buffer_running(
+        train_path_id: TrainPathId,
         element_id: TimelineElementId,
         segment_started_at: DateTime<Utc>,
         buffer_started_at: DateTime<Utc>,
@@ -38,8 +42,9 @@ impl ActualDataDelta {
             });
         }
         Ok(Self::TimelineElement {
+            train_path_id,
             element_id,
-            element_state: TimelineElementActualState::BufferRunning {
+            element_state: ExecutionTimelineElementState::BufferRunning {
                 segment_started_at,
                 buffer_started_at,
             },
@@ -47,6 +52,7 @@ impl ActualDataDelta {
     }
 
     pub(crate) fn new_element_finished(
+        train_path_id: TrainPathId,
         element_id: TimelineElementId,
         segment_started_at: DateTime<Utc>,
         buffer_started_at: DateTime<Utc>,
@@ -61,12 +67,29 @@ impl ActualDataDelta {
             });
         }
         Ok(Self::TimelineElement {
+            train_path_id,
             element_id,
-            element_state: TimelineElementActualState::Finished {
+            element_state: ExecutionTimelineElementState::Finished {
                 segment_started_at,
                 buffer_started_at,
                 ended_at,
             },
         })
     }
+}
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub(crate) enum ExecutionTimelineElementState {
+    SegmentRunning {
+        segment_started_at: DateTime<Utc>,
+    },
+    BufferRunning {
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
+    },
+    Finished {
+        segment_started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
+        ended_at: DateTime<Utc>,
+    },
 }

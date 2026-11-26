@@ -1,5 +1,6 @@
 mod dto;
 mod error;
+mod execution;
 mod inspector;
 mod session;
 pub(crate) mod train_dispatcher;
@@ -8,7 +9,5 @@ pub(crate) mod train_dispatcher;
 
 pub use dto::*;
 pub use error::CoreDispatchError;
-pub use session::{
-    ActualData, DispatchResponce, DispatchSession, DispatchSessionId, DispatchSessionResponse,
-    RestoreTriplet, TimelineElementActualState,
-};
+pub use execution::{ExecutionEvent, ExecutionEventType, ExecutionState, ScheduleExecution};
+pub use session::{DispatchResponce, DispatchSession, DispatchSessionId, DispatchSessionResponse};
