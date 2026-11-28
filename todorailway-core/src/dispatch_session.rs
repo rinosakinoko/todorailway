@@ -10,4 +10,4 @@ pub(crate) mod train_dispatcher;
 pub use dto::*;
 pub use error::CoreDispatchError;
 pub use execution::{ExecutionEvent, ExecutionEventType, ExecutionState, ScheduleExecution};
-pub use session::{DispatchResponce, DispatchSession, DispatchSessionId, DispatchSessionResponse};
+pub use session::{DispatchSession, DispatchSessionId, DispatchSessionResponse};

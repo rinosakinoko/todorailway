@@ -1,7 +1,7 @@
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 use crate::{
-    dispatch_session::{dto::DispatchPersistOp as PersistOp, DispatchSession},
+    dispatch_session::{DispatchSession, DispatchSessionResponse, ExecutionEventType},
     test_fixture::set_up_schedule,
 };
 fn base_time() -> DateTime<Utc> {
@@ -29,19 +29,13 @@ fn progress_after_new_succeeds() {
     let mut session = setup_session();
 
     // when
-    let (_, req) = session.progress(base_time()).unwrap();
+    let DispatchSessionResponse { deltas, .. } = session.progress(base_time()).unwrap();
 
     // then
-    // progress後のreqはsnapshotの保存と、TimelineElement開始の保存が合計2件含まれる。順不同
-    assert_eq!(req.ops().len(), 2);
-    assert!(req
-        .ops()
+    assert_eq!(deltas.len(), 1);
+    assert!(deltas
         .iter()
-        .any(|op| matches!(op, PersistOp::InsertDispatcherSnapshot(_))));
-    assert!(req
-        .ops()
-        .iter()
-        .any(|op| { matches!(op, PersistOp::UpsertTimelineElementActual { .. }) }));
+        .any(|e| { matches!(e.event_type(), ExecutionEventType::SegmentStart { .. }) }));
 }
 
 #[test]
@@ -51,19 +45,13 @@ fn progress_after_progress_succeeds() {
     let _ = session.progress(base_time_plus_minutes(10)).unwrap();
 
     // when
-    let (_, req) = session.progress(base_time_plus_minutes(20)).unwrap();
-
+    let DispatchSessionResponse { deltas, .. } =
+        session.progress(base_time_plus_minutes(20)).unwrap();
     // then
-    // progress後のreqはsnapshotの保存と、Buffer開始の保存が合計2件含まれる。順不同
-    assert_eq!(req.ops().len(), 2);
-    assert!(req
-        .ops()
+    assert_eq!(deltas.len(), 1);
+    assert!(deltas
         .iter()
-        .any(|op| matches!(op, PersistOp::InsertDispatcherSnapshot(_))));
-    assert!(req
-        .ops()
-        .iter()
-        .any(|op| { matches!(op, PersistOp::UpsertTimelineElementActual { .. }) }));
+        .any(|e| { matches!(e.event_type(), ExecutionEventType::BufferStart { .. }) }));
 }
 
 #[test]
@@ -74,17 +62,19 @@ fn progress_after_double_progress_succeeds() {
     let _ = session.progress(base_time_plus_minutes(20)).unwrap();
 
     // when
-    let (_, req) = session.progress(base_time_plus_minutes(30)).unwrap();
+    let DispatchSessionResponse { deltas, .. } =
+        session.progress(base_time_plus_minutes(30)).unwrap();
 
     // then
     // progress後のreqはsnapshotの保存と、Buffer終了保存、次のelem開始の保存が合計3件含まれる。順不同
-    assert_eq!(req.ops().len(), 3);
-    assert!(req
-        .ops()
+    assert_eq!(deltas.len(), 2);
+    assert!(deltas.iter().any(|e| {
+        matches!(
+            e.event_type(),
+            ExecutionEventType::TimelineElementComplete { .. }
+        )
+    }));
+    assert!(deltas
         .iter()
-        .any(|op| matches!(op, PersistOp::InsertDispatcherSnapshot(_))));
-    assert!(req
-        .ops()
-        .iter()
-        .any(|op| { matches!(op, PersistOp::UpsertTimelineElementActual { .. }) }));
+        .any(|e| { matches!(e.event_type(), ExecutionEventType::SegmentStart { .. }) }));
 }

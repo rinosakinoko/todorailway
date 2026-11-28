@@ -12,23 +12,24 @@
 use chrono::{DateTime, Utc};
 use nonempty_collections::NonEmptyIterator;
 use serde::{Deserialize, Serialize};
-use todorailway_types::{ScheduleKey, TaskId, TimelineElementId, TrainPathId};
+use todorailway_types::{ScheduleKey, TaskId};
 use uuid::Uuid;
 
 use crate::{
     dispatch_session::{
-        dto::view::DispatcherView, error::SessionRestoreError,
-        train_dispatcher::dispatcher::TrainDispatcher, CoreDispatchError,
-        DispatchAvailableCommands, ExecutionEvent, ExecutionEventType, ScheduleExecution,
+        dto::view::DispatcherView,
+        error::{InvalidOperationError, SessionRestoreError},
+        inspector::find_task_from_id,
+        train_dispatcher::{dispatcher::TrainDispatcher, status::DispatcherInternalStatus},
+        CoreDispatchError, ExecutionEvent, ExecutionEventType, ScheduleExecution,
     },
     models::{CoreModelError, Schedule, ScheduleMapping},
 };
 
-pub type DispatchSessionResponse = (DispatcherView, ScheduleExecution);
-pub struct DispatchResponce {
+pub struct DispatchSessionResponse {
     pub view: DispatcherView,
-    pub available_commands: DispatchAvailableCommands,
     pub execution: ScheduleExecution,
+    pub deltas: Vec<ExecutionEvent>,
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
@@ -84,6 +85,7 @@ impl DispatchSession {
     ) -> Result<Self, CoreDispatchError> {
         let schedule = Schedule::try_from(schedule).map_err(Into::<CoreModelError>::into)?;
         Self::check_key_consistency(&schedule, &execution)?;
+        Self::check_execution_consistency(&schedule, &execution)?;
 
         Ok(Self {
             session_id: DispatchSessionId::new_v4(),
@@ -111,37 +113,23 @@ impl DispatchSession {
         schedule: &Schedule,
         execution: &ScheduleExecution,
     ) -> Result<(), CoreDispatchError> {
-        execution.events().try_for_each(|event| {
-            type T = ExecutionEventType;
-            match event.event_type() {
-                T::SegmentStart {
-                    train_path_id,
-                    timeline_element_id,
-                }
-                | T::BufferStart {
-                    train_path_id,
-                    timeline_element_id,
-                }
-                | T::TimelineElementComplete {
-                    train_path_id,
-                    timeline_element_id,
-                } => schedule
-                    .train_paths()
-                    .find(|p| p.id() == train_path_id)
-                    .ok_or(SessionRestoreError::InvalidTrainPathRef {
-                        train_path_id: *train_path_id,
-                    })?
-                    .timeline_elements()
-                    .any(|t| t.id() == timeline_element_id)
-                    .ok_or(SessionRestoreError::InvalidTimelineElementRef {
-                        timeline_element_id: *timeline_element_id,
-                    }),
-                T::TaskComplete {
-                    train_path_id,
-                    timeline_element_id,
-                    task_id,
-                } => {
-                    schedule
+        execution
+            .events()
+            .try_for_each(|event| {
+                type T = ExecutionEventType;
+                match event.event_type() {
+                    T::SegmentStart {
+                        train_path_id,
+                        timeline_element_id,
+                    }
+                    | T::BufferStart {
+                        train_path_id,
+                        timeline_element_id,
+                    }
+                    | T::TimelineElementComplete {
+                        train_path_id,
+                        timeline_element_id,
+                    } => schedule
                         .train_paths()
                         .find(|p| p.id() == train_path_id)
                         .ok_or(SessionRestoreError::InvalidTrainPathRef {
@@ -151,16 +139,32 @@ impl DispatchSession {
                         .any(|t| t.id() == timeline_element_id)
                         .ok_or(SessionRestoreError::InvalidTimelineElementRef {
                             timeline_element_id: *timeline_element_id,
-                        })?;
-                    schedule
-                        .tasks()
-                        .any(|t| t.id() == task_id)
-                        .ok_or(SessionRestoreError::InvalidTaskRef { task_id: *task_id })
+                        }),
+                    T::TaskComplete {
+                        train_path_id,
+                        timeline_element_id,
+                        task_id,
+                    } => {
+                        schedule
+                            .train_paths()
+                            .find(|p| p.id() == train_path_id)
+                            .ok_or(SessionRestoreError::InvalidTrainPathRef {
+                                train_path_id: *train_path_id,
+                            })?
+                            .timeline_elements()
+                            .any(|t| t.id() == timeline_element_id)
+                            .ok_or(SessionRestoreError::InvalidTimelineElementRef {
+                                timeline_element_id: *timeline_element_id,
+                            })?;
+                        schedule
+                            .tasks()
+                            .any(|t| t.id() == task_id)
+                            .ok_or(SessionRestoreError::InvalidTaskRef { task_id: *task_id })
+                    }
+                    T::Resume {} | T::Pause {} | T::Cancel {} => Ok(()),
                 }
-                T::Resume {} | T::Pause {} | T::Cancel {} => Ok(()),
-            }
-        });
-        Ok(())
+            })
+            .map_err(Into::into)
     }
 
     // コンストラクタ
@@ -174,12 +178,24 @@ impl DispatchSession {
         &mut self,
         now: DateTime<Utc>,
     ) -> Result<DispatchSessionResponse, CoreDispatchError> {
-        let deltas = self.dispatcher.progress(now, &self.schedule)?;
-        deltas
+        let deltas = self
+            .dispatcher
+            .progress(now, &self.schedule)?
             .iter()
-            .for_each(|delta| self.execution.add_event_from_delta(delta, now));
+            .map(|d| ExecutionEvent::from_delta(d, now))
+            .collect::<Vec<_>>();
+        deltas
+            .clone()
+            .into_iter()
+            .for_each(|event| self.execution.add_event(event));
+
         let view = self.derive_view()?;
-        Ok((view, self.execution.clone()))
+
+        Ok(DispatchSessionResponse {
+            view,
+            execution: self.execution.clone(),
+            deltas,
+        })
     }
 
     // ## Errors
@@ -196,24 +212,46 @@ impl DispatchSession {
     // - その他、内部状態が不正になるとエラーを返すことがある。アプリを再起動する必要あり
     pub fn complete_task(
         &mut self,
-        train_path_id: TrainPathId,
-        timeline_element_id: TimelineElementId,
         task_id: TaskId,
         now: DateTime<Utc>,
     ) -> Result<DispatchSessionResponse, CoreDispatchError> {
-        self.execution.add_event(ExecutionEvent::new(
+        let status = self.dispatcher.status();
+        type S = DispatcherInternalStatus;
+        let S::SegmentRunning {
+            path_id, elem_id, ..
+        } = status
+        else {
+            return Err(CoreDispatchError::InvalidOperation(
+                InvalidOperationError::TaskCompleteNotAllowedInThisState {
+                    details: "現在の状態ではタスクを完了できません".to_string(),
+                },
+            ));
+        };
+
+        find_task_from_id(&self.schedule, task_id).ok_or(CoreDispatchError::InvalidOperation(
+            InvalidOperationError::TaskCompleteNotAllowedInThisState {
+                details: "指定されたtask_idはscheduleに存在しません".to_string(),
+            },
+        ))?;
+
+        let event = ExecutionEvent::new(
             now,
             ExecutionEventType::TaskComplete {
-                train_path_id,
-                timeline_element_id,
+                train_path_id: *path_id,
+                timeline_element_id: *elem_id,
                 task_id,
             },
-        ));
+        );
+        self.execution.add_event(event.clone());
 
         // taskの完了はDispatcherの状態遷移に影響しないため、snapshotは現状のまま使用可能。
         let view = DispatcherView::from(&self.schedule, self.dispatcher.status(), &self.execution)?;
 
-        Ok((view, self.execution.clone()))
+        Ok(DispatchSessionResponse {
+            view,
+            execution: self.execution.clone(),
+            deltas: vec![event],
+        })
     }
     // ユースケースメソッド
     // <---------------
@@ -227,7 +265,9 @@ impl DispatchSession {
     pub fn view(&self) -> Result<DispatcherView, CoreDispatchError> {
         DispatcherView::from(&self.schedule, self.dispatcher.status(), &self.execution)
     }
-
+    pub fn execution(&self) -> &ScheduleExecution {
+        &self.execution
+    }
     pub fn schedule(&self) -> ScheduleMapping {
         self.schedule.clone().into()
     }

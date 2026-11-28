@@ -13,11 +13,10 @@ use crate::{
     },
     models::{Schedule, TimelineElement, TrainPath},
 };
-use todorailway_types::{ScheduleKey, TimelineElementId, TrainPathId};
+use todorailway_types::{TimelineElementId, TrainPathId};
 
 #[derive(Debug, Clone)]
 pub(crate) struct TrainDispatcher {
-    schedule_key: ScheduleKey,
     status: DispatcherInternalStatus,
 }
 
@@ -25,7 +24,6 @@ impl TrainDispatcher {
     pub(crate) fn new(schedule: &Schedule) -> Self {
         let first_path_id = *schedule.train_paths().next().0.id();
         Self {
-            schedule_key: schedule.key(),
             status: DispatcherInternalStatus::new(first_path_id),
         }
     }
@@ -33,7 +31,6 @@ impl TrainDispatcher {
     pub(crate) fn restore(schedule: &Schedule, execution: &ScheduleExecution) -> Self {
         let first_path_id = *schedule.train_paths().next().0.id();
         let mut disp = Self {
-            schedule_key: schedule.key(),
             status: DispatcherInternalStatus::new(first_path_id),
         };
         type E = ExecutionEventType;
@@ -299,7 +296,7 @@ mod status_tests {
         ));
         assert!(result.is_ok());
         // 開始時の保存要求があるはず
-        assert_eq!(result.unwrap().1.len(), 1);
+        assert_eq!(result.unwrap().len(), 1);
     }
 
     #[test]
@@ -319,7 +316,7 @@ mod status_tests {
             DispatcherInternalStatus::BufferRunning { .. }
         ));
         assert!(result.is_ok());
-        assert!(!result.unwrap().1.is_empty());
+        assert!(!result.unwrap().is_empty());
     }
 
     #[test]
@@ -342,7 +339,7 @@ mod status_tests {
             DispatcherInternalStatus::SegmentRunning { .. }
         ));
         assert!(result.is_ok());
-        assert!(!result.unwrap().1.is_empty());
+        assert!(!result.unwrap().is_empty());
     }
 
     #[test]
@@ -366,7 +363,7 @@ mod status_tests {
             DispatcherInternalStatus::Finished
         ));
         assert!(result.is_ok());
-        assert!(!result.unwrap().1.is_empty());
+        assert!(!result.unwrap().is_empty());
     }
 
     #[test]
@@ -390,7 +387,7 @@ mod status_tests {
             DispatcherInternalStatus::BeforeDeparture { .. }
         ));
         assert!(result.is_ok());
-        assert!(!result.unwrap().1.is_empty());
+        assert!(!result.unwrap().is_empty());
     }
 
     #[test]

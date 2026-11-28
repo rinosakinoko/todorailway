@@ -56,49 +56,6 @@ impl ScheduleExecution {
     pub fn add_event(&mut self, event: ExecutionEvent) {
         self.events.push(event);
     }
-
-    pub fn add_event_from_delta(
-        &mut self,
-        delta: &ExecutionDelta,
-        now: chrono::DateTime<chrono::Utc>,
-    ) {
-        type S = ExecutionTimelineElementState;
-        match delta {
-            ExecutionDelta::TimelineElement {
-                train_path_id,
-                element_id,
-                element_state,
-            } => match element_state {
-                S::SegmentRunning { .. } => {
-                    self.events.push(ExecutionEvent::new(
-                        now,
-                        ExecutionEventType::SegmentStart {
-                            train_path_id: *train_path_id,
-                            timeline_element_id: *element_id,
-                        },
-                    ));
-                }
-                S::BufferRunning { .. } => {
-                    self.events.push(ExecutionEvent::new(
-                        now,
-                        ExecutionEventType::BufferStart {
-                            train_path_id: *train_path_id,
-                            timeline_element_id: *element_id,
-                        },
-                    ));
-                }
-                S::Finished { .. } => {
-                    self.events.push(ExecutionEvent::new(
-                        now,
-                        ExecutionEventType::TimelineElementComplete {
-                            train_path_id: *train_path_id,
-                            timeline_element_id: *element_id,
-                        },
-                    ));
-                }
-            },
-        }
-    }
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Copy)]
@@ -145,6 +102,39 @@ impl ExecutionEvent {
     }
     pub fn event_type(&self) -> &ExecutionEventType {
         &self.event_type
+    }
+
+    pub(crate) fn from_delta(delta: &ExecutionDelta, now: chrono::DateTime<chrono::Utc>) -> Self {
+        type S = ExecutionTimelineElementState;
+        match delta {
+            ExecutionDelta::TimelineElement {
+                train_path_id,
+                element_id,
+                element_state,
+            } => match element_state {
+                S::SegmentRunning { .. } => Self::new(
+                    now,
+                    ExecutionEventType::SegmentStart {
+                        train_path_id: *train_path_id,
+                        timeline_element_id: *element_id,
+                    },
+                ),
+                S::BufferRunning { .. } => Self::new(
+                    now,
+                    ExecutionEventType::BufferStart {
+                        train_path_id: *train_path_id,
+                        timeline_element_id: *element_id,
+                    },
+                ),
+                S::Finished { .. } => Self::new(
+                    now,
+                    ExecutionEventType::TimelineElementComplete {
+                        train_path_id: *train_path_id,
+                        timeline_element_id: *element_id,
+                    },
+                ),
+            },
+        }
     }
 }
 

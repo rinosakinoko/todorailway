@@ -81,4 +81,7 @@ pub enum InvalidOperationError {
 
     #[error("Time Consistency Violation: {details}")]
     TimeConsistencyViolation { details: String },
+
+    #[error("task complete is not allowed in this state: {details}")]
+    TaskCompleteNotAllowedInThisState { details: String },
 }
