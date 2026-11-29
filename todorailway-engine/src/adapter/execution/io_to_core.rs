@@ -10,14 +10,17 @@ use todorailway_core::dispatch_session::{
 
 use todorailway_io::{
     ExecutionEvent as IoEvent, ExecutionEventType as IoEventType, ExecutionState as IoExecState,
-    ScheduleExecution as IoExec,
+    ScheduleExecutionRestoreMetaData as IoExecMeta,
 };
 use todorailway_types::{
     ExecutionEventId, ScheduleExecutionId, ScheduleId, ScheduleKey, ScheduleVersionId, TaskId,
     TimelineElementId, TrainPathId,
 };
 
-pub(crate) fn try_io_execution_into_core(io: IoExec) -> Result<CoreExec, EngineError> {
+pub(crate) fn try_io_execution_into_core(
+    io: IoExecMeta,
+    io_events: Vec<IoEvent>,
+) -> Result<CoreExec, EngineError> {
     let exec_id = ScheduleExecutionId::from_uuid(try_string_into_uuid(
         io.execution_id.clone(),
         "execution_id",
@@ -34,16 +37,10 @@ pub(crate) fn try_io_execution_into_core(io: IoExec) -> Result<CoreExec, EngineE
         IoExecState::Running => CoreExecState::Running,
         IoExecState::Paused => CoreExecState::Paused,
         IoExecState::Cancelled => CoreExecState::Cancelled,
-        IoExecState::Completed {
-            finished_at_unix_ms: finished_at,
-        } => {
-            let finished_at = try_timestamp_millis_into_datetime(finished_at, "finished_at")?;
-            CoreExecState::Completed { finished_at }
-        }
+        IoExecState::Completed => CoreExecState::Completed,
     };
 
-    let events = io
-        .events
+    let events = io_events
         .into_iter()
         .map(try_io_event_into_core)
         .collect::<Result<Vec<_>, _>>()?;

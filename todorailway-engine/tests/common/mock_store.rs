@@ -1,14 +1,15 @@
 use std::{collections::HashMap, sync::Arc};
 
 use todorailway_io::{
-    DeleteOpType, DispatchPersistOp, DispatchPersistenceRequest, DispatchSessionInitData,
+    DeleteOpType, DispatchPersistOp, DispatchSessionInitData, ExecutionEvent, ExecutionState,
     IntoIoError, IoDraftSchedule, IoDraftScheduleList, IoDraftTemplateSchedule,
     IoDraftTemplateScheduleAndTrainPathsMappingTableColumn, IoDraftTemplateScheduleForRestore,
     IoDraftTemplateScheduleList, IoDraftTemplateTrainPath, IoDraftTemplateTrainPathList, IoError,
     IoErrorKind, IoOp, IoOpTarget, IoSchedule, IoScheduleList, IoScheduleSummary,
     IoTemplateSchedule, IoTemplateScheduleAndTrainPathsMappingTableColumn,
     IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
-    IoTemplateTrainPathList, SaveOpType, ScheduleExecution, TodorailwayStore, UpsertOpType,
+    IoTemplateTrainPathList, SaveOpType, ScheduleExecutionPersistMetaData,
+    ScheduleExecutionRestoreMetaData, TodorailwayStore, UpsertOpType,
     draft_template_schedule_persists_into_item_map_columns,
     template_schedule_persists_into_item_map_columns, test_todorailway_store,
     try_draft_template_schedule_item_map_columns_into_restore,
@@ -36,7 +37,7 @@ pub struct MockStoreInMemory {
     draft_template_schedule_item_map:
         AMHashMap<(String, u64), IoDraftTemplateScheduleAndTrainPathsMappingTableColumn>,
     draft_template_train_paths: AMVec<IoDraftTemplateTrainPath>,
-    schedule_executions: AMVec<ScheduleExecution>,
+    schedule_executions: AMVec<(ScheduleExecutionRestoreMetaData, Vec<ExecutionEvent>)>,
 }
 
 impl MockStoreInMemory {
@@ -59,49 +60,66 @@ impl MockStoreInMemory {
 impl TodorailwayStore for MockStoreInMemory {
     async fn apply_dispatch_persistence_request(
         &self,
-        request: DispatchPersistenceRequest,
+        meta: ScheduleExecutionPersistMetaData,
+        events: Vec<ExecutionEvent>,
     ) -> Result<(), IoError> {
-        match request.operation {
+        match meta.operation {
             DispatchPersistOp::UpsertEvents => {
                 let mut lock = self.schedule_executions.lock().await;
                 let exec = lock.iter_mut().find(|e| {
-                    e.execution_id == request.execution_id
-                        && e.schedule_id == request.schedule_id
-                        && e.schedule_version == request.schedule_version
+                    e.0.execution_id == meta.execution_id
+                        && e.0.schedule_id == meta.schedule_id
+                        && e.0.schedule_version == meta.schedule_version
                 });
 
                 match exec {
                     Some(e) => {
-                        e.events.extend(request.events);
-                        e.state = request.state;
+                        e.1.extend(events);
+                        e.0.state = meta.state;
                     }
                     None => {
-                        lock.push(ScheduleExecution {
-                            execution_id: request.execution_id,
-                            schedule_id: request.schedule_id,
-                            schedule_version: request.schedule_version,
-                            events: request.events,
-                            state: request.state,
-                            started_at_unix_ms: request.started_at_unix_ms,
-                        });
+                        let finished_at_unix_ms = match meta.state {
+                            ExecutionState::Completed => {
+                                events.iter().map(|e| e.occurred_at_unix_ms).max()
+                            }
+                            _ => None,
+                        };
+                        lock.push((
+                            ScheduleExecutionRestoreMetaData {
+                                execution_id: meta.execution_id,
+                                schedule_id: meta.schedule_id,
+                                schedule_version: meta.schedule_version,
+                                state: meta.state,
+                                started_at_unix_ms: meta.started_at_unix_ms,
+                                finished_at_unix_ms,
+                            },
+                            events,
+                        ));
                     }
                 }
             }
             DispatchPersistOp::OverwriteAllEvents => {
                 let mut lock = self.schedule_executions.lock().await;
                 lock.retain(|e| {
-                    !(e.execution_id == request.execution_id
-                        && e.schedule_id == request.schedule_id
-                        && e.schedule_version == request.schedule_version)
+                    !(e.0.execution_id == meta.execution_id
+                        && e.0.schedule_id == meta.schedule_id
+                        && e.0.schedule_version == meta.schedule_version)
                 });
-                lock.push(ScheduleExecution {
-                    execution_id: request.execution_id,
-                    schedule_id: request.schedule_id,
-                    schedule_version: request.schedule_version,
-                    events: request.events,
-                    state: request.state,
-                    started_at_unix_ms: request.started_at_unix_ms,
-                });
+                let finished_at_unix_ms = match meta.state {
+                    ExecutionState::Completed => events.iter().map(|e| e.occurred_at_unix_ms).max(),
+                    _ => None,
+                };
+                lock.push((
+                    ScheduleExecutionRestoreMetaData {
+                        execution_id: meta.execution_id,
+                        schedule_id: meta.schedule_id,
+                        schedule_version: meta.schedule_version,
+                        state: meta.state,
+                        started_at_unix_ms: meta.started_at_unix_ms,
+                        finished_at_unix_ms,
+                    },
+                    events,
+                ));
             }
         }
         Ok(())
@@ -323,7 +341,7 @@ impl TodorailwayStore for MockStoreInMemory {
         let execution = clone_amvec(&self.schedule_executions)
             .await
             .iter()
-            .find(|e| e.schedule_id == *s_id && e.schedule_version == s_ver)
+            .find(|e| e.0.schedule_id == *s_id && e.0.schedule_version == s_ver)
             .cloned();
 
         Ok(DispatchSessionInitData {

@@ -4,20 +4,18 @@ use todorailway_core::dispatch_session::{
 };
 
 use todorailway_io::{
-    DispatchPersistOp, DispatchPersistenceRequest as IoExecPersist, ExecutionEvent as IoEvent,
-    ExecutionEventType as IoEventType, ExecutionState as IoExecState,
+    DispatchPersistOp, ExecutionEvent as IoEvent, ExecutionEventType as IoEventType,
+    ExecutionState as IoExecState, ScheduleExecutionPersistMetaData as IoExecMeta,
 };
 
-pub(crate) fn persist_execution_full(core: CoreExec) -> IoExecPersist {
+pub(crate) fn persist_execution_full(core: CoreExec) -> (IoExecMeta, Vec<IoEvent>) {
     let exec_id = core.id().to_string();
     let schedule_key = core.schedule_key();
     let state = match core.state() {
         CoreExecState::Running => IoExecState::Running,
         CoreExecState::Paused => IoExecState::Paused,
         CoreExecState::Cancelled => IoExecState::Cancelled,
-        CoreExecState::Completed { finished_at } => IoExecState::Completed {
-            finished_at_unix_ms: finished_at.timestamp_millis(),
-        },
+        CoreExecState::Completed => IoExecState::Completed,
     };
 
     let events = core
@@ -28,25 +26,28 @@ pub(crate) fn persist_execution_full(core: CoreExec) -> IoExecPersist {
 
     let started_at = core.started_at().timestamp_millis();
 
-    IoExecPersist {
-        execution_id: exec_id,
-        schedule_id: schedule_key.id().to_string(),
-        schedule_version: schedule_key.version_value(),
+    (
+        IoExecMeta {
+            execution_id: exec_id,
+            schedule_id: schedule_key.id().to_string(),
+            schedule_version: schedule_key.version_value(),
+            state,
+            started_at_unix_ms: started_at,
+            operation: DispatchPersistOp::OverwriteAllEvents,
+        },
         events,
-        state,
-        started_at_unix_ms: started_at,
-        operation: DispatchPersistOp::OverwriteAllEvents,
-    }
+    )
 }
 
-pub(crate) fn persist_execution_delta(core: Vec<CoreEvent>, exec: &CoreExec) -> IoExecPersist {
+pub(crate) fn persist_execution_delta(
+    core: Vec<CoreEvent>,
+    exec: &CoreExec,
+) -> (IoExecMeta, Vec<IoEvent>) {
     let state = match exec.state() {
         CoreExecState::Running => IoExecState::Running,
         CoreExecState::Paused => IoExecState::Paused,
         CoreExecState::Cancelled => IoExecState::Cancelled,
-        CoreExecState::Completed { finished_at } => IoExecState::Completed {
-            finished_at_unix_ms: finished_at.timestamp_millis(),
-        },
+        CoreExecState::Completed => IoExecState::Completed,
     };
 
     let events = core
@@ -58,15 +59,17 @@ pub(crate) fn persist_execution_delta(core: Vec<CoreEvent>, exec: &CoreExec) -> 
     let schedule_key = exec.schedule_key();
     let started_at = exec.started_at().timestamp_millis();
 
-    IoExecPersist {
-        execution_id: execution_id.to_string(),
-        schedule_id: schedule_key.id().to_string(),
-        schedule_version: schedule_key.version_value(),
+    (
+        IoExecMeta {
+            execution_id: execution_id.to_string(),
+            schedule_id: schedule_key.id().to_string(),
+            schedule_version: schedule_key.version_value(),
+            state,
+            started_at_unix_ms: started_at,
+            operation: DispatchPersistOp::UpsertEvents,
+        },
         events,
-        state,
-        started_at_unix_ms: started_at,
-        operation: DispatchPersistOp::UpsertEvents,
-    }
+    )
 }
 
 fn execution_event_core_to_io(core: CoreEvent) -> IoEvent {

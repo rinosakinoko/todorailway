@@ -62,9 +62,7 @@ impl ScheduleExecution {
 pub enum ExecutionState {
     Running,
     Paused,
-    Completed {
-        finished_at: chrono::DateTime<chrono::Utc>,
-    },
+    Completed,
     Cancelled,
 }
 

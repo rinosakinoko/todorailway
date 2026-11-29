@@ -5,8 +5,8 @@ mod schedule;
 mod template_schedule;
 mod template_train_path;
 pub use dispatch::{
-    DispatchPersistOp, DispatchPersistenceRequest, ExecutionEvent, ExecutionEventType,
-    ExecutionState, ScheduleExecution,
+    DispatchPersistOp, ExecutionEvent, ExecutionEventType, ExecutionState,
+    ScheduleExecutionPersistMetaData, ScheduleExecutionRestoreMetaData,
 };
 
 pub use data::{

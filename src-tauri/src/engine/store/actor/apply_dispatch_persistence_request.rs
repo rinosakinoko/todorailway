@@ -1,12 +1,12 @@
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use todorailway_io::{
     ActualDataKind, ActualTaskCompletion, ActualTimelineElement, DispatchPersistOp as PersistOp,
-    DispatchPersistenceRequest, DispatcherSnapshot, IoError, IoErrorKind, IoOp,
+    DispatcherSnapshot, IoError, IoErrorKind, IoOp, ScheduleExecutionPersistMetaData,
 };
 
 pub(super) fn apply_dispatch_persistence_request(
     conn: &mut Connection,
-    persistence_request: DispatchPersistenceRequest,
+    persistence_request: ScheduleExecutionPersistMetaData,
     saved_at_millis: i64,
 ) -> Result<(), IoError> {
     // 永続化リクエストは、一度にすべてを正しく処理できないとデータが破損するので、全体を一つのトランザクションで処理する。

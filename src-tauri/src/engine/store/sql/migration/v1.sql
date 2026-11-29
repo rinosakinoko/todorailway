@@ -150,65 +150,91 @@ CREATE UNIQUE INDEX draft_template_train_path_template_id_uq ON draft_template_t
 
 -- -- -- -- -- -- -- -- --
 -- 実績テーブルの追加
--- 今回の設計では実績は上書きを基本とするため、履歴は残さない。
 -- -- -- -- -- -- -- -- --
+-- schdule_executionはinstance_scheduleに従属する。
+-- instance_scheduleを論理削除する場合はトランザクションでschedule_statusも'canceled'に更新して論理削除。
 CREATE TABLE
-    actual_timeline_element (
+    schedule_execution (
+        execution_id TEXT PRIMARY KEY, -- 一つのexecution_idにつき、snapshotは一件
         schedule_id TEXT NOT NULL,
         schedule_version INTEGER NOT NULL,
-        timeline_element_id TEXT NOT NULL,
-        state_json TEXT NOT NULL CHECK (json_valid (state_json)),
-        -- 学習メモ：状態は列の組み合わせで表すより、1つの state カラムに寄せた方が安全。
-        saved_at_unix_ms INTEGER NOT NULL,
-        PRIMARY KEY (
-            timeline_element_id,
-            schedule_id,
-            schedule_version
+        execution_status TEXT NOT NULL CHECK (
+            execution_status IN ('running', 'paused', 'completed', 'canceled')
         ),
-        FOREIGN KEY (schedule_id, schedule_version) REFERENCES instance_schedule (schedule_id, schedule_version) ON DELETE CASCADE
+        started_at_unix_ms INTEGER NOT NULL,
+        finished_at_unix_ms INTEGER,
+        saved_at_unix_ms INTEGER NOT NULL,
+        last_applied_event_sequence INTEGER NOT NULL DEFAULT 0,
+        -- last_applied_event_sequence < 最新event_sequenceなら再生成
+        FOREIGN KEY (schedule_id, schedule_version) REFERENCES instance_schedule (schedule_id, schedule_version) ON DELETE RESTRICT,
+        UNIQUE (schedule_id, schedule_version)
+        -- 学習メモ：`ON DELETE RESTRICT`は、親テーブルのデータを削除しようとした際、子テーブルに紐づくデータが残っている場合に削除をブロック（エラーにする）する
     );
 
-CREATE INDEX actual_timeline_element_schedule_id_version_idx ON actual_timeline_element (schedule_id, schedule_version DESC);
-
 CREATE TABLE
-    actual_task (
-        schedule_id TEXT NOT NULL,
-        schedule_version INTEGER NOT NULL,
+    execution_event (
+        event_id TEXT NOT NULL PRIMARY KEY,
+        execution_id TEXT NOT NULL,
+        train_path_id TEXT,
+        timeline_element_id TEXT,
         task_id TEXT,
-        completed_at INTEGER NOT NULL,
-        saved_at_unix_ms INTEGER NOT NULL,
-        PRIMARY KEY (task_id, schedule_id, schedule_version),
-        FOREIGN KEY (schedule_id, schedule_version) REFERENCES instance_schedule (schedule_id, schedule_version) ON DELETE CASCADE
+        event_type TEXT NOT NULL CHECK (
+            event_type IN (
+                'segment_start',
+                'buffer_start',
+                'timeline_element_complete',
+                'pause',
+                'resume',
+                'cancel',
+                'task_complete'
+            )
+        ),
+        CHECK (
+            (
+                event_type IN (
+                    'segment_start',
+                    'buffer_start',
+                    'timeline_element_complete'
+                )
+                AND timeline_element_id IS NOT NULL
+                AND train_path_id IS NOT NULL
+                AND task_id IS NULL
+            )
+            OR
+            -- taskはtimeline_elemen内でしか完了させることができない
+            (
+                event_type = 'task_complete'
+                AND task_id IS NOT NULL
+                AND train_path_id IS NOT NULL
+                AND timeline_element_id IS NOT NULL
+            )
+            OR (
+                event_type IN ('pause', 'resume', 'cancel')
+                AND timeline_element_id IS NULL
+                AND train_path_id IS NULL
+                AND task_id IS NULL
+            )
+        ),
+        occurred_at_unix_ms INTEGER NOT NULL,
+        event_sequence INTEGER NOT NULL,
+        metadata_json TEXT NOT NULL CHECK (json_valid (metadata_json)),
+        -- 履歴の順序は時刻だけに依存しないほうが安全
+        UNIQUE (execution_id, event_sequence),
+        FOREIGN KEY (execution_id) REFERENCES schedule_execution (execution_id) ON DELETE CASCADE
     );
 
-CREATE INDEX actual_task_schedule_id_version_idx ON actual_task (schedule_id, schedule_version DESC);
+CREATE INDEX execution_event_replay_idx ON execution_event (execution_id, event_sequence);
 
--- -- -- -- -- -- -- -- -- 
--- スナップショットテーブルの追加
--- -- -- -- -- -- -- -- -- 
+-- 集計用に時間だけ書き残して置いておく
 CREATE TABLE
-    schedule_snapshot (
-        schedule_id TEXT NOT NULL,
-        schedule_version INTEGER NOT NULL,
-        snapshot_version INTEGER NOT NULL,
-        -- snapshot_versionの採番はトランザクションごとにインクリメントする。
-        dispatcher_state_json TEXT NOT NULL CHECK (json_valid (dispatcher_state_json)),
+    timeline_element_projection (
+        execution_id TEXT NOT NULL,
+        train_path_id TEXT NOT NULL,
+        timeline_element_id TEXT NOT NULL,
+        segment_started_at_unix_ms INTEGER,
+        buffer_started_at_unix_ms INTEGER,
+        completed_at_unix_ms INTEGER,
         saved_at_unix_ms INTEGER NOT NULL,
-        -- unixタイムスタンプで保存
-        PRIMARY KEY (schedule_id, schedule_version, snapshot_version),
-        FOREIGN KEY (schedule_id, schedule_version) REFERENCES instance_schedule (schedule_id, schedule_version) ON DELETE CASCADE
+        PRIMARY KEY (execution_id, timeline_element_id),
+        FOREIGN KEY (execution_id) REFERENCES schedule_execution (execution_id) ON DELETE CASCADE
     );
-
-CREATE INDEX schedule_snapshot_schedule_id_version_idx ON schedule_snapshot (
-    schedule_id,
-    schedule_version DESC,
-    snapshot_version DESC
-);
-
--- 学習メモ：　インクリメントの採番について
--- インクリメントは、可変状態が増える・並列競合に弱い・マジックナンバー化などのデメリットのため原則推奨されない。
--- しかしながら、今回のケースは、データの整合性の都合・ローカル変数ではなくDBが一貫性を保証・順序の唯一の真実としての機能などの理由から、インクリメントすることが適切。
--- その際には、アプリが勝手に計算しない・DBトランザクションで決定・一意制約(UNIQUE)を張るといった対策を怠らないこと。
--- 
--- 学習メモ：　ON DELETE CASCADEについて
--- ON DELETE CASCADE は、親テーブルの行が削除されたときに、子テーブルの関連する行も自動的に削除するための外部キー制約。これにより、データの整合性が保たれ、孤立したレコードが残ることを防ぐ。

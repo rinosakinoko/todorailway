@@ -20,14 +20,14 @@ impl TodorailwayEngine {
         let session = match init_data {
             DispatchSessionInitData {
                 schedule,
-                execution: Some(execution),
+                execution: Some(meta),
             } => {
                 tracing::info!(
                     event = "engine.init_dispatch_session.completed",
                     status = "restored_session_started"
                 );
                 let schedule = try_io_schedule_into_mapping(schedule)?;
-                let execution = try_io_execution_into_core(execution)?;
+                let execution = try_io_execution_into_core(meta.0, meta.1)?;
                 Session::restore_dispatch(schedule, execution).map_err_into_engine(op)?
             }
             DispatchSessionInitData { schedule, .. } => {
@@ -80,10 +80,10 @@ impl TodorailwayEngine {
 
                 let (_, e) = disp_core.close();
 
-                let req = persist_execution_full(e);
+                let (meta, events) = persist_execution_full(e);
 
                 self.store
-                    .apply_dispatch_persistence_request(req)
+                    .apply_dispatch_persistence_request(meta, events)
                     .await
                     .map_err_into_engine(op)?;
                 self.store
@@ -114,10 +114,10 @@ impl TodorailwayEngine {
             deltas,
         } = f(disp_core).map_err_into_engine(op)?;
 
-        let req = persist_execution_delta(deltas, &execution);
+        let (meta, events) = persist_execution_delta(deltas, &execution);
 
         self.store
-            .apply_dispatch_persistence_request(req)
+            .apply_dispatch_persistence_request(meta, events)
             .await
             .map_err_into_engine(op)?;
 
@@ -131,9 +131,9 @@ impl TodorailwayEngine {
         let disp_core = session.into_dispatch_core().map_err_into_engine(op)?;
 
         let (_, execution) = disp_core.close();
-        let req = persist_execution_full(execution);
+        let (meta, events) = persist_execution_full(execution);
         self.store
-            .apply_dispatch_persistence_request(req)
+            .apply_dispatch_persistence_request(meta, events)
             .await
             .map_err_into_engine(op)?;
 

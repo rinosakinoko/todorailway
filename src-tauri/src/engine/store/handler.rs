@@ -1,5 +1,5 @@
 use todorailway_io::{
-    DeleteOpType, DispatchPersistenceRequest, DispatchSessionInitData, IoDraftSchedule,
+    DeleteOpType, ScheduleExecutionPersistMetaData, DispatchSessionInitData, IoDraftSchedule,
     IoDraftScheduleList, IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList,
     IoDraftTemplateTrainPath, IoDraftTemplateTrainPathList, IoError, IoErrorKind, IoOp, IoOpTarget,
     IoSchedule, IoScheduleList, IoTemplateScheduleForRestore, IoTemplateScheduleList,
@@ -19,7 +19,7 @@ pub struct StoreHandler {
 impl TodorailwayStore for StoreHandler {
     async fn apply_dispatch_persistence_request(
         &self,
-        persistence_request: DispatchPersistenceRequest,
+        persistence_request: ScheduleExecutionPersistMetaData,
     ) -> Result<(), IoError> {
         let req_gen = |res_tx| StoreRequest::ApplyDispatchPersistenceRequest {
             persistence_request,

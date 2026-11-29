@@ -1,18 +1,20 @@
 use async_trait::async_trait;
 
 use crate::{
-    DeleteOpType, DispatchPersistenceRequest, IoDraftSchedule, IoDraftScheduleList,
+    DeleteOpType, ExecutionEvent, IoDraftSchedule, IoDraftScheduleList,
     IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList, IoDraftTemplateTrainPath,
     IoDraftTemplateTrainPathList, IoError, IoSchedule, IoScheduleList,
     IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
-    IoTemplateTrainPathList, SaveOpType, ScheduleExecution, UpsertOpType,
+    IoTemplateTrainPathList, SaveOpType, ScheduleExecutionPersistMetaData,
+    ScheduleExecutionRestoreMetaData, UpsertOpType,
 };
 
 #[async_trait]
 pub trait TodorailwayStore: Send + Sync + 'static {
     async fn apply_dispatch_persistence_request(
         &self,
-        request: DispatchPersistenceRequest,
+        meta: ScheduleExecutionPersistMetaData,
+        events: Vec<ExecutionEvent>,
     ) -> Result<(), IoError>;
 
     async fn save(&self, op_type: SaveOpType) -> Result<(), IoError>;
@@ -87,5 +89,5 @@ pub trait TodorailwayStore: Send + Sync + 'static {
 
 pub struct DispatchSessionInitData {
     pub schedule: IoSchedule,
-    pub execution: Option<ScheduleExecution>,
+    pub execution: Option<(ScheduleExecutionRestoreMetaData, Vec<ExecutionEvent>)>,
 }

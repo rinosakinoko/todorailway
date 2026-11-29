@@ -1,8 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use todorailway_io::{
-    ActualData, ActualDataKind, ActualTaskCompletion, ActualTimelineElement,
-    DispatchSessionInitData, DispatcherSnapshot, IoError, IoErrorKind, IoOp, IoOpTarget,
-    IoSchedule, RestoreTriplet,
+    DispatchSessionInitData, ExecutionState, IoError, IoErrorKind, IoOp, IoOpTarget, IoSchedule,
+    ScheduleExecutionPersistMetaData, ScheduleExecutionRestoreMetaData,
 };
 
 pub(in super::super) fn load_dispatch_session_init(
@@ -25,7 +24,7 @@ pub(in super::super) fn load_dispatch_session_init(
         .into_error(op));
     }
 
-    let actual = load_actual_data(conn, &io_schedule.id, io_schedule.version)?;
+    let actual = load_execution(conn, &io_schedule.id, io_schedule.version)?;
 
     let snapshot = load_snapshot(conn, &io_schedule.id, io_schedule.version)?;
 
@@ -97,32 +96,46 @@ fn load_schedule(conn: &Connection, schedule_id: &str) -> Result<Option<IoSchedu
     .map_err(internal_error_with_source)
 }
 
-fn load_actual_data(
+fn load_execution(
     conn: &Connection,
     schedule_id: &str,
     schedule_version: u64,
-) -> Result<Option<ActualData>, IoError> {
-    let mut elem_stmt = conn
+) -> Result<Option<ScheduleExecutionRestoreMetaData>, IoError> {
+    let mut meta_stmt = conn
         .prepare(
             "
             SELECT 
-              timeline_element_id,
-              state_json
+              execution_id,
+              schedule_id,
+              schedule_version,
+              execution_status,
+              started_at_unix_ms,
+              finished_at_unix_ms,
+              last_applied_event_sequence
             FROM
-              actual_timeline_element
+              schedule_execution
             WHERE 
               schedule_id = ? AND schedule_version = ?
             ",
         )
         .map_err(internal_error_with_source)?;
 
-    let actual_timeline_elements = elem_stmt
+    let execution = meta_stmt
         .query_map(params![schedule_id, schedule_version as i64], |row| {
-            Ok(ActualTimelineElement {
-                element_id: row.get(0)?,
-                state_json: row.get(1)?,
-            }
-            .into())
+            Ok((
+                ScheduleExecutionRestoreMetaData {
+                    execution_id: row.get(0)?,
+                    schedule_id: row.get(1)?,
+                    schedule_version: row.get::<_, i64>(2).map(|v| v as u64)?,
+                    state: row
+                        .get::<_, String>(3)
+                        .map(|s| ExecutionState::from_str(&s, finished_at_unix_ms))?,
+                    started_at_unix_ms: row.get(4)?,
+                    finished_at_unix_ms: row.get(5)?,
+                },
+                row.get::<_, i64>(6).map(|v| v as u64)?,
+            )
+                .into())
         })
         .map_err(unsupported_storage_format_with_source)?;
 
@@ -150,7 +163,7 @@ fn load_actual_data(
         })
         .map_err(unsupported_storage_format_with_source)?;
 
-    let actual_data = actual_timeline_elements
+    let actual_data = execution
         .chain(actual_tasks)
         .collect::<Result<Vec<ActualDataKind>, _>>()
         .map_err(unsupported_storage_format_with_source)?;
@@ -163,42 +176,6 @@ fn load_actual_data(
             schedule_version,
             actuals: actual_data,
         }))
-    }
-}
-
-fn load_snapshot(
-    conn: &Connection,
-    schedule_id: &str,
-    schedule_version: u64,
-) -> Result<Option<DispatcherSnapshot>, IoError> {
-    let state_json: Option<String> = conn
-        .query_row(
-            "
-            SELECT 
-              dispatcher_state_json
-            FROM
-              schedule_snapshot
-            WHERE 
-                schedule_id = ? AND schedule_version = ?
-            ORDER BY
-              snapshot_version DESC
-            LIMIT 1
-            ",
-            params![schedule_id, schedule_version as i64],
-            |row| row.get(0),
-        )
-        .optional()
-        .map_err(internal_error_with_source)?;
-
-    if let Some(state_json) = state_json {
-        let snapshot = DispatcherSnapshot {
-            schedule_id: schedule_id.to_string(),
-            schedule_version,
-            state_json,
-        };
-        Ok(Some(snapshot))
-    } else {
-        Ok(None)
     }
 }
 

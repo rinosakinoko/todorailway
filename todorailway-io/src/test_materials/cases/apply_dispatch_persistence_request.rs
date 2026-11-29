@@ -1,7 +1,7 @@
 use crate::{
     DispatchPersistOp::UpsertEvents,
-    DispatchPersistenceRequest, DispatchSessionInitData, ExecutionEvent, ExecutionEventType,
-    ExecutionState, TodorailwayStore,
+    DispatchSessionInitData, ExecutionEvent, ExecutionEventType, ExecutionState,
+    ScheduleExecutionPersistMetaData, TodorailwayStore,
     test_materials::{IoTestError, TestDataFactory, save_schedule},
 };
 
@@ -12,37 +12,39 @@ pub async fn persist_2_events(store: &impl TodorailwayStore) -> Result<(), IoTes
     // given
     let factory = TestDataFactory::new();
     let schedule = factory.create_schedule(TEST_SCHEDULE_ID, TEST_SCHEDULE_VERSION);
-    let req = DispatchPersistenceRequest {
+    let meta = ScheduleExecutionPersistMetaData {
         execution_id: "test_execution_id".to_string(),
         schedule_id: TEST_SCHEDULE_ID.to_string(),
         schedule_version: TEST_SCHEDULE_VERSION,
-        events: vec![
-            ExecutionEvent {
-                event_id: "test_event_id_1".to_string(),
-                occurred_at_unix_ms: 0,
-                event_type: ExecutionEventType::SegmentStart {
-                    train_path_id: "test_train_path_id_1".to_string(),
-                    timeline_element_id: "test_timeline_element_id_1".to_string(),
-                },
-            },
-            ExecutionEvent {
-                event_id: "test_event_id_2".to_string(),
-                occurred_at_unix_ms: 0,
-                event_type: ExecutionEventType::BufferStart {
-                    train_path_id: "test_train_path_id_1".to_string(),
-                    timeline_element_id: "test_timeline_element_id_1".to_string(),
-                },
-            },
-        ],
         operation: UpsertEvents,
         state: ExecutionState::Running,
         started_at_unix_ms: 0,
     };
+    let events = vec![
+        ExecutionEvent {
+            event_id: "test_event_id_1".to_string(),
+            occurred_at_unix_ms: 0,
+            event_type: ExecutionEventType::SegmentStart {
+                train_path_id: "test_train_path_id_1".to_string(),
+                timeline_element_id: "test_timeline_element_id_1".to_string(),
+            },
+        },
+        ExecutionEvent {
+            event_id: "test_event_id_2".to_string(),
+            occurred_at_unix_ms: 0,
+            event_type: ExecutionEventType::BufferStart {
+                train_path_id: "test_train_path_id_1".to_string(),
+                timeline_element_id: "test_timeline_element_id_1".to_string(),
+            },
+        },
+    ];
 
     save_schedule(store, schedule.clone()).await?;
 
     // when
-    store.apply_dispatch_persistence_request(req).await?;
+    store
+        .apply_dispatch_persistence_request(meta, events)
+        .await?;
 
     // then
     let result = store.load_dispatch_session_init(TEST_SCHEDULE_ID).await?;

@@ -82,7 +82,7 @@ pub async fn load_latest_version_schedule(
             Err(IoTestError::AssertionFailed {
                 details: format!(
                     "Expected to load latest version of schedule without execution, but got execution with version {}.",
-                    e.schedule_version
+                    e.0.schedule_version
                 ),
                 source: None,
             })
