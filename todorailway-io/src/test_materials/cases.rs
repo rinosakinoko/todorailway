@@ -38,13 +38,7 @@ macro_rules! test_todorailway_store {
             use super::*;
             use $crate::test_materials::cases::apply_dispatch_persistence_request::*;
 
-            $crate::__test_cases!(
-                $setup_store,
-                persist_snapshot,
-                persist_full,
-                persist_elem_actual,
-                persist_task_actual
-            );
+            $crate::__test_cases!($setup_store, persist_2_events,);
         }
 
         #[cfg(test)]
@@ -55,12 +49,8 @@ macro_rules! test_todorailway_store {
             $crate::__test_cases!(
                 $setup_store,
                 archived_schedule_is_not_loadable,
-                return_not_fount_when_schedule_is_not_existing,
                 load_latest_version_schedule,
-                restorable_when_both_actual_and_snapshot_exist,
-                schedule_without_restoration_when_neither_actual_nor_snapshot_exist,
-                schedule_without_restoration_when_only_snapshot_exists,
-                broken_data_detected_when_only_actual_exists,
+                return_not_fount_when_schedule_is_not_existing,
             );
         }
 

@@ -5,7 +5,7 @@ use crate::{
     IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList, IoDraftTemplateTrainPath,
     IoDraftTemplateTrainPathList, IoError, IoSchedule, IoScheduleList,
     IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
-    IoTemplateTrainPathList, RestoreTriplet, SaveOpType, UpsertOpType,
+    IoTemplateTrainPathList, SaveOpType, ScheduleExecution, UpsertOpType,
 };
 
 #[async_trait]
@@ -85,7 +85,7 @@ pub trait TodorailwayStore: Send + Sync + 'static {
     ) -> Result<IoDraftTemplateTrainPathList, IoError>;
 }
 
-pub enum DispatchSessionInitData {
-    ScheduleWithoutRestoration(IoSchedule),
-    Restorable(RestoreTriplet),
+pub struct DispatchSessionInitData {
+    pub schedule: IoSchedule,
+    pub execution: Option<ScheduleExecution>,
 }

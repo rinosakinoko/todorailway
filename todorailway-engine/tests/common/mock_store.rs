@@ -1,15 +1,14 @@
 use std::{collections::HashMap, sync::Arc};
 
 use todorailway_io::{
-    ActualData, ActualTaskCompletion, ActualTimelineElement, DeleteOpType, DispatchPersistOp,
-    DispatchPersistenceRequest, DispatchSessionInitData, DispatcherSnapshot, IntoIoError,
-    IoDraftSchedule, IoDraftScheduleList, IoDraftTemplateSchedule,
+    DeleteOpType, DispatchPersistOp, DispatchPersistenceRequest, DispatchSessionInitData,
+    IntoIoError, IoDraftSchedule, IoDraftScheduleList, IoDraftTemplateSchedule,
     IoDraftTemplateScheduleAndTrainPathsMappingTableColumn, IoDraftTemplateScheduleForRestore,
     IoDraftTemplateScheduleList, IoDraftTemplateTrainPath, IoDraftTemplateTrainPathList, IoError,
     IoErrorKind, IoOp, IoOpTarget, IoSchedule, IoScheduleList, IoScheduleSummary,
     IoTemplateSchedule, IoTemplateScheduleAndTrainPathsMappingTableColumn,
     IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
-    IoTemplateTrainPathList, RestoreTriplet, SaveOpType, TodorailwayStore, UpsertOpType,
+    IoTemplateTrainPathList, SaveOpType, ScheduleExecution, TodorailwayStore, UpsertOpType,
     draft_template_schedule_persists_into_item_map_columns,
     template_schedule_persists_into_item_map_columns, test_todorailway_store,
     try_draft_template_schedule_item_map_columns_into_restore,
@@ -17,7 +16,6 @@ use todorailway_io::{
 };
 use tokio::sync::{Mutex, MutexGuard};
 
-type Key = (String, u64); // (schedule_id, schedule_version)
 type AMVec<T> = Arc<Mutex<Vec<T>>>;
 type AMHashMap<K, V> = Arc<Mutex<HashMap<K, V>>>;
 fn new_am_vec<T>() -> AMVec<T> {
@@ -38,10 +36,7 @@ pub struct MockStoreInMemory {
     draft_template_schedule_item_map:
         AMHashMap<(String, u64), IoDraftTemplateScheduleAndTrainPathsMappingTableColumn>,
     draft_template_train_paths: AMVec<IoDraftTemplateTrainPath>,
-
-    snapshots: AMVec<DispatcherSnapshot>,
-    actual_timelines: AMHashMap<Key, Vec<ActualTimelineElement>>,
-    actual_tasks: AMHashMap<Key, Vec<ActualTaskCompletion>>,
+    schedule_executions: AMVec<ScheduleExecution>,
 }
 
 impl MockStoreInMemory {
@@ -55,9 +50,7 @@ impl MockStoreInMemory {
             draft_template_schedules: new_am_vec(),
             draft_template_schedule_item_map: new_am_hashmap(),
             draft_template_train_paths: new_am_vec(),
-            snapshots: new_am_vec(),
-            actual_timelines: new_am_hashmap(),
-            actual_tasks: new_am_hashmap(),
+            schedule_executions: new_am_vec(),
         }
     }
 }
@@ -68,57 +61,51 @@ impl TodorailwayStore for MockStoreInMemory {
         &self,
         request: DispatchPersistenceRequest,
     ) -> Result<(), IoError> {
-        let key = (request.schedule_id.clone(), request.schedule_version);
-        type O = DispatchPersistOp;
-        for op in request.ops {
-            match op {
-                O::InsertDispatcherSnapshot(snapshot) => {
-                    self.snapshots.lock().await.push(snapshot);
-                }
-                O::UpsertTimelineElementActual(elem) => {
-                    self.actual_timelines
-                        .lock()
-                        .await
-                        .entry(key.clone())
-                        .or_insert_with(Vec::new)
-                        .push(elem);
-                }
-                O::UpsertTaskCompletion(task) => {
-                    self.actual_tasks
-                        .lock()
-                        .await
-                        .entry(key.clone())
-                        .or_insert_with(Vec::new)
-                        .push(task);
-                }
-                O::Full { snapshot, actual } => {
-                    self.snapshots.lock().await.push(snapshot);
-                    for a in actual.actuals {
-                        match a {
-                            todorailway_io::ActualDataKind::TimelineElement(elem) => {
-                                self.actual_timelines
-                                    .lock()
-                                    .await
-                                    .entry(key.clone())
-                                    .or_insert_with(Vec::new)
-                                    .push(elem);
-                            }
-                            todorailway_io::ActualDataKind::TaskCompletion(task) => {
-                                self.actual_tasks
-                                    .lock()
-                                    .await
-                                    .entry(key.clone())
-                                    .or_insert_with(Vec::new)
-                                    .push(task);
-                            }
-                        }
+        match request.operation {
+            DispatchPersistOp::UpsertEvents => {
+                let mut lock = self.schedule_executions.lock().await;
+                let exec = lock.iter_mut().find(|e| {
+                    e.execution_id == request.execution_id
+                        && e.schedule_id == request.schedule_id
+                        && e.schedule_version == request.schedule_version
+                });
+
+                match exec {
+                    Some(e) => {
+                        e.events.extend(request.events);
+                        e.state = request.state;
+                    }
+                    None => {
+                        lock.push(ScheduleExecution {
+                            execution_id: request.execution_id,
+                            schedule_id: request.schedule_id,
+                            schedule_version: request.schedule_version,
+                            events: request.events,
+                            state: request.state,
+                            started_at_unix_ms: request.started_at_unix_ms,
+                        });
                     }
                 }
+            }
+            DispatchPersistOp::OverwriteAllEvents => {
+                let mut lock = self.schedule_executions.lock().await;
+                lock.retain(|e| {
+                    !(e.execution_id == request.execution_id
+                        && e.schedule_id == request.schedule_id
+                        && e.schedule_version == request.schedule_version)
+                });
+                lock.push(ScheduleExecution {
+                    execution_id: request.execution_id,
+                    schedule_id: request.schedule_id,
+                    schedule_version: request.schedule_version,
+                    events: request.events,
+                    state: request.state,
+                    started_at_unix_ms: request.started_at_unix_ms,
+                });
             }
         }
         Ok(())
     }
-
     async fn find_draft_id_by_schedule_id(
         &self,
         schedule_id: &str,
@@ -333,63 +320,16 @@ impl TodorailwayStore for MockStoreInMemory {
 
         let (s_id, s_ver) = (&schedule.id, schedule.version);
 
-        let snapshot = self
-            .snapshots
-            .lock()
+        let execution = clone_amvec(&self.schedule_executions)
             .await
-            .clone()
             .iter()
-            .find(|s| s.schedule_id == *s_id && s.schedule_version == s_ver)
+            .find(|e| e.schedule_id == *s_id && e.schedule_version == s_ver)
             .cloned();
-        let a_timelines = self
-            .actual_timelines
-            .lock()
-            .await
-            .clone()
-            .get(&(s_id.clone(), s_ver))
-            .cloned()
-            .unwrap_or_default()
-            .into_iter()
-            .map(Into::into);
 
-        let a_tasks = self
-            .actual_tasks
-            .lock()
-            .await
-            .clone()
-            .get(&(s_id.clone(), s_ver))
-            .cloned()
-            .unwrap_or_default()
-            .into_iter()
-            .map(Into::into);
-
-        let mut actual_vec = vec![];
-        actual_vec.extend(a_timelines);
-        actual_vec.extend(a_tasks);
-        let actuals_exists = !actual_vec.is_empty();
-
-        let actual = ActualData {
-            schedule_id: s_id.clone(),
-            schedule_version: s_ver,
-            actuals: actual_vec,
-        };
-
-        match (snapshot, actuals_exists) {
-            (Some(snapshot), _) => Ok(DispatchSessionInitData::Restorable(RestoreTriplet {
-                schedule,
-                snapshot,
-                actual,
-            })),
-            (None, false) => Ok(DispatchSessionInitData::ScheduleWithoutRestoration(
-                schedule,
-            )),
-
-            (None, true) => Err(IoErrorKind::BrokenDataDetected {
-                source: None,
-                details: Some("Actual data exists without snapshot".to_string()),
-            }
-            .into_error(IoOp::Load(IoOpTarget::ActualData))),
-        }
+        Ok(DispatchSessionInitData {
+            schedule,
+            execution,
+        })
     }
 
     async fn archive_schedule(

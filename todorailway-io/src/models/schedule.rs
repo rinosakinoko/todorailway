@@ -1,7 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::dispatch::{ActualData, DispatcherSnapshot};
-
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct IoSchedule {
@@ -14,13 +12,6 @@ pub struct IoSchedule {
     pub train_paths_json: String,
     pub tasks_json: String,
     pub start_time: i64,
-}
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct RestoreTriplet {
-    pub schedule: IoSchedule,
-    pub snapshot: DispatcherSnapshot,
-    pub actual: ActualData,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Eq, PartialEq)]

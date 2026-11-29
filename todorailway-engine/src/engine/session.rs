@@ -1,7 +1,6 @@
 use todorailway_core::{
     dispatch_session::{
-        CoreDispatchError, DispatchSession as CoreDispatchSession,
-        RestoreTriplet as CoreRestoreTriplet,
+        CoreDispatchError, DispatchSession as CoreDispatchSession, ScheduleExecution,
     },
     edit_session::CoreEditSession,
     models::ScheduleMapping,
@@ -21,8 +20,11 @@ impl Session {
         Ok(Session::Dispatch(Box::new(session)))
     }
 
-    pub(crate) fn restore_dispatch(triplet: CoreRestoreTriplet) -> Result<Self, CoreDispatchError> {
-        let session = CoreDispatchSession::restore(triplet)?;
+    pub(crate) fn restore_dispatch(
+        schedule: ScheduleMapping,
+        execution: ScheduleExecution,
+    ) -> Result<Self, CoreDispatchError> {
+        let session = CoreDispatchSession::restore(schedule, execution)?;
         Ok(Session::Dispatch(Box::new(session)))
     }
 

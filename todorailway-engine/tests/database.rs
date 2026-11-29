@@ -87,7 +87,7 @@ async fn load_schedule() {
         .unwrap();
 
     // when
-    let loaded_schedule = engine.load_schedule(view.schedule_key.0).await.unwrap();
+    let _loaded_schedule = engine.load_schedule(view.schedule_key.0).await.unwrap();
 
     // then
 }
@@ -131,7 +131,7 @@ async fn load_draft_template_train_path() {
         .unwrap();
 
     //when
-    let loaded_draft_template_train_path = engine
+    let _loaded_draft_template_train_path = engine
         .load_template_train_path(view.train_path_id)
         .await
         .unwrap();

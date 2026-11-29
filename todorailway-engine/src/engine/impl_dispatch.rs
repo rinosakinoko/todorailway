@@ -18,22 +18,25 @@ impl TodorailwayEngine {
             .map_err_into_engine(op)?;
 
         let session = match init_data {
-            DispatchSessionInitData::ScheduleWithoutRestoration(schedule) => {
+            DispatchSessionInitData {
+                schedule,
+                execution: Some(execution),
+            } => {
+                tracing::info!(
+                    event = "engine.init_dispatch_session.completed",
+                    status = "restored_session_started"
+                );
+                let schedule = try_io_schedule_into_mapping(schedule)?;
+                let execution = try_io_execution_into_core(execution)?;
+                Session::restore_dispatch(schedule, execution).map_err_into_engine(op)?
+            }
+            DispatchSessionInitData { schedule, .. } => {
                 tracing::info!(
                     event = "engine.init_dispatch_session.completed",
                     status = "new_session_started"
                 );
                 let schedule = try_io_schedule_into_mapping(schedule)?;
                 Session::new_dispatch(schedule).map_err_into_engine(op)?
-            }
-            DispatchSessionInitData::Restorable(triplet) => {
-                tracing::info!(
-                    event = "engine.init_dispatch_session.completed",
-                    status = "restored_session_started"
-                );
-                // todo: 復元の整合性が取れないときは、警告を返すとともに、rawscheduleから新規セッションを開始するようにする。
-                let triplet = try_io_restore_triplet_into_core(triplet)?;
-                Session::restore_dispatch(triplet).map_err_into_engine(op)?
             }
         };
         let session_info = match &session {
@@ -75,9 +78,9 @@ impl TodorailwayEngine {
 
                 let schedule_key = disp_core.schedule_key();
 
-                let req = disp_core.close();
+                let (_, e) = disp_core.close();
 
-                let req = try_core_persistence_request_into_io(req)?;
+                let req = persist_execution_full(e);
 
                 self.store
                     .apply_dispatch_persistence_request(req)
@@ -105,9 +108,13 @@ impl TodorailwayEngine {
             .dispatch_core_mut()
             .map_err_into_engine(op)?;
 
-        let (view, req) = f(disp_core).map_err_into_engine(op)?;
+        let DispatchSessionResponse {
+            view,
+            execution,
+            deltas,
+        } = f(disp_core).map_err_into_engine(op)?;
 
-        let req = try_core_persistence_request_into_io(req)?;
+        let req = persist_execution_delta(deltas, &execution);
 
         self.store
             .apply_dispatch_persistence_request(req)
@@ -123,8 +130,8 @@ impl TodorailwayEngine {
         let session = self.take_session().map_err_into_engine(op)?;
         let disp_core = session.into_dispatch_core().map_err_into_engine(op)?;
 
-        let req = disp_core.close();
-        let req = try_core_persistence_request_into_io(req)?;
+        let (_, execution) = disp_core.close();
+        let req = persist_execution_full(execution);
         self.store
             .apply_dispatch_persistence_request(req)
             .await

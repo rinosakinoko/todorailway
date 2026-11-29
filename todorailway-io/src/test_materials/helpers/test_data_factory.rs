@@ -1,11 +1,7 @@
 use crate::{
-    ActualData, DispatcherSnapshot, IoDraftSchedule, IoDraftTemplateScheduleForPersistence,
-    IoDraftTemplateScheduleForRestore, IoDraftTemplateTrainPath, IoSchedule,
-    IoTemplateScheduleForPersistence, IoTemplateScheduleForRestore, IoTemplateTrainPath,
-    test_materials::{
-        FullPersistenceRequest, InsertDispatcherSnapshotRequest, UpsertTaskCompletionRequest,
-        UpsertTimelineElementActualRequest,
-    },
+    IoDraftSchedule, IoDraftTemplateScheduleForPersistence, IoDraftTemplateScheduleForRestore,
+    IoDraftTemplateTrainPath, IoSchedule, IoTemplateScheduleForPersistence,
+    IoTemplateScheduleForRestore, IoTemplateTrainPath,
 };
 use chrono::{NaiveTime, TimeZone, Utc};
 #[derive(Debug, Default)]
@@ -142,69 +138,6 @@ impl TestDataFactory {
             name: "Test Draft Template Train Path".to_string(),
             train_type: "Test Type".to_string(),
             timeline_elements_json: serde_json::Value::Null.to_string(),
-        }
-    }
-
-    pub fn create_insert_dispatcher_snapshot_request(
-        &self,
-        schedule_id: &'static str,
-        schedule_version: u64,
-    ) -> InsertDispatcherSnapshotRequest {
-        InsertDispatcherSnapshotRequest {
-            schedule_id: schedule_id.to_string(),
-            schedule_version,
-            snapshot: DispatcherSnapshot {
-                schedule_id: schedule_id.to_string(),
-                schedule_version,
-                state_json: serde_json::Value::Null.to_string(),
-            },
-        }
-    }
-
-    pub fn create_upsert_timeline_element_actual_request(
-        &self,
-        schedule_id: &'static str,
-        schedule_version: u64,
-    ) -> UpsertTimelineElementActualRequest {
-        UpsertTimelineElementActualRequest {
-            schedule_id: schedule_id.to_string(),
-            schedule_version,
-            timeline_element_id: "test_timeline_element_id".to_string(),
-            state_json: serde_json::Value::Null.to_string(),
-        }
-    }
-
-    pub fn create_upsert_task_completion_actual_request(
-        &self,
-        schedule_id: &'static str,
-        schedule_version: u64,
-    ) -> UpsertTaskCompletionRequest {
-        UpsertTaskCompletionRequest {
-            schedule_id: schedule_id.to_string(),
-            schedule_version,
-            task_id: "test_task_id".to_string(),
-            completed_at: Self::base_time(),
-        }
-    }
-
-    pub fn create_full_persistence_request(
-        &self,
-        schedule_id: &'static str,
-        schedule_version: u64,
-    ) -> FullPersistenceRequest {
-        FullPersistenceRequest {
-            schedule_id: schedule_id.to_string(),
-            schedule_version,
-            snapshot: DispatcherSnapshot {
-                schedule_id: schedule_id.to_string(),
-                schedule_version,
-                state_json: serde_json::Value::Null.to_string(),
-            },
-            actual: ActualData {
-                actuals: Vec::new(),
-                schedule_id: schedule_id.to_string(),
-                schedule_version,
-            },
         }
     }
 }

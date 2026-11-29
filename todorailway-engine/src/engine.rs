@@ -10,10 +10,10 @@ use tracing::instrument;
 use crate::{
     EngineError,
     adapter::{
-        prepare_draft_schedule_from_id, prepare_draft_template_schedule_from_id,
-        prepare_draft_template_train_path_from_id, prepare_schedule_from_id,
-        prepare_template_schedule_from_id, prepare_template_train_path_from_id,
-        try_core_persistence_request_into_io, try_io_restore_triplet_into_core,
+        persist_execution_delta, persist_execution_full, prepare_draft_schedule_from_id,
+        prepare_draft_template_schedule_from_id, prepare_draft_template_train_path_from_id,
+        prepare_schedule_from_id, prepare_template_schedule_from_id,
+        prepare_template_train_path_from_id, try_io_execution_into_core,
         try_io_schedule_into_mapping, try_string_into_uuid,
     },
     engine::session::Session,

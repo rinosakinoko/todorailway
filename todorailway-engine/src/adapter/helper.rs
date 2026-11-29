@@ -2,7 +2,6 @@ use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
 
-use todorailway_types::ScheduleKey;
 use uuid::Uuid;
 
 use crate::{
@@ -81,13 +80,6 @@ pub(crate) fn try_into_json_string(value: &impl serde::Serialize) -> Result<Stri
         }
         .into_engine_error(EngineOp::DataParsing)
     })
-}
-
-pub(crate) fn schedule_key_to_parts(schedule_key: &ScheduleKey) -> (String, u64) {
-    (
-        schedule_key.uuid().to_string(),
-        schedule_key.version_value(),
-    )
 }
 
 pub(crate) fn try_train_type_from_str(
