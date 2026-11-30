@@ -38,7 +38,11 @@ macro_rules! test_todorailway_store {
             use super::*;
             use $crate::test_materials::cases::apply_dispatch_persistence_request::*;
 
-            $crate::__test_cases!($setup_store, persist_2_events,);
+            $crate::__test_cases!(
+                $setup_store,
+                persist_2_events,
+                keep_event_sequence_even_occurred_at_same,
+            );
         }
 
         #[cfg(test)]

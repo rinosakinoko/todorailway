@@ -55,7 +55,6 @@ CREATE TABLE
         note TEXT,
         start_time TEXT NOT NULL, -- ISO 8601 形式の文字列
         cached_duration_ms INTEGER NOT NULL,
-        -- jsonとして正しい形式であることを保証する
         updated_at_unix_ms INTEGER NOT NULL, -- Unixタイムスタンプ
         PRIMARY KEY (template_id)
     );
@@ -205,7 +204,7 @@ CREATE TABLE
                 AND task_id IS NULL
             )
             OR
-            -- taskはtimeline_elemen内でしか完了させることができない
+            -- taskはtimeline_element内でしか完了させることができない
             (
                 event_type = 'task_complete'
                 AND task_id IS NOT NULL
@@ -222,20 +221,6 @@ CREATE TABLE
     );
 
 CREATE INDEX execution_event_replay_idx ON execution_event (execution_id, event_sequence);
-
--- 集計用に時間だけ書き残して置いておく
-CREATE TABLE
-    timeline_element_projection (
-        execution_id TEXT NOT NULL,
-        train_path_id TEXT NOT NULL,
-        timeline_element_id TEXT NOT NULL,
-        segment_started_at_unix_ms INTEGER,
-        buffer_started_at_unix_ms INTEGER,
-        completed_at_unix_ms INTEGER,
-        saved_at_unix_ms INTEGER NOT NULL,
-        PRIMARY KEY (execution_id, timeline_element_id),
-        FOREIGN KEY (execution_id) REFERENCES schedule_execution (execution_id) ON DELETE CASCADE
-    );
 
 -- 学習メモ
 -- SQLite の CREATE TABLE では、原則としてすべてのカラム定義（列名・型・カラム制約）を先に書き終えたあとに、テーブル制約（PRIMARY KEY (...)、UNIQUE (...)、CHECK (...)、FOREIGN KEY (...)）を並べる！

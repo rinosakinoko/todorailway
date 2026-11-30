@@ -46,9 +46,9 @@ jsonにはマイグレーション対応のために、バージョン情報を�
 
 ### テスト
 
-- [ ] 同一時刻のイベント順序を保持できる
+- [x] 同一時刻のイベント順序を保持できる
 - [ ] 状態更新とイベント追加が原子的に成功・失敗する
-- [ ] 別Definitionのtask_idを拒否できる
+- [ ] 別InstanceScheduleのtask_idを拒否できる
 - [ ] イベントを最初から再生するとprojectionと同じ状態になる
 - [ ] projectionを削除してもイベントから再生成できる
 
@@ -56,7 +56,7 @@ jsonにはマイグレーション対応のために、バージョン情報を�
 
 #### 実績保存時
 
-- [ ] train_path_idが対象Definitionに属する
+- [ ] train_path_idが対象InstanceScheduleに属する
 - [ ] timeline_element_idが対象TrainPathに属する
 - [ ] task_idが対象TimelineElementに属する
 
@@ -64,7 +64,7 @@ jsonにはマイグレーション対応のために、バージョン情報を�
 
 - [ ] event_sequenceに欠番・重複がない
 - [ ] execution_idが一致している
-- [ ] イベント対象IDがDefinitionに存在する
+- [ ] イベント対象IDがInstanceScheduleに存在する
 - [ ] イベントの順序が有効である
 - [ ] イベント時刻が必要な範囲で矛盾しない
 - [ ] task_completeが未完了Taskに対して行われている

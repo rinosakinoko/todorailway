@@ -186,12 +186,14 @@ fn load_events(execution_id: &str, conn: &Connection) -> Result<Vec<ExecutionEve
 }
 
 fn internal_error_with_source(source: impl std::error::Error + Send + Sync + 'static) -> IoError {
+    eprintln!("internal_error_with_source: {:?}", source);
     IoErrorKind::Internal {
         details: None,
         source: Some(Box::new(source)),
     }
     .into_error(IoOp::Load(IoOpTarget::Schedule))
 }
+
 fn unsupported_storage_format_with_source(
     source: impl std::error::Error + Send + Sync + 'static,
 ) -> IoError {
