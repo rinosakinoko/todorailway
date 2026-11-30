@@ -1,16 +1,17 @@
 use todorailway_io::{
-    DeleteOpType, ScheduleExecutionPersistMetaData, DispatchSessionInitData, IoDraftSchedule,
-    IoDraftScheduleList, IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList,
-    IoDraftTemplateTrainPath, IoDraftTemplateTrainPathList, IoError, IoSchedule, IoScheduleList,
+    DeleteOpType, DispatchSessionInitData, ExecutionEvent, IoDraftSchedule, IoDraftScheduleList,
+    IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList, IoDraftTemplateTrainPath,
+    IoDraftTemplateTrainPathList, IoError, IoSchedule, IoScheduleList,
     IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
-    IoTemplateTrainPathList, SaveOpType, UpsertOpType,
+    IoTemplateTrainPathList, SaveOpType, ScheduleExecutionPersistMetaData, UpsertOpType,
 };
 use tokio::sync::oneshot;
 
 type StoreResTx<T> = oneshot::Sender<Result<T, IoError>>;
 pub enum StoreRequest {
     ApplyDispatchPersistenceRequest {
-        persistence_request: ScheduleExecutionPersistMetaData,
+        meta: ScheduleExecutionPersistMetaData,
+        events: Vec<ExecutionEvent>,
         res_tx: StoreResTx<()>,
     },
     Save {

@@ -1,7 +1,9 @@
+use std::str::FromStr;
+
 use rusqlite::{params, Connection, OptionalExtension};
 use todorailway_io::{
-    DispatchSessionInitData, ExecutionState, IoError, IoErrorKind, IoOp, IoOpTarget, IoSchedule,
-    ScheduleExecutionPersistMetaData, ScheduleExecutionRestoreMetaData,
+    DispatchSessionInitData, ExecutionEvent, ExecutionEventType, ExecutionState, IoError,
+    IoErrorKind, IoOp, IoOpTarget, IoSchedule, ScheduleExecutionRestoreMetaData,
 };
 
 pub(in super::super) fn load_dispatch_session_init(
@@ -24,36 +26,12 @@ pub(in super::super) fn load_dispatch_session_init(
         .into_error(op));
     }
 
-    let actual = load_execution(conn, &io_schedule.id, io_schedule.version)?;
+    let execution = load_execution(conn, &io_schedule.id, io_schedule.version)?;
 
-    let snapshot = load_snapshot(conn, &io_schedule.id, io_schedule.version)?;
-
-    match (snapshot, actual) {
-        (Some(snapshot), Some(actual)) => Ok(DispatchSessionInitData::Restorable(RestoreTriplet {
-            schedule: io_schedule,
-            snapshot,
-            actual,
-        })),
-        (Some(snapshot), None) => Ok(DispatchSessionInitData::Restorable(RestoreTriplet {
-            actual: ActualData {
-                schedule_id: io_schedule.id.clone(),
-                schedule_version: io_schedule.version,
-                actuals: vec![],
-            },
-            schedule: io_schedule,
-            snapshot,
-        })),
-        (None, None) => Ok(DispatchSessionInitData::ScheduleWithoutRestoration(
-            io_schedule,
-        )),
-        (None, Some(actual)) => Err(IoError {
-            op: IoOp::Load(IoOpTarget::Schedule),
-            kind: IoErrorKind::BrokenDataDetected {
-                source: None,
-                details: Some(format!("Actual data without Snapshot: {:?}", actual)),
-            },
-        }),
-    }
+    Ok(DispatchSessionInitData {
+        schedule: io_schedule,
+        execution,
+    })
 }
 
 fn load_schedule(conn: &Connection, schedule_id: &str) -> Result<Option<IoSchedule>, IoError> {
@@ -100,7 +78,7 @@ fn load_execution(
     conn: &Connection,
     schedule_id: &str,
     schedule_version: u64,
-) -> Result<Option<ScheduleExecutionRestoreMetaData>, IoError> {
+) -> Result<Option<(ScheduleExecutionRestoreMetaData, Vec<ExecutionEvent>)>, IoError> {
     let mut meta_stmt = conn
         .prepare(
             "
@@ -110,8 +88,7 @@ fn load_execution(
               schedule_version,
               execution_status,
               started_at_unix_ms,
-              finished_at_unix_ms,
-              last_applied_event_sequence
+              finished_at_unix_ms
             FROM
               schedule_execution
             WHERE 
@@ -120,63 +97,92 @@ fn load_execution(
         )
         .map_err(internal_error_with_source)?;
 
-    let execution = meta_stmt
-        .query_map(params![schedule_id, schedule_version as i64], |row| {
-            Ok((
-                ScheduleExecutionRestoreMetaData {
-                    execution_id: row.get(0)?,
-                    schedule_id: row.get(1)?,
-                    schedule_version: row.get::<_, i64>(2).map(|v| v as u64)?,
-                    state: row
-                        .get::<_, String>(3)
-                        .map(|s| ExecutionState::from_str(&s, finished_at_unix_ms))?,
-                    started_at_unix_ms: row.get(4)?,
-                    finished_at_unix_ms: row.get(5)?,
-                },
-                row.get::<_, i64>(6).map(|v| v as u64)?,
-            )
-                .into())
+    let execution_meta = meta_stmt
+        .query_row(params![schedule_id, schedule_version as i64], |row| {
+            let state = row
+                .get::<_, String>(3)
+                .map(|s| ExecutionState::from_str(&s))?
+                .map_err(|err| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        3,                           // Column index
+                        rusqlite::types::Type::Text, // Expected type
+                        Box::new(err),               // Original error
+                    )
+                })?;
+            Ok(ScheduleExecutionRestoreMetaData {
+                execution_id: row.get(0)?,
+                schedule_id: row.get(1)?,
+                schedule_version: row.get::<_, i64>(2).map(|v| v as u64)?,
+                state,
+                started_at_unix_ms: row.get(4)?,
+                finished_at_unix_ms: row.get(5)?,
+            })
         })
+        .optional()
         .map_err(unsupported_storage_format_with_source)?;
 
-    let mut task_stmt = conn
+    let Some(execution_meta) = execution_meta else {
+        return Ok(None);
+    };
+
+    let events = load_events(&execution_meta.execution_id, conn)?;
+    Ok(Some((execution_meta, events)))
+}
+
+fn load_events(execution_id: &str, conn: &Connection) -> Result<Vec<ExecutionEvent>, IoError> {
+    let mut event_stmt = conn
         .prepare(
             "
-            SELECT
-              task_id,
-              completed_at
+            SELECT 
+              event_id,             -- 0
+              execution_id,         -- 1
+              train_path_id,        -- 2
+              timeline_element_id,  -- 3
+              task_id,              -- 4
+              event_type,           -- 5
+              occurred_at_unix_ms   -- 6
             FROM
-              actual_task
-            WHERE
-              schedule_id = ? AND schedule_version = ?
+              execution_event
+            WHERE 
+              execution_id = ?
+            ORDER BY
+              event_sequence ASC
             ",
         )
         .map_err(internal_error_with_source)?;
 
-    let actual_tasks = task_stmt
-        .query_map(params![schedule_id, schedule_version as i64], |row| {
-            Ok(ActualTaskCompletion {
-                task_id: row.get(0)?,
-                completed_at: row.get(1)?,
-            }
-            .into())
+    let events = event_stmt
+        .query_map(params![execution_id], |row| {
+            let event_type_row: String = row.get(5)?;
+            let train_path_id: Option<String> = row.get(2)?;
+            let timeline_element_id: Option<String> = row.get(3)?;
+            let task_id: Option<String> = row.get(4)?;
+
+            let event_type = ExecutionEventType::try_from_row(
+                &event_type_row,
+                train_path_id,
+                timeline_element_id,
+                task_id,
+            )
+            .map_err(|err| {
+                rusqlite::Error::FromSqlConversionFailure(
+                    5,                           // 複数columnが関わるけど、代表的なのを指定しておく
+                    rusqlite::types::Type::Text, // Expected type
+                    Box::new(err),               // Original error
+                )
+            })?;
+
+            Ok(ExecutionEvent {
+                event_id: row.get(0)?,
+                occurred_at_unix_ms: row.get(6)?,
+                event_type,
+            })
         })
+        .map_err(unsupported_storage_format_with_source)?
+        .collect::<Result<Vec<_>, _>>()
         .map_err(unsupported_storage_format_with_source)?;
 
-    let actual_data = execution
-        .chain(actual_tasks)
-        .collect::<Result<Vec<ActualDataKind>, _>>()
-        .map_err(unsupported_storage_format_with_source)?;
-
-    if actual_data.is_empty() {
-        Ok(None)
-    } else {
-        Ok(Some(ActualData {
-            schedule_id: schedule_id.to_string(),
-            schedule_version,
-            actuals: actual_data,
-        }))
-    }
+    Ok(events)
 }
 
 fn internal_error_with_source(source: impl std::error::Error + Send + Sync + 'static) -> IoError {

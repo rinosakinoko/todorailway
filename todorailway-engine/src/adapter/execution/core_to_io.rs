@@ -24,15 +24,22 @@ pub(crate) fn persist_execution_full(core: CoreExec) -> (IoExecMeta, Vec<IoEvent
         .map(execution_event_core_to_io)
         .collect::<Vec<_>>();
 
-    let started_at = core.started_at().timestamp_millis();
+    let started_at_unix_ms = core.started_at().timestamp_millis();
 
+    let finished_at_unix_ms =
+        if core.state() == CoreExecState::Completed || core.state() == CoreExecState::Cancelled {
+            events.last().map(|e| e.occurred_at_unix_ms)
+        } else {
+            None
+        };
     (
         IoExecMeta {
             execution_id: exec_id,
             schedule_id: schedule_key.id().to_string(),
             schedule_version: schedule_key.version_value(),
             state,
-            started_at_unix_ms: started_at,
+            started_at_unix_ms,
+            finished_at_unix_ms,
             operation: DispatchPersistOp::OverwriteAllEvents,
         },
         events,
@@ -57,7 +64,14 @@ pub(crate) fn persist_execution_delta(
 
     let execution_id = exec.id();
     let schedule_key = exec.schedule_key();
-    let started_at = exec.started_at().timestamp_millis();
+    let started_at_unix_ms = exec.started_at().timestamp_millis();
+
+    let finished_at_unix_ms =
+        if exec.state() == CoreExecState::Completed || exec.state() == CoreExecState::Cancelled {
+            events.last().map(|e| e.occurred_at_unix_ms)
+        } else {
+            None
+        };
 
     (
         IoExecMeta {
@@ -65,7 +79,8 @@ pub(crate) fn persist_execution_delta(
             schedule_id: schedule_key.id().to_string(),
             schedule_version: schedule_key.version_value(),
             state,
-            started_at_unix_ms: started_at,
+            started_at_unix_ms,
+            finished_at_unix_ms,
             operation: DispatchPersistOp::UpsertEvents,
         },
         events,

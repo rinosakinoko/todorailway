@@ -164,8 +164,6 @@ CREATE TABLE
         started_at_unix_ms INTEGER NOT NULL,
         finished_at_unix_ms INTEGER,
         saved_at_unix_ms INTEGER NOT NULL,
-        last_applied_event_sequence INTEGER NOT NULL DEFAULT 0,
-        -- last_applied_event_sequence < 最新event_sequenceなら再生成
         FOREIGN KEY (schedule_id, schedule_version) REFERENCES instance_schedule (schedule_id, schedule_version) ON DELETE RESTRICT,
         UNIQUE (schedule_id, schedule_version)
         -- 学習メモ：`ON DELETE RESTRICT`は、親テーブルのデータを削除しようとした際、子テーブルに紐づくデータが残っている場合に削除をブロック（エラーにする）する
@@ -189,6 +187,12 @@ CREATE TABLE
                 'task_complete'
             )
         ),
+        occurred_at_unix_ms INTEGER NOT NULL,
+        event_sequence INTEGER NOT NULL,
+        saved_at_unix_ms INTEGER NOT NULL,
+        -- 履歴の順序は時刻だけに依存しないほうが安全
+        UNIQUE (execution_id, event_sequence),
+        FOREIGN KEY (execution_id) REFERENCES schedule_execution (execution_id) ON DELETE CASCADE,
         CHECK (
             (
                 event_type IN (
@@ -214,13 +218,7 @@ CREATE TABLE
                 AND train_path_id IS NULL
                 AND task_id IS NULL
             )
-        ),
-        occurred_at_unix_ms INTEGER NOT NULL,
-        event_sequence INTEGER NOT NULL,
-        metadata_json TEXT NOT NULL CHECK (json_valid (metadata_json)),
-        -- 履歴の順序は時刻だけに依存しないほうが安全
-        UNIQUE (execution_id, event_sequence),
-        FOREIGN KEY (execution_id) REFERENCES schedule_execution (execution_id) ON DELETE CASCADE
+        )
     );
 
 CREATE INDEX execution_event_replay_idx ON execution_event (execution_id, event_sequence);
@@ -238,3 +236,7 @@ CREATE TABLE
         PRIMARY KEY (execution_id, timeline_element_id),
         FOREIGN KEY (execution_id) REFERENCES schedule_execution (execution_id) ON DELETE CASCADE
     );
+
+-- 学習メモ
+-- SQLite の CREATE TABLE では、原則としてすべてのカラム定義（列名・型・カラム制約）を先に書き終えたあとに、テーブル制約（PRIMARY KEY (...)、UNIQUE (...)、CHECK (...)、FOREIGN KEY (...)）を並べる！
+-- カラムテーブルの定義中にテーブル制約を書くとエラーになる。なりました。原因特定に時間かかりました。オホホ

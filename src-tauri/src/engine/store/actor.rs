@@ -31,13 +31,18 @@ impl StoreActor {
         cfg: StoreCfg,
         mut rx: mpsc::Receiver<StoreRequest>,
     ) -> Result<(), IoError> {
-        let mut conn = get_connection(&cfg).inspect_err(
-            |e| tracing::error!(event = "store.actor.crached", status = "error", error = ?e),
-        )?;
+        let mut conn = get_connection(&cfg).inspect_err(|e| {
+            tracing::error!(event = "store.actor.crashed", status = "error", error = ?e);
+            #[cfg(test)]
+            eprintln!("StoreActor crashed during setup: {:?}", e);
+        })?;
 
-        migrate_database(&mut conn).inspect_err(
-            |e| tracing::error!(event = "store.actor.crashed",status = "error", error = ?e),
-        )?;
+        migrate_database(&mut conn).inspect_err(|e| {
+            tracing::error!(event = "store.actor.crashed",status = "error", error = ?e);
+
+            #[cfg(test)]
+            eprintln!("StoreActor crashed during migration: {:?}", e);
+        })?;
 
         tracing::info!(event = "store.actor.started");
 
@@ -50,14 +55,16 @@ impl StoreActor {
                     execute(|| load_dispatch_session_init(&conn, &schedule_id), res_tx);
                 }
                 StoreRequest::ApplyDispatchPersistenceRequest {
-                    persistence_request,
+                    meta,
+                    events,
                     res_tx,
                 } => {
                     execute(
                         || {
                             apply_dispatch_persistence_request(
                                 &mut conn,
-                                persistence_request,
+                                meta,
+                                events,
                                 now_timestamp_millis(),
                             )
                         },

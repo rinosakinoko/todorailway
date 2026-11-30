@@ -19,6 +19,7 @@ impl EngineActor {
 
     pub(crate) async fn run_loop(&mut self) {
         tracing::info!(event = "engine.actor.started");
+
         while let Some(EngineRequestWithContext { request, span }) = self.rx.recv().await {
             match request {
                 EngineRequest::ApplyDispatchCommand { command, reply_tx } => {

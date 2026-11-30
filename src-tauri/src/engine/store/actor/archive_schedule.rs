@@ -38,16 +38,6 @@ fn with_version_specified(
     )
     .map_err(internal_io_error)?;
 
-    tx.execute(
-        "
-        DELETE FROM
-          schedule_snapshot
-        WHERE 
-          schedule_id = ? AND schedule_version = ?
-            ",
-        params![schedule_id, schedule_version as i64],
-    )
-    .map_err(internal_io_error)?;
     Ok(())
 }
 
@@ -69,16 +59,6 @@ fn without_version_specified(
     )
     .map_err(internal_io_error)?;
 
-    tx.execute(
-        "
-        DELETE FROM
-          schedule_snapshot
-        WHERE 
-          schedule_id = ?
-            ",
-        params![schedule_id],
-    )
-    .map_err(internal_io_error)?;
     Ok(())
 }
 

@@ -19,6 +19,7 @@ pub async fn persist_2_events(store: &impl TodorailwayStore) -> Result<(), IoTes
         operation: UpsertEvents,
         state: ExecutionState::Running,
         started_at_unix_ms: 0,
+        finished_at_unix_ms: None,
     };
     let events = vec![
         ExecutionEvent {

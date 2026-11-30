@@ -12,6 +12,7 @@ pub struct ScheduleExecutionPersistMetaData {
     pub operation: DispatchPersistOp,
     pub state: ExecutionState,
     pub started_at_unix_ms: i64,
+    pub finished_at_unix_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -107,36 +108,100 @@ const EXECUTION_EVENT_TYPE_PAUSE: &str = "pause";
 const EXECUTION_EVENT_TYPE_RESUME: &str = "resume";
 const EXECUTION_EVENT_TYPE_CANCEL: &str = "cancel";
 impl ExecutionEventType {
-    pub fn from_row(
+    pub fn try_from_row(
         event_type_str: &str,
         train_path_id: Option<String>,
         timeline_element_id: Option<String>,
         task_id: Option<String>,
-    ) -> Option<Self> {
+    ) -> Result<Self, IoError> {
+        let op = IoOp::Load(IoOpTarget::Execution);
         match event_type_str {
-            EXECUTION_EVENT_TYPE_SEGMENT_START => Some(ExecutionEventType::SegmentStart {
-                train_path_id: train_path_id?,
-                timeline_element_id: timeline_element_id?,
+            EXECUTION_EVENT_TYPE_SEGMENT_START => Ok(ExecutionEventType::SegmentStart {
+                train_path_id: train_path_id.ok_or_else(|| {
+                    IoErrorKind::BrokenDataDetected {
+                        source: None,
+                        details: Some("Missing train_path_id for segment start event".into()),
+                    }
+                    .into_error(op)
+                })?,
+                timeline_element_id: timeline_element_id.ok_or_else(|| {
+                    IoErrorKind::BrokenDataDetected {
+                        source: None,
+                        details: Some("Missing timeline_element_id for segment start event".into()),
+                    }
+                    .into_error(op)
+                })?,
             }),
-            EXECUTION_EVENT_TYPE_BUFFER_START => Some(ExecutionEventType::BufferStart {
-                train_path_id: train_path_id?,
-                timeline_element_id: timeline_element_id?,
+            EXECUTION_EVENT_TYPE_BUFFER_START => Ok(ExecutionEventType::BufferStart {
+                train_path_id: train_path_id.ok_or_else(|| {
+                    IoErrorKind::BrokenDataDetected {
+                        source: None,
+                        details: Some("Missing train_path_id for buffer start event".into()),
+                    }
+                    .into_error(op)
+                })?,
+                timeline_element_id: timeline_element_id.ok_or_else(|| {
+                    IoErrorKind::BrokenDataDetected {
+                        source: None,
+                        details: Some("Missing timeline_element_id for buffer start event".into()),
+                    }
+                    .into_error(op)
+                })?,
             }),
             EXECUTION_EVENT_TYPE_TIMELINE_ELEMENT_COMPLETE => {
-                Some(ExecutionEventType::TimelineElementComplete {
-                    train_path_id: train_path_id?,
-                    timeline_element_id: timeline_element_id?,
+                Ok(ExecutionEventType::TimelineElementComplete {
+                    train_path_id: train_path_id.ok_or_else(|| {
+                        IoErrorKind::BrokenDataDetected {
+                            source: None,
+                            details: Some(
+                                "Missing train_path_id for timeline element complete event".into(),
+                            ),
+                        }
+                        .into_error(op)
+                    })?,
+                    timeline_element_id: timeline_element_id.ok_or_else(|| {
+                        IoErrorKind::BrokenDataDetected {
+                            source: None,
+                            details: Some(
+                                "Missing timeline_element_id for timeline element complete event"
+                                    .into(),
+                            ),
+                        }
+                        .into_error(op)
+                    })?,
                 })
             }
-            EXECUTION_EVENT_TYPE_TASK_COMPLETE => Some(ExecutionEventType::TaskComplete {
-                train_path_id: train_path_id?,
-                timeline_element_id: timeline_element_id?,
-                task_id: task_id?,
+            EXECUTION_EVENT_TYPE_TASK_COMPLETE => Ok(ExecutionEventType::TaskComplete {
+                train_path_id: train_path_id.ok_or_else(|| {
+                    IoErrorKind::BrokenDataDetected {
+                        source: None,
+                        details: Some("Missing train_path_id for task complete event".into()),
+                    }
+                    .into_error(op)
+                })?,
+                timeline_element_id: timeline_element_id.ok_or_else(|| {
+                    IoErrorKind::BrokenDataDetected {
+                        source: None,
+                        details: Some("Missing timeline_element_id for task complete event".into()),
+                    }
+                    .into_error(op)
+                })?,
+                task_id: task_id.ok_or_else(|| {
+                    IoErrorKind::BrokenDataDetected {
+                        source: None,
+                        details: Some("Missing task_id for task complete event".into()),
+                    }
+                    .into_error(op)
+                })?,
             }),
-            EXECUTION_EVENT_TYPE_PAUSE => Some(ExecutionEventType::Pause),
-            EXECUTION_EVENT_TYPE_RESUME => Some(ExecutionEventType::Resume),
-            EXECUTION_EVENT_TYPE_CANCEL => Some(ExecutionEventType::Cancel),
-            _ => None,
+            EXECUTION_EVENT_TYPE_PAUSE => Ok(ExecutionEventType::Pause),
+            EXECUTION_EVENT_TYPE_RESUME => Ok(ExecutionEventType::Resume),
+            EXECUTION_EVENT_TYPE_CANCEL => Ok(ExecutionEventType::Cancel),
+            _ => Err(IoErrorKind::BrokenDataDetected {
+                source: None,
+                details: Some(format!("Unknown execution event type: {}", event_type_str)),
+            }
+            .into_error(op)),
         }
     }
 

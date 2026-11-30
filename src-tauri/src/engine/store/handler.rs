@@ -1,9 +1,10 @@
 use todorailway_io::{
-    DeleteOpType, ScheduleExecutionPersistMetaData, DispatchSessionInitData, IoDraftSchedule,
-    IoDraftScheduleList, IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList,
-    IoDraftTemplateTrainPath, IoDraftTemplateTrainPathList, IoError, IoErrorKind, IoOp, IoOpTarget,
-    IoSchedule, IoScheduleList, IoTemplateScheduleForRestore, IoTemplateScheduleList,
-    IoTemplateTrainPath, IoTemplateTrainPathList, SaveOpType, TodorailwayStore, UpsertOpType,
+    DeleteOpType, DispatchSessionInitData, ExecutionEvent, IoDraftSchedule, IoDraftScheduleList,
+    IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList, IoDraftTemplateTrainPath,
+    IoDraftTemplateTrainPathList, IoError, IoErrorKind, IoOp, IoOpTarget, IoSchedule,
+    IoScheduleList, IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
+    IoTemplateTrainPathList, SaveOpType, ScheduleExecutionPersistMetaData, TodorailwayStore,
+    UpsertOpType,
 };
 
 use tokio::sync::{mpsc, oneshot};
@@ -19,10 +20,12 @@ pub struct StoreHandler {
 impl TodorailwayStore for StoreHandler {
     async fn apply_dispatch_persistence_request(
         &self,
-        persistence_request: ScheduleExecutionPersistMetaData,
+        meta: ScheduleExecutionPersistMetaData,
+        events: Vec<ExecutionEvent>,
     ) -> Result<(), IoError> {
         let req_gen = |res_tx| StoreRequest::ApplyDispatchPersistenceRequest {
-            persistence_request,
+            meta,
+            events,
             res_tx,
         };
 
