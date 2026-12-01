@@ -1,9 +1,10 @@
 use todorailway_io::{
-    DeleteOpType, DispatchSessionInitData, ExecutionEvent, IoDraftSchedule, IoDraftScheduleList,
+    DeleteOpType, ExecutionEvent, IoDraftSchedule, IoDraftScheduleList,
     IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList, IoDraftTemplateTrainPath,
     IoDraftTemplateTrainPathList, IoError, IoSchedule, IoScheduleList,
     IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
-    IoTemplateTrainPathList, SaveOpType, ScheduleExecutionPersistMetaData, UpsertOpType,
+    IoTemplateTrainPathList, SaveOpType, ScheduleAndExecutionData,
+    ScheduleExecutionPersistMetaData, UpsertOpType,
 };
 use tokio::sync::oneshot;
 
@@ -41,7 +42,7 @@ pub enum StoreRequest {
     },
     LoadDispatchSessionInit {
         schedule_id: String,
-        res_tx: StoreResTx<DispatchSessionInitData>,
+        res_tx: StoreResTx<ScheduleAndExecutionData>,
     },
     LoadSchedule {
         schedule_id: String,

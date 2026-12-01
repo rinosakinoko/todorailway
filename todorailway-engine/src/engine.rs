@@ -3,7 +3,7 @@ use todorailway_core::{
     dispatch_session::{CoreDispatchError, DispatchSession, DispatchSessionResponse},
     edit_session::EditSessionInitOption,
 };
-use todorailway_io::{DispatchSessionInitData, TodorailwayStore};
+use todorailway_io::{ScheduleAndExecutionData, TodorailwayStore};
 use todorailway_types::TaskId;
 use tracing::instrument;
 

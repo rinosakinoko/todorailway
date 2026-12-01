@@ -1,6 +1,6 @@
 use crate::{
     DispatchPersistOp::UpsertEvents,
-    DispatchSessionInitData, ExecutionEvent, ExecutionEventType, ExecutionState,
+    ExecutionEvent, ExecutionEventType, ExecutionState, ScheduleAndExecutionData,
     ScheduleExecutionPersistMetaData, TodorailwayStore,
     test_materials::{IoTestError, TestDataFactory, save_schedule},
 };
@@ -50,7 +50,7 @@ pub async fn persist_2_events(store: &impl TodorailwayStore) -> Result<(), IoTes
     // then
     let result = store.load_dispatch_session_init(TEST_SCHEDULE_ID).await?;
     match result {
-        DispatchSessionInitData{execution,..} if execution.is_some()  => Ok(()),
+        ScheduleAndExecutionData{execution,..} if execution.is_some()  => Ok(()),
         _ => Err(IoTestError::AssertionFailed {
             details: "2つのイベントを保存した場合、実行データが存在するはずだが、異なる結果が返された = 保存処理に不具合の可能性".to_string(),
             source: None,

@@ -17,6 +17,6 @@ mod store;
 pub use error::{IntoIoError, IoError, IoErrorKind, IoOp, IoOpTarget};
 pub use models::*;
 
-pub use store::{DispatchSessionInitData, TodorailwayStore};
+pub use store::{ScheduleAndExecutionData, TodorailwayStore};
 
 pub mod test_materials;

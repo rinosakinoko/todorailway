@@ -168,6 +168,8 @@ CREATE TABLE
         -- 学習メモ：`ON DELETE RESTRICT`は、親テーブルのデータを削除しようとした際、子テーブルに紐づくデータが残っている場合に削除をブロック（エラーにする）する
     );
 
+CREATE INDEX schedule_execution_started_at_idx ON schedule_execution (started_at_unix_ms);
+
 CREATE TABLE
     execution_event (
         event_id TEXT NOT NULL PRIMARY KEY,

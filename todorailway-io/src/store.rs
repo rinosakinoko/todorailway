@@ -42,7 +42,7 @@ pub trait TodorailwayStore: Send + Sync + 'static {
     async fn load_dispatch_session_init(
         &self,
         schedule_id: &str,
-    ) -> Result<DispatchSessionInitData, IoError>;
+    ) -> Result<ScheduleAndExecutionData, IoError>;
 
     async fn load_schedule(&self, schedule_id: &str) -> Result<IoSchedule, IoError>;
 
@@ -85,9 +85,36 @@ pub trait TodorailwayStore: Send + Sync + 'static {
     async fn load_draft_template_train_path_list(
         &self,
     ) -> Result<IoDraftTemplateTrainPathList, IoError>;
+
+    async fn load_schedule_execution_meta_vec_by_range(
+        &self,
+        start_time: i64,
+        end_time: i64,
+    ) -> Result<Vec<(ScheduleExecutionRestoreMetaData, IoSchedule)>, IoError>;
+
+    /// Load schedule execution by schedule_id and optional schedule_version.
+    /// **If schedule_version is `None`, load the latest version.**
+    async fn load_schedule_execution_by_schedule_id(
+        &self,
+        schedule_id: &str,
+        schedule_version: Option<u64>,
+    ) -> Result<ScheduleAndExecutionData, IoError>;
+
+    /// Load schedule execution by **execution_id**.
+    async fn load_schedule_execution_by_execution_id(
+        &self,
+        execution_id: &str,
+    ) -> Result<
+        (
+            ScheduleExecutionRestoreMetaData,
+            Vec<ExecutionEvent>,
+            IoSchedule,
+        ),
+        IoError,
+    >;
 }
 
-pub struct DispatchSessionInitData {
+pub struct ScheduleAndExecutionData {
     pub schedule: IoSchedule,
     pub execution: Option<(ScheduleExecutionRestoreMetaData, Vec<ExecutionEvent>)>,
 }

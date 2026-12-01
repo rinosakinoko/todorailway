@@ -1,5 +1,5 @@
 use crate::{
-    DispatchSessionInitData, SaveOpType, TodorailwayStore,
+    ScheduleAndExecutionData, SaveOpType, TodorailwayStore,
     error::IoErrorKind,
     test_materials::{IoTestError, TestDataFactory, save_schedule},
 };
@@ -20,7 +20,7 @@ pub async fn archived_schedule_is_not_loadable(
 
     // この時点ではまだスケジュールはアーカイブされていないため、利用可能なスケジュールとして存在するはず
     match pre_result {
-        DispatchSessionInitData{  schedule:s,.. } if s.id == TEST_SCHEDULE_ID => (),
+        ScheduleAndExecutionData{  schedule:s,.. } if s.id == TEST_SCHEDULE_ID => (),
         _ => return Err(IoTestError::AssertionFailed {
             details: "テストの前提条件が満たされていません。未archiveのスケジュールであるにもかかわらず、`load_next_available_dispatch_session_init`で取得できませんでした。スケジュールが正しく保存されていることを確認してください".to_string(),
             source: None,
@@ -78,7 +78,7 @@ pub async fn load_latest_version_schedule(
     let loaded = store.load_dispatch_session_init("test_1").await?;
     // then
     match loaded {
-        DispatchSessionInitData { ref execution, .. } if let Some(e) = execution => {
+        ScheduleAndExecutionData { ref execution, .. } if let Some(e) = execution => {
             Err(IoTestError::AssertionFailed {
                 details: format!(
                     "Expected to load latest version of schedule without execution, but got execution with version {}.",
@@ -87,8 +87,8 @@ pub async fn load_latest_version_schedule(
                 source: None,
             })
         }
-        DispatchSessionInitData { schedule: s, .. } if s.version == 3 => Ok(()),
-        DispatchSessionInitData { schedule: s, .. } => Err(IoTestError::AssertionFailed {
+        ScheduleAndExecutionData { schedule: s, .. } if s.version == 3 => Ok(()),
+        ScheduleAndExecutionData { schedule: s, .. } => Err(IoTestError::AssertionFailed {
             details: format!(
                 "Expected to load latest version of schedule, but got version {}.",
                 s.version

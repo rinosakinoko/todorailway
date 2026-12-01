@@ -18,7 +18,7 @@ impl TodorailwayEngine {
             .map_err_into_engine(op)?;
 
         let session = match init_data {
-            DispatchSessionInitData {
+            ScheduleAndExecutionData {
                 schedule,
                 execution: Some(meta),
             } => {
@@ -30,7 +30,7 @@ impl TodorailwayEngine {
                 let execution = try_io_execution_into_core(meta.0, meta.1)?;
                 Session::restore_dispatch(schedule, execution).map_err_into_engine(op)?
             }
-            DispatchSessionInitData { schedule, .. } => {
+            ScheduleAndExecutionData { schedule, .. } => {
                 tracing::info!(
                     event = "engine.init_dispatch_session.completed",
                     status = "new_session_started"

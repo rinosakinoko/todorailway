@@ -1,16 +1,16 @@
 use std::{collections::HashMap, sync::Arc};
 
 use todorailway_io::{
-    DeleteOpType, DispatchPersistOp, DispatchSessionInitData, ExecutionEvent, ExecutionState,
-    IntoIoError, IoDraftSchedule, IoDraftScheduleList, IoDraftTemplateSchedule,
+    DeleteOpType, DispatchPersistOp, ExecutionEvent, ExecutionState, IntoIoError, IoDraftSchedule,
+    IoDraftScheduleList, IoDraftTemplateSchedule,
     IoDraftTemplateScheduleAndTrainPathsMappingTableColumn, IoDraftTemplateScheduleForRestore,
     IoDraftTemplateScheduleList, IoDraftTemplateTrainPath, IoDraftTemplateTrainPathList, IoError,
     IoErrorKind, IoOp, IoOpTarget, IoSchedule, IoScheduleList, IoScheduleSummary,
     IoTemplateSchedule, IoTemplateScheduleAndTrainPathsMappingTableColumn,
     IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
-    IoTemplateTrainPathList, SaveOpType, ScheduleExecutionPersistMetaData,
-    ScheduleExecutionRestoreMetaData, TodorailwayStore, UpsertOpType,
-    draft_template_schedule_persists_into_item_map_columns,
+    IoTemplateTrainPathList, SaveOpType, ScheduleAndExecutionData,
+    ScheduleExecutionPersistMetaData, ScheduleExecutionRestoreMetaData, TodorailwayStore,
+    UpsertOpType, draft_template_schedule_persists_into_item_map_columns,
     template_schedule_persists_into_item_map_columns, test_todorailway_store,
     try_draft_template_schedule_item_map_columns_into_restore,
     try_template_schedule_item_map_columns_into_restore,
@@ -314,7 +314,7 @@ impl TodorailwayStore for MockStoreInMemory {
     async fn load_dispatch_session_init(
         &self,
         schedule_id: &str,
-    ) -> Result<DispatchSessionInitData, IoError> {
+    ) -> Result<ScheduleAndExecutionData, IoError> {
         let Some(schedule) = clone_amvec(&self.instance_schedules)
             .await
             .iter()
@@ -344,7 +344,7 @@ impl TodorailwayStore for MockStoreInMemory {
             .find(|e| e.0.schedule_id == *s_id && e.0.schedule_version == s_ver)
             .cloned();
 
-        Ok(DispatchSessionInitData {
+        Ok(ScheduleAndExecutionData {
             schedule,
             execution,
         })
@@ -583,6 +583,134 @@ impl TodorailwayStore for MockStoreInMemory {
         Ok(IoDraftTemplateTrainPathList {
             draft_template_train_paths: list,
         })
+    }
+
+    async fn load_schedule_execution_meta_vec_by_range(
+        &self,
+        start_time: i64,
+        end_time: i64,
+    ) -> Result<Vec<(ScheduleExecutionRestoreMetaData, IoSchedule)>, IoError> {
+        let executions = clone_amvec(&self.schedule_executions).await;
+        let schedules = clone_amvec(&self.instance_schedules).await;
+
+        let mut result = Vec::new();
+
+        for (meta, _) in executions {
+            // start_time <= meta.finished_at_unix_ms and meta.started_at_unix_ms <= end_time かつ meta.finished_at_unix_ms = Noneの場合、 実行中のスケジュールとして、期間内に含まれるとみなす。
+
+            // meta.started_at_unix_ms <= end_timeは必須
+            if meta.started_at_unix_ms > end_time {
+                continue;
+            };
+            if let Some(finished_at) = meta.finished_at_unix_ms
+                && start_time > finished_at
+            {
+                continue;
+            }
+
+            let schedule = schedules
+                .iter()
+                .find(|s| s.id == meta.schedule_id && s.version == meta.schedule_version)
+                .cloned();
+
+            if let Some(schedule) = schedule {
+                result.push((meta.clone(), schedule));
+            }
+        }
+
+        Ok(result)
+    }
+
+    async fn load_schedule_execution_by_schedule_id(
+        &self,
+        schedule_id: &str,
+        schedule_version: Option<u64>,
+    ) -> Result<ScheduleAndExecutionData, IoError> {
+        let executions = clone_amvec(&self.schedule_executions).await;
+        let schedules = clone_amvec(&self.instance_schedules).await;
+
+        let execution = executions
+            .iter()
+            .filter(|(e, _)| {
+                if let Some(ver) = schedule_version {
+                    e.schedule_id == schedule_id && e.schedule_version == ver
+                } else {
+                    e.schedule_id == schedule_id
+                }
+            })
+            .max_by_key(|(e, _)| e.schedule_version) // schedule_versionがNoneの場合、最新のversionを取得するためにmax_by_keyを使用。versionが指定されていたら、filterで絞り込まれるので、max_by_keyはあってもなくても同じ結果になる。
+            .cloned();
+
+        let schedule = schedules
+            .iter()
+            .filter(|s| {
+                if let Some(ver) = schedule_version {
+                    s.id == schedule_id && s.version == ver
+                } else {
+                    s.id == schedule_id
+                }
+            })
+            .max_by_key(|s| s.version)
+            .cloned();
+
+        if let Some(schedule) = schedule {
+            return Ok(ScheduleAndExecutionData {
+                schedule,
+                execution,
+            });
+        }
+
+        Err(IoErrorKind::NotFound {
+            source: None,
+            details: Some(format!(
+                "Schedule with id {} and version {:?} not found",
+                schedule_id, schedule_version
+            )),
+        }
+        .into_error(IoOp::Load(IoOpTarget::Schedule)))
+    }
+
+    async fn load_schedule_execution_by_execution_id(
+        &self,
+        execution_id: &str,
+    ) -> Result<
+        (
+            ScheduleExecutionRestoreMetaData,
+            Vec<ExecutionEvent>,
+            IoSchedule,
+        ),
+        IoError,
+    > {
+        let executions = clone_amvec(&self.schedule_executions).await;
+        let schedules = clone_amvec(&self.instance_schedules).await;
+
+        let execution = executions
+            .iter()
+            .filter(|(e, _)| e.execution_id == execution_id)
+            .max_by_key(|(e, _)| e.schedule_version)
+            .cloned();
+
+        if let Some(execution) = execution {
+            let schedule = schedules
+                .iter()
+                .find(|s| {
+                    s.id == execution.0.schedule_id && s.version == execution.0.schedule_version
+                })
+                .cloned();
+
+            if let Some(schedule) = schedule {
+                return Ok((execution.0, execution.1, schedule));
+            }
+        };
+
+        Err(IoErrorKind::NotFound {
+            source: None,
+            details: Some(format!(
+                "Schedule execution with id {} not found",
+                execution_id
+            )),
+        }
+        .into_error(IoOp::Load(IoOpTarget::Schedule)))
     }
 }
 

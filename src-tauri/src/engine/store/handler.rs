@@ -1,5 +1,5 @@
 use todorailway_io::{
-    DeleteOpType, DispatchSessionInitData, ExecutionEvent, IoDraftSchedule, IoDraftScheduleList,
+    DeleteOpType, ScheduleAndExecutionData, ExecutionEvent, IoDraftSchedule, IoDraftScheduleList,
     IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList, IoDraftTemplateTrainPath,
     IoDraftTemplateTrainPathList, IoError, IoErrorKind, IoOp, IoOpTarget, IoSchedule,
     IoScheduleList, IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
@@ -98,7 +98,7 @@ impl TodorailwayStore for StoreHandler {
     async fn load_dispatch_session_init(
         &self,
         schedule_id: &str,
-    ) -> Result<DispatchSessionInitData, IoError> {
+    ) -> Result<ScheduleAndExecutionData, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadDispatchSessionInit {
             schedule_id: schedule_id.to_string(),
             res_tx,
