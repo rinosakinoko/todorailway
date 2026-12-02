@@ -1,0 +1,46 @@
+# --- Frontend & Node ---
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env*
+!.env.example
+.cargo
+
+
+# --- Rust / Tauri ---
+# ルートのtargetだけでなく、各クレート内のtargetも再帰的に除外
+**/target/
+# Tauriの生成ファイル
+src-tauri/gen/
+# Rustのテンポラリファイル
+cargo-lock.toml # 通常はコミットしますが、実験的なら無視する場合も。基本は不要。
+
+# --- Mobile (Tauri 2.0+ の場合) ---
+src-tauri/gen/apple/
+src-tauri/gen/android/
+
+# --- Editor / OS ---
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+
+# --- Database (Important!) ---
+# SQLiteの実データファイルがプロジェクト内に生成される場合は除外
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# --- その他 ---
+*.env
+log_samples/
+load_env.ps1

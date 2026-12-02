@@ -1,0 +1,62 @@
+/*
+containerで画面をバーンって広げて、stageで奥行きを作って、railwayでアニメーションさせる感じ。
+*/
+
+.railway-graphic-container {
+  width: 100%;
+  height: 100%;
+  z-index: -99999999;
+  perspective: 600px;
+  overflow: visible;
+}
+
+.railway-stage {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(70deg);
+}
+
+.railway {
+  --railway-animation-duration: 5s;
+  /*1600pxあれば十分だとおもふ*/
+  --railway-move-length: 1600px;
+  --each-height: calc(var(--railway-move-length) / sibling-count());
+  background-image: url("@/assets/railway.svg");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  position: absolute;
+  height: var(--each-height);
+  width: 100%;
+
+  /* 
+  sepiaで強制的に茶色に色付け(強制的に有彩色にする)することもできる。でも今回は白黒のほうが雰囲気あっていいのでやめとく。
+  `sepia(100%)`
+  
+  saturateで彩度を調整する（今回はもともと彩度ゼロなので100%を超えて指定する）
+  brightnessで明るさを調整する
+  hue-rotateで色相を回転させる(色相を変える)
+  */
+  filter: saturate(300%) brightness(100%) hue-rotate(180deg) opacity(0.5);
+
+  /*学習メモ：animationのdelayに負の値を指定すると、アニメーション開始時に、アニメーション周期の途中の状態から再生されるよ！！！*/
+  animation: railwayFlow var(--railway-animation-duration) linear
+    calc(
+      calc(var(--railway-animation-duration) / sibling-count()) *
+        sibling-index() * -1
+    )
+    infinite forwards;
+  animation-play-state: paused;
+}
+.railway.with-railway-animation {
+  animation-play-state: running;
+}
+@keyframes railwayFlow {
+  /*--railway-move-lenghtの上端から下端までって意味で。*/
+  0% {
+    transform: translateY(calc(var(--railway-move-length) / 2 * -1));
+  }
+  100% {
+    transform: translateY(calc(var(--railway-move-length) / 2));
+  }
+}

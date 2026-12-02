@@ -1,0 +1,87 @@
+pub(crate) use core_to_contracts::*;
+
+use todorailway_contracts as cont;
+use todorailway_core::models as core;
+mod core_to_contracts {
+    use super::*;
+    pub(crate) fn draft_schedule_view_core_to_contract(
+        core: core::DraftScheduleView,
+    ) -> cont::DraftScheduleView {
+        let schedule_key = (*core.key_source.0.as_uuid(), core.key_source.1.value());
+
+        cont::DraftScheduleView {
+            schedule_key,
+            draft_id: *core.draft_id.as_uuid(),
+            name: core.name,
+            note: core.note,
+            is_archived: core.is_archived,
+            start_time: core.start_time.into(),
+            train_paths: core
+                .train_paths
+                .into_iter()
+                .map(draft_train_path_or_space_time_view_core_to_contract)
+                .collect(),
+            tasks: core
+                .tasks
+                .into_iter()
+                .map(draft_task_view_core_to_contract)
+                .collect(),
+        }
+    }
+
+    pub(crate) fn draft_train_path_or_space_time_view_core_to_contract(
+        core: core::DraftTrainPathOrSpaceTimeView,
+    ) -> cont::DraftTrainPathOrSpaceTimeView {
+        match core {
+            core::DraftTrainPathOrSpaceTimeView::TrainPath(train_path) => {
+                cont::DraftTrainPathOrSpaceTimeView::TrainPath {
+                    view: draft_train_path_view_core_to_contract(train_path),
+                }
+            }
+            core::DraftTrainPathOrSpaceTimeView::SpaceTime { duration, id_key } => {
+                cont::DraftTrainPathOrSpaceTimeView::SpaceTime {
+                    duration_sec: duration.into(),
+                    id_key,
+                }
+            }
+        }
+    }
+
+    pub(crate) fn draft_train_path_view_core_to_contract(
+        core: core::DraftTrainPathView,
+    ) -> cont::DraftTrainPathView {
+        cont::DraftTrainPathView {
+            train_path_id: *core.train_path_id.as_uuid(),
+            name: core.name,
+            train_type: core.train_type,
+            timeline_elements: core
+                .timeline_elements
+                .into_iter()
+                .map(draft_timeline_element_view_core_to_contract)
+                .collect(),
+        }
+    }
+
+    pub(crate) fn draft_timeline_element_view_core_to_contract(
+        core: core::DraftTimelineElementView,
+    ) -> cont::DraftTimelineElementView {
+        cont::DraftTimelineElementView {
+            id: *core.id.as_uuid(),
+            name: core.name,
+            note: core.note,
+            segment_sec: core.segment.into(),
+            buffer_sec: core.buffer.into(),
+        }
+    }
+
+    pub(crate) fn draft_task_view_core_to_contract(
+        core: core::DraftTaskView,
+    ) -> cont::DraftTaskView {
+        cont::DraftTaskView {
+            id: *core.id.as_uuid(),
+            title: core.title,
+            note: core.note,
+            element_id: core.element_id.map(|id| *id.as_uuid()),
+        }
+    }
+}

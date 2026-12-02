@@ -1,0 +1,91 @@
+@layer dnd-kit, base, components, utilities;
+@import "tailwindcss";
+@import "./railway-animation.css";
+/* tailwindcssの中にリセットCSSも内包されています。便利だね★ */
+
+html {
+  @apply text-base text-white;
+}
+
+/* 画面全体の高さを100%にして、デザインを組みやすくする必須設定 */
+html,
+body,
+#root {
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  @apply bg-black;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-break: strict;
+}
+
+body *::-webkit-scrollbar {
+  @apply hidden w-2 md:block;
+}
+body *::-webkit-scrollbar-thumb {
+  @apply w-2 rounded-full bg-sky-500/50 hover:bg-sky-500;
+}
+body *::-webkit-scrollbar-track {
+  @apply w-2 rounded-full bg-gray-500/50;
+}
+
+/* モーダルが開いている間、背面のスクロールを完全に防ぐ */
+.ReactModal__Body--open {
+  overflow: hidden;
+}
+
+/*****************************
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+光るボーダーのアニメーション定義
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+*****************************/
+@property --border-glow-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes border-spin {
+  0% {
+    --border-glow-angle: 0deg;
+  }
+  100% {
+    --border-glow-angle: 360deg;
+  }
+}
+@utility animate-border-glow {
+  position: relative;
+  &::after,
+  &::before {
+    z-index: -10;
+    position: absolute;
+    --border-w: 3px;
+    content: "";
+    width: calc(100% + var(--border-w) * 2);
+    height: calc(100% + var(--border-w) * 2);
+    background-image: conic-gradient(
+      from var(--border-glow-angle),
+      transparent 50%,
+      white,
+      transparent 50%,
+      white
+    );
+    /* inheritキーワードは親から値を継承することができる！！ */
+    border-radius: inherit;
+    opacity: 0.5;
+
+    top: calc(var(--border-w) * -1);
+    left: calc(var(--border-w) * -1);
+    animation: 2s border-spin linear infinite;
+  }
+
+  &::before {
+    filter: blur(3rem);
+    opacity: 0.5;
+  }
+}
