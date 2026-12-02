@@ -128,7 +128,10 @@ pub async fn load_latest_without_version_specified(
     for schedule_version in schedule_versions {
         let schedule = factory.create_schedule(schedule_id, schedule_version);
         let meta = ScheduleExecutionPersistMetaData {
-            execution_id: format!("test_execution_id_{}", schedule_id),
+            execution_id: format!(
+                "test_execution_id_{}_version_{}",
+                schedule_id, schedule_version
+            ),
             schedule_id: schedule_id.to_string(),
             schedule_version,
             operation: UpsertEvents,

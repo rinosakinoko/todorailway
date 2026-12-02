@@ -582,6 +582,7 @@ impl TodorailwayStore for MockStoreInMemory {
         search_end_time: i64,
     ) -> Result<Vec<(ScheduleExecutionRestoreMetaData, IoSchedule)>, IoError> {
         let executions = clone_amvec(&self.schedule_executions).await;
+
         let schedules = clone_amvec(&self.instance_schedules).await;
 
         let mut result = Vec::new();
@@ -608,6 +609,7 @@ impl TodorailwayStore for MockStoreInMemory {
                 result.push((meta.clone(), schedule));
             }
         }
+        result.sort_by_key(|(meta, _)| meta.started_at_unix_ms);
 
         Ok(result)
     }

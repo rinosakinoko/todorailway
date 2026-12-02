@@ -4,7 +4,7 @@ use todorailway_io::{
     IoDraftTemplateTrainPathList, IoError, IoSchedule, IoScheduleList,
     IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
     IoTemplateTrainPathList, SaveOpType, ScheduleAndExecutionData,
-    ScheduleExecutionPersistMetaData, UpsertOpType,
+    ScheduleExecutionPersistMetaData, ScheduleExecutionRestoreMetaData, UpsertOpType,
 };
 use tokio::sync::oneshot;
 
@@ -90,5 +90,23 @@ pub enum StoreRequest {
     },
     LoadDraftTemplateTrainPathList {
         res_tx: StoreResTx<IoDraftTemplateTrainPathList>,
+    },
+    LoadExecutionMetaVec {
+        search_start_time: i64,
+        search_end_time: i64,
+        res_tx: StoreResTx<Vec<(ScheduleExecutionRestoreMetaData, IoSchedule)>>,
+    },
+    LoadScheduleExecutionByExecutionId {
+        execution_id: String,
+        res_tx: StoreResTx<(
+            ScheduleExecutionRestoreMetaData,
+            Vec<ExecutionEvent>,
+            IoSchedule,
+        )>,
+    },
+    LoadScheduleExecutionByScheduleId {
+        schedule_id: String,
+        schedule_version: Option<u64>,
+        res_tx: StoreResTx<ScheduleAndExecutionData>,
     },
 }

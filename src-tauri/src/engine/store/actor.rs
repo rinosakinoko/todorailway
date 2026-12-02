@@ -177,6 +177,41 @@ impl StoreActor {
                 StoreRequest::LoadDraftTemplateTrainPathList { res_tx } => {
                     execute(|| load_draft_template_train_path_list(&conn), res_tx);
                 }
+                StoreRequest::LoadExecutionMetaVec {
+                    search_start_time,
+                    search_end_time,
+                    res_tx,
+                } => {
+                    execute(
+                        || load_execution_meta_vec(&conn, search_start_time, search_end_time),
+                        res_tx,
+                    );
+                }
+                StoreRequest::LoadScheduleExecutionByScheduleId {
+                    schedule_id,
+                    schedule_version,
+                    res_tx,
+                } => {
+                    execute(
+                        || {
+                            load_schedule_execution_by_schedule_id(
+                                &conn,
+                                &schedule_id,
+                                schedule_version,
+                            )
+                        },
+                        res_tx,
+                    );
+                }
+                StoreRequest::LoadScheduleExecutionByExecutionId {
+                    execution_id,
+                    res_tx,
+                } => {
+                    execute(
+                        || load_schedule_execution_by_execution_id(&conn, &execution_id),
+                        res_tx,
+                    );
+                }
             };
         }
         tracing::info!(event = "store.actor.ended", status = "success",);

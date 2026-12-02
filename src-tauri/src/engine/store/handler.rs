@@ -1,9 +1,10 @@
 use todorailway_io::{
-    DeleteOpType, ScheduleAndExecutionData, ExecutionEvent, IoDraftSchedule, IoDraftScheduleList,
+    DeleteOpType, ExecutionEvent, IoDraftSchedule, IoDraftScheduleList,
     IoDraftTemplateScheduleForRestore, IoDraftTemplateScheduleList, IoDraftTemplateTrainPath,
     IoDraftTemplateTrainPathList, IoError, IoErrorKind, IoOp, IoOpTarget, IoSchedule,
     IoScheduleList, IoTemplateScheduleForRestore, IoTemplateScheduleList, IoTemplateTrainPath,
-    IoTemplateTrainPathList, SaveOpType, ScheduleExecutionPersistMetaData, TodorailwayStore,
+    IoTemplateTrainPathList, SaveOpType, ScheduleAndExecutionData,
+    ScheduleExecutionPersistMetaData, ScheduleExecutionRestoreMetaData, TodorailwayStore,
     UpsertOpType,
 };
 
@@ -244,6 +245,56 @@ impl TodorailwayStore for StoreHandler {
     ) -> Result<IoDraftTemplateTrainPathList, IoError> {
         let req_gen = |res_tx| StoreRequest::LoadDraftTemplateTrainPathList { res_tx };
         let io_op = IoOp::Load(IoOpTarget::DraftTemplateTrainPathList);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_schedule_execution_meta_vec(
+        &self,
+        search_start_time: i64,
+        search_end_time: i64,
+    ) -> Result<Vec<(ScheduleExecutionRestoreMetaData, IoSchedule)>, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadExecutionMetaVec {
+            search_start_time,
+            search_end_time,
+            res_tx,
+        };
+        let io_op = IoOp::Load(IoOpTarget::Execution);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_schedule_execution_by_schedule_id(
+        &self,
+        schedule_id: &str,
+        schedule_version: Option<u64>,
+    ) -> Result<ScheduleAndExecutionData, IoError> {
+        let req_gen = |res_tx| StoreRequest::LoadScheduleExecutionByScheduleId {
+            schedule_id: schedule_id.to_string(),
+            schedule_version,
+            res_tx,
+        };
+        let io_op = IoOp::Load(IoOpTarget::ScheduleAndExecutionData);
+
+        request_store_actor(self.tx.clone(), req_gen, io_op).await
+    }
+
+    async fn load_schedule_execution_by_execution_id(
+        &self,
+        execution_id: &str,
+    ) -> Result<
+        (
+            ScheduleExecutionRestoreMetaData,
+            Vec<ExecutionEvent>,
+            IoSchedule,
+        ),
+        IoError,
+    > {
+        let req_gen = |res_tx| StoreRequest::LoadScheduleExecutionByExecutionId {
+            execution_id: execution_id.to_string(),
+            res_tx,
+        };
+        let io_op = IoOp::Load(IoOpTarget::Execution);
 
         request_store_actor(self.tx.clone(), req_gen, io_op).await
     }

@@ -2,15 +2,15 @@ use std::str::FromStr;
 
 use rusqlite::{params, Connection, OptionalExtension};
 use todorailway_io::{
-    ScheduleAndExecutionData, ExecutionEvent, ExecutionEventType, ExecutionState, IoError,
-    IoErrorKind, IoOp, IoOpTarget, IoSchedule, ScheduleExecutionRestoreMetaData,
+    ExecutionEvent, ExecutionEventType, ExecutionState, IoError, IoErrorKind, IoOp, IoOpTarget,
+    IoSchedule, ScheduleAndExecutionData, ScheduleExecutionRestoreMetaData,
 };
 
 pub(in super::super) fn load_dispatch_session_init(
     conn: &Connection,
     schedule_id: &str,
 ) -> Result<ScheduleAndExecutionData, IoError> {
-    let op = IoOp::Load(IoOpTarget::DispatchSessionInitData);
+    let op = IoOp::Load(IoOpTarget::ScheduleAndExecutionData);
     let Some(io_schedule) = load_schedule(conn, schedule_id)? else {
         return Err(IoErrorKind::NotFound {
             source: None,

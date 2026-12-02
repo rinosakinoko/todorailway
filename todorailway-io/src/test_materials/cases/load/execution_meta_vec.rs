@@ -269,20 +269,19 @@ pub async fn load_execution_metas_should_sorted_by_started_at(
         .await?;
 
     // then
-    original_metas
-        .iter()
-        .collect::<Vec<_>>()
-        .sort_by_key(|m| m.started_at_unix_ms);
+    let mut expected: Vec<&TestExecutionMeta> = original_metas.iter().collect();
+    expected.sort_by_key(|m| m.started_at_unix_ms);
+
     execution_metas
         .iter()
-        .zip(original_metas)
+        .zip(expected.iter())
         .try_for_each(|(loaded, original)| {
             if loaded.0.schedule_id == original.schedule_id {
                 Ok(())
             } else {
                 Err(IoTestError::AssertionFailed {
                     details: format!(
-                        "Expected schedule_id: {}, but found schedule_id: {}",
+                        "Sort Order Mismatch: Expected schedule_id: {}, but found schedule_id: {}",
                         original.schedule_id, loaded.0.schedule_id
                     ),
                     source: None,
