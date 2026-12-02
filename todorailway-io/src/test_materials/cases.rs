@@ -180,6 +180,14 @@ macro_rules! test_todorailway_store {
                 // draft_template_train_path_list
                 load_draft_template_train_path_list_works,
                 return_empty_list_when_no_draft_template_train_paths,
+                // execution_meta_vec
+                load_execution_metas_in_range,
+                load_execution_metas_should_sorted_by_started_at,
+                // schedule_execution_by_execution_id
+                load_all_execution_events_by_execution_id,
+                // schedule_execution_by_schedule_id
+                load_all_execution_events_by_schedule_id,
+                load_latest_without_version_specified,
             );
         }
 

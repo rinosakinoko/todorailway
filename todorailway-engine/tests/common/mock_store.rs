@@ -1,7 +1,7 @@
 use std::{collections::HashMap, sync::Arc};
 
 use todorailway_io::{
-    DeleteOpType, DispatchPersistOp, ExecutionEvent, ExecutionState, IntoIoError, IoDraftSchedule,
+    DeleteOpType, DispatchPersistOp, ExecutionEvent, IntoIoError, IoDraftSchedule,
     IoDraftScheduleList, IoDraftTemplateSchedule,
     IoDraftTemplateScheduleAndTrainPathsMappingTableColumn, IoDraftTemplateScheduleForRestore,
     IoDraftTemplateScheduleList, IoDraftTemplateTrainPath, IoDraftTemplateTrainPathList, IoError,
@@ -78,12 +78,6 @@ impl TodorailwayStore for MockStoreInMemory {
                         e.0.state = meta.state;
                     }
                     None => {
-                        let finished_at_unix_ms = match meta.state {
-                            ExecutionState::Completed => {
-                                events.iter().map(|e| e.occurred_at_unix_ms).max()
-                            }
-                            _ => None,
-                        };
                         lock.push((
                             ScheduleExecutionRestoreMetaData {
                                 execution_id: meta.execution_id,
@@ -91,7 +85,7 @@ impl TodorailwayStore for MockStoreInMemory {
                                 schedule_version: meta.schedule_version,
                                 state: meta.state,
                                 started_at_unix_ms: meta.started_at_unix_ms,
-                                finished_at_unix_ms,
+                                finished_at_unix_ms: meta.finished_at_unix_ms,
                             },
                             events,
                         ));
@@ -105,10 +99,7 @@ impl TodorailwayStore for MockStoreInMemory {
                         && e.0.schedule_id == meta.schedule_id
                         && e.0.schedule_version == meta.schedule_version)
                 });
-                let finished_at_unix_ms = match meta.state {
-                    ExecutionState::Completed => events.iter().map(|e| e.occurred_at_unix_ms).max(),
-                    _ => None,
-                };
+
                 lock.push((
                     ScheduleExecutionRestoreMetaData {
                         execution_id: meta.execution_id,
@@ -116,7 +107,7 @@ impl TodorailwayStore for MockStoreInMemory {
                         schedule_version: meta.schedule_version,
                         state: meta.state,
                         started_at_unix_ms: meta.started_at_unix_ms,
-                        finished_at_unix_ms,
+                        finished_at_unix_ms: meta.finished_at_unix_ms,
                     },
                     events,
                 ));
@@ -585,10 +576,10 @@ impl TodorailwayStore for MockStoreInMemory {
         })
     }
 
-    async fn load_schedule_execution_meta_vec_by_range(
+    async fn load_schedule_execution_meta_vec(
         &self,
-        start_time: i64,
-        end_time: i64,
+        search_start_time: i64,
+        search_end_time: i64,
     ) -> Result<Vec<(ScheduleExecutionRestoreMetaData, IoSchedule)>, IoError> {
         let executions = clone_amvec(&self.schedule_executions).await;
         let schedules = clone_amvec(&self.instance_schedules).await;
@@ -599,11 +590,11 @@ impl TodorailwayStore for MockStoreInMemory {
             // start_time <= meta.finished_at_unix_ms and meta.started_at_unix_ms <= end_time かつ meta.finished_at_unix_ms = Noneの場合、 実行中のスケジュールとして、期間内に含まれるとみなす。
 
             // meta.started_at_unix_ms <= end_timeは必須
-            if meta.started_at_unix_ms > end_time {
+            if meta.started_at_unix_ms > search_end_time {
                 continue;
             };
             if let Some(finished_at) = meta.finished_at_unix_ms
-                && start_time > finished_at
+                && search_start_time > finished_at
             {
                 continue;
             }

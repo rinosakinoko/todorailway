@@ -86,10 +86,10 @@ pub trait TodorailwayStore: Send + Sync + 'static {
         &self,
     ) -> Result<IoDraftTemplateTrainPathList, IoError>;
 
-    async fn load_schedule_execution_meta_vec_by_range(
+    async fn load_schedule_execution_meta_vec(
         &self,
-        start_time: i64,
-        end_time: i64,
+        search_start_time: i64,
+        search_end_time: i64,
     ) -> Result<Vec<(ScheduleExecutionRestoreMetaData, IoSchedule)>, IoError>;
 
     /// Load schedule execution by schedule_id and optional schedule_version.
