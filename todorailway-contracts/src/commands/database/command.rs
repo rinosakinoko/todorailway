@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
+use crate::SerializableUtc;
+
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum ScheduleDatabaseCommand {
@@ -91,6 +93,32 @@ impl DraftTemplateTrainPathDatabaseCommand {
         match self {
             Self::FetchAll => "fetchAll",
             Self::Delete { .. } => "delete",
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ScheduleExecutionDatabaseCommand {
+    Vec {
+        search_start_unix_ms: SerializableUtc,
+        search_end_unix_ms: SerializableUtc,
+    },
+    ByExecutionId {
+        schedule_execution_id: Uuid,
+    },
+    ByScheduleId {
+        schedule_id: Uuid,
+        schedule_version: Option<u64>,
+    },
+}
+
+impl ScheduleExecutionDatabaseCommand {
+    pub fn kind_str(&self) -> &'static str {
+        match self {
+            Self::Vec { .. } => "scheduleExecutionVec",
+            Self::ByExecutionId { .. } => "scheduleExecutionByExecutionId",
+            Self::ByScheduleId { .. } => "scheduleExecutionByScheduleId",
         }
     }
 }

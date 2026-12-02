@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+use uuid::Uuid;
 
 use crate::{
-    TemplateTrainPathDatabaseCommand,
+    ScheduleExecutionDatabaseCommand, SerializableUtc, TemplateTrainPathDatabaseCommand,
     commands::database::command::{
         DraftScheduleDatabaseCommand, DraftTemplateScheduleDatabaseCommand,
         DraftTemplateTrainPathDatabaseCommand, ScheduleDatabaseCommand,
@@ -163,6 +164,49 @@ impl From<DraftTemplateTrainPathDatabaseCommandForm> for DraftTemplateTrainPathD
             } => Self::Delete {
                 draft_template_train_path_id: uuid::Uuid::parse_str(&draft_template_train_path_id)
                     .unwrap(),
+            },
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ScheduleExecutionDatabaseCommandForm {
+    Vec {
+        search_start: SerializableUtc,
+        search_end: SerializableUtc,
+    },
+    ByExecutionId {
+        schedule_execution_id: Uuid,
+    },
+    ByScheduleId {
+        schedule_id: Uuid,
+        schedule_version: Option<u64>,
+    },
+}
+
+impl From<ScheduleExecutionDatabaseCommandForm> for ScheduleExecutionDatabaseCommand {
+    fn from(form: ScheduleExecutionDatabaseCommandForm) -> Self {
+        match form {
+            ScheduleExecutionDatabaseCommandForm::Vec {
+                search_start,
+                search_end,
+            } => Self::Vec {
+                search_start_unix_ms: search_start,
+                search_end_unix_ms: search_end,
+            },
+            ScheduleExecutionDatabaseCommandForm::ByExecutionId {
+                schedule_execution_id,
+            } => Self::ByExecutionId {
+                schedule_execution_id,
+            },
+            ScheduleExecutionDatabaseCommandForm::ByScheduleId {
+                schedule_id,
+                schedule_version,
+            } => Self::ByScheduleId {
+                schedule_id,
+                schedule_version,
             },
         }
     }

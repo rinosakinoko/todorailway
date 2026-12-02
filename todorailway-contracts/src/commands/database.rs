@@ -5,7 +5,8 @@ mod spec;
 pub use command::{
     DraftScheduleDatabaseCommand, DraftTemplateScheduleDatabaseCommand,
     DraftTemplateTrainPathDatabaseCommand, ScheduleDatabaseCommand,
-    TemplateScheduleDatabaseCommand, TemplateTrainPathDatabaseCommand,
+    ScheduleExecutionDatabaseCommand, TemplateScheduleDatabaseCommand,
+    TemplateTrainPathDatabaseCommand,
 };
 pub use form::{
     DraftScheduleDatabaseCommandForm, DraftTemplateScheduleDatabaseCommandForm,

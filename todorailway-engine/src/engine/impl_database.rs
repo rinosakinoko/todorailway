@@ -274,6 +274,35 @@ impl TodorailwayEngine {
             .map_err_into_engine(op)?;
         draft_template_train_path_io_to_contract_view(io)
     }
+    #[instrument(level = tracing::Level::INFO, name = "engine.load_execution_meta_vec.requested", skip(self), fields( search_start_unix_ms = %search_start_unix_ms, search_end_unix_ms = %search_end_unix_ms, layer = "engine"))]
+    pub async fn load_execution_meta_vec(
+        &mut self,
+        search_start_unix_ms: i64,
+        search_end_unix_ms: i64,
+    ) -> Result<Vec<(cont::ScheduleExecutionMeta, cont::ScheduleView)>, EngineError> {
+        let op = EngineOp::LoadExecutionMetaVec;
+        let io_vec = self
+            .store
+            .load_schedule_execution_meta_vec(search_start_unix_ms, search_end_unix_ms)
+            .await
+            .map_err_into_engine(op)?;
+
+        let mut result = Vec::new();
+        for (io_meta, io_schedule) in io_vec {
+            let meta = try_io_execution_into_core(io_meta.0, io_meta.1).map_err_into_engine(op)?;
+            let schedule = try_io_schedule_into_mapping(io_schedule).map_err_into_engine(op)?;
+            let meta_contract = cont::ScheduleExecutionMeta {
+                schedule_id: meta.schedule_id,
+                state: meta.state,
+                started_at_unix_ms: meta.started_at_unix_ms,
+                finished_at_unix_ms: meta.finished_at_unix_ms,
+            };
+            let schedule_contract =
+                schedule_io_to_contract_view(schedule).map_err_into_engine(op)?;
+            result.push((meta_contract, schedule_contract));
+        }
+        Ok(result)
+    }
 }
 
 fn check_if_db_is_mutable(session: &Option<Session>, op: EngineOp) -> Result<(), EngineError> {
