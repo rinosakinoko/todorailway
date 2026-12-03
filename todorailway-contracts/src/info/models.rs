@@ -34,6 +34,6 @@ pub use draft_template_train_path::{
     DraftTemplateTrainPathView,
 };
 pub use execution::{
-    ExecutionState, ScheduleAndExecution, ScheduleExecutionEvent, ScheduleExecutionEventType,
-    ScheduleExecutionView,
+    ExecutionState, ScheduleAndExecution, ScheduleAndExecutionSet, ScheduleExecutionEvent,
+    ScheduleExecutionEventType, ScheduleExecutionView,
 };

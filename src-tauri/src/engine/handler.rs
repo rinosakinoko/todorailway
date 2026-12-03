@@ -1,6 +1,6 @@
 use todorailway_contracts::{
     DispatchCommand, EditCommand, OperationCommand, OperationInfo, ScheduleDatabaseCommand,
-    ScheduleList, TemplateScheduleDatabaseCommand, TemplateScheduleList,
+    ScheduleList, SerializableUtc, TemplateScheduleDatabaseCommand, TemplateScheduleList,
     TemplateTrainPathDatabaseCommand, TemplateTrainPathList,
 };
 
@@ -184,6 +184,65 @@ impl EngineHandler {
         let (reply_tx, reply_rx) = oneshot::channel();
         let request = EngineRequest::LoadDraftTemplateTrainPath {
             draft_template_train_path_id,
+            reply_tx,
+        };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
+    pub(crate) async fn load_execution_meta_vec(
+        &self,
+        search_start_unix_ms: SerializableUtc,
+        search_end_unix_ms: SerializableUtc,
+        span: Span,
+    ) -> Result<
+        Vec<(
+            todorailway_contracts::ScheduleExecutionView,
+            todorailway_contracts::ScheduleView,
+        )>,
+        BackendError,
+    > {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request = EngineRequest::LoadExecutionMetaVec {
+            reply_tx,
+            search_start_unix_ms,
+            search_end_unix_ms,
+        };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
+    pub(crate) async fn load_execution_by_execution_id(
+        &self,
+        execution_id: Uuid,
+        span: Span,
+    ) -> Result<
+        (
+            todorailway_contracts::ScheduleExecutionView,
+            Vec<todorailway_contracts::ScheduleExecutionEvent>,
+            todorailway_contracts::ScheduleView,
+        ),
+        BackendError,
+    > {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request = EngineRequest::LoadExecutionByExecutionId {
+            execution_id,
+            reply_tx,
+        };
+        let with_context = EngineRequestWithContext { request, span };
+        self.request_engine_actor(with_context, reply_rx).await
+    }
+
+    pub(crate) async fn load_execution_by_schedule_id(
+        &self,
+        schedule_id: Uuid,
+        schedule_version: Option<u64>,
+        span: Span,
+    ) -> Result<todorailway_contracts::ScheduleAndExecution, BackendError> {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let request = EngineRequest::LoadExecutionByScheduleId {
+            schedule_id,
+            schedule_version,
             reply_tx,
         };
         let with_context = EngineRequestWithContext { request, span };

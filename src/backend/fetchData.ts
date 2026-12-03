@@ -55,6 +55,39 @@ export function useDraftTemplateTrainPathView(
   );
 }
 
+export function useExecutionMetaVec(
+  searchStartUtcString: string,
+  searchEndtcString: string,
+) {
+  return useDatabaseItem(
+    useCallback(
+      (db) => db.fetchExecutionMetaVec(searchStartUtcString, searchEndtcString),
+      [searchStartUtcString, searchEndtcString],
+    ),
+  );
+}
+
+export function useExecutionByScheduleId(
+  scheduleId: string,
+  scheduleVersion?: number,
+) {
+  return useDatabaseItem(
+    useCallback(
+      (db) => db.fetchExecutionByScheduleId(scheduleId, scheduleVersion),
+      [scheduleId, scheduleVersion],
+    ),
+  );
+}
+
+export function useExecutionByExecutionId(executionId: string) {
+  return useDatabaseItem(
+    useCallback(
+      (db) => db.fetchExecutionByExecutionId(executionId),
+      [executionId],
+    ),
+  );
+}
+
 type ToDoRailwayDatabase = ReturnType<
   typeof useToDoRailway
 >["todorailwayDatabase"];

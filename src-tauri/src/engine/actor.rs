@@ -144,6 +144,44 @@ impl EngineActor {
                         .await;
                     let _ = reply_tx.send(result);
                 }
+                EngineRequest::LoadExecutionMetaVec {
+                    search_start_unix_ms,
+                    search_end_unix_ms,
+                    reply_tx,
+                } => {
+                    let result = self
+                        .engine
+                        .load_execution_meta_vec(
+                            search_start_unix_ms.timestamp_millis(),
+                            search_end_unix_ms.timestamp_millis(),
+                        )
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::LoadExecutionByExecutionId {
+                    execution_id,
+                    reply_tx,
+                } => {
+                    let result = self
+                        .engine
+                        .load_execution_by_execution_id(execution_id)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
+                EngineRequest::LoadExecutionByScheduleId {
+                    schedule_id,
+                    schedule_version,
+                    reply_tx,
+                } => {
+                    let result = self
+                        .engine
+                        .load_execution_by_schedule_id(schedule_id, schedule_version)
+                        .instrument(span)
+                        .await;
+                    let _ = reply_tx.send(result);
+                }
             }
         }
         tracing::info!(event = "engine.actor.ended", status = "success",);

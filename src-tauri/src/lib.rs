@@ -95,6 +95,9 @@ pub fn run() {
             commands::load_draft_schedule,
             commands::load_template_train_path,
             commands::load_draft_template_train_path,
+            commands::load_execution_meta_vec,
+            commands::load_execution_by_execution_id,
+            commands::load_execution_by_schedule_id,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

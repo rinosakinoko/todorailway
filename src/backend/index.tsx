@@ -14,7 +14,10 @@ import {
   EditCommandForm,
   OperationCommandForm,
   OperationInfo,
+  ScheduleAndExecution,
   ScheduleDatabaseCommandForm,
+  ScheduleExecutionEvent,
+  ScheduleExecutionView,
   ScheduleList,
   ScheduleView,
   TemplateScheduleDatabaseCommandForm,
@@ -125,4 +128,17 @@ export type TodorailwayBackend = {
   loadDraftTemplateTrainPath: (
     _draftTemplateTrainPathId: string,
   ) => Promise<DraftTemplateTrainPathView>;
+  loadExecutionMetaVec: (
+    _searchStartUtcString: string,
+    _searchEndtcString: string,
+  ) => Promise<[ScheduleExecutionView, ScheduleView][]>;
+  loadExecutionByScheduleId: (
+    _scheduleId: string,
+    _scheduleVersion?: number,
+  ) => Promise<ScheduleAndExecution | null>;
+  loadExecutionByExecutionId: (
+    _executionId: string,
+  ) => Promise<
+    [ScheduleExecutionView, ScheduleExecutionEvent[], ScheduleView] | null
+  >;
 };

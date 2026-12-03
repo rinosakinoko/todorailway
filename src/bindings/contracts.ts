@@ -6,7 +6,7 @@ export type ActivatedTimelineElementView = { "type": "ActivatedTimelineElementVi
 
 export type ApiError = { "tdr_api_error_type": "SETUP_FAILED", message: string, details: string | null, } | { "tdr_api_error_type": "IO", message: string, details: string | null, } | { "tdr_api_error_type": "INVALID_SEQUENCE", message: string, details: string | null, } | { "tdr_api_error_type": "VALIDATION", message: string, details: string | null, } | { "tdr_api_error_type": "INTERNAL", message: string, details: string | null, } | { "tdr_api_error_type": "API_CONNECTION", message: string, details: string | null, };
 
-export type DatabaseCommandCandidate = { "kind": "fetchScheduleList" } | { "kind": "fetchTemplateScheduleList" } | { "kind": "deleteTemplateSchedule" } | { "kind": "fetchTemplateTrainPathList" } | { "kind": "deleteTemplateTrainPath" } | { "kind": "fetchDraftScheduleList" } | { "kind": "deleteDraftSchedule" } | { "kind": "fetchDraftTemplateScheduleList" } | { "kind": "deleteDraftTemplateSchedule" } | { "kind": "fetchDraftTemplateTrainPathList" } | { "kind": "deleteDraftTemplateTrainPath" };
+export type DatabaseCommandCandidate = { "kind": "fetchScheduleList" } | { "kind": "fetchTemplateScheduleList" } | { "kind": "deleteTemplateSchedule" } | { "kind": "fetchTemplateTrainPathList" } | { "kind": "deleteTemplateTrainPath" } | { "kind": "fetchDraftScheduleList" } | { "kind": "deleteDraftSchedule" } | { "kind": "fetchDraftTemplateScheduleList" } | { "kind": "deleteDraftTemplateSchedule" } | { "kind": "fetchDraftTemplateTrainPathList" } | { "kind": "deleteDraftTemplateTrainPath" } | { "kind": "fetchScheduleExecutionList" } | { "kind": "fetchScheduleExecutionByExecutionId" } | { "kind": "fetchScheduleExecutionByScheduleId" };
 
 export type DispatchCommandCandidate = { "kind": "temporarilyClose" } | { "kind": "progress" } | { "kind": "terminate" } | { "kind": "completeTask", tasks: Array<TaskDispatchView>, };
 
@@ -70,17 +70,29 @@ export type EditCommandForm = { "kind": "schedule", detail: ScheduleEditCommandF
 
 export type EditSessionInfo = { "editTarget": "schedule", view: DraftScheduleView, warnings: Array<DraftScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "editTarget": "templateSchedule", view: DraftTemplateScheduleView, warnings: Array<DraftTemplateScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "editTarget": "templateTrainPath", view: DraftTemplateTrainPathView, warnings: Array<DraftTemplateTrainPathWarning>, available_commands: Array<EditCommandCandidate>, };
 
+export type ExecutionState = "running" | "paused" | "completed" | "cancelled";
+
 export type OperationCommandCandidate = { "kind": "initDispatchSessionNextAvailable" };
 
 export type OperationCommandForm = { "kind": "initDispatchSession", schedule_id: string, } | { "kind": "editNewTemplateSchedule", name: string, start_time: string, } | { "kind": "editDraftTemplateSchedule", draft_id: string, } | { "kind": "editNewTemplateTrainPath", name: string, train_type: TrainType, } | { "kind": "editDraftTemplateTrainPath", draft_id: string, } | { "kind": "reEditTemplateTrainPath", template_id: string, } | { "kind": "editNewSchedule", name: string, start_time: UtcString, } | { "kind": "editNewScheduleFromTemplate", template_id: string, date: string, } | { "kind": "editDraftSchedule", draft_id: string, } | { "kind": "reEditSchedule", schedule_id: string, };
 
 export type OperationInfo = { sessionInfo: SessionInfo, availableCommands: Array<OperationCommandCandidate>, };
 
+export type ScheduleAndExecution = { schedule: ScheduleView, execution: [ScheduleExecutionView, Array<ScheduleExecutionEvent>] | null, };
+
 export type ScheduleDatabaseCommandForm = { "kind": "fetchAllAvailable", };
 
 export type ScheduleDispatchView = { key: ScheduleKey, name: string, };
 
 export type ScheduleEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "setStartTime", start_time: UtcString, } | { "kind": "pushTrainPath", name: string, train_type: TrainType, } | { "kind": "insertTrainPath", index: number, name: string, train_type: TrainType, } | { "kind": "pushTrainPathFromTemplate", template_path_id: string, } | { "kind": "insertTrainPathFromTemplate", template_path_id: string, index: number, } | { "kind": "pushSpaceTime", duration_sec: SecDelta, } | { "kind": "insertSpaceTime", duration_sec: SecDelta, index: number, } | { "kind": "reorderTrainPath", from_index: number, to_index: number, } | { "kind": "removeTrainPath", id: string, } | { "kind": "removeSpaceTime", id_key: string, } | { "kind": "editTrainPath", id: string, command: TrainPathEditCommandForm, } | { "kind": "setSpaceTimeDuration", id_key: string, duration_sec: SecDelta, } | { "kind": "pushTask", title: string, element_id?: string, } | { "kind": "insertTask", index: number, title: string, element_id?: string, } | { "kind": "reorderTask", from_index: number, to_index: number, } | { "kind": "removeTask", id: string, } | { "kind": "editTask", id: string, command: TaskEditCommandForm, };
+
+export type ScheduleExecutionDatabaseCommandForm = { "kind": "vec", search_start: UtcString, search_end: UtcString, } | { "kind": "byExecutionId", schedule_execution_id: string, } | { "kind": "byScheduleId", schedule_id: string, schedule_version: bigint | null, };
+
+export type ScheduleExecutionEvent = { eventId: string, occurredUnixMs: UtcString, eventType: ScheduleExecutionEventType, };
+
+export type ScheduleExecutionEventType = { "segmentStart": { train_path_id: string, timeline_element_id: string, } } | { "bufferStart": { train_path_id: string, timeline_element_id: string, } } | { "timelineElementComplete": { train_path_id: string, timeline_element_id: string, } } | { "taskComplete": { train_path_id: string, timeline_element_id: string, task_id: string, } } | "pause" | "resume" | "cancel";
+
+export type ScheduleExecutionView = { executionId: string, scheduleId: string, scheduleVersion: bigint, state: ExecutionState, startedUnixMs: UtcString, finishedUnixMs: UtcString | null, };
 
 export type ScheduleList = { schedules: Array<ScheduleSummary>, };
 

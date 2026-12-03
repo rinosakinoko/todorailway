@@ -119,6 +119,24 @@ export const useToDoRailway = () => {
       fetchDraftTemplateTrainPath: async (draftTemplateTrainPathId: string) => {
         return backend.loadDraftTemplateTrainPath(draftTemplateTrainPathId);
       },
+      fetchExecutionMetaVec: async (
+        searchStartUtcString: string,
+        searchEndtcString: string,
+      ) => {
+        return backend.loadExecutionMetaVec(
+          searchStartUtcString,
+          searchEndtcString,
+        );
+      },
+      fetchExecutionByScheduleId: async (
+        scheduleId: string,
+        scheduleVersion?: number,
+      ) => {
+        return backend.loadExecutionByScheduleId(scheduleId, scheduleVersion);
+      },
+      fetchExecutionByExecutionId: async (executionId: string) => {
+        return backend.loadExecutionByExecutionId(executionId);
+      },
     };
   }, [backend]);
 

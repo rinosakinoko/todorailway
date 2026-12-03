@@ -12,7 +12,10 @@ import {
   EditCommandForm,
   OperationCommandForm,
   OperationInfo,
+  ScheduleAndExecution,
   ScheduleDatabaseCommandForm,
+  ScheduleExecutionEvent,
+  ScheduleExecutionView,
   ScheduleList,
   ScheduleView,
   TemplateScheduleDatabaseCommandForm,
@@ -185,6 +188,50 @@ class TauriBackend implements TodorailwayBackend {
         traceId: this.traceId,
       },
     );
+  }
+
+  async loadExecutionMetaVec(
+    searchStartUtc: string,
+    searchEndUtc: string,
+  ): Promise<[ScheduleExecutionView, ScheduleView][]> {
+    return invokeWithApiErrorHandling<[ScheduleExecutionView, ScheduleView][]>(
+      "load_execution_meta_vec",
+      {
+        searchStartUtc,
+        searchEndUtc,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
+  }
+
+  async loadExecutionByScheduleId(
+    scheduleId: string,
+    scheduleVersion?: number,
+  ): Promise<ScheduleAndExecution | null> {
+    return invokeWithApiErrorHandling<ScheduleAndExecution | null>(
+      "load_execution_by_schedule_id",
+      {
+        scheduleId,
+        scheduleVersion,
+        commandId: crypto.randomUUID(),
+        traceId: this.traceId,
+      },
+    );
+  }
+
+  async loadExecutionByExecutionId(
+    executionId: string,
+  ): Promise<
+    [ScheduleExecutionView, ScheduleExecutionEvent[], ScheduleView] | null
+  > {
+    return invokeWithApiErrorHandling<
+      [ScheduleExecutionView, ScheduleExecutionEvent[], ScheduleView] | null
+    >("load_execution_by_execution_id", {
+      executionId,
+      commandId: crypto.randomUUID(),
+      traceId: this.traceId,
+    });
   }
 }
 

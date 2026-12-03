@@ -14,6 +14,7 @@ import {
   useNow,
 } from "../../utils/time";
 import { UtcString } from "../../bindings/contracts";
+import { ViewActivity } from "./ViewActivity";
 
 export default function MainMenu({
   mutation,
@@ -23,6 +24,7 @@ export default function MainMenu({
   type MenuType =
     | "schedule"
     | "templateTrainPaths"
+    | "viewActivity"
     | "information"
     | "settings";
   const [currentMenu, setCurrentMenu] = useState<MenuType>("schedule");
@@ -47,6 +49,7 @@ export default function MainMenu({
           <button {...navButtonProps("templateTrainPaths")}>
             テンプレート
           </button>
+          <button {...navButtonProps("viewActivity")}>記録を見る</button>
           <button {...navButtonProps("information")}>情報</button>
         </nav>
 
@@ -67,6 +70,7 @@ export default function MainMenu({
         {currentMenu === "templateTrainPaths" && (
           <TemplateTrainPath mutation={mutation} />
         )}
+        {currentMenu === "viewActivity" && <ViewActivity />}
         {currentMenu === "information" && <Information />}
       </div>
     </article>

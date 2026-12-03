@@ -2,9 +2,9 @@ use todorailway_contracts::{
     DispatchCommand, DraftScheduleDatabaseCommand, DraftScheduleList,
     DraftTemplateScheduleDatabaseCommand, DraftTemplateScheduleList,
     DraftTemplateTrainPathDatabaseCommand, DraftTemplateTrainPathList, EditCommand,
-    OperationCommand, OperationInfo, ScheduleDatabaseCommand, ScheduleList,
-    TemplateScheduleDatabaseCommand, TemplateScheduleList, TemplateTrainPathDatabaseCommand,
-    TemplateTrainPathList,
+    OperationCommand, OperationInfo, ScheduleAndExecutionSet, ScheduleDatabaseCommand,
+    ScheduleList, SerializableUtc, TemplateScheduleDatabaseCommand, TemplateScheduleList,
+    TemplateTrainPathDatabaseCommand, TemplateTrainPathList,
 };
 use todorailway_engine::EngineError;
 use tokio::sync::oneshot;
@@ -75,6 +75,28 @@ pub(crate) enum EngineRequest {
         draft_template_train_path_id: Uuid,
         reply_tx:
             oneshot::Sender<Result<todorailway_contracts::DraftTemplateTrainPathView, EngineError>>,
+    },
+    LoadExecutionMetaVec {
+        search_start_unix_ms: SerializableUtc,
+        search_end_unix_ms: SerializableUtc,
+        reply_tx: oneshot::Sender<
+            Result<
+                Vec<(
+                    todorailway_contracts::ScheduleExecutionView,
+                    todorailway_contracts::ScheduleView,
+                )>,
+                EngineError,
+            >,
+        >,
+    },
+    LoadExecutionByExecutionId {
+        execution_id: Uuid,
+        reply_tx: oneshot::Sender<Result<ScheduleAndExecutionSet, EngineError>>,
+    },
+    LoadExecutionByScheduleId {
+        schedule_id: Uuid,
+        schedule_version: Option<u64>,
+        reply_tx: oneshot::Sender<Result<todorailway_contracts::ScheduleAndExecution, EngineError>>,
     },
 
     GetOperationInfo {

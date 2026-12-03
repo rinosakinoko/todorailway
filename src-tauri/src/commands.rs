@@ -233,6 +233,70 @@ pub async fn load_draft_template_train_path(
 }
 
 #[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.load_execution_meta_vec", skip_all, fields(%trace_id,%command_id, layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn load_execution_meta_vec(
+    app_handle: AppHandle,
+    search_start_utc: todorailway_contracts::SerializableUtc,
+    search_end_utc: todorailway_contracts::SerializableUtc,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<
+    Vec<(
+        todorailway_contracts::ScheduleExecutionView,
+        todorailway_contracts::ScheduleView,
+    )>,
+    ApiError,
+> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .load_execution_meta_vec(search_start_utc, search_end_utc, Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.load_execution_by_execution_id", skip_all, fields(%trace_id,%command_id, layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+
+pub async fn load_execution_by_execution_id(
+    app_handle: AppHandle,
+    execution_id: Uuid,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<
+    (
+        todorailway_contracts::ScheduleExecutionView,
+        Vec<todorailway_contracts::ScheduleExecutionEvent>,
+        todorailway_contracts::ScheduleView,
+    ),
+    ApiError,
+> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .load_execution_by_execution_id(execution_id, Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+#[instrument(level = tracing::Level::INFO, name = "cmd.load_execution_by_schedule_id", skip_all, fields(%trace_id,%command_id, layer = "cmd"), ret(level=tracing::Level::DEBUG))]
+pub async fn load_execution_by_schedule_id(
+    app_handle: AppHandle,
+    schedule_id: Uuid,
+    schedule_version: Option<u64>,
+    command_id: Uuid,
+    trace_id: Uuid,
+) -> Result<todorailway_contracts::ScheduleAndExecution, ApiError> {
+    let engine_handler = get_engine_handler(&app_handle);
+    engine_handler
+        .load_execution_by_schedule_id(schedule_id, schedule_version, Span::current())
+        .await
+        .inspect_err(output_error_log)
+        .map_err(Into::into)
+}
+
+#[tauri::command]
 #[instrument(level = tracing::Level::INFO, name = "cmd.get_operation_info", skip_all, fields(%trace_id, layer = "cmd"), ret(level=tracing::Level::DEBUG))]
 pub async fn get_operation_info(
     app_handle: AppHandle,
