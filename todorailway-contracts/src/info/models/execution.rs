@@ -1,7 +1,15 @@
-use crate::SerializableUtc;
+use crate::{ScheduleView, SerializableUtc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
+
+#[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
+#[ts(export, export_to = "../../src/bindings/contracts.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduleAndExecution {
+    pub schedule: ScheduleView,
+    pub execution: Option<(ScheduleExecutionView, Vec<ScheduleExecutionEvent>)>,
+}
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]
 #[ts(export, export_to = "../../src/bindings/contracts.ts")]
@@ -11,7 +19,6 @@ pub struct ScheduleExecutionView {
     pub schedule_id: Uuid,
     pub schedule_version: u64,
     pub state: ExecutionState,
-    pub events: Vec<ScheduleExecutionEvent>,
     pub started_unix_ms: SerializableUtc,
     pub finished_unix_ms: Option<SerializableUtc>,
 }

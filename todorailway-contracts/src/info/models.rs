@@ -33,3 +33,7 @@ pub use draft_template_train_path::{
     DraftTemplateTimelineElementView, DraftTemplateTrainPathList, DraftTemplateTrainPathSummary,
     DraftTemplateTrainPathView,
 };
+pub use execution::{
+    ExecutionState, ScheduleAndExecution, ScheduleExecutionEvent, ScheduleExecutionEventType,
+    ScheduleExecutionView,
+};

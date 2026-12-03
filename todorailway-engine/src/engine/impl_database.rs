@@ -9,7 +9,8 @@ use crate::adapter::{
     draft_schedule_io_to_contract_view, draft_template_train_path_io_to_contract_view,
     schedule_io_to_contract_view, template_train_path_io_to_contract_view,
     try_draft_schedule_list_io_to_contract, try_draft_template_schedule_list_io_to_contract,
-    try_draft_template_train_path_list_io_to_contract, try_schedule_list_io_to_contract,
+    try_draft_template_train_path_list_io_to_contract, try_event_vec_io_into_contracts,
+    try_execution_meta_io_into_contracts, try_schedule_list_io_to_contract,
     try_template_schedule_list_io_to_contract, try_template_train_path_list_io_to_contract,
 };
 
@@ -279,7 +280,7 @@ impl TodorailwayEngine {
         &mut self,
         search_start_unix_ms: i64,
         search_end_unix_ms: i64,
-    ) -> Result<Vec<(cont::ScheduleExecutionMeta, cont::ScheduleView)>, EngineError> {
+    ) -> Result<Vec<(cont::ScheduleExecutionView, cont::ScheduleView)>, EngineError> {
         let op = EngineOp::LoadExecutionMetaVec;
         let io_vec = self
             .store
@@ -289,19 +290,65 @@ impl TodorailwayEngine {
 
         let mut result = Vec::new();
         for (io_meta, io_schedule) in io_vec {
-            let meta = try_io_execution_into_core(io_meta.0, io_meta.1).map_err_into_engine(op)?;
-            let schedule = try_io_schedule_into_mapping(io_schedule).map_err_into_engine(op)?;
-            let meta_contract = cont::ScheduleExecutionMeta {
-                schedule_id: meta.schedule_id,
-                state: meta.state,
-                started_at_unix_ms: meta.started_at_unix_ms,
-                finished_at_unix_ms: meta.finished_at_unix_ms,
-            };
-            let schedule_contract =
-                schedule_io_to_contract_view(schedule).map_err_into_engine(op)?;
-            result.push((meta_contract, schedule_contract));
+            let meta = try_execution_meta_io_into_contracts(io_meta)?;
+            let schedule = schedule_io_to_contract_view(io_schedule)?;
+
+            result.push((meta, schedule));
         }
         Ok(result)
+    }
+
+    #[instrument(level = tracing::Level::INFO, name = "engine.load_execution_by_schedule_id.requested", skip(self), fields( schedule_id = %schedule_id, schedule_version = ?schedule_version, layer = "engine"))]
+    pub async fn load_execution_by_schedule_id(
+        &mut self,
+        schedule_id: Uuid,
+        schedule_version: Option<u64>,
+    ) -> Result<cont::ScheduleAndExecution, EngineError> {
+        let op = EngineOp::LoadExecution;
+        let io = self
+            .store
+            .load_schedule_execution_by_schedule_id(&schedule_id.to_string(), schedule_version)
+            .await
+            .map_err_into_engine(op)?;
+
+        let schedule = schedule_io_to_contract_view(io.schedule)?;
+        let execution = match io.execution {
+            Some((io_exec, io_events)) => {
+                let exec = try_execution_meta_io_into_contracts(io_exec)?;
+                let events = try_event_vec_io_into_contracts(io_events)?;
+                Some((exec, events))
+            }
+            None => None,
+        };
+        Ok(cont::ScheduleAndExecution {
+            schedule,
+            execution,
+        })
+    }
+
+    #[instrument(level = tracing::Level::INFO, name = "engine.load_execution_by_execution_id.requested", skip(self), fields( execution_id = %execution_id, layer = "engine"))]
+    pub async fn load_execution_by_execution_id(
+        &mut self,
+        execution_id: Uuid,
+    ) -> Result<
+        (
+            cont::ScheduleExecutionView,
+            Vec<cont::ScheduleExecutionEvent>,
+            cont::ScheduleView,
+        ),
+        EngineError,
+    > {
+        let op = EngineOp::LoadExecution;
+        let io = self
+            .store
+            .load_schedule_execution_by_execution_id(&execution_id.to_string())
+            .await
+            .map_err_into_engine(op)?;
+
+        let exec = try_execution_meta_io_into_contracts(io.0)?;
+        let events = try_event_vec_io_into_contracts(io.1)?;
+        let schedule = schedule_io_to_contract_view(io.2)?;
+        Ok((exec, events, schedule))
     }
 }
 

@@ -43,7 +43,8 @@ pub enum EngineOp {
     LoadDraftTemplateSchedule,
     DraftTemplateTrainPathDatabaseCommand,
     LoadDraftTemplateTrainPath,
-    // 必要に応じて増やす。粒度は細かくてOk.
+    LoadExecutionMetaVec,
+    LoadExecution, // 必要に応じて増やす。粒度は細かくてOk.
 }
 
 impl EngineOp {
@@ -74,6 +75,8 @@ impl EngineOp {
                 "draft_template_train_path_database_command"
             }
             Self::LoadDraftTemplateTrainPath => "load_draft_template_train_path",
+            Self::LoadExecutionMetaVec => "load_execution_meta_vec",
+            Self::LoadExecution => "load_execution",
         }
     }
 }
