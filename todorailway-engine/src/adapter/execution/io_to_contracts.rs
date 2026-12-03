@@ -101,6 +101,7 @@ fn try_event_io_into_contracts(
             todorailway_io::ExecutionEventType::Pause => ContExecEventType::Pause,
             todorailway_io::ExecutionEventType::Resume => ContExecEventType::Resume,
             todorailway_io::ExecutionEventType::Cancel => ContExecEventType::Cancel,
+            todorailway_io::ExecutionEventType::Finish => ContExecEventType::Finish,
         },
     })
 }

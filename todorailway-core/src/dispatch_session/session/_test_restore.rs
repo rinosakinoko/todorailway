@@ -26,6 +26,7 @@ fn execution_with_wrong_key(execution: ScheduleExecution) -> ScheduleExecution {
         execution.state(),
         execution.events().cloned().collect(),
         execution.started_at(),
+        execution.finished_at(),
     )
     .unwrap()
 }
@@ -59,25 +60,28 @@ fn consistent_schedule_key_restore_succeeds() {
 }
 
 fn execution_with_wrong_task_id(execution: &mut ScheduleExecution, min_from_base_time: i64) {
-    execution.add_event(ExecutionEvent::new(
-        base_time_plus_minutes(min_from_base_time),
-        ExecutionEventType::TaskComplete {
-            train_path_id: TrainPathId::new_v4(),
-            timeline_element_id: TimelineElementId::new_v4(),
-            task_id: TaskId::new_v4(),
-        },
-    ));
-    {}
+    execution
+        .try_add_event(ExecutionEvent::new(
+            base_time_plus_minutes(min_from_base_time),
+            ExecutionEventType::TaskComplete {
+                train_path_id: TrainPathId::new_v4(),
+                timeline_element_id: TimelineElementId::new_v4(),
+                task_id: TaskId::new_v4(),
+            },
+        ))
+        .unwrap();
 }
 
 fn execution_with_wrong_elem_id(execution: &mut ScheduleExecution, min_from_base_time: i64) {
-    execution.add_event(ExecutionEvent::new(
-        base_time_plus_minutes(min_from_base_time),
-        ExecutionEventType::SegmentStart {
-            train_path_id: TrainPathId::new_v4(),
-            timeline_element_id: TimelineElementId::new_v4(),
-        },
-    ));
+    execution
+        .try_add_event(ExecutionEvent::new(
+            base_time_plus_minutes(min_from_base_time),
+            ExecutionEventType::SegmentStart {
+                train_path_id: TrainPathId::new_v4(),
+                timeline_element_id: TimelineElementId::new_v4(),
+            },
+        ))
+        .unwrap();
 }
 
 #[test]

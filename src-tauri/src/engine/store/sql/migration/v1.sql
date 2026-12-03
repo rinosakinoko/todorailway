@@ -182,6 +182,7 @@ CREATE TABLE
                 'segment_start',
                 'buffer_start',
                 'timeline_element_complete',
+                'finish',
                 'pause',
                 'resume',
                 'cancel',
@@ -214,7 +215,7 @@ CREATE TABLE
                 AND timeline_element_id IS NOT NULL
             )
             OR (
-                event_type IN ('pause', 'resume', 'cancel')
+                event_type IN ('pause', 'resume', 'cancel', 'finish')
                 AND timeline_element_id IS NULL
                 AND train_path_id IS NULL
                 AND task_id IS NULL

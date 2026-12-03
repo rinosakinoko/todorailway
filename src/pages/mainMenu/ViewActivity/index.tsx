@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { useExecutionMetaVec } from "../../../backend/fetchData";
 
 export function ViewActivity() {
+  // useStateで固定
+  const [todayISOString] = useState(new Date().toISOString());
+
   const { item: executionMetaVec } = useExecutionMetaVec(
     new Date(1).toISOString(),
-    new Date(Number.MAX_SAFE_INTEGER).toISOString(),
+    todayISOString,
   );
 
   if (executionMetaVec === "loading") return <p>Loading...</p>;

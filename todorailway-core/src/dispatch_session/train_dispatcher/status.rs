@@ -11,13 +11,13 @@ pub(crate) enum DispatcherInternalStatus {
     SegmentRunning {
         path_id: TrainPathId,
         elem_id: TimelineElementId,
-        started_at: DateTime<Utc>,
+        segment_started_at: DateTime<Utc>,
     },
     BufferRunning {
         path_id: TrainPathId,
         elem_id: TimelineElementId,
         segment_started_at: DateTime<Utc>,
-        started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
     },
     Finished,
 }

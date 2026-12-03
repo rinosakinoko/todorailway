@@ -2,7 +2,7 @@ use todorailway_types::{
     ExecutionEventId, ScheduleExecutionId, ScheduleKey, TaskId, TimelineElementId, TrainPathId,
 };
 
-use crate::dispatch_session::train_dispatcher::{ExecutionDelta, ExecutionTimelineElementState};
+use crate::dispatch_session::error::InvalidOperationError;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ScheduleExecution {
@@ -11,6 +11,7 @@ pub struct ScheduleExecution {
     state: ExecutionState,
     events: Vec<ExecutionEvent>,
     started_at: chrono::DateTime<chrono::Utc>,
+    finished_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 impl ScheduleExecution {
     pub fn new(schedule_key: ScheduleKey, now: chrono::DateTime<chrono::Utc>) -> Self {
@@ -20,6 +21,7 @@ impl ScheduleExecution {
             state: ExecutionState::Running,
             events: Vec::new(),
             started_at: now,
+            finished_at: None,
         }
     }
     pub fn restore(
@@ -28,6 +30,7 @@ impl ScheduleExecution {
         state: ExecutionState,
         events: Vec<ExecutionEvent>,
         started_at: chrono::DateTime<chrono::Utc>,
+        finished_at: Option<chrono::DateTime<chrono::Utc>>,
     ) -> Result<Self, !> {
         Ok(Self {
             id,
@@ -35,6 +38,7 @@ impl ScheduleExecution {
             state,
             events,
             started_at,
+            finished_at,
         })
     }
 
@@ -53,8 +57,35 @@ impl ScheduleExecution {
     pub fn started_at(&self) -> chrono::DateTime<chrono::Utc> {
         self.started_at
     }
-    pub fn add_event(&mut self, event: ExecutionEvent) {
+    pub fn finished_at(&self) -> Option<chrono::DateTime<chrono::Utc>> {
+        self.finished_at
+    }
+    pub fn try_add_event(&mut self, event: ExecutionEvent) -> Result<(), InvalidOperationError> {
+        if matches!(
+            self.state,
+            ExecutionState::Completed | ExecutionState::Cancelled
+        ) {
+            return Err(InvalidOperationError::AlreadyFinished);
+        };
+
+        self.state = match event.event_type() {
+            ExecutionEventType::Pause {} => ExecutionState::Paused,
+            ExecutionEventType::Resume {} => ExecutionState::Running,
+            ExecutionEventType::Finish {} => ExecutionState::Completed,
+            ExecutionEventType::Cancel {} => ExecutionState::Cancelled,
+            _ => self.state,
+        };
+
+        if matches!(
+            self.state,
+            ExecutionState::Completed | ExecutionState::Cancelled
+        ) {
+            self.finished_at = Some(event.occurred_at());
+        }
+
         self.events.push(event);
+
+        Ok(())
     }
 }
 
@@ -101,39 +132,6 @@ impl ExecutionEvent {
     pub fn event_type(&self) -> &ExecutionEventType {
         &self.event_type
     }
-
-    pub(crate) fn from_delta(delta: &ExecutionDelta, now: chrono::DateTime<chrono::Utc>) -> Self {
-        type S = ExecutionTimelineElementState;
-        match delta {
-            ExecutionDelta::TimelineElement {
-                train_path_id,
-                element_id,
-                element_state,
-            } => match element_state {
-                S::SegmentRunning { .. } => Self::new(
-                    now,
-                    ExecutionEventType::SegmentStart {
-                        train_path_id: *train_path_id,
-                        timeline_element_id: *element_id,
-                    },
-                ),
-                S::BufferRunning { .. } => Self::new(
-                    now,
-                    ExecutionEventType::BufferStart {
-                        train_path_id: *train_path_id,
-                        timeline_element_id: *element_id,
-                    },
-                ),
-                S::Finished { .. } => Self::new(
-                    now,
-                    ExecutionEventType::TimelineElementComplete {
-                        train_path_id: *train_path_id,
-                        timeline_element_id: *element_id,
-                    },
-                ),
-            },
-        }
-    }
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -155,6 +153,7 @@ pub enum ExecutionEventType {
         timeline_element_id: TimelineElementId,
         task_id: TaskId,
     },
+    Finish {},
     Pause {},
     Resume {},
     Cancel {},

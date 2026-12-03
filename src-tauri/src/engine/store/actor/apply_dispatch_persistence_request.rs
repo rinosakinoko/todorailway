@@ -131,7 +131,7 @@ fn upsert_execution_event(
             Some(timeline_element_id),
             Some(task_id),
         ),
-        T::Cancel | T::Pause | T::Resume => (None, None, None),
+        T::Cancel | T::Pause | T::Resume | T::Finish => (None, None, None),
     };
     tx.execute(
         "

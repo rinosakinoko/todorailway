@@ -29,7 +29,10 @@ fn progress_after_new_succeeds() {
     let mut session = setup_session();
 
     // when
-    let DispatchSessionResponse { deltas, .. } = session.progress(base_time()).unwrap();
+    let DispatchSessionResponse {
+        events_delta: deltas,
+        ..
+    } = session.progress(base_time()).unwrap();
 
     // then
     assert_eq!(deltas.len(), 1);
@@ -45,8 +48,10 @@ fn progress_after_progress_succeeds() {
     let _ = session.progress(base_time_plus_minutes(10)).unwrap();
 
     // when
-    let DispatchSessionResponse { deltas, .. } =
-        session.progress(base_time_plus_minutes(20)).unwrap();
+    let DispatchSessionResponse {
+        events_delta: deltas,
+        ..
+    } = session.progress(base_time_plus_minutes(20)).unwrap();
     // then
     assert_eq!(deltas.len(), 1);
     assert!(deltas
@@ -62,8 +67,10 @@ fn progress_after_double_progress_succeeds() {
     let _ = session.progress(base_time_plus_minutes(20)).unwrap();
 
     // when
-    let DispatchSessionResponse { deltas, .. } =
-        session.progress(base_time_plus_minutes(30)).unwrap();
+    let DispatchSessionResponse {
+        events_delta: deltas,
+        ..
+    } = session.progress(base_time_plus_minutes(30)).unwrap();
 
     // then
     // progress後のreqはsnapshotの保存と、Buffer終了保存、次のelem開始の保存が合計3件含まれる。順不同

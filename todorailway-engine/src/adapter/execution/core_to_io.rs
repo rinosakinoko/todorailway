@@ -124,6 +124,7 @@ fn execution_event_core_to_io(core: CoreEvent) -> IoEvent {
         CoreEventType::Cancel {} => IoEventType::Cancel {},
         CoreEventType::Pause {} => IoEventType::Pause {},
         CoreEventType::Resume {} => IoEventType::Resume {},
+        CoreEventType::Finish {} => IoEventType::Finish {},
     };
     IoEvent {
         event_id,

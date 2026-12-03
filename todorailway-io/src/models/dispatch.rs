@@ -98,6 +98,7 @@ pub enum ExecutionEventType {
     },
     Pause,
     Resume,
+    Finish,
     Cancel,
 }
 const EXECUTION_EVENT_TYPE_SEGMENT_START: &str = "segment_start";
@@ -107,6 +108,7 @@ const EXECUTION_EVENT_TYPE_TASK_COMPLETE: &str = "task_complete";
 const EXECUTION_EVENT_TYPE_PAUSE: &str = "pause";
 const EXECUTION_EVENT_TYPE_RESUME: &str = "resume";
 const EXECUTION_EVENT_TYPE_CANCEL: &str = "cancel";
+const EXECUTION_EVENT_TYPE_FINISH: &str = "finish";
 impl ExecutionEventType {
     pub fn try_from_row(
         event_type_str: &str,
@@ -194,6 +196,7 @@ impl ExecutionEventType {
                     .into_error(op)
                 })?,
             }),
+            EXECUTION_EVENT_TYPE_FINISH => Ok(ExecutionEventType::Finish),
             EXECUTION_EVENT_TYPE_PAUSE => Ok(ExecutionEventType::Pause),
             EXECUTION_EVENT_TYPE_RESUME => Ok(ExecutionEventType::Resume),
             EXECUTION_EVENT_TYPE_CANCEL => Ok(ExecutionEventType::Cancel),
@@ -216,6 +219,7 @@ impl ExecutionEventType {
             ExecutionEventType::Pause => EXECUTION_EVENT_TYPE_PAUSE,
             ExecutionEventType::Resume => EXECUTION_EVENT_TYPE_RESUME,
             ExecutionEventType::Cancel => EXECUTION_EVENT_TYPE_CANCEL,
+            ExecutionEventType::Finish => EXECUTION_EVENT_TYPE_FINISH,
         }
     }
 }

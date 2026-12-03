@@ -111,7 +111,7 @@ impl TodorailwayEngine {
         let DispatchSessionResponse {
             view,
             execution,
-            deltas,
+            events_delta: deltas,
         } = f(disp_core).map_err_into_engine(op)?;
 
         let (meta, events) = persist_execution_delta(deltas, &execution);

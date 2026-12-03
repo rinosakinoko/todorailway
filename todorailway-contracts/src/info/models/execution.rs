@@ -71,4 +71,5 @@ pub enum ScheduleExecutionEventType {
     Pause,
     Resume,
     Cancel,
+    Finish,
 }

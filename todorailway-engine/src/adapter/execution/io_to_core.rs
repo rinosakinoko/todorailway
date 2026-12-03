@@ -47,7 +47,23 @@ pub(crate) fn try_io_execution_into_core(
 
     let started_at = try_timestamp_millis_into_datetime(io.started_at_unix_ms, "started_at")?;
 
-    CoreExec::restore(exec_id, schedule_key, state, events, started_at).map_err(|e| e)
+    let finished_at = match io.finished_at_unix_ms {
+        Some(timestamp) => Some(try_timestamp_millis_into_datetime(
+            timestamp,
+            "finished_at",
+        )?),
+        None => None,
+    };
+
+    CoreExec::restore(
+        exec_id,
+        schedule_key,
+        state,
+        events,
+        started_at,
+        finished_at,
+    )
+    .map_err(|e| e)
 }
 
 fn try_io_event_into_core(io: IoEvent) -> Result<CoreEvent, EngineError> {
@@ -122,6 +138,7 @@ fn try_io_event_into_core(io: IoEvent) -> Result<CoreEvent, EngineError> {
         IoEventType::Pause => CoreEventType::Pause {},
         IoEventType::Cancel => CoreEventType::Cancel {},
         IoEventType::Resume => CoreEventType::Resume {},
+        IoEventType::Finish => CoreEventType::Finish {},
     };
     Ok(CoreEvent::restore(event_id, occurred_at, event_type))
 }

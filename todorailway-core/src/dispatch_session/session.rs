@@ -29,7 +29,7 @@ use crate::{
 pub struct DispatchSessionResponse {
     pub view: DispatcherView,
     pub execution: ScheduleExecution,
-    pub deltas: Vec<ExecutionEvent>,
+    pub events_delta: Vec<ExecutionEvent>,
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize)]
@@ -161,7 +161,7 @@ impl DispatchSession {
                             .any(|t| t.id() == task_id)
                             .ok_or(SessionRestoreError::InvalidTaskRef { task_id: *task_id })
                     }
-                    T::Resume {} | T::Pause {} | T::Cancel {} => Ok(()),
+                    T::Resume {} | T::Pause {} | T::Cancel {} | T::Finish {} => Ok(()),
                 }
             })
             .map_err(Into::into)
@@ -178,23 +178,19 @@ impl DispatchSession {
         &mut self,
         now: DateTime<Utc>,
     ) -> Result<DispatchSessionResponse, CoreDispatchError> {
-        let deltas = self
-            .dispatcher
-            .progress(now, &self.schedule)?
-            .iter()
-            .map(|d| ExecutionEvent::from_delta(d, now))
-            .collect::<Vec<_>>();
-        deltas
+        let events_delta = self.dispatcher.progress(now, &self.schedule)?;
+
+        events_delta
             .clone()
             .into_iter()
-            .for_each(|event| self.execution.add_event(event));
+            .try_for_each(|event| self.execution.try_add_event(event))?;
 
         let view = self.derive_view()?;
 
         Ok(DispatchSessionResponse {
             view,
             execution: self.execution.clone(),
-            deltas,
+            events_delta,
         })
     }
 
@@ -242,7 +238,7 @@ impl DispatchSession {
                 task_id,
             },
         );
-        self.execution.add_event(event.clone());
+        self.execution.try_add_event(event.clone())?;
 
         // taskの完了はDispatcherの状態遷移に影響しないため、snapshotは現状のまま使用可能。
         let view = DispatcherView::from(&self.schedule, self.dispatcher.status(), &self.execution)?;
@@ -250,7 +246,7 @@ impl DispatchSession {
         Ok(DispatchSessionResponse {
             view,
             execution: self.execution.clone(),
-            deltas: vec![event],
+            events_delta: vec![event],
         })
     }
     // ユースケースメソッド

@@ -72,14 +72,14 @@ impl DispatcherView {
             S::SegmentRunning {
                 path_id,
                 elem_id,
-                started_at,
+                segment_started_at: started_at,
                 ..
             } => running_view(schedule, *path_id, *elem_id, *started_at, None, execution),
             S::BufferRunning {
                 path_id,
                 elem_id,
                 segment_started_at,
-                started_at,
+                buffer_started_at: started_at,
                 ..
             } => running_view(
                 schedule,

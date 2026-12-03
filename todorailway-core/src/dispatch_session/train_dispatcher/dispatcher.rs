@@ -8,8 +8,8 @@ use crate::{
             find_next_timeline_element_based_on_id, find_next_train_path_based_on_id,
             find_train_path_from_id,
         },
-        train_dispatcher::{status::DispatcherInternalStatus, ExecutionDelta},
-        CoreDispatchError, ExecutionEventType, ScheduleExecution,
+        train_dispatcher::status::DispatcherInternalStatus,
+        CoreDispatchError, ExecutionEvent, ExecutionEventType, ScheduleExecution,
     },
     models::{Schedule, TimelineElement, TrainPath},
 };
@@ -56,7 +56,7 @@ impl TrainDispatcher {
         &mut self,
         now: DateTime<Utc>,
         schedule: &Schedule,
-    ) -> Result<Vec<ExecutionDelta>, CoreDispatchError> {
+    ) -> Result<Vec<ExecutionEvent>, CoreDispatchError> {
         type S = DispatcherInternalStatus;
         let (new_status, deltas) = match &self.status {
             S::BeforeDeparture { next_path_id, .. } => {
@@ -66,21 +66,21 @@ impl TrainDispatcher {
             S::SegmentRunning {
                 path_id,
                 elem_id,
-                started_at,
+                segment_started_at,
                 ..
-            } => Self::progress_from_segment_running(*path_id, *elem_id, *started_at, now)?,
+            } => Self::progress_from_segment_running(*path_id, *elem_id, *segment_started_at, now)?,
 
             S::BufferRunning {
                 path_id,
                 elem_id,
                 segment_started_at,
-                started_at,
+                buffer_started_at,
                 ..
             } => Self::progress_from_buffer_running(
                 *path_id,
                 *elem_id,
                 *segment_started_at,
-                *started_at,
+                *buffer_started_at,
                 now,
                 schedule,
             )?,
@@ -98,7 +98,7 @@ impl TrainDispatcher {
         next_path_id: TrainPathId,
         now: DateTime<Utc>,
         schedule: &Schedule,
-    ) -> Result<(DispatcherInternalStatus, Vec<ExecutionDelta>), CoreDispatchError> {
+    ) -> Result<(DispatcherInternalStatus, Vec<ExecutionEvent>), CoreDispatchError> {
         let (next_path, first_elem) = {
             let next_path = find_train_path_from_id(schedule, next_path_id).ok_or(
                 InvariantViolatedError::TrainPathRefBroken {
@@ -109,47 +109,62 @@ impl TrainDispatcher {
             (next_path, first_elem)
         };
 
-        let delta = vec![ExecutionDelta::new_segment_running(
-            *next_path.id(),
-            *first_elem.id(),
+        let event_delta = vec![ExecutionEvent::new(
             now,
+            ExecutionEventType::SegmentStart {
+                train_path_id: next_path_id,
+                timeline_element_id: *first_elem.id(),
+            },
         )];
 
         let new_status = DispatcherInternalStatus::SegmentRunning {
             path_id: *next_path.id(),
             elem_id: *first_elem.id(),
-            started_at: now,
+            segment_started_at: now,
         };
-        Ok((new_status, delta))
+        Ok((new_status, event_delta))
     }
 
     fn progress_from_segment_running(
         path_id: TrainPathId,
         elem_id: TimelineElementId,
-        started_at: DateTime<Utc>,
+        segment_started_at: DateTime<Utc>,
         now: DateTime<Utc>,
-    ) -> Result<(DispatcherInternalStatus, Vec<ExecutionDelta>), CoreDispatchError> {
-        let delta = vec![ExecutionDelta::new_buffer_running(
-            path_id, elem_id, started_at, now,
-        )?];
+    ) -> Result<(DispatcherInternalStatus, Vec<ExecutionEvent>), CoreDispatchError> {
+        if segment_started_at > now {
+            return Err(InvalidOperationError::TimeConsistencyViolation {
+                details: format!(
+                    "segment_started_at ({segment_started_at}) is later than now ({now})"
+                ),
+            }
+            .into());
+        }
+
+        let event_delta = vec![ExecutionEvent::new(
+            now,
+            ExecutionEventType::BufferStart {
+                train_path_id: path_id,
+                timeline_element_id: elem_id,
+            },
+        )];
 
         let new_status = DispatcherInternalStatus::BufferRunning {
             path_id,
             elem_id,
-            segment_started_at: started_at,
-            started_at: now,
+            segment_started_at,
+            buffer_started_at: now,
         };
-        Ok((new_status, delta))
+        Ok((new_status, event_delta))
     }
 
     fn progress_from_buffer_running(
         path_id: TrainPathId,
         elem_id: TimelineElementId,
         segment_started_at: DateTime<Utc>,
-        started_at: DateTime<Utc>,
+        buffer_started_at: DateTime<Utc>,
         now: DateTime<Utc>,
         schedule: &Schedule,
-    ) -> Result<(DispatcherInternalStatus, Vec<ExecutionDelta>), CoreDispatchError> {
+    ) -> Result<(DispatcherInternalStatus, Vec<ExecutionEvent>), CoreDispatchError> {
         let next_elem = {
             let cur_path = find_train_path_from_id(schedule, path_id)
                 .ok_or(InvariantViolatedError::TrainPathRefBroken { path_id })?;
@@ -157,25 +172,38 @@ impl TrainDispatcher {
             Self::find_next_elem(cur_path, elem_id)?
         };
 
-        let mut deltas = vec![ExecutionDelta::new_element_finished(
-            path_id,
-            elem_id,
-            segment_started_at,
-            started_at,
-            now,
-        )?];
+        if segment_started_at > buffer_started_at
+            || buffer_started_at > now
+            || segment_started_at > now
+        {
+            return Err(InvalidOperationError::TimeConsistencyViolation {
+                details: format!(
+                  "segment_started_at ({segment_started_at}) is later than buffer_started_at ({buffer_started_at})"
+                ),
+            }
+            .into());
+        }
 
+        let mut event_delta = vec![ExecutionEvent::new(
+            now,
+            ExecutionEventType::TimelineElementComplete {
+                train_path_id: path_id,
+                timeline_element_id: elem_id,
+            },
+        )];
         let new_status = match next_elem {
             Some(next_elem) => {
-                deltas.push(ExecutionDelta::new_segment_running(
-                    path_id,
-                    *next_elem.id(),
+                event_delta.push(ExecutionEvent::new(
                     now,
+                    ExecutionEventType::SegmentStart {
+                        train_path_id: path_id,
+                        timeline_element_id: *next_elem.id(),
+                    },
                 ));
                 DispatcherInternalStatus::SegmentRunning {
                     path_id,
                     elem_id: *next_elem.id(),
-                    started_at: now,
+                    segment_started_at: now,
                 }
             }
 
@@ -187,12 +215,15 @@ impl TrainDispatcher {
                         prev_path_id: Some(path_id),
                         next_path_id: *next_path.id(),
                     },
-                    None => DispatcherInternalStatus::Finished {},
+                    None => {
+                        event_delta.push(ExecutionEvent::new(now, ExecutionEventType::Finish {}));
+                        DispatcherInternalStatus::Finished {}
+                    }
                 }
             }
         };
 
-        Ok((new_status, deltas))
+        Ok((new_status, event_delta))
     }
 
     fn find_next_path(
