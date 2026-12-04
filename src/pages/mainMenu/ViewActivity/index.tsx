@@ -3,11 +3,13 @@ import { useExecutionMetaVec } from "../../../backend/fetchData";
 
 export function ViewActivity() {
   // useStateで固定
-  const [todayISOString] = useState(new Date().toISOString());
+  const [today] = useState(new Date());
+  const sevenDaysAgo = new Date(today);
+  sevenDaysAgo.setDate(today.getDate() - 7);
 
   const { item: executionMetaVec } = useExecutionMetaVec(
-    new Date(1).toISOString(),
-    todayISOString,
+    sevenDaysAgo.toISOString(),
+    today.toISOString(),
   );
 
   if (executionMetaVec === "loading") return <p>Loading...</p>;
