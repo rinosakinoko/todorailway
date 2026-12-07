@@ -20,9 +20,9 @@ export type DraftScheduleDatabaseCommandForm = { "kind": "fetchAll", } | { "kind
 
 export type DraftScheduleList = { draftSchedules: Array<DraftScheduleSummary>, };
 
-export type DraftScheduleSummary = { draftScheduleId: string, scheduleIdSource: string, version: bigint, name: string, startTime: UtcString, };
+export type DraftScheduleSummary = { draftScheduleId: string, scheduleIdSource: string, version: number, name: string, startTime: UtcString, };
 
-export type DraftScheduleView = { scheduleKey: [string, bigint], draftId: string, name: string, note: string | null, isArchived: boolean | null, startTime: UtcString, trainPaths: Array<DraftTrainPathOrSpaceTimeView>, tasks: Array<DraftTaskView>, };
+export type DraftScheduleView = { scheduleKey: [string, number], draftId: string, name: string, note: string | null, isArchived: boolean | null, startTime: UtcString, trainPaths: Array<DraftTrainPathOrSpaceTimeView>, tasks: Array<DraftTaskView>, };
 
 export type DraftScheduleWarning = { "kind": "emptySchedule" } | { "kind": "invalidSpaceTime", behind_path_id: string, } | { "kind": "trainPath", id: string, details: Array<DraftTrainPathWarning>, } | { "kind": "task", id: string, details: Array<DraftTaskWarning>, } | { "kind": "invalidScheduleDuration" };
 
@@ -70,7 +70,7 @@ export type EditCommandForm = { "kind": "schedule", detail: ScheduleEditCommandF
 
 export type EditSessionInfo = { "editTarget": "schedule", view: DraftScheduleView, warnings: Array<DraftScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "editTarget": "templateSchedule", view: DraftTemplateScheduleView, warnings: Array<DraftTemplateScheduleWarning>, available_commands: Array<EditCommandCandidate>, } | { "editTarget": "templateTrainPath", view: DraftTemplateTrainPathView, warnings: Array<DraftTemplateTrainPathWarning>, available_commands: Array<EditCommandCandidate>, };
 
-export type ExecutionState = "running" | "paused" | "completed" | "cancelled";
+export type ExecutionState = "running" | "paused" | "completed" | "canceled";
 
 export type OperationCommandCandidate = { "kind": "initDispatchSessionNextAvailable" };
 
@@ -86,19 +86,19 @@ export type ScheduleDispatchView = { key: ScheduleKey, name: string, };
 
 export type ScheduleEditCommandForm = { "kind": "setName", name: string, } | { "kind": "setNote", note: string, } | { "kind": "deleteNote" } | { "kind": "setStartTime", start_time: UtcString, } | { "kind": "pushTrainPath", name: string, train_type: TrainType, } | { "kind": "insertTrainPath", index: number, name: string, train_type: TrainType, } | { "kind": "pushTrainPathFromTemplate", template_path_id: string, } | { "kind": "insertTrainPathFromTemplate", template_path_id: string, index: number, } | { "kind": "pushSpaceTime", duration_sec: SecDelta, } | { "kind": "insertSpaceTime", duration_sec: SecDelta, index: number, } | { "kind": "reorderTrainPath", from_index: number, to_index: number, } | { "kind": "removeTrainPath", id: string, } | { "kind": "removeSpaceTime", id_key: string, } | { "kind": "editTrainPath", id: string, command: TrainPathEditCommandForm, } | { "kind": "setSpaceTimeDuration", id_key: string, duration_sec: SecDelta, } | { "kind": "pushTask", title: string, element_id?: string, } | { "kind": "insertTask", index: number, title: string, element_id?: string, } | { "kind": "reorderTask", from_index: number, to_index: number, } | { "kind": "removeTask", id: string, } | { "kind": "editTask", id: string, command: TaskEditCommandForm, };
 
-export type ScheduleExecutionDatabaseCommandForm = { "kind": "vec", search_start: UtcString, search_end: UtcString, } | { "kind": "byExecutionId", schedule_execution_id: string, } | { "kind": "byScheduleId", schedule_id: string, schedule_version: bigint | null, };
+export type ScheduleExecutionDatabaseCommandForm = { "kind": "vec", search_start: UtcString, search_end: UtcString, } | { "kind": "byExecutionId", schedule_execution_id: string, } | { "kind": "byScheduleId", schedule_id: string, schedule_version: number | null, };
 
 export type ScheduleExecutionEvent = { eventId: string, occurredUnixMs: UtcString, eventType: ScheduleExecutionEventType, };
 
-export type ScheduleExecutionEventType = { "segmentStart": { train_path_id: string, timeline_element_id: string, } } | { "bufferStart": { train_path_id: string, timeline_element_id: string, } } | { "timelineElementComplete": { train_path_id: string, timeline_element_id: string, } } | { "taskComplete": { train_path_id: string, timeline_element_id: string, task_id: string, } } | "pause" | "resume" | "cancel";
+export type ScheduleExecutionEventType = { "segmentStart": { train_path_id: string, timeline_element_id: string, } } | { "bufferStart": { train_path_id: string, timeline_element_id: string, } } | { "timelineElementComplete": { train_path_id: string, timeline_element_id: string, } } | { "taskComplete": { train_path_id: string, timeline_element_id: string, task_id: string, } } | "pause" | "resume" | "cancel" | "finish";
 
-export type ScheduleExecutionView = { executionId: string, scheduleId: string, scheduleVersion: bigint, state: ExecutionState, startedUnixMs: UtcString, finishedUnixMs: UtcString | null, };
+export type ScheduleExecutionView = { executionId: string, scheduleId: string, scheduleVersion: number, state: ExecutionState, startedUnixMs: UtcString, finishedUnixMs: UtcString | null, };
 
 export type ScheduleList = { schedules: Array<ScheduleSummary>, };
 
-export type ScheduleSummary = { scheduleId: string, version: bigint, isArchived: boolean, name: string, startTime: UtcString, cachedDurationSec: SecDelta, };
+export type ScheduleSummary = { scheduleId: string, version: number, isArchived: boolean, name: string, startTime: UtcString, cachedDurationSec: SecDelta, };
 
-export type ScheduleView = { scheduleId: string, version: bigint, name: string, note: string | null, isArchived: boolean, startTime: UtcString, trainPaths: Array<TrainPathView>, tasks: Array<TaskView>, cachedDurationSec: SecDelta, };
+export type ScheduleView = { scheduleId: string, version: number, name: string, note: string | null, isArchived: boolean, startTime: UtcString, trainPaths: Array<TrainPathView>, tasks: Array<TaskView>, cachedDurationSec: SecDelta, };
 
 export type SecDelta = number;
 

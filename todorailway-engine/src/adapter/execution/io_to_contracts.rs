@@ -21,7 +21,7 @@ pub(crate) fn try_execution_meta_io_into_contracts(
         state: match io.state {
             IoExecState::Running => ContExecState::Running,
             IoExecState::Paused => ContExecState::Paused,
-            IoExecState::Cancelled => ContExecState::Cancelled,
+            IoExecState::Cancelled => ContExecState::Canceled,
             IoExecState::Completed => ContExecState::Completed,
         },
         started_unix_ms: try_timestamp_millis_into_datetime(io.started_at_unix_ms, "started_at")?

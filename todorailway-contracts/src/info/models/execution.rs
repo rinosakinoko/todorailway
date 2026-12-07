@@ -36,7 +36,7 @@ pub enum ExecutionState {
     Running,
     Paused,
     Completed,
-    Cancelled,
+    Canceled,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS, PartialEq, Eq)]

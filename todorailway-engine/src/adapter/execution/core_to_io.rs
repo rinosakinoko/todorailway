@@ -14,7 +14,7 @@ pub(crate) fn persist_execution_full(core: CoreExec) -> (IoExecMeta, Vec<IoEvent
     let state = match core.state() {
         CoreExecState::Running => IoExecState::Running,
         CoreExecState::Paused => IoExecState::Paused,
-        CoreExecState::Cancelled => IoExecState::Cancelled,
+        CoreExecState::Canceled => IoExecState::Cancelled,
         CoreExecState::Completed => IoExecState::Completed,
     };
 
@@ -27,7 +27,7 @@ pub(crate) fn persist_execution_full(core: CoreExec) -> (IoExecMeta, Vec<IoEvent
     let started_at_unix_ms = core.started_at().timestamp_millis();
 
     let finished_at_unix_ms =
-        if core.state() == CoreExecState::Completed || core.state() == CoreExecState::Cancelled {
+        if core.state() == CoreExecState::Completed || core.state() == CoreExecState::Canceled {
             events.last().map(|e| e.occurred_at_unix_ms)
         } else {
             None
@@ -53,7 +53,7 @@ pub(crate) fn persist_execution_delta(
     let state = match exec.state() {
         CoreExecState::Running => IoExecState::Running,
         CoreExecState::Paused => IoExecState::Paused,
-        CoreExecState::Cancelled => IoExecState::Cancelled,
+        CoreExecState::Canceled => IoExecState::Cancelled,
         CoreExecState::Completed => IoExecState::Completed,
     };
 
@@ -67,7 +67,7 @@ pub(crate) fn persist_execution_delta(
     let started_at_unix_ms = exec.started_at().timestamp_millis();
 
     let finished_at_unix_ms =
-        if exec.state() == CoreExecState::Completed || exec.state() == CoreExecState::Cancelled {
+        if exec.state() == CoreExecState::Completed || exec.state() == CoreExecState::Canceled {
             events.last().map(|e| e.occurred_at_unix_ms)
         } else {
             None

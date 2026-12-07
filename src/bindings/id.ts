@@ -4,7 +4,7 @@ export type ScheduleId = string;
 
 export type ScheduleKey = { schedule_id: ScheduleId, version: ScheduleVersionId, };
 
-export type ScheduleVersionId = bigint;
+export type ScheduleVersionId = number;
 
 export type TaskId = string;
 

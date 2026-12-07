@@ -90,7 +90,7 @@ impl DispatchSession {
         Ok(Self {
             session_id: DispatchSessionId::new_v4(),
             dispatcher: TrainDispatcher::restore(&schedule, &execution),
-            execution: ScheduleExecution::new(schedule.key(), chrono::Utc::now()),
+            execution,
             schedule,
         })
     }

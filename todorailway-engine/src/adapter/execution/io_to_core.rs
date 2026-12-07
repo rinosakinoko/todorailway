@@ -36,7 +36,7 @@ pub(crate) fn try_io_execution_into_core(
     let state = match io.state {
         IoExecState::Running => CoreExecState::Running,
         IoExecState::Paused => CoreExecState::Paused,
-        IoExecState::Cancelled => CoreExecState::Cancelled,
+        IoExecState::Cancelled => CoreExecState::Canceled,
         IoExecState::Completed => CoreExecState::Completed,
     };
 

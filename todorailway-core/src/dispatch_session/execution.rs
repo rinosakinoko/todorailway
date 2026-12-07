@@ -63,7 +63,7 @@ impl ScheduleExecution {
     pub fn try_add_event(&mut self, event: ExecutionEvent) -> Result<(), InvalidOperationError> {
         if matches!(
             self.state,
-            ExecutionState::Completed | ExecutionState::Cancelled
+            ExecutionState::Completed | ExecutionState::Canceled
         ) {
             return Err(InvalidOperationError::AlreadyFinished);
         };
@@ -72,13 +72,13 @@ impl ScheduleExecution {
             ExecutionEventType::Pause {} => ExecutionState::Paused,
             ExecutionEventType::Resume {} => ExecutionState::Running,
             ExecutionEventType::Finish {} => ExecutionState::Completed,
-            ExecutionEventType::Cancel {} => ExecutionState::Cancelled,
+            ExecutionEventType::Cancel {} => ExecutionState::Canceled,
             _ => self.state,
         };
 
         if matches!(
             self.state,
-            ExecutionState::Completed | ExecutionState::Cancelled
+            ExecutionState::Completed | ExecutionState::Canceled
         ) {
             self.finished_at = Some(event.occurred_at());
         }
@@ -94,7 +94,7 @@ pub enum ExecutionState {
     Running,
     Paused,
     Completed,
-    Cancelled,
+    Canceled,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
