@@ -1,10 +1,11 @@
-import { to2DigitString } from "../../../utils/time";
 import {
   buildCoverage,
   clipToDay,
   CoverageKind,
   DaySegment,
   ExecutionInterval,
+  formatDateTime,
+  formatTime,
 } from "./activity";
 
 export const TICK_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
@@ -15,15 +16,19 @@ const COVERAGE_COLOR: Record<CoverageKind, string> = {
   canceled: "bg-gray-400",
 };
 
-/** 1日分（0:00〜24:00）の横長の帯 */
+/** 1日分（0:00〜24:00）の横長の帯。実績がある日だけクリックできる */
 export function DayBar({
   dayStart,
   dayEnd,
   intervals,
+  selected,
+  onSelect,
 }: {
   dayStart: Date;
   dayEnd: Date;
   intervals: ExecutionInterval[];
+  selected: boolean;
+  onSelect: (_segments: DaySegment[]) => void;
 }) {
   const dayStartMs = dayStart.getTime();
   // 夏時間などで1日の長さが24時間でない日にも対応するため、実際の長さで割る
@@ -32,9 +37,26 @@ export function DayBar({
 
   const segments = clipToDay(intervals, dayStartMs, dayEnd.getTime());
   const sections = buildCoverage(segments);
+  const clickable = segments.length > 0;
 
   return (
-    <div className="relative h-10 w-full rounded bg-mist-700">
+    <div
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      aria-pressed={clickable ? selected : undefined}
+      onClick={clickable ? () => onSelect(segments) : undefined}
+      onKeyDown={
+        clickable
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelect(segments);
+              }
+            }
+          : undefined
+      }
+      className={`relative h-10 w-full rounded bg-mist-800 ${clickable ? "cursor-pointer outline-sky-300 hover:bg-mist-700 focus-visible:outline-2" : ""} ${selected ? "ring-2 ring-sky-300" : ""}`}
+    >
       {/* 3時間ごとの目盛り線 */}
       {TICK_HOURS.slice(1, -1).map((hour) => (
         <div
@@ -43,6 +65,12 @@ export function DayBar({
           style={{ left: `${(hour / 24) * 100}%` }}
         />
       ))}
+
+      {!clickable && (
+        <p className="absolute inset-0 flex items-center justify-center text-xs text-white/30">
+          記録なし
+        </p>
+      )}
 
       {/* 塗り分け（ホバーで時刻を表示） */}
       {sections.map((section) => (
@@ -91,12 +119,4 @@ function formatRange(segment: DaySegment): string {
   if (segment.ongoing) return `${startText} – 実行中`;
   const endText = sameDay ? formatTime(end) : formatDateTime(end);
   return `${startText} – ${endText}`;
-}
-
-function formatTime(date: Date): string {
-  return `${to2DigitString(date.getHours())}:${to2DigitString(date.getMinutes())}`;
-}
-
-function formatDateTime(date: Date): string {
-  return `${date.getMonth() + 1}/${date.getDate()} ${formatTime(date)}`;
 }

@@ -2,6 +2,7 @@ import {
   ScheduleExecutionView,
   ScheduleView,
 } from "../../../bindings/contracts";
+import { to2DigitString } from "../../../utils/time";
 
 // 週サマリー用の純粋関数群。日付の境界はすべて端末のローカル時刻で扱う。
 
@@ -80,7 +81,7 @@ export function toExecutionIntervals(
   });
 }
 
-/** [dayStartMs, dayEndMs) に掛かる部分だけを切り取る。長さ0になるものは除外する */
+/** [dayStartMs, dayEndMs] に掛かる部分だけを切り取る。長さ0になるものは除外する */
 export function clipToDay(
   intervals: ExecutionInterval[],
   dayStartMs: number,
@@ -115,4 +116,14 @@ export function buildCoverage(segments: DaySegment[]): CoverageSection[] {
     sections.push({ startMs, endMs, kind, segments: active });
   }
   return sections;
+}
+
+/** 「09:05」形式（ローカル時刻） */
+export function formatTime(date: Date): string {
+  return `${to2DigitString(date.getHours())}:${to2DigitString(date.getMinutes())}`;
+}
+
+/** 「12/7 09:05」形式（ローカル時刻） */
+export function formatDateTime(date: Date): string {
+  return `${date.getMonth() + 1}/${date.getDate()} ${formatTime(date)}`;
 }

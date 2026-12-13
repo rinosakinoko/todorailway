@@ -14,7 +14,14 @@ import {
   toExecutionIntervals,
 } from "./activity";
 
-// ローカル時刻で日時を作る（テストが実行環境のタイムゾーンに依存しないように）
+/**  ローカル時刻で日時を作る（テストが実行環境のタイムゾーンに依存しないように）
+ * @param y - 年
+ * @param m - 月
+ * @param d - 日
+ * @param h - 時 省略すると0になる
+ * @param min - 分 省略すると0になる
+ * @returns Dateオブジェクト
+ */
 const local = (y: number, m: number, d: number, h = 0, min = 0) =>
   new Date(y, m - 1, d, h, min);
 
