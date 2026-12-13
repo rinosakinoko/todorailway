@@ -23,7 +23,7 @@ export function InfoTop({
 }) {
   const goBackToInfoTop = useCallback(() => {
     setPage(null);
-  }, []);
+  }, [setPage]);
 
   const infoList: InfoList = useMemo(
     () => [

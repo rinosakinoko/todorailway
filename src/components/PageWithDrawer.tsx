@@ -1,9 +1,9 @@
 import { ChevronLeft } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export type DrawerControls = {
-  openDrawer: (id: string, content: React.ReactNode) => void;
+  openDrawer: (_id: string, _content: React.ReactNode) => void;
   closeDrawer: () => void;
   isOpen: boolean;
   id: string | null;
