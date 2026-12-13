@@ -11,8 +11,5 @@ async-trait = {workspace=true}
 serde = { workspace=true}
 thiserror = {workspace=true}
 chrono = {workspace=true}
-uuid = { workspace=true}
-tracing = { workspace=true }
-tokio = { version = "1.50", features = ["time","rt","sync"] }
 serde_json = { workspace=true  }
 paste = "1.0.15"
