@@ -1,6 +1,6 @@
 import { ChevronLeft } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export type DrawerControls = {
   openDrawer: (id: string, content: React.ReactNode) => void;
@@ -25,7 +25,14 @@ export function PageWithDrawer({
     transition: { duration: 0.2 },
   };
   return (
-    <div className="flex w-full flex-row justify-end">
+    <div
+      className="flex w-full flex-row justify-end"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          setIsOpen(false);
+        }
+      }}
+    >
       <AnimatePresence mode="wait">
         {isOpen && (
           <motion.div
